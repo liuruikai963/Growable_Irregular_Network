@@ -277,6 +277,7 @@ HFSS 2021 R1 早于当前 PyAEDT 官方最低支持版本，需先做兼容性�
 - 2026-09-08（凌晨）：完成 `My_Optimizer` 算法核心升级，实现 `physics_guided_operators.py`（阻抗失配诱导生长/2f0短路陷阱/能流死区剪枝/直流通道绝对免死）、`multi_fidelity_evaluator.py`（Stage 1 S门禁 + Stage 2 HB大信号真值评估）以及 `run_dual_fidelity_evolution.py`；实测 6 个体 5 代 Pilot Run 仅用时 33.1 秒，100% 收敛无发散，HB 真实 PAE 驱动单调优化收敛，成功打通双保真度闭环驱动全管线。
 - 2026-09-08（早）：针对消融对照需求，完成成果目录三级分槽隔离（`baseline_sparam/`、`proposed_dual_fidelity/`、`ablation_comparison/`）与脚本解耦，新建并跑通消融同台竞技引擎 `compare_ablation.py`，实现理想 LC、纯 S 参数基准与双保真 S+HB 在相同坐标系下的四合一自动化出图与消融报告生成。
 - 2026-09-08（早）：柳锐凯完成全量一键演化与三方消融对标；对照组（5根微带）额定 PAE 达 68.55%（峰值 74.10%），创新组（仅4根微带）靶向演化出 4.8 GHz 谐波陷阱并实现额定 PAE=65.80%、Pout=42.71 dBm，两组微带网络均依靠自发谐波整形压降 5~6.5W 直流功耗，全面反超理想电感基准（63.61%），完成论文核心实验证据链闭环。
+- 2026-09-08（git）：完成云端私有仓库建档并推送成功，URL=https://github.com/liuruikai963/Growable_Irregular_Network；本地安装 GitHub CLI v2.100.0(便携于 D:\person_download_old\gh)，因 TRAE 沙箱拦截默认凭证目录写入，将 gh 配置目录 GH_CONFIG_DIR 指到工作区 .gh_config（已 .gitignore 排除）；push 3 个提交：9bcba5b(基线)/a25fef0(HB收敛性)/b776bfa(HB插值重构+CLI)，本地 main 与 origin/main 同步；后续 push 需带 GH_CONFIG_DIR=...\.gh_config。详细排障见 工作日志 2026-09-08 (git 版本控制建档)。
 
 
 
