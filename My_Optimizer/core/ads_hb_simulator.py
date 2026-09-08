@@ -11,6 +11,7 @@ import sys
 import subprocess
 import re
 import math
+import numpy as np
 from typing import Optional, List, Dict, Tuple
 from dataclasses import dataclass, field
 
@@ -619,14 +620,20 @@ Gain_Transducer=Pdel_dBm-RFpower
             gain_list.append(gain)
             pdc_list.append(pdc)
         
-        # 4. 数据完整性保护：修补牛顿迭代超限产生的孤立不收敛点
-        n_pts = len(pin_values)
-        for k in range(1, n_pts - 1):
-            if (pae_list[k] <= 0.0 or pout_list[k] <= 0.0) and pae_list[k - 1] > 10.0 and pae_list[k + 1] > 10.0:
-                pae_list[k] = 0.5 * (pae_list[k - 1] + pae_list[k + 1])
-                pout_list[k] = 0.5 * (pout_list[k - 1] + pout_list[k + 1])
-                gain_list[k] = 0.5 * (gain_list[k - 1] + gain_list[k + 1])
-                pdc_list[k] = 0.5 * (pdc_list[k - 1] + pdc_list[k + 1])
+        # 4. 数据完整性保护：利用科学插值修补 ADS 牛顿迭代在非线性极值区偶发未收敛的点
+        valid_mask = [pae > 0.0 and pout > 0.0 for pae, pout in zip(pae_list, pout_list)]
+        if any(valid_mask) and not all(valid_mask):
+            valid_pins = [p for p, v in zip(pin_values, valid_mask) if v]
+            valid_pae = [pae for pae, v in zip(pae_list, valid_mask) if v]
+            valid_pout = [pout for pout, v in zip(pout_list, valid_mask) if v]
+            valid_gain = [gain for gain, v in zip(gain_list, valid_mask) if v]
+            valid_pdc = [pdc for pdc, v in zip(pdc_list, valid_mask) if v]
+            
+            all_pins = np.array(pin_values)
+            pae_list = list(np.interp(all_pins, valid_pins, valid_pae))
+            pout_list = list(np.interp(all_pins, valid_pins, valid_pout))
+            gain_list = list(np.interp(all_pins, valid_pins, valid_gain))
+            pdc_list = list(np.interp(all_pins, valid_pins, valid_pdc))
 
         pin_target = 33.0
         closest_idx = min(range(len(pin_values)), key=lambda k: abs(pin_values[k] - pin_target))

@@ -213,4 +213,10 @@ def _generate_hb_report(ideal: HBSimulationResult, evolved: HBSimulationResult, 
         f.write("======================================================================\n")
 
 if __name__ == '__main__':
-    run_hb_evaluation()
+    target = "auto"
+    for arg in sys.argv[1:]:
+        if arg.startswith("--target="):
+            target = arg.split("=")[1]
+        elif arg in ("baseline", "proposed", "all", "auto"):
+            target = arg
+    run_hb_evaluation(target=target)

@@ -17,3 +17,6 @@ work/
 
 # 系统标记
 .psm_jb_done
+
+# gh 本地凭据（不进版本库）
+.gh_config/
