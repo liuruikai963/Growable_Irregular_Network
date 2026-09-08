@@ -189,7 +189,7 @@ OutputPlan:HB1_Output \\
       EquationName[5]="PAE" \\
       EquationName[6]="Gain_Transducer"
 
-HB:HB1 MaxOrder=6 Freq[1]=RFfreq Order[1]={self.hb_order} StatusLevel=2 FundOversample=1 \\
+HB:HB1 MaxOrder=6 Freq[1]=RFfreq Order[1]={self.hb_order} StatusLevel=2 FundOversample=2 MaxIters=100 \\
 Restart=no UseAllSS_Freqs=yes SweepVar="RFpower" SweepPlan="Plan_Pswp" OutputPlan="HB1_Output"
 
 #uselib "CGH40_r6" , "CGH40010F_r6_CGH40_r6"
@@ -350,7 +350,7 @@ OutputPlan:HB1_Output \\
       EquationName[5]="PAE" \\
       EquationName[6]="Gain_Transducer"
 
-HB:HB1 MaxOrder=6 Freq[1]=RFfreq Order[1]={self.hb_order} StatusLevel=2 FundOversample=1 \\
+HB:HB1 MaxOrder=6 Freq[1]=RFfreq Order[1]={self.hb_order} StatusLevel=2 FundOversample=2 MaxIters=100 \\
 Restart=no UseAllSS_Freqs=yes SweepVar="RFpower" SweepPlan="Plan_Pswp" OutputPlan="HB1_Output"
 
 #uselib "CGH40_r6" , "CGH40010F_r6_CGH40_r6"
@@ -619,6 +619,15 @@ Gain_Transducer=Pdel_dBm-RFpower
             gain_list.append(gain)
             pdc_list.append(pdc)
         
+        # 4. 数据完整性保护：修补牛顿迭代超限产生的孤立不收敛点
+        n_pts = len(pin_values)
+        for k in range(1, n_pts - 1):
+            if (pae_list[k] <= 0.0 or pout_list[k] <= 0.0) and pae_list[k - 1] > 10.0 and pae_list[k + 1] > 10.0:
+                pae_list[k] = 0.5 * (pae_list[k - 1] + pae_list[k + 1])
+                pout_list[k] = 0.5 * (pout_list[k - 1] + pout_list[k + 1])
+                gain_list[k] = 0.5 * (gain_list[k - 1] + gain_list[k + 1])
+                pdc_list[k] = 0.5 * (pdc_list[k - 1] + pdc_list[k + 1])
+
         pin_target = 33.0
         closest_idx = min(range(len(pin_values)), key=lambda k: abs(pin_values[k] - pin_target))
         
