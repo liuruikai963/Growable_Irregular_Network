@@ -175,6 +175,7 @@ HFSS 2021 R1 早于当前 PyAEDT 官方最低支持版本，需先做兼容性�
 - HFSS 优化的三端口不规则 Doherty OCN：`10.1109/LMWT.2025.3534192`
 - 自动生成有源/无源多层像素化毫米波 PA 版图：`10.1109/JSSC.2026.3656334`
 - He 等（杭州电子科技大学，IEEE T-MTT 2026 已录用）CSTL 轮廓叠加传输线 PA：`D:\study\research\text\不规则微带线\He 等 - 2026 - Design of Power Amplifiers Based on Contour-Superposed Transmission Line Structures With Algorithm A.pdf`。对常规微带线外轮廓做正弦级数扰动（傅里叶降维），MOIVYA-ISH 算法 + 椭圆阻抗约束目标函数，MATLAB-HFSS-ADS 联合优化；宽带 PA 1–3.5 GHz DE 63.0–75.1%，双频 PA DE>69%。其偏置线已纳入 HFSS 优化和阻抗核对（“bias 参与生成”已被部分占据），但拓扑固定（6 段级联不生长不剪枝）、无三端口 DC 连通约束、目标函数为阻抗匹配误差而非 EM–HB 大信号指标。该文对像素法的批评（维度 O(n²) 爆炸、窄缝电迁移）可为本项目支路粒度路线背书；其椭圆阻抗约束、傅里叶降维、HFSS 集总 RLC→ADS Murata 模型复核、蒙特卡洛容差验证可借鉴。用户此前上传的不规则铜 PA 板照片确认为该文实物。该文为用户实验室学长去年毕业论文，是本课题的直接前置工作；用户初始意图为基于其做出效果更好的不规则 PA。论文定位调整为实验室叙事第二章：学长解决固定拓扑下的几何不规则化（轮廓扰动+阻抗代理目标），本课题做拓扑自主（生长/剪枝）+ 三端口联合生成 + 大信号直接驱动。
+- 官方最终对标大表已在 `research/对照与评价矩阵.md` 冻结：严格以【杭电学长 He 等, T-MTT 2026】与【滑铁卢 Chen 等, T-MTT 2026】为基准行，横轴统一锁定 11 项纯微波量化指标（参考文献/发表年份/频段/Pout/PAE/Gain/S11/S21/S31/Pdc/元件规模），动态填入【对照组 A】与【创新组 B】最新数据。
 
 ## 11. 新颖性审查与查新防雷同壁垒（更新至 2026-09-06）
 
@@ -278,6 +279,8 @@ HFSS 2021 R1 早于当前 PyAEDT 官方最低支持版本，需先做兼容性�
 - 2026-09-08（早）：针对消融对照需求，完成成果目录三级分槽隔离（`baseline_sparam/`、`proposed_dual_fidelity/`、`ablation_comparison/`）与脚本解耦，新建并跑通消融同台竞技引擎 `compare_ablation.py`，实现理想 LC、纯 S 参数基准与双保真 S+HB 在相同坐标系下的四合一自动化出图与消融报告生成。
 - 2026-09-08（早）：柳锐凯完成全量一键演化与三方消融对标；对照组（5根微带）额定 PAE 达 68.55%（峰值 74.10%），创新组（仅4根微带）靶向演化出 4.8 GHz 谐波陷阱并实现额定 PAE=65.80%、Pout=42.71 dBm，两组微带网络均依靠自发谐波整形压降 5~6.5W 直流功耗，全面反超理想电感基准（63.61%），完成论文核心实验证据链闭环。
 - 2026-09-08（git）：完成云端私有仓库建档并推送成功，URL=https://github.com/liuruikai963/Growable_Irregular_Network；本地安装 GitHub CLI v2.100.0(便携于 D:\person_download_old\gh)，因 TRAE 沙箱拦截默认凭证目录写入，将 gh 配置目录 GH_CONFIG_DIR 指到工作区 .gh_config（已 .gitignore 排除）；push 3 个提交：9bcba5b(基线)/a25fef0(HB收敛性)/b776bfa(HB插值重构+CLI)，本地 main 与 origin/main 同步；后续 push 需带 GH_CONFIG_DIR=...\.gh_config。详细排障见 工作日志 2026-09-08 (git 版本控制建档)。
+- 2026-09-08（学术架构）：柳锐凯决策确立论文核心对照体系——“双标杆（杭电学长前置 CSTL 传承 + 滑铁卢顶刊图进化同向攻坚）”，并规范化生成 IEEE T-MTT Section IV 横向对标对比大表。
+
 
 
 
