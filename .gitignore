@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+
+# EDA 生成物（各模块 runs/ 及其派生）
+runs/
+*.net_data
+*_data/
+*.ds
+*.raw
+ADSlibconfig
+*.dds~
+
+# ADS 工程（整目录不纳入）
+references/
+work/
+
+# 系统标记
+.psm_jb_done
