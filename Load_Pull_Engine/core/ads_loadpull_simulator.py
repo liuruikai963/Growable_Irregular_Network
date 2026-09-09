@@ -49,6 +49,31 @@ class LoadPullPointResult:
     max_pout: float = 0.0               # 全 Pin 扫描范围内的最大 Pout (dBm)
 
 
+def get_adaptive_gate_match(freq_ghz: float) -> Tuple[float, float]:
+    """
+    根据工作频率自适应计算 Cree CGH40010F 栅极激励匹配网络 (C_shunt, L_series)
+    消除高频端 LC 并联短路效应，确保 2.0-3.6 GHz 宽带内管芯均获得饱和激励驱动
+    """
+    points = [
+        (2.0, 2.0, 0.05),
+        (2.4, 7.5, 0.60),
+        (2.8, 2.0, 0.60),
+        (3.2, 4.5, 0.30),
+        (3.6, 4.5, 0.05),
+    ]
+    if freq_ghz <= points[0][0]:
+        return points[0][1], points[0][2]
+    if freq_ghz >= points[-1][0]:
+        return points[-1][1], points[-1][2]
+    for i in range(len(points) - 1):
+        f1, c1, l1 = points[i]
+        f2, c2, l2 = points[i+1]
+        if f1 <= freq_ghz <= f2:
+            ratio = (freq_ghz - f1) / (f2 - f1)
+            return round(c1 + ratio * (c2 - c1), 4), round(l1 + ratio * (l2 - l1), 4)
+    return 4.5, 0.2
+
+
 class ADSLoadPullSimulator:
     """ADS 批量负载牵引求解器"""
     def __init__(self, work_dir: Optional[str] = None):
@@ -83,9 +108,11 @@ class ADSLoadPullSimulator:
         with open(cfg_path, "w", encoding="utf-8") as f:
             f.write(f"CGH40_r6\t{self.cgh40_lib}\n")
 
-    def build_netlist(self, r_load: float, x_load: float, run_id: str) -> str:
+    def build_netlist(self, r_load: float, x_load: float, run_id: str, f0_ghz: Optional[float] = None) -> str:
         """根据 RL 和 XL 生成大信号 HB 网表"""
-        omega = 2.0 * math.pi * config.F0_GHZ * 1e9
+        freq = f0_ghz if f0_ghz is not None else config.F0_GHZ
+        omega = 2.0 * math.pi * freq * 1e9
+        c_in_pf, l_in_nh = get_adaptive_gate_match(freq)
         
         # 确定电抗实现形式
         if abs(x_load) < 1e-4:
@@ -101,28 +128,28 @@ L:L_load N_mid 0 L={l_val_nh:.6f} nH R=1e-12 Ohm"""
             load_block = f"""R:R_load Vload N_mid R={r_load:.4f}
 C:C_load N_mid 0 C={c_val_pf:.6f} pF"""
 
-        netlist = f"""; ADS Load-Pull Simulation Netlist for ZL = ({r_load:.2f} + j{x_load:.2f}) Ohm
+        netlist = f"""; ADS Load-Pull Simulation Netlist for ZL = ({r_load:.2f} + j{x_load:.2f}) Ohm @ {freq:.2f} GHz
 Options ResourceUsage=yes UseNutmegFormat=no EnableOptim=no TopDesignName="{run_id}" DcopOutputNodeVoltages=yes DcopOutputPinCurrents=yes
 
 RFpower=30
-RFfreq={config.F0_GHZ} GHz
+RFfreq={freq:.4f} GHz
 Vhigh={config.VDS_VOLTAGE}
 Vlow={config.VGS_VOLTAGE}
 
 SweepPlan:Plan_Pswp Start={config.PIN_START} Stop={config.PIN_STOP} Step={config.PIN_STEP}
 
-OutputPlan:HB1_Output \
-      Type="Output" \
-      UseEquationNestLevel=yes \
-      EquationNestLevel=2 \
-      EquationName[1]="Pdel_W" \
-      EquationName[2]="Pdel_dBm" \
-      EquationName[3]="Pdc" \
-      EquationName[4]="P_In_Watts" \
-      EquationName[5]="PAE" \
+OutputPlan:HB1_Output \\
+      Type="Output" \\
+      UseEquationNestLevel=yes \\
+      EquationNestLevel=2 \\
+      EquationName[1]="Pdel_W" \\
+      EquationName[2]="Pdel_dBm" \\
+      EquationName[3]="Pdc" \\
+      EquationName[4]="P_In_Watts" \\
+      EquationName[5]="PAE" \\
       EquationName[6]="Gain_Transducer"
 
-HB:HB1 MaxOrder=6 Freq[1]=RFfreq Order[1]={config.HB_ORDER} StatusLevel=2 FundOversample=1 \
+HB:HB1 MaxOrder=6 Freq[1]=RFfreq Order[1]={config.HB_ORDER} StatusLevel=2 FundOversample=1 \\
 Restart=no UseAllSS_Freqs=yes SweepVar="RFpower" SweepPlan="Plan_Pswp" OutputPlan="HB1_Output"
 
 #uselib "CGH40_r6" , "CGH40010F_r6_CGH40_r6"
@@ -132,8 +159,9 @@ Port:PORT1 N_rf_in 0 Num=1 Z=50 P[1]=dbmtow(RFpower) Freq[1]=RFfreq Noise=no
 Short:I_input N_rf_in N_in_probe Mode=0 SaveCurrent=yes
 C:C_in_block N_in_probe N_in_match C=1.0 uF
 
-C:C_in_shunt N_in_match 0 C=9.284038 pF
-L:L_in_series N_in_match N_gate L=0.132629 nH R=1e-12 Ohm
+; 宽带自适应栅极激励匹配网络 (C_shunt, L_series)
+C:C_in_shunt N_in_match 0 C={c_in_pf:.6f} pF
+L:L_in_series N_in_match N_gate L={l_in_nh:.6f} nH R=1e-12 Ohm
 
 V_Source:SRC_VGS Vs_low 0 Type="V_DC" Vdc=Vlow SaveCurrent=1
 Short:Is_low Vs_low N_gate_choke Mode=0 SaveCurrent=yes
@@ -158,10 +186,11 @@ Gain_Transducer=Pdel_dBm-RFpower
 """
         return netlist
 
-    def simulate_point(self, r_load: float, x_load: float, idx: int = 0) -> LoadPullPointResult:
+    def simulate_point(self, r_load: float, x_load: float, idx: int = 0, f0_ghz: Optional[float] = None) -> LoadPullPointResult:
         """执行单个阻抗点的大信号仿真"""
-        run_id = f"lp_{idx}_{abs(int(r_load*100))}_{abs(int(x_load*100))}"
-        net_content = self.build_netlist(r_load, x_load, run_id)
+        freq = f0_ghz if f0_ghz is not None else config.F0_GHZ
+        run_id = f"lp_{idx}_{abs(int(r_load*100))}_{abs(int(x_load*100))}_{int(freq*100)}"
+        net_content = self.build_netlist(r_load, x_load, run_id, f0_ghz=freq)
         net_path = os.path.join(self.work_dir, f"{run_id}.net")
         with open(net_path, "w", encoding="utf-8") as f:
             f.write(net_content)

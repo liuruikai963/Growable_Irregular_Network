@@ -58,10 +58,10 @@ class ADSSimulator:
         self,
         ads_root: str = r"D:\study\scientific research\ADS\ADS2020",
         work_dir: Optional[str] = None,
-        f_start_ghz: float = 2.0,
-        f_stop_ghz: float = 3.0,
+        f_start_ghz: float = 1.8,
+        f_stop_ghz: float = 4.0,
         f_step_ghz: float = 0.05,
-        target_band: Tuple[float, float] = (2.3, 2.5),
+        target_band: Tuple[float, float] = (2.0, 3.6),
         z_port1: complex = 50.0,
         z_port2: complex = 50.0,
         clean_temp: bool = True

@@ -79,7 +79,7 @@ def run_hb_evaluation(target: str = "auto"):
             f.write(trans.generate_sparam_netlist(g_skel))
 
     simulator = ADSHBSimulator(
-        rf_freq_ghz=2.4,
+        rf_freq_ghz=2.8,
         vds=config.VDS_VOLTAGE,
         vgs=config.VGS_VOLTAGE,
         pin_start=-10.0,

@@ -57,10 +57,10 @@ class DualFidelityIndividual:
 
 
 def run_dual_fidelity_evolution(
-    pop_size: int = 12,
-    n_generations: int = 20,
-    elite_count: int = 3,
-    mutation_rate: float = 0.85
+    pop_size: int = getattr(config, 'POP_SIZE', 20),
+    n_generations: int = getattr(config, 'N_GENERATIONS', 40),
+    elite_count: int = getattr(config, 'ELITE_COUNT', 3),
+    mutation_rate: float = getattr(config, 'MUTATION_RATE', 0.85)
 ):
     print("=" * 80)
     print("  My_Optimizer —— 双保真度 S+HB 级联闭环驱动演化引擎 (四大创新点协同实战)")
@@ -78,7 +78,7 @@ def run_dual_fidelity_evolution(
         s21_gate_db=-2.0,
         r_dc_gate_ohm=0.30,
         pae_target=75.0,
-        pout_min_dbm=42.7,
+        pout_min_dbm=41.5,
         clean_temp=True
     )
 
@@ -195,7 +195,7 @@ def run_dual_fidelity_evolution(
     plot_evolution_summary(
         history=history,
         best_individual=best_ind,
-        target_band=(2.3, 2.5),
+        target_band=getattr(config, 'TARGET_BAND', (2.0, 3.6)),
         save_path=plot_path
     )
 
@@ -239,7 +239,7 @@ def _write_evolution_report(best_ind: DualFidelityIndividual, history: list, tot
         f"微带线总数量:   {g.get_component_count()} 根 (结构紧凑度极佳)",
         f"直流偏置电阻:   {res.r_dc:.4f} Ω (完全符合 R_dc <= 0.3Ω 不变量要求)",
         "",
-        "【小信号 S 参数指标 (2.3 - 2.5 GHz 目标频带)】",
+        "【小信号 S 参数指标 (2.0 - 3.6 GHz 超宽带目标频带)】",
         f"  - 带内平均反射 S11: {res.mean_s11_band:.2f} dB",
         f"  - 带内平均插损 S21: {res.mean_s21_band:.2f} dB (透射率 {10**(res.mean_s21_band/10)*100:.2f}%)",
         f"  - 偏置端口隔离 S31: {res.mean_s31_band:.2f} dB",
@@ -288,4 +288,9 @@ def _write_evolution_report(best_ind: DualFidelityIndividual, history: list, tot
 
 
 if __name__ == '__main__':
-    run_dual_fidelity_evolution(pop_size=16, n_generations=25, elite_count=3, mutation_rate=0.85)
+    run_dual_fidelity_evolution(
+        pop_size=getattr(config, 'POP_SIZE', 20),
+        n_generations=getattr(config, 'N_GENERATIONS', 40),
+        elite_count=getattr(config, 'ELITE_COUNT', 3),
+        mutation_rate=getattr(config, 'MUTATION_RATE', 0.85)
+    )

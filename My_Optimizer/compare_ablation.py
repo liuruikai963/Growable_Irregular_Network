@@ -44,7 +44,7 @@ def run_ablation_comparison():
     os.makedirs(ablat_dir, exist_ok=True)
 
     simulator = ADSHBSimulator(
-        rf_freq_ghz=2.4,
+        rf_freq_ghz=2.8,
         vds=config.VDS_VOLTAGE,
         vgs=config.VGS_VOLTAGE,
         pin_start=-10.0,

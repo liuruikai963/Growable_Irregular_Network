@@ -28,11 +28,43 @@ MAX_NET_DEGREE = 4            # 最大节点度数 (Cross 十字交叉)
 DEFAULT_N0 = 9                # 复杂度惩罚阈值 (超过 9 根微带开始增加剪枝压力)
 KAPPA = 1e-4                  # 复杂度惩罚系数
 
-# 2.4 GHz 与 4.8 GHz 微带波长参考 (Er=3.66, H=0.762mm)
-# 基波 2.4 GHz 导波长 lambda_g0 ~ 72 mm -> lambda_g0/4 ~ 18 mm, lambda_g0/8 ~ 9 mm
-# 二次谐波 4.8 GHz 导波长 lambda_g2 ~ 35 mm -> lambda_g2/4 ~ 8.7 mm (谐波短路陷阱黄金尺寸)
-LAMBDA_G0_QUARTER = 18.0
-LAMBDA_G2_QUARTER = 8.7
+# 2.0 ~ 3.6 GHz 超宽带导波长参考 (Rogers 4350B, Er=3.66, H=0.762mm, 中心频点 2.8 GHz)
+# 基波中心 2.8 GHz 导波长 lambda_g0 ~ 61.7 mm -> lambda_g0/4 ~ 15.4 mm
+# 二次谐波中心 5.6 GHz (4.0 ~ 7.2 GHz) 导波长 lambda_g2 ~ 30.8 mm -> lambda_g2/4 ~ 7.7 mm (谐波短路陷阱范围 6.0 ~ 10.5 mm)
+LAMBDA_G0_QUARTER = 15.4
+LAMBDA_G2_QUARTER = 7.7
+HARMONIC_L_RANGE = (6.0, 10.5)
+
+import json
+import os
+
+TRAJECTORY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "broadband_zopt_trajectory.json")
+BROADBAND_TRAJECTORY = []
+if os.path.exists(TRAJECTORY_FILE):
+    try:
+        with open(TRAJECTORY_FILE, "r", encoding="utf-8") as f:
+            BROADBAND_TRAJECTORY = json.load(f)
+    except Exception:
+        pass
+
+
+def get_target_impedance(freq_ghz: float = 2.8) -> Tuple[float, float]:
+    """从真实 Load-pull 轨迹中线性插值目标最佳阻抗 (R_opt, X_opt)"""
+    if not BROADBAND_TRAJECTORY:
+        return 14.0, 8.0  # 2.8 GHz 默认
+    pts = sorted(BROADBAND_TRAJECTORY, key=lambda x: x.get("freq_ghz", 2.8))
+    if freq_ghz <= pts[0]["freq_ghz"]:
+        return pts[0]["r_opt"], pts[0]["x_opt"]
+    if freq_ghz >= pts[-1]["freq_ghz"]:
+        return pts[-1]["r_opt"], pts[-1]["x_opt"]
+    for i in range(len(pts) - 1):
+        p1, p2 = pts[i], pts[i+1]
+        if p1["freq_ghz"] <= freq_ghz <= p2["freq_ghz"]:
+            ratio = (freq_ghz - p1["freq_ghz"]) / (p2["freq_ghz"] - p1["freq_ghz"])
+            r = p1["r_opt"] + ratio * (p2["r_opt"] - p1["r_opt"])
+            x = p1["x_opt"] + ratio * (p2["x_opt"] - p1["x_opt"])
+            return round(r, 2), round(x, 2)
+    return 14.0, 8.0
 
 
 def get_protected_components(graph: CircuitGraph) -> set:
@@ -59,20 +91,25 @@ def get_protected_components(graph: CircuitGraph) -> set:
 
 def op_physics_guided_growth(
     graph: CircuitGraph,
+    generation: int = 1,
     z_in_re: float = 50.0,
     z_in_im: float = 0.0,
-    harmonic_trap_needed: bool = False
+    harmonic_trap_needed: bool = False,
+    freq_ghz: float = 2.8
 ) -> Tuple[bool, str]:
     """
-    物理信号导向的靶向生长算子:
-    1. 若 harmonic_trap_needed 为 True (HB 检测到 2f0 电压大):
-       在靠近漏极的节点靶向生成针对 4.8 GHz 的 lambda/4 谐波短路陷阱 (~8.7 mm)
-    2. 若 z_in_im > 15.0 (呈现过度感抗):
-       靶向生成并联低阻抗开路电容枝节 (宽线、短线, ~4-8 mm, W ~ 3-5 mm)，下拉感抗
-    3. 若 z_in_re 失配严重 (<12 或 >28):
-       在主干上串联插入阻抗变换阶梯微带线
-    4. 兜底: 标准支路生长
+    物理信号导向的宽带靶向生长算子 (2.0-3.6 GHz 轨迹阻抗与 4.0-7.2 GHz 宽带谐波双轨诱导):
+    1. 策略 A (谐波波形反哺): 若 harmonic_trap_needed 为 True (HB 检测到 2f0 电压大):
+       在靠近漏极节点定向生成覆盖 4.0-7.2 GHz 的 lambda/4 谐波短路陷阱 (6.0~10.5 mm)，实现波形平顶整容
+    2. 策略 B (感抗补偿): 若 z_in_im > x_target + 5.0 (呈现过量感抗):
+       定向生成并联低阻抗开路电容枝节 (宽线、短线, ~3-8 mm, W ~ 3-6 mm)，拉低感抗
+    3. 策略 C (基波阻抗失配诱导): 若 |z_in_re - r_target| > 5.0 (偏离轨迹最佳实部):
+       在主干串联插入宽线阶梯变换段 (W ~ 2.0-5.0 mm)，完成大电流低阻匹配变换
+    4. 兜底: 标准支路探索生长
+    注：新生微带均打上 birth_generation 戳记，享有 2 代幼苗免死保护期。
     """
+    r_target, x_target = get_target_impedance(freq_ghz)
+
     # 寻找度数合规的候选连接节点 (优先选择靠近漏极 N_P1 的主干节点)
     candidate_nets = [
         n_id for n_id, net in graph.nets.items()
@@ -85,15 +122,15 @@ def op_physics_guided_growth(
     candidate_nets.sort(key=lambda n: 0 if n == "N_P1" else (1 if "N_d" in n or "N_main" in n else 2))
     target_net_id = candidate_nets[0] if random.random() < 0.75 else random.choice(candidate_nets)
 
-    # 策略 A: 谐波波形反哺 —— Class-F 二次谐波陷阱生长
+    # 策略 A: 谐波波形反哺 —— Class-F 二次谐波短路陷阱枝节 (覆盖 4.0 ~ 7.2 GHz 宽带谐波)
     if harmonic_trap_needed or random.random() < 0.25:
         stub_w = round(random.uniform(1.5, 3.5), 3)
-        # 精准匹配 4.8 GHz 四分之一波长 (~8.7 mm +/- 1.2 mm)
-        stub_l = round(random.gauss(LAMBDA_G2_QUARTER, 0.8), 3)
-        stub_l = max(L_MIN, min(L_MAX, stub_l))
+        # 精准匹配 2.0-3.6 GHz 对应的二次谐波四分之一波长 (~6.0 - 10.5 mm)
+        stub_l = round(random.uniform(HARMONIC_L_RANGE[0], HARMONIC_L_RANGE[1]), 3)
+        stub_l = max(L_MIN, min(25.0, stub_l))
         
         new_tl_id = graph.new_comp_id("TL_trap2f0")
-        new_tl = ComponentNode(new_tl_id, "TL", params={"W": stub_w, "L": stub_l})
+        new_tl = ComponentNode(new_tl_id, "TL", params={"W": stub_w, "L": stub_l}, birth_generation=generation)
         graph.add_component(new_tl)
         
         new_open_net_id = graph.new_net_id("N_trap_open")
@@ -101,15 +138,15 @@ def op_physics_guided_growth(
         
         graph.connect(new_tl_id, target_net_id)
         graph.connect(new_tl_id, new_open_net_id)
-        return True, f"物理生长[2f0谐波陷阱 Stub L={stub_l:.2f}mm W={stub_w:.2f}mm @{target_net_id}]"
+        return True, f"物理生长[2f0宽带谐波陷阱 Stub L={stub_l:.2f}mm W={stub_w:.2f}mm @{target_net_id} Gen={generation}]"
 
     # 策略 B: 阻抗感抗过大 -> 生长低阻抗并联微带电容 (宽微带、中短长度)
-    elif z_in_im > 15.0:
+    elif z_in_im > (x_target + 5.0):
         cap_w = round(random.uniform(3.0, 6.0), 3)   # 低特征阻抗 (等效大电容)
         cap_l = round(random.uniform(3.0, 8.0), 3)   # 容性电长度
         
         new_tl_id = graph.new_comp_id("TL_shuntC")
-        new_tl = ComponentNode(new_tl_id, "TL", params={"W": cap_w, "L": cap_l})
+        new_tl = ComponentNode(new_tl_id, "TL", params={"W": cap_w, "L": cap_l}, birth_generation=generation)
         graph.add_component(new_tl)
         
         new_open_net_id = graph.new_net_id("N_cap_open")
@@ -117,10 +154,10 @@ def op_physics_guided_growth(
         
         graph.connect(new_tl_id, target_net_id)
         graph.connect(new_tl_id, new_open_net_id)
-        return True, f"物理生长[感抗补偿低阻开路电容枝节 W={cap_w:.2f}mm L={cap_l:.2f}mm]"
+        return True, f"物理生长[感抗补偿低阻开路电容枝节 W={cap_w:.2f}mm L={cap_l:.2f}mm (X_target={x_target:.1f}Ω) Gen={generation}]"
 
-    # 策略 C: 实部阻抗失配 -> 阶梯微带变换插入
-    elif abs(z_in_re - 18.0) > 8.0:
+    # 策略 C: 宽带基波阻抗实部失配 -> 宽线阻抗变换阶梯微带线插入
+    elif abs(z_in_re - r_target) > 5.0:
         tl_keys = [k for k, v in graph.components.items() if v.comp_type == 'TL' and not v.is_locked]
         if tl_keys:
             target_tl_id = random.choice(tl_keys)
@@ -128,47 +165,53 @@ def op_physics_guided_growth(
             nets = graph.comp_to_nets.get(target_tl_id, [])
             if len(nets) == 2:
                 old_l = old_tl.params.get('L', 6.0)
-                old_tl.params['L'] = max(L_MIN, round(old_l * 0.5, 3))
+                old_tl.params['L'] = max(0.5, round(old_l * 0.5, 3))
                 
                 mid_net_id = graph.new_net_id("N_trans")
                 graph.add_net(NetNode(mid_net_id))
                 
-                new_w = round(random.uniform(1.2, 4.0), 3)
-                new_l = max(L_MIN, round(old_l * 0.5, 3))
+                new_w = round(random.uniform(2.0, 5.0), 3)  # 宽线低阻匹配
+                new_l = max(0.5, round(old_l * 0.5, 3))
                 new_tl_id = graph.new_comp_id("TL_trans")
-                graph.add_component(ComponentNode(new_tl_id, "TL", params={"W": new_w, "L": new_l}))
+                graph.add_component(ComponentNode(new_tl_id, "TL", params={"W": new_w, "L": new_l}, birth_generation=generation))
                 
                 net_b = nets[1]
                 graph.disconnect(target_tl_id, net_b)
                 graph.connect(target_tl_id, mid_net_id)
                 graph.connect(new_tl_id, mid_net_id)
                 graph.connect(new_tl_id, net_b)
-                return True, f"物理生长[阻抗变换阶梯微带线 W={new_w:.2f}mm L={new_l:.2f}mm]"
+                return True, f"物理生长[宽带阻抗变换宽线阶梯 W={new_w:.2f}mm L={new_l:.2f}mm (R_target={r_target:.1f}Ω) Gen={generation}]"
 
     # 兜底常规探索性支路生长
     init_w = round(random.uniform(1.0, 4.5), 3)
     init_l = round(random.uniform(2.0, 10.0), 3)
     new_tl_id = graph.new_comp_id("TL_stub")
-    graph.add_component(ComponentNode(new_tl_id, "TL", params={"W": init_w, "L": init_l}))
+    graph.add_component(ComponentNode(new_tl_id, "TL", params={"W": init_w, "L": init_l}, birth_generation=generation))
     new_open_id = graph.new_net_id("N_open")
     graph.add_net(NetNode(new_open_id))
     graph.connect(new_tl_id, target_net_id)
     graph.connect(new_tl_id, new_open_id)
-    return True, f"物理生长[自适应探索枝节 W={init_w:.2f}mm L={init_l:.2f}mm]"
+    return True, f"物理生长[自适应探索枝节 W={init_w:.2f}mm L={init_l:.2f}mm Gen={generation}]"
 
 
-def op_physics_guided_prune(graph: CircuitGraph) -> Tuple[bool, str]:
+def op_physics_guided_prune(graph: CircuitGraph, generation: int = 1) -> Tuple[bool, str]:
     """
     物理死区与开路盲肠识别剪枝算子:
     1. 提取所有开路枝节 (一端度数为 1 的悬空微带)
     2. 严格核验图拓扑不变量：排除 VDD 供电大电流通道与主路元件 (享有绝对免死权)
-    3. 识别极短无用微带 (L < 1.0mm) 或微带线数超标时的盲肠支路进行高概率精准切除
+    3. 优化二【新生枝节幼苗保护】：新长出不足 2 代的微带线拥有免死金牌，破除贪婪早熟锁死
+    4. 识别极短无用微带 (L < 1.0mm) 或微带线数超标时的盲肠支路进行高概率精准切除
     """
     protected = get_protected_components(graph)
     
     stub_candidates = []
     for c_id, comp in graph.components.items():
         if comp.comp_type == 'TL' and c_id not in protected:
+            # 幼苗免死保护期：刚长出不足 2 代的微带线严禁切除，给予参数充分打磨时间
+            birth_gen = getattr(comp, 'birth_generation', 0)
+            if (generation - birth_gen) < 2:
+                continue
+
             nets = graph.comp_to_nets.get(c_id, [])
             if len(nets) == 2:
                 deg0 = len(graph.net_to_comps.get(nets[0], []))
@@ -179,7 +222,7 @@ def op_physics_guided_prune(graph: CircuitGraph) -> Tuple[bool, str]:
                     stub_candidates.append((c_id, open_net, comp))
 
     if not stub_candidates:
-        return False, "无合法可剪枝枝节(受不变量保护)"
+        return False, "无合法可剪枝枝节(受不变量或幼苗免死保护)"
 
     # 计算剪枝优先级评分: 长度极短 (L < 1.2mm) 或总数超标时的边缘枝节拥有极高剪枝权重
     scored_stubs = []
@@ -210,19 +253,20 @@ def op_physics_guided_prune(graph: CircuitGraph) -> Tuple[bool, str]:
     graph.remove_component(target_tl_id)
     graph.remove_net(target_open_net)
 
-    return True, f"物理剪枝[剔除电磁死区/盲肠枝节 {target_tl_id} L={length:.2f}mm (直流通道受保护)]"
+    return True, f"物理剪枝[剔除电磁死区/盲肠枝节 {target_tl_id} L={length:.2f}mm (直流/幼苗受保护)]"
 
 
 def mutate_graph_physics_guided(
     graph: CircuitGraph,
     generation: int = 1,
     max_generations: int = 30,
-    z_in_re: float = 18.0,
+    z_in_re: float = 14.0,
     z_in_im: float = 8.0,
-    harmonic_trap_needed: bool = False
+    harmonic_trap_needed: bool = False,
+    freq_ghz: float = 2.8
 ) -> Tuple[CircuitGraph, str]:
     """
-    物理先验与大信号态反哺的总变异调度器
+    物理先验与大信号态反哺的总变异调度器 (支持 2.0-3.6 GHz 任意工作频段自适应驱动)
     """
     from graph_operators import mutate_parameters
     
@@ -241,13 +285,14 @@ def mutate_graph_physics_guided(
             # 拓扑操作: 根据微带线数量智能决定偏向生长还是剪枝
             if tl_count >= DEFAULT_N0 + 2:
                 # 支路过多，强制剪枝为主
-                success, msg = op_physics_guided_prune(new_g)
+                success, msg = op_physics_guided_prune(new_g, generation=generation)
                 if success:
                     ops_log.append(msg)
             elif tl_count <= 5:
                 # 支路过少，强制生长
                 success, msg = op_physics_guided_growth(
-                    new_g, z_in_re=z_in_re, z_in_im=z_in_im, harmonic_trap_needed=harmonic_trap_needed
+                    new_g, generation=generation, z_in_re=z_in_re, z_in_im=z_in_im,
+                    harmonic_trap_needed=harmonic_trap_needed, freq_ghz=freq_ghz
                 )
                 if success:
                     ops_log.append(msg)
@@ -255,12 +300,13 @@ def mutate_graph_physics_guided(
                 # 平衡期: 60% 物理生长, 40% 物理剪枝
                 if random.random() < 0.60:
                     success, msg = op_physics_guided_growth(
-                        new_g, z_in_re=z_in_re, z_in_im=z_in_im, harmonic_trap_needed=harmonic_trap_needed
+                        new_g, generation=generation, z_in_re=z_in_re, z_in_im=z_in_im,
+                        harmonic_trap_needed=harmonic_trap_needed, freq_ghz=freq_ghz
                     )
                     if success:
                         ops_log.append(msg)
                 else:
-                    success, msg = op_physics_guided_prune(new_g)
+                    success, msg = op_physics_guided_prune(new_g, generation=generation)
                     if success:
                         ops_log.append(msg)
         else:

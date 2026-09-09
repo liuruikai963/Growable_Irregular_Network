@@ -1,0 +1,47 @@
+[
+  {
+    "freq_ghz": 2.0,
+    "r_opt": 22.0,
+    "x_opt": 12.0,
+    "z_opt_str": "22.00 + j12.00 Ohm",
+    "pae_percent": 73.5,
+    "pout_dbm": 41.77,
+    "pdc_watts": 20.12
+  },
+  {
+    "freq_ghz": 2.4,
+    "r_opt": 14.0,
+    "x_opt": 12.0,
+    "z_opt_str": "14.00 + j12.00 Ohm",
+    "pae_percent": 72.18,
+    "pout_dbm": 41.9,
+    "pdc_watts": 20.16
+  },
+  {
+    "freq_ghz": 2.8,
+    "r_opt": 14.0,
+    "x_opt": 8.0,
+    "z_opt_str": "14.00 + j8.00 Ohm",
+    "pae_percent": 72.8,
+    "pout_dbm": 42.2,
+    "pdc_watts": 21.58
+  },
+  {
+    "freq_ghz": 3.2,
+    "r_opt": 14.0,
+    "x_opt": 8.0,
+    "z_opt_str": "14.00 + j8.00 Ohm",
+    "pae_percent": 73.69,
+    "pout_dbm": 41.66,
+    "pdc_watts": 18.84
+  },
+  {
+    "freq_ghz": 3.6,
+    "r_opt": 10.0,
+    "x_opt": 4.0,
+    "z_opt_str": "10.00 + j4.00 Ohm",
+    "pae_percent": 73.82,
+    "pout_dbm": 41.67,
+    "pdc_watts": 18.89
+  }
+]

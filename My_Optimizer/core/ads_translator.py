@@ -29,8 +29,8 @@ class ADSNetlistTranslator:
         t_mm: float = 0.035,
         tand: float = 0.0037,
         cond: float = 5.813e7,
-        f_start_ghz: float = 2.0,
-        f_stop_ghz: float = 3.0,
+        f_start_ghz: float = 1.8,
+        f_stop_ghz: float = 4.0,
         f_step_ghz: float = 0.05,
         z_port1: complex = 50.0,
         z_port2: complex = 50.0

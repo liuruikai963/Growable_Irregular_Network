@@ -27,7 +27,8 @@ class ComponentNode:
         node_id: str,
         comp_type: str,  # 'TL' (Microstrip Line), 'Port' 或 'C' (Capacitor)
         params: Optional[Dict[str, float]] = None,
-        is_locked: bool = False  # 是否锁定不可删除 (例如固定端口、隔直电容)
+        is_locked: bool = False,  # 是否锁定不可删除 (例如固定端口、隔直电容)
+        birth_generation: int = 0  # 出生世代 (用于幼苗免死保护期机制)
     ):
         self.node_id = node_id
         self.comp_type = comp_type
@@ -36,12 +37,13 @@ class ComponentNode:
         # 针对端口: Z0 (Ohm)
         self.params = params if params else {}
         self.is_locked = is_locked
+        self.birth_generation = birth_generation
 
     def __repr__(self):
         if self.comp_type == 'TL':
             w = self.params.get('W', 1.0)
             l = self.params.get('L', 5.0)
-            return f"TL[{self.node_id}](W={w:.2f}mm, L={l:.2f}mm)"
+            return f"TL[{self.node_id}](W={w:.2f}mm, L={l:.2f}mm, Gen={self.birth_generation})"
         elif self.comp_type == 'C':
             c = self.params.get('C', 15.0)
             return f"C[{self.node_id}]({c:.1f}pF)"

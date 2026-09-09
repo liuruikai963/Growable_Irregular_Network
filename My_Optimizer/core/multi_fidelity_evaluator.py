@@ -64,7 +64,7 @@ class MultiFidelityEvaluator:
         s21_gate_db: float = -2.0,       # S21 门禁阈值 (插损不能过大)
         r_dc_gate_ohm: float = 0.30,     # 直流电阻门禁阈值
         pae_target: float = 75.0,        # 目标 PAE (%)
-        pout_min_dbm: float = 42.7,      # 最低输出功率达标线 (dBm)
+        pout_min_dbm: float = 41.5,      # 饱和输出功率达标线 (dBm, 10W芯片大信号满推)
         clean_temp: bool = True
     ):
         self.enable_hb = enable_hb
@@ -74,14 +74,24 @@ class MultiFidelityEvaluator:
         self.pae_target = pae_target
         self.pout_min_dbm = pout_min_dbm
         
-        # 初始化底层仿真器
-        self.sp_simulator = ADSSimulator(clean_temp=clean_temp)
-        self.translator = ADSNetlistTranslator()
+        # 初始化底层仿真器 (2.0 ~ 3.6 GHz 超宽带)
+        self.sp_simulator = ADSSimulator(
+            f_start_ghz=1.8,
+            f_stop_ghz=4.0,
+            f_step_ghz=0.05,
+            target_band=(2.0, 3.6),
+            clean_temp=clean_temp
+        )
+        self.translator = ADSNetlistTranslator(
+            f_start_ghz=1.8,
+            f_stop_ghz=4.0,
+            f_step_ghz=0.05
+        )
         
         if self.enable_hb:
-            # 配置高速单点/核心点 HB 仿真 (Pin = 33.0 dBm 额定饱和点，Order=5)
+            # 配置高速单点/核心点 HB 仿真 (中心频点 2.8 GHz, Pin = 33.0 dBm 额定饱和点，Order=5)
             self.hb_simulator = ADSHBSimulator(
-                rf_freq_ghz=2.4,
+                rf_freq_ghz=2.8,
                 vds=28.0,
                 vgs=-2.7,
                 pin_start=33.0,
@@ -203,8 +213,10 @@ class MultiFidelityEvaluator:
         pout_penalty = max(0.0, self.pout_min_dbm - pout) * 8.0
         # 辅以极小权重的 S11 约束
         s11_term = max(0.0, (sp_res.mean_s11_band + 20.0) * 0.1)
+        # 优化一：注入 S21 极低插损物理刚性约束 (无源微带主干必须死守 S21 >= -0.08 dB)
+        s21_loss_penalty = 10.0 * max(0.0, -0.08 - sp_res.mean_s21_band)
 
-        hb_fitness = pae_deficit + pout_penalty + s11_term
+        hb_fitness = pae_deficit + pout_penalty + s11_term + s21_loss_penalty
 
         # 判断是否需要 2f0 谐波陷阱反哺：如果 PAE 依然低于 68% 或直流功耗 Pdc > 28W
         harmonic_trap_needed = (pae < 68.0 or pdc > 27.0)
