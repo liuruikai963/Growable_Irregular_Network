@@ -39,5 +39,5 @@ POP_SIZE = 20             # 种群规模 (每代保留的电路数量)
 N_GENERATIONS = 40        # 进化代数 (40 代深度退火收敛)
 ELITE_COUNT = 3           # 精英保留数量
 MUTATION_RATE = 0.85      # 变异概率
-N0_COMPLEXITY = 12        # 复杂度控制阈值 (超过 12 根微带后施加剪枝惩罚)
+N0_COMPLEXITY = 8         # 复杂度控制阈值 (1~7根为零惩罚平原区，超过8根施加轻微剪枝压力)
 

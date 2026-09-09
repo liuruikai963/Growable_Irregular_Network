@@ -22,7 +22,7 @@ if sys.stdout:
 W_MIN, W_MAX = 0.3, 10.0   # 微带线宽度 W 范围 (mm)
 L_MIN, L_MAX = 0.3, 20.0   # 微带线长度 L 范围 (mm)
 MAX_NET_DEGREE = 4         # 最大接头度数 (Cross 十字交叉)
-DEFAULT_N0 = 12            # 复杂度惩罚阈值 (超过 12 根微带线开始剪枝惩罚)
+DEFAULT_N0 = 8             # 复杂度惩罚阈值 (1~7根为零惩罚自由平原区，超过8根开始轻微剪枝压力)
 KAPPA = 1e-6               # 复杂度缩放系数
 
 
@@ -30,7 +30,7 @@ def calculate_complexity_penalty(graph: CircuitGraph, n0: int = DEFAULT_N0, kapp
     """
     计算论文公式 (6) 的复杂度惩罚项:
     C = kappa * max(0, n - n0)
-    当微带线数量 n > n0 时施加惩罚，迫使算法自动剪枝
+    当微带线数量 n > n0 时施加惩罚，迫使算法自动剪枝 (1~7 根零惩罚平原区)
     """
     n = graph.get_component_count()
     return kappa * max(0, n - n0)

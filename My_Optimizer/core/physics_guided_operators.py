@@ -25,7 +25,7 @@ if sys.stdout:
 W_MIN, W_MAX = 0.3, 10.0      # 微带线宽度 W 范围 (mm)
 L_MIN, L_MAX = 0.5, 25.0      # 微带线长度 L 范围 (mm)
 MAX_NET_DEGREE = 4            # 最大节点度数 (Cross 十字交叉)
-DEFAULT_N0 = 9                # 复杂度惩罚阈值 (超过 9 根微带开始增加剪枝压力)
+DEFAULT_N0 = 8                # 复杂度惩罚阈值 (1~7根为零惩罚平原区，超过8根施加轻微剪枝压力)
 KAPPA = 1e-4                  # 复杂度惩罚系数
 
 # 2.0 ~ 3.6 GHz 超宽带导波长参考 (Rogers 4350B, Er=3.66, H=0.762mm, 中心频点 2.8 GHz)
@@ -89,6 +89,24 @@ def get_protected_components(graph: CircuitGraph) -> set:
     return protected
 
 
+def co_tune_adjacent_microstrips(graph: CircuitGraph, net_id: str):
+    """
+    伴生局域微调 (Co-Evolutionary Fine-Tuning):
+    当新微带长出在 net_id 处时，对挂载在该节点上的已有相邻微带参数进行轻微协同微调 (±5%~10%)，
+    消除新生未调阶梯引起的剧烈瞬态失配，破除贪婪早熟抹杀。
+    """
+    comps = graph.net_to_comps.get(net_id, [])
+    for c_id in comps:
+        comp = graph.components.get(c_id)
+        if comp and comp.comp_type == 'TL' and not comp.is_locked:
+            old_w = comp.params.get('W', 1.66)
+            old_l = comp.params.get('L', 5.0)
+            factor_w = random.uniform(0.95, 1.05)
+            factor_l = random.uniform(0.95, 1.05)
+            comp.params['W'] = round(max(W_MIN, min(W_MAX, old_w * factor_w)), 3)
+            comp.params['L'] = round(max(L_MIN, min(L_MAX, old_l * factor_l)), 3)
+
+
 def op_physics_guided_growth(
     graph: CircuitGraph,
     generation: int = 1,
@@ -105,7 +123,8 @@ def op_physics_guided_growth(
        定向生成并联低阻抗开路电容枝节 (宽线、短线, ~3-8 mm, W ~ 3-6 mm)，拉低感抗
     3. 策略 C (基波阻抗失配诱导): 若 |z_in_re - r_target| > 5.0 (偏离轨迹最佳实部):
        在主干串联插入宽线阶梯变换段 (W ~ 2.0-5.0 mm)，完成大电流低阻匹配变换
-    4. 兜底: 标准支路探索生长
+    4. 伴生局域微调: 新生枝节挂载后自动触发相邻微带阻抗协同微调，避免贪婪早熟抹杀
+    5. 兜底: 标准支路探索生长
     注：新生微带均打上 birth_generation 戳记，享有 2 代幼苗免死保护期。
     """
     r_target, x_target = get_target_impedance(freq_ghz)
@@ -121,6 +140,9 @@ def op_physics_guided_growth(
     # 优先选择离 N_P1 最近的节点
     candidate_nets.sort(key=lambda n: 0 if n == "N_P1" else (1 if "N_d" in n or "N_main" in n else 2))
     target_net_id = candidate_nets[0] if random.random() < 0.75 else random.choice(candidate_nets)
+
+    # 伴生局域微调前置准备
+    co_tune_adjacent_microstrips(graph, target_net_id)
 
     # 策略 A: 谐波波形反哺 —— Class-F 二次谐波短路陷阱枝节 (覆盖 4.0 ~ 7.2 GHz 宽带谐波)
     if harmonic_trap_needed or random.random() < 0.25:
@@ -282,14 +304,14 @@ def mutate_graph_physics_guided(
 
     for _ in range(num_ops):
         if random.random() < topo_prob:
-            # 拓扑操作: 根据微带线数量智能决定偏向生长还是剪枝
+            # 拓扑操作: 释放拓扑自由度 (逼近 Bode-Fano 超宽带极限与多谐振极点)
             if tl_count >= DEFAULT_N0 + 2:
-                # 支路过多，强制剪枝为主
+                # 支路过多 (>10)，启动剪枝压力
                 success, msg = op_physics_guided_prune(new_g, generation=generation)
                 if success:
                     ops_log.append(msg)
-            elif tl_count <= 5:
-                # 支路过少，强制生长
+            elif tl_count <= 6:
+                # 支路不足 6 根时，根据超宽带 Bode-Fano 匹配与双谐波陷阱需求，强制定向物理生长
                 success, msg = op_physics_guided_growth(
                     new_g, generation=generation, z_in_re=z_in_re, z_in_im=z_in_im,
                     harmonic_trap_needed=harmonic_trap_needed, freq_ghz=freq_ghz
@@ -297,8 +319,8 @@ def mutate_graph_physics_guided(
                 if success:
                     ops_log.append(msg)
             else:
-                # 平衡期: 60% 物理生长, 40% 物理剪枝
-                if random.random() < 0.60:
+                # 7~8 根零惩罚平原期: 65% 物理靶向生长, 35% 物理精准剪枝
+                if random.random() < 0.65:
                     success, msg = op_physics_guided_growth(
                         new_g, generation=generation, z_in_re=z_in_re, z_in_im=z_in_im,
                         harmonic_trap_needed=harmonic_trap_needed, freq_ghz=freq_ghz

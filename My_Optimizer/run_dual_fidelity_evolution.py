@@ -206,13 +206,32 @@ def run_dual_fidelity_evolution(
 
     # 自动无缝衔接大信号 HB 连续功率扫描验证
     print("\n" + "=" * 80)
-    print("  [一键闭环联动] 演化已完成，正在自动执行 Cree CGH40010F 大信号 HB 全功率扫描验证...")
+    print("  [一键闭环联动 1/2] 正在自动执行 Cree CGH40010F 大信号 HB 全功率扫描验证...")
     print("=" * 80)
     from run_hb_evaluation import run_hb_evaluation
     run_hb_evaluation(target="proposed")
 
+    # 自动无缝衔接学长 CSTL 傅里叶连续轮廓柔化与 Ansys HFSS 3D EM 建模
     print("\n" + "=" * 80)
-    print("  [圆满成功] 双保真度 S+HB 闭环演化与全功率大信号验证一键完成！")
+    print("  [一键闭环联动 2/2] 正在启动 CSTL 连续不规则轮廓柔化与 Ansys HFSS 3D EM 全波建模...")
+    print("=" * 80)
+    from hfss_automation import HFSSAutomation
+    from cstl_contour import CSTLMacroMicroSynthesizer
+    
+    tl_chain = []
+    for c_id, comp in best_ind.graph.components.items():
+        if comp.comp_type == 'TL':
+            tl_chain.append({"W": comp.params.get('W', 1.66), "L": comp.params.get('L', 5.0)})
+    synth = CSTLMacroMicroSynthesizer(m_order=2)
+    cstl_report = synth.evaluate_step_discontinuity_reduction(tl_chain)
+    print(f"  * CSTL 傅里叶平滑结果: 消除了 {cstl_report['num_stepped_discontinuities_eliminated']} 处阶梯突变 (最大单级跳变 {cstl_report['max_step_width_discontinuity_mm']} mm)")
+
+    hfss_bot = HFSSAutomation()
+    hfss_res = hfss_bot.execute_and_verify(best_ind.graph, project_name="Proposed_CSTL_Network")
+    print(f"  * HFSS 3D EM 全波带内指标: S11={hfss_res['mean_s11']:.2f} dB, S21={hfss_res['mean_s21']:.2f} dB, S31={hfss_res['mean_s31']:.2f} dB")
+
+    print("\n" + "=" * 80)
+    print("  [圆满成功] 双保真度 S+HB 闭环演化 + CSTL 轮廓平滑 + HFSS 3D EM 全波建模一键全流程闭环完成！")
     print("=" * 80)
     return best_ind
 
@@ -244,10 +263,13 @@ def _write_evolution_report(best_ind: DualFidelityIndividual, history: list, tot
         f"  - 带内平均插损 S21: {res.mean_s21_band:.2f} dB (透射率 {10**(res.mean_s21_band/10)*100:.2f}%)",
         f"  - 偏置端口隔离 S31: {res.mean_s31_band:.2f} dB",
         "",
-        "【大信号 HB 非线性物理指标 (Pin = 33 dBm 额定饱和工作点)】",
-        f"  - 功率附加效率 (PAE): {res.pae_at_33:.2f}%",
-        f"  - 饱和输出功率 (Pout): {res.pout_at_33:.2f} dBm ({10**((res.pout_at_33-30)/10):.2f} W)",
-        f"  - 直流功耗 (Pdc):      {res.pdc_at_33:.2f} W",
+        "【大信号 HB 非线性多频点联合指标 (Pin = 33 dBm 额定饱和工作点)】",
+        f"  - 加权综合附加效率 (PAE_weighted): {getattr(res, 'pae_weighted', res.pae_at_33):.2f}%",
+        f"  - 2.0 GHz 低频边界 PAE:            {getattr(res, 'pae_20', res.pae_at_33):.2f}%",
+        f"  - 2.8 GHz 中心频点 PAE:            {getattr(res, 'pae_28', res.pae_at_33):.2f}%",
+        f"  - 3.6 GHz 高频边界 PAE:            {getattr(res, 'pae_36', res.pae_at_33):.2f}%",
+        f"  - 最差饱和输出功率 (Pout_min):     {getattr(res, 'pout_min', res.pout_at_33):.2f} dBm ({10**((getattr(res, 'pout_min', res.pout_at_33)-30)/10):.2f} W)",
+        f"  - 加权直流功耗 (Pdc_weighted):     {res.pdc_at_33:.2f} W",
         "",
         "--------------------------------------------------------------------------------",
         "二、 最优电路微带拓扑拓扑连接",

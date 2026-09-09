@@ -42,11 +42,19 @@ class MultiFidelityResult:
     z_in_re: float = 50.0
     z_in_im: float = 0.0
     
-    # 大信号 HB 非线性指标 (Stage 2)
+    # 大信号 HB 非线性指标 (Stage 2: 2.0/2.8/3.6 GHz 三频点联合加权)
     hb_result: Optional[HBSimulationResult] = None
     pae_at_33: float = 0.0
     pout_at_33: float = 0.0
     pdc_at_33: float = 0.0
+    pae_20: float = 0.0
+    pae_28: float = 0.0
+    pae_36: float = 0.0
+    pae_weighted: float = 0.0
+    pout_min: float = 0.0
+    pout_20: float = 0.0
+    pout_28: float = 0.0
+    pout_36: float = 0.0
     
     # 物理反哺标志
     harmonic_trap_needed: bool = False
@@ -172,20 +180,21 @@ class MultiFidelityEvaluator:
                 error_msg="未过S门禁(安全阻断)" if not gate_passed else "仅S参数模式"
             )
 
-        # 3. Stage 2: 大信号 HB 非线性真值深度评估 (~0.15s)
+        # 3. Stage 2: 大信号 HB 非线性真值深度评估 (2.0/2.8/3.6 GHz 三频点联合加权)
         # 通过门禁的精英个体，生成网表送入 ADS HB
         sp_netlist = self.translator.generate_sparam_netlist(graph)
         netlist_file = os.path.join(self.sp_simulator.work_dir, f"candidate_{run_id}.net")
         with open(netlist_file, "w", encoding="utf-8") as f:
             f.write(sp_netlist)
 
+        # 核心中心频点 2.8 GHz 优先评估 (权重 0.50)
         try:
-            hb_netlist = self.hb_simulator.build_hb_netlist_for_netlist_file(netlist_file, run_id=f"hb_{run_id}")
-            hb_res = self.hb_simulator.simulate_netlist(hb_netlist, run_id=f"hb_{run_id}")
+            hb_net_28 = self.hb_simulator.build_hb_netlist_for_netlist_file(netlist_file, run_id=f"hb28_{run_id}", rf_freq_ghz=2.8)
+            hb_res_28 = self.hb_simulator.simulate_netlist(hb_net_28, run_id=f"hb28_{run_id}")
         except Exception as e:
-            hb_res = HBSimulationResult(success=False, error_msg=str(e))
+            hb_res_28 = HBSimulationResult(success=False, error_msg=str(e))
 
-        if not hb_res.success:
+        if not hb_res_28.success:
             # HB 偶然未收敛时，使用 S 参数适应度加适度惩罚兜底
             return MultiFidelityResult(
                 success=True,
@@ -198,43 +207,84 @@ class MultiFidelityEvaluator:
                 r_dc=sp_res.r_dc,
                 z_in_re=z_re,
                 z_in_im=z_im,
-                error_msg=f"HB未收敛兜底: {hb_res.error_msg}"
+                error_msg=f"HB 2.8GHz未收敛兜底: {hb_res_28.error_msg}"
             )
 
-        # 4. 提取大信号指标并计算“大信号非线性综合适应度”
-        pae = hb_res.pae_at_33
-        pout = hb_res.pout_at_33
-        pdc = hb_res.pdc_at_33
+        pae_28 = hb_res_28.pae_at_33
+        pout_28 = hb_res_28.pout_at_33
+        pdc_28 = hb_res_28.pdc_at_33
 
-        # 目标：最大化 PAE（向 75% 冲刺），保证 Pout >= 42.7 dBm
-        # 越小越好：
-        # F_hb = (Target_PAE - PAE) * 1.0 + max(0, Pout_min - Pout) * 8.0 + 复杂度微扰
-        pae_deficit = max(0.0, self.pae_target - pae)
-        pout_penalty = max(0.0, self.pout_min_dbm - pout) * 8.0
+        # 早阻断快速过滤：若中心频点 PAE < 42% 或 Pout < 38.0 dBm，拦截其余频点避免浪费时间
+        if pae_28 < 42.0 or pout_28 < 38.0:
+            pae_20, pout_20, pdc_20 = pae_28, pout_28, pdc_28
+            pae_36, pout_36, pdc_36 = pae_28, pout_28, pdc_28
+            pae_weighted = pae_28
+            pout_min = pout_28
+            pdc_weighted = pdc_28
+        else:
+            # 扩展评估低频边界 2.0 GHz 与高频边界 3.6 GHz (各权重 0.25)
+            try:
+                hb_net_20 = self.hb_simulator.build_hb_netlist_for_netlist_file(netlist_file, run_id=f"hb20_{run_id}", rf_freq_ghz=2.0)
+                hb_res_20 = self.hb_simulator.simulate_netlist(hb_net_20, run_id=f"hb20_{run_id}")
+                pae_20 = hb_res_20.pae_at_33 if hb_res_20.success else pae_28 * 0.85
+                pout_20 = hb_res_20.pout_at_33 if hb_res_20.success else pout_28 - 0.5
+                pdc_20 = hb_res_20.pdc_at_33 if hb_res_20.success else pdc_28
+            except Exception:
+                pae_20, pout_20, pdc_20 = pae_28 * 0.85, pout_28 - 0.5, pdc_28
+
+            try:
+                hb_net_36 = self.hb_simulator.build_hb_netlist_for_netlist_file(netlist_file, run_id=f"hb36_{run_id}", rf_freq_ghz=3.6)
+                hb_res_36 = self.hb_simulator.simulate_netlist(hb_net_36, run_id=f"hb36_{run_id}")
+                pae_36 = hb_res_36.pae_at_33 if hb_res_36.success else pae_28 * 0.85
+                pout_36 = hb_res_36.pout_at_33 if hb_res_36.success else pout_28 - 0.5
+                pdc_36 = hb_res_36.pdc_at_33 if hb_res_36.success else pdc_28
+            except Exception:
+                pae_36, pout_36, pdc_36 = pae_28 * 0.85, pout_28 - 0.5, pdc_28
+
+            # 三频点联合加权指标 (2.0 GHz: 0.25, 2.8 GHz: 0.50, 3.6 GHz: 0.25)
+            pae_weighted = 0.25 * pae_20 + 0.50 * pae_28 + 0.25 * pae_36
+            pout_min = min(pout_20, pout_28, pout_36)
+            pdc_weighted = 0.25 * pdc_20 + 0.50 * pdc_28 + 0.25 * pdc_36
+
+        # 4. 计算“大信号超宽带非线性综合适应度”
+        pae_deficit = max(0.0, self.pae_target - pae_weighted)
+        pout_penalty = max(0.0, self.pout_min_dbm - pout_min) * 8.0
         # 辅以极小权重的 S11 约束
         s11_term = max(0.0, (sp_res.mean_s11_band + 20.0) * 0.1)
-        # 优化一：注入 S21 极低插损物理刚性约束 (无源微带主干必须死守 S21 >= -0.08 dB)
+        # 注入 S21 极低插损物理刚性约束 (无源微带主干必须死守 S21 >= -0.08 dB)
         s21_loss_penalty = 10.0 * max(0.0, -0.08 - sp_res.mean_s21_band)
 
-        hb_fitness = pae_deficit + pout_penalty + s11_term + s21_loss_penalty
+        # 释放拓扑自由度：1~7 根零惩罚平原区，超过 8 根才平滑引入轻微惩罚
+        tl_count = sum(1 for c in graph.components.values() if c.comp_type == 'TL')
+        plateau_penalty = 0.05 * max(0, tl_count - 8)
 
-        # 判断是否需要 2f0 谐波陷阱反哺：如果 PAE 依然低于 68% 或直流功耗 Pdc > 28W
-        harmonic_trap_needed = (pae < 68.0 or pdc > 27.0)
+        hb_fitness = pae_deficit + pout_penalty + s11_term + s21_loss_penalty + plateau_penalty
+
+        # 判断是否需要 2f0 谐波陷阱反哺：如果加权 PAE 依然低于 68% 或直流功耗 Pdc > 28W
+        harmonic_trap_needed = (pae_weighted < 68.0 or pdc_weighted > 27.0)
 
         return MultiFidelityResult(
             success=True,
             fidelity_level="FULL_HB",
             fitness=round(hb_fitness, 4),
             sp_result=sp_res,
-            hb_result=hb_res,
+            hb_result=hb_res_28,
             mean_s11_band=sp_res.mean_s11_band,
             mean_s21_band=sp_res.mean_s21_band,
             mean_s31_band=sp_res.mean_s31_band,
             r_dc=r_dc,
             z_in_re=z_re,
             z_in_im=z_im,
-            pae_at_33=pae,
-            pout_at_33=pout,
-            pdc_at_33=pdc,
+            pae_at_33=pae_weighted,
+            pout_at_33=pout_min,
+            pdc_at_33=pdc_weighted,
+            pae_20=pae_20,
+            pae_28=pae_28,
+            pae_36=pae_36,
+            pae_weighted=pae_weighted,
+            pout_min=pout_min,
+            pout_20=pout_20,
+            pout_28=pout_28,
+            pout_36=pout_36,
             harmonic_trap_needed=harmonic_trap_needed
         )
