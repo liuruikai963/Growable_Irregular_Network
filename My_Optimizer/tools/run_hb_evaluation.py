@@ -13,8 +13,11 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
-CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+TOOLS_DIR = os.path.dirname(os.path.abspath(__file__))
+CURRENT_DIR = os.path.dirname(TOOLS_DIR)
 CORE_DIR = os.path.join(CURRENT_DIR, "core")
+if CURRENT_DIR not in sys.path:
+    sys.path.insert(0, CURRENT_DIR)
 if CORE_DIR not in sys.path:
     sys.path.insert(0, CORE_DIR)
 

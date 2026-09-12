@@ -60,6 +60,11 @@ class MultiFidelityResult:
     harmonic_trap_needed: bool = False
     error_msg: str = ""
 
+    # NSGA-II 多目标向量与物理约束指标 (Deb 约束支配)
+    f1: float = 0.0                      # -PAE (minimize)
+    f2: float = 0.0                      # N_TL (minimize)
+    constraint_violation: float = 999.0  # CV (0.0 为完全可行)
+
 
 class MultiFidelityEvaluator:
     """
@@ -68,8 +73,8 @@ class MultiFidelityEvaluator:
     def __init__(
         self,
         enable_hb: bool = True,
-        s11_gate_db: float = -8.0,       # S11 门禁阈值
-        s21_gate_db: float = -2.0,       # S21 门禁阈值 (插损不能过大)
+        s11_gate_db: float = -6.5,       # S11 门禁阈值 (放宽至 -6.5 dB，彻底放行真实宽带非50欧匹配与谐波陷阱)
+        s21_gate_db: float = -2.5,       # S21 门禁阈值 (插损不能过大)
         r_dc_gate_ohm: float = 0.30,     # 直流电阻门禁阈值
         pae_target: float = 75.0,        # 目标 PAE (%)
         pout_min_dbm: float = 41.5,      # 饱和输出功率达标线 (dBm, 10W芯片大信号满推)
@@ -118,11 +123,15 @@ class MultiFidelityEvaluator:
         """
         # 1. 图拓扑不变量零开销检查
         inv_valid, inv_msg, inv_metrics = graph.check_topological_invariants()
+        tl_count = sum(1 for c in graph.components.values() if c.comp_type == 'TL')
         if not inv_valid:
             return MultiFidelityResult(
                 success=False,
                 fidelity_level="GATEKEEPER_FAILED",
                 fitness=999.0,
+                f1=0.0,
+                f2=float(tl_count),
+                constraint_violation=500.0,
                 error_msg=f"违背拓扑不变量: {inv_msg}"
             )
 
@@ -133,6 +142,9 @@ class MultiFidelityEvaluator:
                 success=False,
                 fidelity_level="GATEKEEPER_FAILED",
                 fitness=900.0,
+                f1=0.0,
+                f2=float(tl_count),
+                constraint_violation=400.0,
                 error_msg=f"S参数仿真失败: {sp_res.error_msg}"
             )
 
@@ -170,6 +182,9 @@ class MultiFidelityEvaluator:
                 success=True,
                 fidelity_level="SPARAM_ONLY",
                 fitness=round(fit_val, 4),
+                f1=0.0,
+                f2=float(tl_count),
+                constraint_violation=round(50.0 + penalty, 4),
                 sp_result=sp_res,
                 mean_s11_band=sp_res.mean_s11_band,
                 mean_s21_band=sp_res.mean_s21_band,
@@ -246,24 +261,22 @@ class MultiFidelityEvaluator:
             pout_min = min(pout_20, pout_28, pout_36)
             pdc_weighted = 0.25 * pdc_20 + 0.50 * pdc_28 + 0.25 * pdc_36
 
-        # 4. 计算“大信号超宽带非线性综合适应度”
-        pae_deficit = max(0.0, self.pae_target - pae_weighted)
-        # 宽带功率容差平滑惩罚 (系数由过紧的 8.0 优化为 2.5，给带支节的新生个体留出调谐存活空间)
-        pout_penalty = max(0.0, self.pout_min_dbm - pout_min) * 2.5
-        # 辅以极小权重的 S11 约束
-        s11_term = max(0.0, (sp_res.mean_s11_band + 20.0) * 0.1)
-        # 注入 S21 极低插损物理刚性约束 (无源微带主干死守 S21 >= -0.15 dB)
-        s21_loss_penalty = 5.0 * max(0.0, -0.15 - sp_res.mean_s21_band)
-
-        # 释放拓扑自由度：1~7 根零惩罚平原区，超过 8 根才平滑引入轻微惩罚
+        # 4. 计算 NSGA-II 纯客观物理多目标向量与约束违背量 (彻底摈弃一切人工奖惩与加分补丁)
+        # 目标 1: f1 = -pae_weighted (最小化，即纯物理驱动最大化 PAE)
+        # 目标 2: f2 = tl_count (最小化元件数量，依靠非支配前沿天然维持紧凑拓扑，无需人为惩罚)
+        # 约束违背量 CV: 严格监督饱和功率 (>= 41.5 dBm)、主干插损 (S21 >= -0.15 dB) 与带内匹配
         tl_count = sum(1 for c in graph.components.values() if c.comp_type == 'TL')
-        plateau_penalty = 0.05 * max(0, tl_count - 8)
+        
+        cv_pout = max(0.0, self.pout_min_dbm - pout_min) * 2.0
+        cv_s21 = max(0.0, -0.15 - sp_res.mean_s21_band) * 10.0
+        cv_s11 = max(0.0, (sp_res.mean_s11_band + 15.0) * 0.1)
+        cv_total = round(cv_pout + cv_s21 + cv_s11, 4)
 
-        # 谐波陷阱正向激励: 凡是包含 2f0 谐波支节的优质拓扑，给予 -2.0 分适应度奖励
-        has_harm = any(('dstub' in c.lower() or 'trap' in c.lower()) for c in graph.components)
-        harm_bonus = -2.0 if has_harm else 0.0
+        f1_val = -pae_weighted
+        f2_val = float(tl_count)
 
-        hb_fitness = pae_deficit + pout_penalty + s11_term + s21_loss_penalty + plateau_penalty + harm_bonus
+        # 单标量兼顾适应度: 可行解等于 -PAE (越小越优)，不可行解叠加物理约束罚项
+        hb_fitness = f1_val + cv_total * 10.0
 
         # 判断是否需要 2f0 谐波陷阱反哺：如果加权 PAE 依然低于 68% 或直流功耗 Pdc > 28W
         harmonic_trap_needed = (pae_weighted < 68.0 or pdc_weighted > 27.0)
@@ -272,6 +285,9 @@ class MultiFidelityEvaluator:
             success=True,
             fidelity_level="FULL_HB",
             fitness=round(hb_fitness, 4),
+            f1=f1_val,
+            f2=f2_val,
+            constraint_violation=cv_total,
             sp_result=sp_res,
             hb_result=hb_res_28,
             mean_s11_band=sp_res.mean_s11_band,

@@ -12,7 +12,8 @@ import shutil
 import argparse
 
 # 确保核心模块路径正确加入
-current_dir = os.path.dirname(os.path.abspath(__file__))
+tools_dir = os.path.dirname(os.path.abspath(__file__))
+current_dir = os.path.dirname(tools_dir)
 core_dir = os.path.join(current_dir, "core")
 if current_dir not in sys.path:
     sys.path.insert(0, current_dir)

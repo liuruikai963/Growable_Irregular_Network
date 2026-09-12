@@ -17,12 +17,17 @@ from typing import List, Optional
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 CORE_DIR = os.path.join(CURRENT_DIR, "core")
+TOOLS_DIR = os.path.join(CURRENT_DIR, "tools")
 if CORE_DIR not in sys.path:
     sys.path.insert(0, CORE_DIR)
+if TOOLS_DIR not in sys.path:
+    sys.path.insert(0, TOOLS_DIR)
 
 from circuit_graph import CircuitGraph, create_3port_skeleton
 from multi_fidelity_evaluator import MultiFidelityEvaluator, MultiFidelityResult
 from physics_guided_operators import mutate_graph_physics_guided
+from nsga2_selector import NSGA2Selector
+from lamarckian_tuner import tune_individual_lamarckian
 from plotter import plot_evolution_summary, clean_results_directory
 from ads_translator import ADSNetlistTranslator
 import config
@@ -35,7 +40,7 @@ if sys.stdout:
 
 
 class DualFidelityIndividual:
-    """双保真度演化个体"""
+    """双保真度演化个体 (支持 NSGA-II 帕累托多目标与拉马克遗传)"""
     def __init__(self, graph: CircuitGraph):
         self.graph = graph
         self.result: Optional[MultiFidelityResult] = None
@@ -44,15 +49,31 @@ class DualFidelityIndividual:
         self.z_in_im: float = 8.0
         self.harmonic_trap_needed: bool = False
 
+        # NSGA-II 目标向量与 Deb 约束支配属性
+        self.f1: float = 0.0                      # -PAE (minimize)
+        self.f2: float = 2.0                      # N_TL (minimize)
+        self.constraint_violation: float = 999.0  # CV (0.0 为完全可行)
+        self.pareto_rank: int = 999
+        self.crowding_distance: float = 0.0
+        self.domination_count: int = 0
+        self.dominated_solutions: List = []
+
     def evaluate(self, evaluator: MultiFidelityEvaluator, run_id: str) -> float:
         self.result = evaluator.evaluate(self.graph, run_id=run_id)
+        tl_count = sum(1 for c in self.graph.components.values() if c.comp_type == 'TL')
+        self.f2 = float(tl_count)
+
         if self.result.success:
             self.fitness = self.result.fitness
+            self.f1 = getattr(self.result, 'f1', -self.result.pae_at_33)
+            self.constraint_violation = getattr(self.result, 'constraint_violation', 0.0)
             self.z_in_re = self.result.z_in_re
             self.z_in_im = self.result.z_in_im
             self.harmonic_trap_needed = self.result.harmonic_trap_needed
         else:
             self.fitness = 999.0
+            self.f1 = 0.0
+            self.constraint_violation = 500.0
         return self.fitness
 
 
@@ -74,8 +95,8 @@ def run_dual_fidelity_evolution(
 
     evaluator = MultiFidelityEvaluator(
         enable_hb=True,
-        s11_gate_db=-8.0,
-        s21_gate_db=-2.0,
+        s11_gate_db=-6.5,
+        s21_gate_db=-2.5,
         r_dc_gate_ohm=0.30,
         pae_target=75.0,
         pout_min_dbm=41.5,
@@ -102,35 +123,40 @@ def run_dual_fidelity_evolution(
                 z_in_re=ind0.z_in_re, z_in_im=ind0.z_in_im,
                 harmonic_trap_needed=ind0.harmonic_trap_needed
             )
+        tune_individual_lamarckian(g, evaluator.sp_simulator, run_id=f"init_tune_{i}")
         ind = DualFidelityIndividual(graph=g)
         ind.evaluate(evaluator, run_id=f"init_{i}")
         population.append(ind)
 
-    population.sort(key=lambda x: x.fitness)
-    best_ind = copy.deepcopy(population[0])
+    # 初次快速非支配排序与拥挤距离计算
+    fronts = NSGA2Selector.fast_non_dominated_sort(population)
+    for front in fronts:
+        NSGA2Selector.calculate_crowding_distance(front)
+
+    # 寻找初始最优个体 (Front 0 中可行且 PAE 最高者，若不可行则 CV 最小者)
+    feasible_f0 = [ind for ind in fronts[0] if ind.constraint_violation <= 1e-6]
+    if feasible_f0:
+        feasible_f0.sort(key=lambda x: x.f1)
+        best_ind = copy.deepcopy(feasible_f0[0])
+    else:
+        population.sort(key=lambda x: (x.constraint_violation, x.fitness))
+        best_ind = copy.deepcopy(population[0])
 
     hb_status_init = f"PAE={best_ind.result.pae_at_33:.2f}% | Pout={best_ind.result.pout_at_33:.2f}dBm" if best_ind.result.fidelity_level == "FULL_HB" else "S参数初筛"
-    print(f"  初始化完成! 当前最优个体: 状态=[{best_ind.result.fidelity_level}] | TL数={best_ind.graph.get_component_count()} | {hb_status_init} | 适应度={best_ind.fitness:.4f}")
+    print(f"  初始化完成! Front 0 个体数={len(fronts[0])} | 当前最优: [{best_ind.result.fidelity_level}] | TL数={int(best_ind.f2)} | {hb_status_init} | CV={best_ind.constraint_violation:.3f}")
 
-    # 2. 世代演化循环
-    print("\n[Step 2/3] 开始世代双保真度演化循环...")
+    # 2. 世代演化循环 (双层模因架构: 外层 NSGA-II 帕累托非支配前沿 + 内层拉马克局域微调)
+    print("\n[Step 2/3] 开始双层模因多目标演化循环 (NSGA-II 帕累托前沿 + 拉马克物理微调)...")
     history = []
 
     for gen in range(1, n_generations + 1):
         gen_start = time.time()
-        next_generation: List[DualFidelityIndividual] = []
+        offspring_pop: List[DualFidelityIndividual] = []
 
-        # 精英保留
-        population.sort(key=lambda x: x.fitness)
-        for e_idx in range(elite_count):
-            next_generation.append(copy.deepcopy(population[e_idx]))
-
-        # 锦标赛选择与物理反哺突变
-        while len(next_generation) < pop_size:
-            # 选 3 个比适应度
-            candidates = random.sample(population, 3)
-            candidates.sort(key=lambda x: x.fitness)
-            parent = candidates[0]
+        # 生成 pop_size 个子代个体
+        while len(offspring_pop) < pop_size:
+            # 拥挤度锦标赛选择
+            parent = NSGA2Selector.crowded_tournament_selection(population, k=2)
 
             offspring_g = copy.deepcopy(parent.graph)
             if random.random() < mutation_rate:
@@ -143,30 +169,44 @@ def run_dual_fidelity_evolution(
                     harmonic_trap_needed=parent.harmonic_trap_needed
                 )
 
+            # 拉马克内层局域物理微调 (对新长出或变异的微带尺寸执行极速调谐，反写获得性参数)
+            tune_individual_lamarckian(offspring_g, evaluator.sp_simulator, run_id=f"g{gen}_{len(offspring_pop)}")
+
             offspring = DualFidelityIndividual(graph=offspring_g)
-            offspring.evaluate(evaluator, run_id=f"g{gen}_{len(next_generation)}")
-            next_generation.append(offspring)
+            offspring.evaluate(evaluator, run_id=f"g{gen}_{len(offspring_pop)}")
+            offspring_pop.append(offspring)
 
-        population = next_generation
-        population.sort(key=lambda x: x.fitness)
-        curr_best = population[0]
+        # NSGA-II (mu + lambda) 环境选择: 组合父代 (N) 与子代 (N) 共 2N 个体
+        combined_pop = population + offspring_pop
+        population, fronts = NSGA2Selector.environmental_selection(combined_pop, target_size=pop_size)
 
-        if curr_best.fitness < best_ind.fitness:
-            best_ind = copy.deepcopy(curr_best)
+        # 更新全局最优个体 (在 Front 0 中寻找可行且 PAE 最高者)
+        feasible_f0 = [ind for ind in fronts[0] if ind.constraint_violation <= 1e-6]
+        if feasible_f0:
+            feasible_f0.sort(key=lambda x: x.f1)
+            curr_best = feasible_f0[0]
+            if (best_ind.constraint_violation > 1e-6) or (curr_best.f1 < best_ind.f1):
+                best_ind = copy.deepcopy(curr_best)
+        else:
+            population.sort(key=lambda x: (x.constraint_violation, x.fitness))
+            if population[0].constraint_violation < best_ind.constraint_violation:
+                best_ind = copy.deepcopy(population[0])
 
         gen_time = time.time() - gen_start
         avg_fit = sum(ind.fitness for ind in population) / len(population)
 
-        # 统计 HB 晋级率
+        # 统计 HB 晋级率与帕累托前沿分布
         hb_count = sum(1 for ind in population if ind.result.fidelity_level == "FULL_HB")
         hb_ratio = (hb_count / pop_size) * 100.0
+        tl_counts_f0 = [int(ind.f2) for ind in fronts[0]]
+        tl_span = f"{min(tl_counts_f0)}~{max(tl_counts_f0)}" if tl_counts_f0 else "N/A"
 
         hb_detail = f"PAE={best_ind.result.pae_at_33:.2f}% Pout={best_ind.result.pout_at_33:.2f}dBm" if best_ind.result.fidelity_level == "FULL_HB" else f"S11={best_ind.result.mean_s11_band:.2f}dB"
 
         print(f"  [Gen {gen:02d}/{n_generations:02d}] 耗时:{gen_time:.1f}s | "
-              f"HB精英率:{hb_ratio:4.1f}% | "
-              f"最优[{best_ind.result.fidelity_level}]: {hb_detail} (TL数={best_ind.graph.get_component_count()}) | "
-              f"最优适应度:{best_ind.fitness:.4f} | 均值:{avg_fit:.4f}")
+              f"Pareto前沿:{len(fronts[0])}个 (TL跨度={tl_span}) | HB晋级:{hb_ratio:4.1f}% | "
+              f"最优[{best_ind.result.fidelity_level}]: {hb_detail} (TL数={int(best_ind.f2)}) | "
+              f"CV={best_ind.constraint_violation:.3f}")
 
         history.append({
             "gen": gen,
@@ -177,7 +217,8 @@ def run_dual_fidelity_evolution(
             "best_pae": getattr(best_ind.result, 'pae_at_33', 0.0),
             "best_pout": getattr(best_ind.result, 'pout_at_33', 0.0),
             "tl_count": best_ind.graph.get_component_count(),
-            "hb_ratio": hb_ratio
+            "hb_ratio": hb_ratio,
+            "pareto_front_size": len(fronts[0])
         })
 
     total_time = time.time() - start_total_time
@@ -270,15 +311,17 @@ def _write_evolution_report(best_ind: DualFidelityIndividual, history: list, tot
         "================================================================================",
         f"生成时间: {now_str}",
         f"项目负责人: 柳锐凯",
-        f"核心机制: 双保真度 S+HB 级联门禁 + 物理敏感度自适应生长剪枝 + 三端口图拓扑不变量硬约束",
+        f"核心机制: 双层模因多目标架构 (外层 NSGA-II 帕累托非支配前沿 + 内层拉马克局域物理微调 + 三端口拓扑不变量硬约束)",
         f"总搜索耗时: {total_time:.2f} 秒 ({total_time/60:.2f} 分钟)",
         "",
         "--------------------------------------------------------------------------------",
         "一、 最优个体性能汇总",
         "--------------------------------------------------------------------------------",
         f"评估保真度等级: {res.fidelity_level}",
-        f"综合适应度得分: {best_ind.fitness:.4f}",
-        f"微带线总数量:   {g.get_component_count()} 根 (结构紧凑度极佳)",
+        f"帕累托目标 1:   f1 = {best_ind.f1:.2f}% (大信号加权 PAE 追求最大化)",
+        f"帕累托目标 2:   f2 = {int(best_ind.f2)} 根 (微带元件总规模自然精炼度)",
+        f"物理约束违背量: CV = {best_ind.constraint_violation:.4f} (0.0 为完全无损满足所有指标)",
+        f"综合兼顾适应度: {best_ind.fitness:.4f}",
         f"直流偏置电阻:   {res.r_dc:.4f} Ω (完全符合 R_dc <= 0.3Ω 不变量要求)",
         "",
         "【小信号 S 参数指标 (2.0 - 3.6 GHz 超宽带目标频带)】",
