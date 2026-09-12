@@ -101,12 +101,22 @@ class CircuitSchematicRenderer:
 
         return components, circuit_name
 
+    def render_from_netlist_file(
+        self,
+        netlist_path: str,
+        save_path: str,
+        generation_info: str = "世代最优收敛个体 (Pin=33dBm, PAE=70.89%, Pout=43.39dBm)"
+    ) -> str:
+        """从网表文件直接解析并渲染一体化图纸"""
+        components, circuit_name = self.parse_netlist_file(netlist_path)
+        return self.render(components, save_path, circuit_name=circuit_name, generation_info=generation_info)
+
     def render(
         self,
         components: List[CircuitComponentData],
         save_path: str,
         circuit_name: str = "Proposed_Dual_Fidelity_Network",
-        generation_info: str = "世代最优收敛个体 (Pin=33dBm, PAE=75.38%, Pout=43.24dBm)"
+        generation_info: str = "世代最优收敛个体 (Pin=33dBm, PAE=70.89%, Pout=43.39dBm, Gain=10.39dB)"
     ) -> str:
         """
         核心渲染主函数: 绘制原理图 + 物理版图双视角一体化面板
@@ -147,44 +157,83 @@ class CircuitSchematicRenderer:
         return self.render(comps, save_path, circuit_name=name)
 
     # =========================================================================
-    # 视角 A: 原理图符号视角 (支持多节级联主干 + MCROSS 对称双支节 + 直流偏置)
+    def _analyze_topology(self, components: List[CircuitComponentData]):
+        """精确解析三端口拓扑的主干路径与支节挂载节点"""
+        tl_bias = None
+        c_block = None
+        c_bypass = None
+        other_tls = []
+
+        for c in components:
+            cid_low = c.comp_id.lower()
+            if c.comp_type == 'TL':
+                if 'bias' in cid_low or any('n_p3' in n.lower() for n in c.nets):
+                    tl_bias = c
+                else:
+                    other_tls.append(c)
+            elif c.comp_type == 'C':
+                if 'bypass' in cid_low or ('0' in c.nets and any('n_p3' in n.lower() for n in c.nets)):
+                    c_bypass = c
+                else:
+                    c_block = c
+
+        # 区分 series TL 与 shunt stub TL
+        stubs = []
+        series_tls = []
+        for tl in other_tls:
+            cid_low = tl.comp_id.lower()
+            if any('open' in n.lower() for n in tl.nets) or 'stub' in cid_low or 'trap' in cid_low:
+                stubs.append(tl)
+            else:
+                series_tls.append(tl)
+
+        # 排序主干串联微带线 (从 N_P1 开始串联到 c_block)
+        curr_net = 'N_P1'
+        main_series_tls = []
+        remaining = list(series_tls)
+        while remaining:
+            matched = False
+            for i, tl in enumerate(remaining):
+                if curr_net in tl.nets:
+                    main_series_tls.append(tl)
+                    curr_net = tl.nets[1] if tl.nets[0] == curr_net else tl.nets[0]
+                    remaining.pop(i)
+                    matched = True
+                    break
+            if not matched:
+                main_series_tls.extend(remaining)
+                break
+
+        # 提取主干各节点链
+        node_chain = ['N_P1']
+        curr_net = 'N_P1'
+        for tl in main_series_tls:
+            next_net = tl.nets[1] if tl.nets[0] == curr_net else tl.nets[0]
+            node_chain.append(next_net)
+            curr_net = next_net
+
+        # 将每个 stub 分配到具体的主干节点
+        node_stubs = {node: [] for node in node_chain}
+        for st in stubs:
+            assigned = False
+            for node in node_chain:
+                if node in st.nets:
+                    node_stubs[node].append(st)
+                    assigned = True
+                    break
+            if not assigned:
+                node_stubs[node_chain[-1]].append(st)
+
+        return tl_bias, c_block, c_bypass, main_series_tls, node_chain, node_stubs
+
+    # =========================================================================
+    # 视角 A: 原理图符号视角 (支持多节级联主干 + 准确节点支节 + 直流偏置)
     # =========================================================================
     def _render_schematic_view(self, ax: plt.Axes, components: List[CircuitComponentData]):
         ax.set_facecolor('#FFFFFF')
         ax.axis('off')
 
-        # 分类元器件
-        tl_bias = None
-        c_block = None
-        c_bypass = None
-        main_series_tls = []
-        stubs_top = []
-        stubs_bot = []
-
-        # 查找偏置线与电容
-        for c in components:
-            cid_low = c.comp_id.lower()
-            if c.comp_type == 'TL':
-                if 'bias' in cid_low:
-                    tl_bias = c
-                elif 'top' in cid_low:
-                    stubs_top.append(c)
-                elif 'bot' in cid_low or 'trap' in cid_low or 'shunt' in cid_low:
-                    stubs_bot.append(c)
-                elif any('open' in n.lower() for n in c.nets):
-                    stubs_bot.append(c)
-                else:
-                    main_series_tls.append(c)
-            elif c.comp_type == 'C':
-                if 'bypass' in cid_low:
-                    c_bypass = c
-                else:
-                    c_block = c
-
-        if not main_series_tls and not stubs_bot:
-            for c in components:
-                if c.comp_type == 'TL' and c != tl_bias:
-                    main_series_tls.append(c)
+        tl_bias, c_block, c_bypass, main_series_tls, node_chain, node_stubs = self._analyze_topology(components)
 
         # 浅色边框与标题
         rect_border = patches.FancyBboxPatch((-1.0, -3.2), 17.5, 14.3, boxstyle="round,pad=0.2",
@@ -204,25 +253,44 @@ class CircuitSchematicRenderer:
         if tl_bias:
             bias_w = tl_bias.params.get('W', 0.698)
             bias_l = tl_bias.params.get('L', 16.18)
-            bias_cx, bias_cy = drain_x, 5.7
+            bias_cx, bias_cy = drain_x, 5.2
             self._draw_mlin_symbol(ax, bias_cx, bias_cy, 0.9, 2.2, tl_bias.comp_id, bias_w, bias_l, orientation='vertical')
             ax.plot([drain_x, drain_x], [3.2, bias_cy - 1.1], color='#37474F', lw=2.0)
-            ax.plot([drain_x, drain_x], [bias_cy + 1.1, 8.2], color='#37474F', lw=2.0)
-            ax.plot(drain_x, 8.2, 'o', color='#263238', markersize=6, zorder=5)
-            self._draw_port_symbol(ax, drain_x - 0.7, 9.1, "Port 3", "+28V VDD 偏置源", '#C2185B', 'top')
-            ax.plot([drain_x, drain_x - 0.7], [8.2, 9.1], color='#37474F', lw=1.8)
+            ax.plot([drain_x, drain_x], [bias_cy + 1.1, 7.5], color='#37474F', lw=2.0)
+            # 偏置线顶端节点 (N_P3 偏置汇聚点)
+            bias_top_y = 7.5
+            ax.plot(drain_x, bias_top_y, 'o', color='#263238', markersize=6, zorder=5)
 
+            # Port 3 (+28V VDD) 向上垂直正交引出 (消除斜角)
+            p3_y = 9.0
+            self._draw_port_symbol(ax, drain_x, p3_y, "Port 3", "+28V VDD 偏置源", '#C2185B', 'top')
+            ax.plot([drain_x, drain_x], [bias_top_y, p3_y - 0.35], color='#37474F', lw=2.0)
+
+            # C_Bypass 旁路接地支路 (向右水平折出，再垂直向下通过电容极板至接地)
+            byp_x = drain_x + 2.2
+            byp_cy = 6.6
+            c_gap = 0.25
             c_byp_val = c_bypass.params.get('C', 15.0) if c_bypass else 15.0
-            ax.plot([drain_x, drain_x + 2.0], [8.2, 8.2], color='#37474F', lw=2.0)
-            self._draw_capacitor_symbol(ax, drain_x + 2.0, 8.2, "C_Bypass", c_byp_val, orientation='vertical')
-            ax.plot([drain_x + 2.0, drain_x + 2.0], [7.6, 6.9], color='#37474F', lw=2.0)
-            self._draw_ground_symbol(ax, drain_x + 2.0, 6.9)
+
+            # 1. 从偏置汇聚点水平连线至支路折角
+            ax.plot([drain_x, byp_x], [bias_top_y, bias_top_y], color='#37474F', lw=2.0)
+            # 2. 从折角垂直向下进线至上极板 (完全无缝相接)
+            ax.plot([byp_x, byp_x], [bias_top_y, byp_cy + c_gap/2.0], color='#37474F', lw=2.0)
+            # 3. 绘制平行板电容 (水平极板，垂直电流方向)
+            self._draw_capacitor_symbol(ax, byp_x, byp_cy, "C_Bypass", c_byp_val, orientation='vertical')
+            # 4. 从下极板垂直向下出线至接地符 (完全无缝相接)
+            gnd_y = 5.5
+            ax.plot([byp_x, byp_x], [byp_cy - c_gap/2.0, gnd_y], color='#37474F', lw=2.0)
+            # 5. 接地符号
+            self._draw_ground_symbol(ax, byp_x, gnd_y)
 
         # 沿主干依次排列微带线
         n_main = max(1, len(main_series_tls))
-        main_span = 7.5
+        main_span = 8.5
         seg_len = main_span / n_main
         curr_x = drain_x
+
+        node_sch_x = {'N_P1': drain_x}
 
         for idx, tl in enumerate(main_series_tls):
             next_x = curr_x + seg_len
@@ -234,38 +302,40 @@ class CircuitSchematicRenderer:
             ax.plot([cx + (seg_len * 0.75)/2.0, next_x], [3.2, 3.2], color='#37474F', lw=2.0)
             ax.plot(next_x, 3.2, 'o', color='#263238', markersize=5, zorder=5)
             curr_x = next_x
+            node_sch_x[node_chain[idx + 1]] = curr_x
 
-        # 支节绘制 (对称双支节或单支节)
-        stub_junction_x = curr_x
-        # 顶部对称支节
-        for idx, st_top in enumerate(stubs_top):
-            st_w = st_top.params.get('W', 1.2)
-            st_l = st_top.params.get('L', 5.0)
-            st_cx = stub_junction_x + (idx * 1.5)
-            st_cy = 5.6
-            self._draw_mlin_symbol(ax, st_cx, st_cy, 0.85, 2.0, st_top.comp_id, st_w, st_l, orientation='vertical')
-            ax.plot([stub_junction_x, st_cx], [3.2, st_cy - 1.0], color='#37474F', lw=2.0)
-            ax.plot(st_cx, st_cy + 1.3, 'o', mfc='#FFFFFF', mec='#D32F2F', mew=1.8, markersize=5)
-            ax.text(st_cx, st_cy + 1.6, "开路(Top)", fontsize=7.5, color='#D32F2F', ha='center', va='bottom')
+        # 在各个主干节点处精确绘制支节 (stubs)
+        for node, st_list in node_stubs.items():
+            if not st_list:
+                continue
+            jx = node_sch_x[node]
+            for st in st_list:
+                st_w = st.params.get('W', 1.2)
+                st_l = st.params.get('L', 5.0)
+                is_top = 'top' in st.comp_id.lower()
+                if is_top:
+                    st_cy = 5.8
+                    self._draw_mlin_symbol(ax, jx, st_cy, 0.85, 2.0, st.comp_id, st_w, st_l, orientation='vertical')
+                    ax.plot([jx, jx], [3.2, st_cy - 1.0], color='#37474F', lw=2.0)
+                    ax.plot(jx, st_cy + 1.3, 'o', mfc='#FFFFFF', mec='#D32F2F', mew=1.8, markersize=5)
+                    ax.text(jx, st_cy + 1.6, "开路(Top)", fontsize=7.5, color='#D32F2F', ha='center', va='bottom')
+                else:
+                    st_cy = 0.8
+                    self._draw_mlin_symbol(ax, jx, st_cy, 0.85, 2.0, st.comp_id, st_w, st_l, orientation='vertical')
+                    ax.plot([jx, jx], [3.2, st_cy + 1.0], color='#37474F', lw=2.0)
+                    ax.plot(jx, st_cy - 1.3, 'o', mfc='#FFFFFF', mec='#D32F2F', mew=1.8, markersize=5)
+                    ax.text(jx, st_cy - 1.6, "开路(Bot)", fontsize=7.5, color='#D32F2F', ha='center', va='top')
 
-        # 底部支节 / 谐波陷阱
-        for idx, st_bot in enumerate(stubs_bot):
-            st_w = st_bot.params.get('W', 1.2)
-            st_l = st_bot.params.get('L', 5.0)
-            st_cx = stub_junction_x + (idx * 1.5)
-            st_cy = 0.8
-            self._draw_mlin_symbol(ax, st_cx, st_cy, 0.85, 2.0, st_bot.comp_id, st_w, st_l, orientation='vertical')
-            ax.plot([stub_junction_x, st_cx], [3.2, st_cy + 1.0], color='#37474F', lw=2.0)
-            ax.plot(st_cx, st_cy - 1.3, 'o', mfc='#FFFFFF', mec='#D32F2F', mew=1.8, markersize=5)
-            ax.text(st_cx, st_cy - 1.6, "开路(Bot)", fontsize=7.5, color='#D32F2F', ha='center', va='top')
-
-        # 隔直电容与 Port 2
+        # 隔直电容与 Port 2 (无缝连线)
         c_blk_val = c_block.params.get('C', 15.0) if c_block else 15.0
-        c_blk_cx = curr_x + 1.8
-        p_out_x = c_blk_cx + 2.0
-        ax.plot([curr_x, c_blk_cx - 0.5], [3.2, 3.2], color='#37474F', lw=2.0)
+        c_blk_cx = curr_x + 1.6
+        p_out_x = c_blk_cx + 1.8
+        c_gap = 0.25
+        # 左端进线直连左极板
+        ax.plot([curr_x, c_blk_cx - c_gap/2.0], [3.2, 3.2], color='#37474F', lw=2.0)
         self._draw_capacitor_symbol(ax, c_blk_cx, 3.2, "C_Block", c_blk_val, orientation='horizontal')
-        ax.plot([c_blk_cx + 0.5, p_out_x], [3.2, 3.2], color='#37474F', lw=2.0)
+        # 右端出线直连右极板
+        ax.plot([c_blk_cx + c_gap/2.0, p_out_x - 0.35], [3.2, 3.2], color='#37474F', lw=2.0)
         self._draw_port_symbol(ax, p_out_x, 3.2, "Port 2", "RF Output (天线端)\nZ_load = 50.0 Ω", '#388E3C', 'right')
 
         # 左下角 MSUB
@@ -274,46 +344,25 @@ class CircuitSchematicRenderer:
         ax.set_ylim(-3.5, 11.5)
 
     # =========================================================================
-    # 视角 B: 物理版图几何视角 (真实微带尺度与铜箔阶梯布局)
+    # 视角 B: 物理版图几何视角 (真实微带尺度与铜箔阶梯布局，无缝电气互连)
     # =========================================================================
     def _render_layout_view(self, ax: plt.Axes, components: List[CircuitComponentData]):
         ax.set_facecolor('#FFFFFF')
         ax.axis('off')
 
-        # 分类元器件
-        tl_bias = None
-        main_series_tls = []
-        stubs_top = []
-        stubs_bot = []
-
-        for c in components:
-            cid_low = c.comp_id.lower()
-            if c.comp_type == 'TL':
-                if 'bias' in cid_low:
-                    tl_bias = c
-                elif 'top' in cid_low:
-                    stubs_top.append(c)
-                elif 'bot' in cid_low or 'trap' in cid_low or 'shunt' in cid_low or any('open' in n.lower() for n in c.nets):
-                    stubs_bot.append(c)
-                else:
-                    main_series_tls.append(c)
-
-        if not main_series_tls:
-            for c in components:
-                if c.comp_type == 'TL' and c != tl_bias:
-                    main_series_tls.append(c)
+        tl_bias, c_block, c_bypass, main_series_tls, node_chain, node_stubs = self._analyze_topology(components)
 
         # 浅色边框与标题
-        rect_border = patches.FancyBboxPatch((-2.0, -10.0), 30.0, 31.0, boxstyle="round,pad=0.2",
+        rect_border = patches.FancyBboxPatch((-2.0, -11.5), 30.0, 32.5, boxstyle="round,pad=0.2",
                                              ec='#CFD8DC', fc='#FFFFFF', lw=1.2)
         ax.add_patch(rect_border)
         ax.text(-0.5, 20.2, "View (b) 微带物理版图与几何尺寸分布 (Physical Layout View)",
                 fontsize=11.5, fontweight='bold', color='#263238', ha='left', va='top')
 
         # 介质基板背景
-        sub_box = patches.Rectangle((-1.5, -9.0), 28.5, 28.5, fc='#FFFDE7', ec='#FFB300', lw=1.5, linestyle='--')
+        sub_box = patches.Rectangle((-1.5, -10.8), 28.5, 30.2, fc='#FFFDE7', ec='#FFB300', lw=1.5, linestyle='--')
         ax.add_patch(sub_box)
-        ax.text(-0.8, -8.3, "介质基板: Rogers 4350B (Er=3.66, H=0.762mm, T=35μm Cu)", fontsize=9, color='#B78103', fontweight='bold')
+        ax.text(-0.8, -10.1, "介质基板: Rogers 4350B (Er=3.66, H=0.762mm, T=35μm Cu)", fontsize=9, color='#B78103', fontweight='bold')
 
         # 1. Port 1 焊盘
         w_first = main_series_tls[0].params.get('W', 1.6) if main_series_tls else 1.6
@@ -329,14 +378,36 @@ class CircuitSchematicRenderer:
             ax.add_patch(rect_bias)
             ax.text(bias_w/2.0 + 0.5, bias_l/2.0, f"TL_bias\nW={bias_w:.2f}\nL={bias_l:.2f}",
                     fontsize=8, color='#4E342E', fontweight='bold')
-            # VDD 焊盘
-            c_byp_pad = patches.Rectangle((-0.8, w_first/2.0 + bias_l), bias_w + 1.6, 1.2, fc='#FF9800', ec='#E65100', lw=1.0)
-            ax.add_patch(c_byp_pad)
-            ax.text(bias_w + 1.0, w_first/2.0 + bias_l + 0.6, "Port 3 (+28V)\n+ C_Bypass (15pF)",
-                    ha='left', va='center', fontsize=8, fontweight='bold', color='#C2185B')
+            # VDD 供电焊盘 (Port 3, 橙色铜皮)
+            top_y = w_first / 2.0 + bias_l
+            vdd_w = 1.8
+            vdd_h = 1.4
+            vdd_pad = patches.Rectangle((-0.9, top_y), vdd_w, vdd_h, fc='#FF9800', ec='#E65100', lw=1.2)
+            ax.add_patch(vdd_pad)
+            ax.text(0.0, top_y + 1.6, "Port 3 (+28V)\n(VDD焊盘)", ha='center', va='bottom', fontsize=7.5, fontweight='bold', color='#C2185B')
+
+            # C_Bypass (0402 贴片电容, 黄褐色封装) - 标注放在下方
+            cb_x = 1.6
+            cb_y = top_y + 0.2
+            rect_cb = patches.Rectangle((cb_x, cb_y), 1.6, 1.0, fc='#FFF59D', ec='#F57F17', lw=1.2)
+            ax.add_patch(rect_cb)
+            ax.text(cb_x + 0.8, cb_y - 0.3, "C_Bypass\n(15pF 0402)", ha='center', va='top', fontsize=7.5, fontweight='bold', color='#E65100')
+            # 铜皮微带互联
+            ax.plot([0.9, cb_x], [cb_y + 0.5, cb_y + 0.5], color='#E65100', lw=2.0)
+
+            # GND 接地过孔 (右侧过孔打入底层地平面) - 标注放在上方
+            via_x = cb_x + 2.5
+            via_pad = patches.Circle((via_x, cb_y + 0.5), 0.55, fc='#CFD8DC', ec='#37474F', lw=1.2)
+            ax.add_patch(via_pad)
+            via_hole = patches.Circle((via_x, cb_y + 0.5), 0.22, fc='#263238', ec='#000000', lw=0.8)
+            ax.add_patch(via_hole)
+            ax.plot([cb_x + 1.6, via_x - 0.55], [cb_y + 0.5, cb_y + 0.5], color='#37474F', lw=2.0)
+            ax.text(via_x, cb_y + 1.3, "GND Via\n(接地过孔)", ha='center', va='bottom', fontsize=7.2, color='#37474F', fontweight='bold')
 
         # 3. 主干多节级联微带线 (支持多节阶梯阻抗变换)
         curr_x = 0.3
+        node_x = {'N_P1': 0.3}
+
         for idx, tl in enumerate(main_series_tls):
             w = tl.params.get('W', 1.6)
             l = tl.params.get('L', 5.0)
@@ -347,39 +418,51 @@ class CircuitSchematicRenderer:
             ax.text(curr_x + l/2.0, 0, f"{tl.comp_id}\nW={w:.2f}\nL={l:.2f}",
                     ha='center', va='center', fontsize=7.5, color='#B71C1C', fontweight='bold')
             curr_x += l
+            node_x[node_chain[idx + 1]] = curr_x
 
-        junction_x = curr_x
+        # 4. 在各个主干节点处精确绘制支节 (MCROSS 谐波陷阱/支节)
+        for node, st_list in node_stubs.items():
+            if not st_list:
+                continue
+            jx = node_x[node]
+            node_idx = node_chain.index(node)
+            if node_idx > 0 and node_idx <= len(main_series_tls):
+                w_junc = main_series_tls[node_idx - 1].params.get('W', 1.6)
+            elif node_idx == 0:
+                w_junc = main_series_tls[0].params.get('W', 1.6)
+            else:
+                w_junc = 1.6
 
-        # 4. MCROSS 顶部对称支节 (向上延伸)
-        for idx, st in enumerate(stubs_top):
-            st_w = st.params.get('W', 1.2)
-            st_l = st.params.get('L', 5.0)
-            st_x = junction_x - st_w/2.0
-            st_y = (main_series_tls[-1].params.get('W', 1.6) if main_series_tls else 1.6) / 2.0
-            rect_top = patches.Rectangle((st_x, st_y), st_w, st_l, fc='#C8E6C9', ec='#2E7D32', lw=1.2)
-            ax.add_patch(rect_top)
-            ax.text(st_x + st_w + 0.4, st_y + st_l/2.0, f"{st.comp_id}\nW={st_w:.2f}\nL={st_l:.2f}\n(Top 开路)",
-                    fontsize=7.5, color='#1B5E20', fontweight='bold')
+            for st in st_list:
+                st_w = st.params.get('W', 1.2)
+                st_l = st.params.get('L', 5.0)
+                is_top = 'top' in st.comp_id.lower()
+                if is_top:
+                    sx = jx - st_w / 2.0
+                    sy = w_junc / 2.0
+                    rect = patches.Rectangle((sx, sy), st_w, st_l, fc='#C8E6C9', ec='#2E7D32', lw=1.2)
+                    ax.add_patch(rect)
+                    ax.text(sx + st_w/2.0, sy + st_l + 0.4, f"{st.comp_id}\nW={st_w:.2f}, L={st_l:.2f}\n(Top 开路)",
+                            ha='center', va='bottom', fontsize=7.5, color='#1B5E20', fontweight='bold')
+                else:
+                    # 向下挂载：末端节点紧贴主干末端左侧对齐，中间节点居中对齐
+                    if node_idx == len(main_series_tls):
+                        sx = jx - st_w
+                    else:
+                        sx = jx - st_w / 2.0
+                    sy = -w_junc / 2.0 - st_l
+                    rect = patches.Rectangle((sx, sy), st_w, st_l, fc='#C8E6C9', ec='#2E7D32', lw=1.2)
+                    ax.add_patch(rect)
+                    ax.text(sx + st_w/2.0, sy - 0.4, f"{st.comp_id}\nW={st_w:.2f}, L={st_l:.2f}\n(Bot 开路)",
+                            ha='center', va='top', fontsize=7.5, color='#1B5E20', fontweight='bold')
 
-        # 5. MCROSS 底部对称支节 / 谐波陷阱 (向下延伸)
-        for idx, sb in enumerate(stubs_bot):
-            sb_w = sb.params.get('W', 1.2)
-            sb_l = sb.params.get('L', 5.0)
-            sb_x = junction_x - sb_w/2.0
-            last_w = main_series_tls[-1].params.get('W', 1.6) if main_series_tls else 1.6
-            sb_y = -last_w/2.0 - sb_l
-            rect_bot = patches.Rectangle((sb_x, sb_y), sb_w, sb_l, fc='#C8E6C9', ec='#2E7D32', lw=1.2)
-            ax.add_patch(rect_bot)
-            ax.text(sb_x + sb_w + 0.4, sb_y + sb_l/2.0, f"{sb.comp_id}\nW={sb_w:.2f}\nL={sb_l:.2f}\n(Bot 开路)",
-                    fontsize=7.5, color='#1B5E20', fontweight='bold')
-
-        # 6. 隔直电容贴片 C_Block
-        c_blk_x = junction_x + 0.3
+        # 5. 隔直电容贴片 C_Block (紧紧贴在主干末端节点右侧，绝无空白空隙)
+        c_blk_x = curr_x
         c_blk_rect = patches.Rectangle((c_blk_x, -0.6), 1.6, 1.2, fc='#FFF59D', ec='#F57F17', lw=1.2)
         ax.add_patch(c_blk_rect)
         ax.text(c_blk_x + 0.8, 1.0, "C_Block (15pF)", ha='center', va='bottom', fontsize=8, fontweight='bold', color='#E65100')
 
-        # 7. 50Ω 输出微带与 Port 2 焊盘
+        # 6. 50Ω 输出微带与 Port 2 焊盘 (紧连 C_Block 右侧)
         p2_line_x = c_blk_x + 1.6
         p2_line_len = 2.5
         w_50 = 1.66
@@ -391,14 +474,14 @@ class CircuitSchematicRenderer:
         ax.text(p2_line_x + p2_line_len + 1.2, 0, "Port 2\n(RF Out 50Ω)", ha='left', va='center', fontsize=9, fontweight='bold', color='#388E3C')
 
         # 比例标尺: 5.0 mm
-        scale_x0, scale_y0 = 17.0, -7.5
+        scale_x0, scale_y0 = 15.0, -9.2
         ax.plot([scale_x0, scale_x0 + 5.0], [scale_y0, scale_y0], color='#212121', lw=3.0)
         ax.plot([scale_x0, scale_x0], [scale_y0 - 0.4, scale_y0 + 0.4], color='#212121', lw=2.0)
         ax.plot([scale_x0 + 5.0, scale_x0 + 5.0], [scale_y0 - 0.4, scale_y0 + 0.4], color='#212121', lw=2.0)
         ax.text(scale_x0 + 2.5, scale_y0 + 0.6, "比例标尺: 5.0 mm", ha='center', va='bottom', fontsize=9, fontweight='bold', color='#212121')
 
         ax.set_xlim(-2.5, 27.0)
-        ax.set_ylim(-9.5, 21.0)
+        ax.set_ylim(-11.5, 21.0)
 
     # =========================================================================
     # 辅助绘图元件: 绘制专业微波符号

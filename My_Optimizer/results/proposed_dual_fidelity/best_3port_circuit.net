@@ -1,5 +1,5 @@
 ; ===========================================================
-; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton
+; ADS Netlist generated from CircuitGraph: Chebyshev_3Sec_mcross_Seed
 ; Automated Broadband PA Design via Circuit-Graph Evolution
 ; ===========================================================
 
@@ -7,15 +7,19 @@
 model MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm
 
 ; --- 2. 端口定义 (Port) ---
-Port:P1 N_P1 0 Num=1 Z=50.0000
+Port:P1 N_P1 0 Num=1 Z=14.0000
 Port:P2 N_P2 0 Num=2 Z=50.0000
 Port:P3 N_P3 0 Num=3 Z=50.0
 
 ; --- 3. 微带与电容元件 (MLIN, C) ---
-C:C_Block net_N_main_rf N_P2 C=15.000 pF
+C:C_Block net_N_rf_pre_block N_P2 C=15.000 pF
 C:C_Bypass N_P3 0 C=15.000 pF
-MLIN:TL_main N_P1 net_N_main_rf W=2.056 mm L=14.054 mm Subst="MSub1"
-MLIN:TL_bias N_P1 N_P3 W=0.547 mm L=17.662 mm Subst="MSub1"
+MLIN:TL_bias N_P1 N_P3 W=0.600 mm L=15.000 mm Subst="MSub1"
+MLIN:TL_step_1 N_P1 net_N_step_1 W=2.951 mm L=4.229 mm Subst="MSub1"
+MLIN:TL_step_2 net_N_step_1 net_N_step_2 W=2.446 mm L=4.824 mm Subst="MSub1"
+MLIN:TL_step_3 net_N_step_2 net_N_rf_pre_block W=1.262 mm L=2.704 mm Subst="MSub1"
+MLIN:TL_dstub_bot net_N_step_1 net_N_open_bot W=1.031 mm L=6.012 mm Subst="MSub1"
+MLIN:TL_trap_11 net_N_rf_pre_block net_N_trap_open_11 W=1.175 mm L=5.474 mm Subst="MSub1"
 
 ; --- 4. 仿真控制器 (S_Param) ---
 SweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz

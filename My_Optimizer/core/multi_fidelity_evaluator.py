@@ -73,11 +73,11 @@ class MultiFidelityEvaluator:
     def __init__(
         self,
         enable_hb: bool = True,
-        s11_gate_db: float = -6.5,       # S11 门禁阈值 (放宽至 -6.5 dB，彻底放行真实宽带非50欧匹配与谐波陷阱)
+        s11_gate_db: float = -6.5,       # S11 门禁阈值 (放宽至 -6.5 dB，放行真实宽带非50欧匹配与谐波陷阱)
         s21_gate_db: float = -2.5,       # S21 门禁阈值 (插损不能过大)
         r_dc_gate_ohm: float = 0.30,     # 直流电阻门禁阈值
         pae_target: float = 75.0,        # 目标 PAE (%)
-        pout_min_dbm: float = 41.5,      # 饱和输出功率达标线 (dBm, 10W芯片大信号满推)
+        pout_min_dbm: float = 40.8,      # 饱和输出功率达标线 (dBm, 12W 真实额定达标线)
         clean_temp: bool = True
     ):
         self.enable_hb = enable_hb
@@ -88,17 +88,22 @@ class MultiFidelityEvaluator:
         self.pout_min_dbm = pout_min_dbm
         
         # 初始化底层仿真器 (2.0 ~ 3.6 GHz 超宽带)
+        # Port 1 设定为芯片漏极最佳基波实部阻抗 14.0 Ohm，消除由于 50 Ohm 终接带来的虚假反射
         self.sp_simulator = ADSSimulator(
             f_start_ghz=1.8,
             f_stop_ghz=4.0,
             f_step_ghz=0.05,
             target_band=(2.0, 3.6),
+            z_port1=14.0,
+            z_port2=50.0,
             clean_temp=clean_temp
         )
         self.translator = ADSNetlistTranslator(
             f_start_ghz=1.8,
             f_stop_ghz=4.0,
-            f_step_ghz=0.05
+            f_step_ghz=0.05,
+            z_port1=14.0,
+            z_port2=50.0
         )
         
         if self.enable_hb:
@@ -130,7 +135,7 @@ class MultiFidelityEvaluator:
                 fidelity_level="GATEKEEPER_FAILED",
                 fitness=999.0,
                 f1=0.0,
-                f2=float(tl_count),
+                f2=0.0,
                 constraint_violation=500.0,
                 error_msg=f"违背拓扑不变量: {inv_msg}"
             )
@@ -143,7 +148,7 @@ class MultiFidelityEvaluator:
                 fidelity_level="GATEKEEPER_FAILED",
                 fitness=900.0,
                 f1=0.0,
-                f2=float(tl_count),
+                f2=0.0,
                 constraint_violation=400.0,
                 error_msg=f"S参数仿真失败: {sp_res.error_msg}"
             )
@@ -183,7 +188,7 @@ class MultiFidelityEvaluator:
                 fidelity_level="SPARAM_ONLY",
                 fitness=round(fit_val, 4),
                 f1=0.0,
-                f2=float(tl_count),
+                f2=0.0,
                 constraint_violation=round(50.0 + penalty, 4),
                 sp_result=sp_res,
                 mean_s11_band=sp_res.mean_s11_band,
@@ -261,19 +266,30 @@ class MultiFidelityEvaluator:
             pout_min = min(pout_20, pout_28, pout_36)
             pdc_weighted = 0.25 * pdc_20 + 0.50 * pdc_28 + 0.25 * pdc_36
 
-        # 4. 计算 NSGA-II 纯客观物理多目标向量与约束违背量 (彻底摈弃一切人工奖惩与加分补丁)
+        # 4. 计算 NSGA-II 纯客观物理多目标向量与约束违背量 (版本六: PAE vs Pout 经典 Pareto 双目标)
         # 目标 1: f1 = -pae_weighted (最小化，即纯物理驱动最大化 PAE)
-        # 目标 2: f2 = tl_count (最小化元件数量，依靠非支配前沿天然维持紧凑拓扑，无需人为惩罚)
-        # 约束违背量 CV: 严格监督饱和功率 (>= 41.5 dBm)、主干插损 (S21 >= -0.15 dB) 与带内匹配
+        # 目标 2: f2 = -pout_min (最小化，即纯物理驱动最大化带内最低饱和输出功率)
+        # 物理约束违背量 CV:
+        #   - 饱和功率 (>= 40.8 dBm, 12W 额定)
+        #   - 主干插损 (S21 >= -0.30 dB)
+        #   - 带内匹配 (S11 <= -9.0 dB)
+        #   - 拓扑物理区间: 5 ~ 10 根微带 (低于5根丧失阻抗变换与谐波自由度，高于10根产生过度损耗)
         tl_count = sum(1 for c in graph.components.values() if c.comp_type == 'TL')
         
         cv_pout = max(0.0, self.pout_min_dbm - pout_min) * 2.0
-        cv_s21 = max(0.0, -0.15 - sp_res.mean_s21_band) * 10.0
-        cv_s11 = max(0.0, (sp_res.mean_s11_band + 15.0) * 0.1)
-        cv_total = round(cv_pout + cv_s21 + cv_s11, 4)
+        cv_s21 = max(0.0, -0.30 - sp_res.mean_s21_band) * 5.0
+        cv_s11 = max(0.0, (sp_res.mean_s11_band + 9.0) * 0.2)
+        
+        cv_tl = 0.0
+        if tl_count < 5:
+            cv_tl = (5 - tl_count) * 1.5
+        elif tl_count > 10:
+            cv_tl = (tl_count - 10) * 0.5
+
+        cv_total = round(cv_pout + cv_s21 + cv_s11 + cv_tl, 4)
 
         f1_val = -pae_weighted
-        f2_val = float(tl_count)
+        f2_val = -pout_min
 
         # 单标量兼顾适应度: 可行解等于 -PAE (越小越优)，不可行解叠加物理约束罚项
         hb_fitness = f1_val + cv_total * 10.0

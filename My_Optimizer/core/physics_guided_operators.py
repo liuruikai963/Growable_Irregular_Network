@@ -295,6 +295,10 @@ def op_physics_guided_prune(graph: CircuitGraph, generation: int = 1) -> Tuple[b
     4. 核心物理免疫【谐波陷阱绝对保护】：电路中的 MCROSS 对称双支节与 2f0 谐波陷阱享受绝对免死权，严禁误剪！
     5. 仅对极短无用微带 (L < 1.2mm) 或非谐波盲肠支路进行精准切除
     """
+    total_tl_count = sum(1 for c in graph.components.values() if c.comp_type == 'TL')
+    if total_tl_count <= 5:
+        return False, "微带总数已达物理下限(<=5根)，禁止剪枝以保留匹配自由度"
+
     protected = get_protected_components(graph)
     
     # 统计当前存活的谐波陷阱数量
@@ -386,14 +390,15 @@ def mutate_graph_physics_guided(
 
     for _ in range(num_ops):
         if random.random() < topo_prob:
-            # 拓扑操作: 释放拓扑自由度 (逼近 Bode-Fano 超宽带极限与多谐振极点)
-            if tl_count >= DEFAULT_N0 + 2:
-                # 支路过多 (>11)，启动轻微剪枝压力
+            # 拓扑操作: 维持 6~9 根黄金微带拓扑规模
+            tl_now = new_g.get_component_count()
+            if tl_now >= 10:
+                # 支路过多 (>=10)，启动剪枝压力
                 success, msg = op_physics_guided_prune(new_g, generation=generation)
                 if success:
                     ops_log.append(msg)
-            elif tl_count <= 7:
-                # 支路不足 7 根时，根据超宽带阶梯阻抗变换与对称双支节需求，强制定向物理生长
+            elif tl_now <= 6:
+                # 支路 <= 6 根时，强制定向物理生长
                 success, msg = op_physics_guided_growth(
                     new_g, generation=generation, z_in_re=z_in_re, z_in_im=z_in_im,
                     harmonic_trap_needed=harmonic_trap_needed, freq_ghz=freq_ghz
@@ -401,8 +406,8 @@ def mutate_graph_physics_guided(
                 if success:
                     ops_log.append(msg)
             else:
-                # 8~10 根自由平原期: 70% 物理靶向生长, 30% 物理精准剪枝
-                if random.random() < 0.70:
+                # 7~9 根黄金平原期: 60% 物理靶向生长, 40% 物理精准剪枝
+                if random.random() < 0.60:
                     success, msg = op_physics_guided_growth(
                         new_g, generation=generation, z_in_re=z_in_re, z_in_im=z_in_im,
                         harmonic_trap_needed=harmonic_trap_needed, freq_ghz=freq_ghz

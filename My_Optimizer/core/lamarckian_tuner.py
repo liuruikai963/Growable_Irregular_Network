@@ -80,11 +80,11 @@ class LamarckianTuner:
 
         def _calc_local_cost(sp_res) -> float:
             """
-            局域微调损失函数: 兼顾 S21 低插损与非50欧匹配容差
+            局域微调损失函数: 兼顾 S21 低插损与高透射率驱动
             """
             s21 = sp_res.mean_s21_band
             s11 = sp_res.mean_s11_band
-            cost = max(0.0, -0.40 - s21) * 15.0 + max(0.0, (s11 + 6.5) * 1.0)
+            cost = (-s21) * 5.0 + max(0.0, s11 + 9.0) * 0.5
             return cost
 
         best_cost = _calc_local_cost(base_res)

@@ -5,7 +5,8 @@ My_Optimizer —— 图拓扑不变量核心校验单元测试
 """
 import sys, os
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-CORE_DIR = os.path.join(CURRENT_DIR, "core")
+BASE_DIR = os.path.dirname(CURRENT_DIR)
+CORE_DIR = os.path.join(BASE_DIR, "core")
 if CORE_DIR not in sys.path:
     sys.path.insert(0, CORE_DIR)
 
