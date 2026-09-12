@@ -248,17 +248,22 @@ class MultiFidelityEvaluator:
 
         # 4. 计算“大信号超宽带非线性综合适应度”
         pae_deficit = max(0.0, self.pae_target - pae_weighted)
-        pout_penalty = max(0.0, self.pout_min_dbm - pout_min) * 8.0
+        # 宽带功率容差平滑惩罚 (系数由过紧的 8.0 优化为 2.5，给带支节的新生个体留出调谐存活空间)
+        pout_penalty = max(0.0, self.pout_min_dbm - pout_min) * 2.5
         # 辅以极小权重的 S11 约束
         s11_term = max(0.0, (sp_res.mean_s11_band + 20.0) * 0.1)
-        # 注入 S21 极低插损物理刚性约束 (无源微带主干必须死守 S21 >= -0.08 dB)
-        s21_loss_penalty = 10.0 * max(0.0, -0.08 - sp_res.mean_s21_band)
+        # 注入 S21 极低插损物理刚性约束 (无源微带主干死守 S21 >= -0.15 dB)
+        s21_loss_penalty = 5.0 * max(0.0, -0.15 - sp_res.mean_s21_band)
 
         # 释放拓扑自由度：1~7 根零惩罚平原区，超过 8 根才平滑引入轻微惩罚
         tl_count = sum(1 for c in graph.components.values() if c.comp_type == 'TL')
         plateau_penalty = 0.05 * max(0, tl_count - 8)
 
-        hb_fitness = pae_deficit + pout_penalty + s11_term + s21_loss_penalty + plateau_penalty
+        # 谐波陷阱正向激励: 凡是包含 2f0 谐波支节的优质拓扑，给予 -2.0 分适应度奖励
+        has_harm = any(('dstub' in c.lower() or 'trap' in c.lower()) for c in graph.components)
+        harm_bonus = -2.0 if has_harm else 0.0
+
+        hb_fitness = pae_deficit + pout_penalty + s11_term + s21_loss_penalty + plateau_penalty + harm_bonus
 
         # 判断是否需要 2f0 谐波陷阱反哺：如果加权 PAE 依然低于 68% 或直流功耗 Pdc > 28W
         harmonic_trap_needed = (pae_weighted < 68.0 or pdc_weighted > 27.0)

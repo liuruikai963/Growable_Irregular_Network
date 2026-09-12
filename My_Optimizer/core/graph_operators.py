@@ -103,50 +103,112 @@ def op_insert_stub(graph: CircuitGraph) -> bool:
 
 def op_split_insert_tl(graph: CircuitGraph) -> bool:
     """
-    拓扑生长算子 (Component Insertion - 在原有微带线上串入新微带线):
-    对应顶刊 Fig. 4(a)
-    1. 随机挑选一根现有微带线 TL_old (连接在 N_a 与 N_b 之间)
-    2. 在中间插入一个新接头 N_mid 和一根新微带线 TL_new
-    3. 结果变为: N_a <-> TL_old <-> N_mid <-> TL_new <-> N_b
+    主干阶梯裂变算子 (Component Insertion: Series Stepped Split):
+    对应顶刊 Fig. 4(a) 与微波切比雪夫阶梯阻抗变换理论:
+    1. 挑选主干/串联微带线 (两端均为多度数节点，排除开路支节)
+    2. 在中间插入新阶梯接头 N_step，将原微带切分为两段级联阶梯微带
+    3. 赋予两段微带差异化线宽 (Stepped Impedance)，分担大阻抗变换比
     """
-    tl_keys = [k for k, v in graph.components.items() if v.comp_type == 'TL']
-    if not tl_keys:
+    # 筛选真正的串联主干微带线 (排除度数=1的开路悬空支节与锁单元件)
+    # 物理铁律: 单段长度必须 >= 3.6mm 才能裂变(保证裂变后每段 >= 1.8mm，电长度 >= 12度，具备有效阻抗变换分布参数)
+    series_tl_keys = []
+    for c_id, comp in graph.components.items():
+        if comp.comp_type == 'TL' and not comp.is_locked and 'dstub' not in c_id.lower() and 'trap' not in c_id.lower():
+            nets = graph.comp_to_nets.get(c_id, [])
+            if len(nets) == 2:
+                deg0 = len(graph.net_to_comps.get(nets[0], []))
+                deg1 = len(graph.net_to_comps.get(nets[1], []))
+                if deg0 >= 2 and deg1 >= 2 and comp.params.get('L', 0.0) >= 3.6:
+                    series_tl_keys.append(c_id)
+
+    # 主干阶梯级联最多允许 3~4 段切比雪夫多节匹配，严禁无限过度切碎为亚毫米碎屑
+    total_series_count = sum(1 for c_id, comp in graph.components.items() if comp.comp_type == 'TL' and 'dstub' not in c_id.lower() and 'trap' not in c_id.lower())
+    if total_series_count >= 5 or not series_tl_keys:
         return False
 
-    old_tl_id = random.choice(tl_keys)
+    old_tl_id = random.choice(series_tl_keys)
     old_tl = graph.components[old_tl_id]
     connected_nets = graph.comp_to_nets.get(old_tl_id, [])
-    if len(connected_nets) != 2:
-        return False
-
     net_a, net_b = connected_nets[0], connected_nets[1]
 
-    # 将 TL_old 的长度大致减半
     old_l = old_tl.params.get('L', 5.0)
-    old_tl.params['L'] = max(L_MIN, round(old_l * 0.5, 3))
+    old_w = old_tl.params.get('W', 1.66)
 
-    # 新建中间网络节点 N_mid
+    # 长度合理切分 (40% ~ 60%)，单段下限 1.8 mm
+    split_ratio = random.uniform(0.40, 0.60)
+    l1 = max(1.8, round(old_l * split_ratio, 3))
+    l2 = max(1.8, round(old_l - l1, 3))
+    old_tl.params['L'] = l1
+
+    # 形成阶梯阶跃阻抗 (Stepped Impedance: 一段更宽低阻，一段更窄高阻)
+    w_step_ratio = random.uniform(1.15, 1.45)
+    if random.random() < 0.5:
+        w1 = min(W_MAX, round(old_w * w_step_ratio, 3))
+        w2 = max(W_MIN, round(old_w / w_step_ratio, 3))
+    else:
+        w1 = max(W_MIN, round(old_w / w_step_ratio, 3))
+        w2 = min(W_MAX, round(old_w * w_step_ratio, 3))
+
+    old_tl.params['W'] = w1
+
+    # 新建中间网络节点 N_step
     mid_net_id = graph.new_net_id("N_step")
     mid_net = NetNode(mid_net_id)
     graph.add_net(mid_net)
 
-    # 新建新微带线 TL_new
-    new_w = round(random.uniform(1.0, 4.0), 3)
-    new_l = max(L_MIN, round(old_l * 0.5, 3))
+    # 新建新阶梯微带线 TL_ser
     new_tl_id = graph.new_comp_id("TL_ser")
-    new_tl = ComponentNode(new_tl_id, "TL", params={"W": new_w, "L": new_l})
+    new_tl = ComponentNode(new_tl_id, "TL", params={"W": w2, "L": l2})
     graph.add_component(new_tl)
 
-    # 重构连接: 断开 TL_old 与 net_b
+    # 重构连接: 断开 TL_old 与 net_b，串入 mid_net 与 new_tl
     graph.disconnect(old_tl_id, net_b)
-    # 连接 TL_old <-> mid_net
     graph.connect(old_tl_id, mid_net_id)
-    # 连接 TL_new <-> mid_net
     graph.connect(new_tl_id, mid_net_id)
-    # 连接 TL_new <-> net_b
     graph.connect(new_tl_id, net_b)
 
     return True
+
+
+def op_insert_symmetric_double_stub(graph: CircuitGraph) -> bool:
+    """
+    MCROSS 成对对称双支节拓扑算子 (Balanced Symmetric Double-Stub):
+    在度数 <= 2 的主干节点上同时向上下两侧生成成对平衡开路支节，
+    单侧微带线宽折半，消除横向 TE10 高阶模与不对称结电感。
+    """
+    candidate_nets = [
+        n_id for n_id, net in graph.nets.items()
+        if not net.is_ground and len(graph.net_to_comps.get(n_id, [])) <= 2
+    ]
+    if not candidate_nets:
+        return False
+
+    target_net_id = random.choice(candidate_nets)
+
+    # 谐波陷阱对称支节参数 (四分之一波长谐波陷阱，线宽折半)
+    stub_w = round(random.uniform(0.8, 2.2), 3)
+    stub_l = round(random.uniform(6.0, 10.5), 3)
+
+    # 1. 顶部支节 Top Stub
+    top_tl_id = graph.new_comp_id("TL_dstub_top")
+    top_tl = ComponentNode(top_tl_id, "TL", params={"W": stub_w, "L": stub_l})
+    graph.add_component(top_tl)
+    top_open_id = graph.new_net_id("N_open_top")
+    graph.add_net(NetNode(top_open_id))
+    graph.connect(top_tl_id, target_net_id)
+    graph.connect(top_tl_id, top_open_id)
+
+    # 2. 底部支节 Bot Stub (镜像对称)
+    bot_tl_id = graph.new_comp_id("TL_dstub_bot")
+    bot_tl = ComponentNode(bot_tl_id, "TL", params={"W": stub_w, "L": stub_l})
+    graph.add_component(bot_tl)
+    bot_open_id = graph.new_net_id("N_open_bot")
+    graph.add_net(NetNode(bot_open_id))
+    graph.connect(bot_tl_id, target_net_id)
+    graph.connect(bot_tl_id, bot_open_id)
+
+    return True
+
 
 
 def op_remove_stub(graph: CircuitGraph) -> bool:

@@ -204,6 +204,16 @@ def run_dual_fidelity_evolution(
     _write_evolution_report(best_ind, history, total_time, report_path)
     print(f"  算法迭代最优报告已保存至: {report_path}")
 
+    # 自动渲染生成最优微带电路原理图与物理版图结构图 (标本一体化)
+    try:
+        from circuit_schematic_renderer import CircuitSchematicRenderer
+        schematic_path = os.path.join(results_dir, "最优电路结构原理图.png")
+        renderer = CircuitSchematicRenderer(dpi=300)
+        renderer.render_from_graph(best_ind.graph, schematic_path)
+        print(f"  * 最优电路原理图与物理版图已自动生成: {schematic_path}")
+    except Exception as e:
+        print(f"  [警告] 自动生成电路结构图遇到轻微异常: {e}")
+
     # 自动无缝衔接大信号 HB 连续功率扫描验证
     print("\n" + "=" * 80)
     print("  [一键闭环联动 1/2] 正在自动执行 Cree CGH40010F 大信号 HB 全功率扫描验证...")
@@ -211,27 +221,40 @@ def run_dual_fidelity_evolution(
     from run_hb_evaluation import run_hb_evaluation
     run_hb_evaluation(target="proposed")
 
-    # 自动无缝衔接学长 CSTL 傅里叶连续轮廓柔化与 Ansys HFSS 3D EM 建模
-    print("\n" + "=" * 80)
-    print("  [一键闭环联动 2/2] 正在启动 CSTL 连续不规则轮廓柔化与 Ansys HFSS 3D EM 全波建模...")
-    print("=" * 80)
-    from hfss_automation import HFSSAutomation
-    from cstl_contour import CSTLMacroMicroSynthesizer
-    
-    tl_chain = []
-    for c_id, comp in best_ind.graph.components.items():
-        if comp.comp_type == 'TL':
-            tl_chain.append({"W": comp.params.get('W', 1.66), "L": comp.params.get('L', 5.0)})
-    synth = CSTLMacroMicroSynthesizer(m_order=2)
-    cstl_report = synth.evaluate_step_discontinuity_reduction(tl_chain)
-    print(f"  * CSTL 傅里叶平滑结果: 消除了 {cstl_report['num_stepped_discontinuities_eliminated']} 处阶梯突变 (最大单级跳变 {cstl_report['max_step_width_discontinuity_mm']} mm)")
+    # -------------------------------------------------------------------------
+    # 前期算法调试阶段: 按照柳锐凯指示，暂时不接入 CSTL 与 HFSS，聚焦于拓扑生长与 ADS 大信号调试
+    # -------------------------------------------------------------------------
+    ENABLE_CSTL_AND_HFSS = False
 
-    hfss_bot = HFSSAutomation()
-    hfss_res = hfss_bot.execute_and_verify(best_ind.graph, project_name="Proposed_CSTL_Network")
-    print(f"  * HFSS 3D EM 全波带内指标: S11={hfss_res['mean_s11']:.2f} dB, S21={hfss_res['mean_s21']:.2f} dB, S31={hfss_res['mean_s31']:.2f} dB")
+    if ENABLE_CSTL_AND_HFSS:
+        print("\n" + "=" * 80)
+        print("  [一键闭环联动 2/2] 正在启动 CSTL 连续不规则轮廓柔化与 Ansys HFSS 3D EM 全波建模...")
+        print("=" * 80)
+        from hfss_automation import HFSSAutomation
+        from cstl_contour import CSTLMacroMicroSynthesizer
+        
+        tl_chain = []
+        for c_id, comp in best_ind.graph.components.items():
+            if comp.comp_type == 'TL' and 'bias' not in c_id.lower():
+                tl_chain.append({"id": c_id, "W": comp.params.get('W', 1.66), "L": comp.params.get('L', 5.0)})
+        if not tl_chain:
+            for c_id, comp in best_ind.graph.components.items():
+                if comp.comp_type == 'TL':
+                    tl_chain.append({"id": c_id, "W": comp.params.get('W', 1.66), "L": comp.params.get('L', 5.0)})
+        synth = CSTLMacroMicroSynthesizer(m_order=2)
+        cstl_report = synth.evaluate_step_discontinuity_reduction(tl_chain)
+        print(f"  * CSTL 傅里叶平滑结果: 消除了 {cstl_report['num_stepped_discontinuities_eliminated']} 处阶梯突变 (最大单级跳变 {cstl_report['max_step_width_discontinuity_mm']} mm)")
+
+        hfss_bot = HFSSAutomation()
+        hfss_res = hfss_bot.execute_and_verify(best_ind.graph, project_name="Proposed_CSTL_Network")
+        print(f"  * HFSS 3D EM 全波带内指标: S11={hfss_res['mean_s11']:.2f} dB, S21={hfss_res['mean_s21']:.2f} dB, S31={hfss_res['mean_s31']:.2f} dB")
+    else:
+        print("\n" + "=" * 80)
+        print("  [前期调试模式] 已按照指示旁路 CSTL 轮廓平滑与 HFSS 3D 仿真，集中精力打磨图拓扑与 ADS 大信号指标！")
+        print("=" * 80)
 
     print("\n" + "=" * 80)
-    print("  [圆满成功] 双保真度 S+HB 闭环演化 + CSTL 轮廓平滑 + HFSS 3D EM 全波建模一键全流程闭环完成！")
+    print("  [圆满成功] 双保真度 S+HB 闭环演化与 Cree 大信号全功率验证已全部完成！")
     print("=" * 80)
     return best_ind
 
