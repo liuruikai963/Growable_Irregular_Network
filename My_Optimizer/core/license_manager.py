@@ -50,7 +50,7 @@ def is_agileesofd_running() -> bool:
 
 def is_ads_license_active() -> bool:
     """综合判断 ADS 许可证是否真正可用 (端口已通且 Vendor Daemon 存活)"""
-    return is_port_open() or is_agileesofd_running()
+    return is_port_open() and is_agileesofd_running()
 
 
 def ensure_license() -> bool:
@@ -61,9 +61,27 @@ def ensure_license() -> bool:
     if is_ads_license_active():
         return True
 
+    lmutil_exe = os.path.join(LMGRD_DIR, "lmutil.exe")
     if not os.path.exists(LMGRD_EXE) or not os.path.exists(LICENSE_FILE):
         print(f"[License 看门狗] 错误: 找不到 lmgrd.exe 或 license.lic")
         return False
+
+    # 若 lmgrd 端口通但 agileesofd 掉了，使用 lmreread 命令让 lmgrd 瞬间复活 vendor daemon
+    if is_port_open() and not is_agileesofd_running():
+        print("[License 看门狗] 检测到 lmgrd 端口在线但 agileesofd 掉线，正在执行 lmreread 复活 Vendor Daemon...")
+        try:
+            subprocess.run(
+                [lmutil_exe, "lmreread", "-c", f"{ADS_PORT}@127.0.0.1"],
+                cwd=LMGRD_DIR,
+                capture_output=True,
+                timeout=5
+            )
+            time.sleep(1.0)
+            if is_ads_license_active():
+                print("[License 看门狗] [成功] agileesofd 已成功自愈复活！")
+                return True
+        except Exception as e:
+            print(f"[License 看门狗] lmreread 异常: {e}")
 
     print("[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...")
     try:

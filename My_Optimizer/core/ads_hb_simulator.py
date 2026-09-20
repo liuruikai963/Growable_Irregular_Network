@@ -430,7 +430,12 @@ Gain_Transducer=Pdel_dBm-RFpower
         with open(net_path, "w", encoding="utf-8") as f:
             f.write(netlist_content)
 
-        # 1. 运行 hpeesofsim (前置看门狗守护，确保许可证就绪)
+        # =========================================================================
+        # 【核心软件接口 2：Keysight ADS 官方底层大信号谐波平衡 (HB) 求解器调用入口】
+        # 接入方式: 通过 subprocess.run 无头调用 Keysight ADS 官方求解器 hpeesofsim.exe
+        # 执行命令: [hpeesofsim.exe, <run_id.net>]
+        # 物理内核: 挂载 Cree CGH40010F GaN 管芯非线性大信号模型，直接求解饱和 PAE 与 Pout
+        # =========================================================================
         ensure_license()
         try:
             proc = subprocess.run(

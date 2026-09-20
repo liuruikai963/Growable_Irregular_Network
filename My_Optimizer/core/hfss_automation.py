@@ -272,6 +272,12 @@ class HFSSAutomation:
         return vbs_path, s3p_output_path
 
     def run_hfss_simulation(self, vbs_path: str, timeout: int = 120) -> bool:
+        # =========================================================================
+        # 【核心软件接口 3：Ansys HFSS 官方三维全波电磁场求解器自动化调用入口】
+        # 接入方式: 通过 subprocess.run 命令行静默无头调用 ansysedt.exe
+        # 执行命令: [ansysedt.exe, "-ng", "-RunScriptAndExit", <vbs_path>]
+        # 物理内核: 自动化构建 Rogers 4350B 三维板材、CSTL流线铜箔并执行 3D FEM 求解，导出 .s3p
+        # =========================================================================
         if not os.path.exists(self.hfss_exe):
             print(f"[HFSS警告] 未找到 HFSS 主程序: {self.hfss_exe}")
             return False

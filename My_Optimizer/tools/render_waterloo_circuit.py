@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-Render Waterloo University Benchmark Circuit Schematic & Layout
-(滑铁卢大学顶刊 IEEE T-MTT 2026 输出匹配网络原理图与物理版图高清渲染脚本)
+Render Chen et al. [8] (IEEE T-MTT 2026) Benchmark Circuit Schematic & Layout
+(Chen 等 [8] 演化微带匹配网络原理图与物理版图高清渲染脚本)
 项目负责人: 柳锐凯
 文献源:
   Yuxuan Chen et al., "Automated Broadband Power Amplifier Design via Circuit-Graph Evolution
@@ -22,119 +22,151 @@ plt.rcParams['font.sans-serif'] = ['Microsoft YaHei', 'SimHei', 'DejaVu Sans', '
 plt.rcParams['axes.unicode_minus'] = False
 
 
+def _draw_ads_mlin(ax, cx, cy, width, height, name, w_val, l_val, orientation='horizontal'):
+    """绘制 Keysight ADS 工业级微带线 MLIN 原理图矩形框符号 (黄底橙框 + 参数标注)"""
+    box = patches.Rectangle((cx - width/2.0, cy - height/2.0), width, height,
+                            fc='#FFF9C4', ec='#F57F17', lw=1.3, zorder=3)
+    ax.add_patch(box)
+    if orientation == 'horizontal':
+        ax.plot([cx - width/2.0 + 0.15, cx + width/2.0 - 0.15], [cy, cy], color='#F57F17', lw=1.0, linestyle=':')
+        ax.text(cx, cy + height/2.0 + 0.22, f"MLIN: {name}", ha='center', va='bottom', fontsize=8.2, fontweight='bold', color='#263238')
+        ax.text(cx, cy - height/2.0 - 0.22, f"W={w_val:.3f} mm\nL={l_val:.3f} mm",
+                ha='center', va='top', fontsize=7.6, color='#0277BD', fontweight='bold')
+    else:
+        ax.plot([cx, cx], [cy - height/2.0 + 0.15, cy + height/2.0 - 0.15], color='#F57F17', lw=1.0, linestyle=':')
+        ax.text(cx + width/2.0 + 0.22, cy, f"MLIN: {name}\nW={w_val:.3f} mm\nL={l_val:.3f} mm",
+                ha='left', va='center', fontsize=7.6, color='#0277BD', fontweight='bold')
+
+
+def _draw_port_symbol(ax, px, py, port_label, desc, color, align='left'):
+    """绘制高频端口符号 (对标 ADS 端口规范)"""
+    circ = patches.Circle((px, py), 0.28, fc=color, ec='#000000', lw=1.2, zorder=6)
+    ax.add_patch(circ)
+    ax.text(px, py, port_label.replace("Port ", "P"), ha='center', va='center', fontsize=8.0, fontweight='bold', color='#FFFFFF', zorder=7)
+
+    ha_val = 'right' if align == 'left' else 'left' if align == 'right' else 'center'
+    offset_x = -0.45 if align == 'left' else 0.45 if align == 'right' else 0.0
+    offset_y = 0.55 if align == 'top' else -0.55 if align == 'bottom' else 0.0
+
+    ax.text(px + offset_x, py + offset_y, f"[{port_label}]\n{desc}",
+            ha=ha_val, va='center', fontsize=8.0, fontweight='bold', color=color)
+
+
 def render_waterloo_circuit(save_path: str, dpi: int = 300):
-    fig, (ax_sch, ax_lay) = plt.subplots(2, 1, figsize=(15.5, 14.5), dpi=dpi)
+    fig, (ax_sch, ax_lay) = plt.subplots(2, 1, figsize=(16.0, 14.8), dpi=dpi)
     fig.patch.set_facecolor('#F8F9FA')
 
     # =========================================================================
-    # 视角 A: 原理图拓扑符号视角 (Schematic View, 对标 Fig. 13(b))
+    # 视角 A: 原理图拓扑符号视角 (Schematic View, Keysight ADS 工业级标准规范)
     # =========================================================================
     ax_sch.set_facecolor('#FFFFFF')
-    ax_sch.set_xlim(-1.0, 16.5)
-    ax_sch.set_ylim(-3.8, 10.5)
+    ax_sch.set_xlim(-1.2, 17.2)
+    ax_sch.set_ylim(-4.2, 10.5)
     ax_sch.axis('off')
 
     # 外框
-    rect_border_a = patches.FancyBboxPatch((-0.8, -3.5), 17.0, 13.6, boxstyle="round,pad=0.2",
+    rect_border_a = patches.FancyBboxPatch((-0.9, -3.9), 17.8, 14.1, boxstyle="round,pad=0.2",
                                           ec='#B0BEC5', fc='#FFFFFF', lw=1.5)
     ax_sch.add_patch(rect_border_a)
-    ax_sch.text(-0.3, 9.7, "View (a) 滑铁卢大学顶刊电路原理图拓扑 (Schematic View, 对标 IEEE T-MTT 2026 Fig. 13(b))",
+    ax_sch.text(-0.4, 9.8, "View (a) Chen 等 [8] 演化微带匹配网络原理图拓扑 (Schematic View, Keysight ADS 工业规范)",
                 fontsize=11.5, fontweight='bold', color='#1A237E', ha='left', va='top')
-    ax_sch.text(-0.3, 9.1, "文献出处: Y. Chen et al., 'Automated Broadband PA Design via Circuit-Graph Evolution', 2026 (9 根微带阶梯网络)",
+    ax_sch.text(-0.4, 9.2, "文献出处: Y. Chen et al., IEEE T-MTT 2026 (9 根离散矩形微带阶梯级联, 纯无源二端口无直流通路)",
                 fontsize=8.5, color='#546E7A', ha='left', va='top')
 
-    # 定义关键拓扑节点坐标 (X, Y)
-    # 主干水平线 y = 2.8
+    # 主干水平基准线 y = 2.8
     y_main = 2.8
-    x_p1 = 1.0
-    x_n1 = 2.8
-    x_n10 = 5.2
-    x_tee1 = 7.0     # 第一个T接头 (下挂 TL7 开路谐波枝节)
-    x_tee2 = 11.2    # 第二个T接头 (上挂 TL5 直流偏置/辅助枝节)
-    x_p2 = 15.0      # 输出 50 欧姆端口
 
-    # 1. 绘制 Port 1 (GaN 漏极输入接口)
-    p1_marker = patches.RegularPolygon((x_p1, y_main), numVertices=3, radius=0.35, orientation=math.pi/2,
-                                       fc='#2E7D32', ec='#1B5E20', lw=1.2)
-    ax_sch.add_patch(p1_marker)
-    ax_sch.text(x_p1 - 0.5, y_main, "Port 1\n(Drain)\nZ_opt", ha='right', va='center',
-                fontsize=9, fontweight='bold', color='#1B5E20')
+    # 1. 绘制 Port 1 (GaN 漏极接口)
+    p1_x = 0.5
+    _draw_port_symbol(ax_sch, p1_x, y_main, "Port 1", "Drain (管芯漏极接口)\nCGH40010F 宽带 Z_opt", '#1976D2', 'left')
 
-    # 2. TL1 (漏极极宽低阻抗微带: W=10.000, L=1.758)
-    ax_sch.plot([x_p1 + 0.35, x_n1], [y_main, y_main], color='#C62828', lw=8.0, solid_capstyle='butt')
-    ax_sch.text((x_p1 + 0.35 + x_n1)/2.0, y_main + 0.75, "TL1 (漏极低阻段)\nW = 10.000 mm\nL = 1.758 mm",
-                ha='center', va='bottom', fontsize=8.0, fontweight='bold', color='#B71C1C',
-                bbox=dict(boxstyle="round,pad=0.2", fc="#FFEBEE", ec="#E57373", lw=0.8))
+    # 2. 主干段各微带矩形块 (ADS MLIN) 布局
+    # TL1: 极宽低阻段 (W=10.000, L=1.758)
+    tl1_cx = 2.2
+    _draw_ads_mlin(ax_sch, tl1_cx, y_main, 1.4, 0.85, "TL1", 10.000, 1.758, 'horizontal')
+    ax_sch.plot([p1_x + 0.3, tl1_cx - 0.7], [y_main, y_main], color='#37474F', lw=2.0)
 
-    # 3. TL6 (主干阶梯收窄段: W=2.886, L=6.712)
-    ax_sch.plot([x_n1, x_n10], [y_main, y_main], color='#D84315', lw=5.0, solid_capstyle='butt')
-    ax_sch.text((x_n1 + x_n10)/2.0, y_main + 0.75, "TL6 (阶梯阻抗变换)\nW = 2.886 mm\nL = 6.712 mm",
-                ha='center', va='bottom', fontsize=8.0, fontweight='bold', color='#BF360C',
-                bbox=dict(boxstyle="round,pad=0.2", fc="#FBE9E7", ec="#FF8A65", lw=0.8))
+    # TL6: 阶梯阻抗变换段 (W=2.886, L=6.712)
+    tl6_cx = 4.3
+    _draw_ads_mlin(ax_sch, tl6_cx, y_main, 1.4, 0.85, "TL6", 2.886, 6.712, 'horizontal')
+    ax_sch.plot([tl1_cx + 0.7, tl6_cx - 0.7], [y_main, y_main], color='#37474F', lw=2.0)
+    ax_sch.plot((tl1_cx + 0.7 + tl6_cx - 0.7)/2.0, y_main, 'o', color='#263238', markersize=4.5, zorder=5)
 
-    # 节点 N10 / 接头段
-    ax_sch.plot([x_n10, x_tee1], [y_main, y_main], color='#0288D1', lw=3.0, solid_capstyle='butt')
-    ax_sch.text((x_n10 + x_tee1)/2.0, y_main - 0.75, "TL9 (阶梯连接)\nW = 1.317 mm\nL = 1.041 mm",
-                ha='center', va='top', fontsize=7.5, color='#01579B')
+    # TL9: 阶梯微带连接 (W=1.317, L=1.041)
+    tl9_cx = 6.4
+    _draw_ads_mlin(ax_sch, tl9_cx, y_main, 1.4, 0.85, "TL9", 1.317, 1.041, 'horizontal')
+    ax_sch.plot([tl6_cx + 0.7, tl9_cx - 0.7], [y_main, y_main], color='#37474F', lw=2.0)
+    ax_sch.plot((tl6_cx + 0.7 + tl9_cx - 0.7)/2.0, y_main, 'o', color='#263238', markersize=4.5, zorder=5)
 
-    # 4. 第一个 T 接头 (Tee 1 @ x_tee1, y_main)
-    circle_tee1 = patches.Circle((x_tee1, y_main), 0.18, fc='#E65100', ec='#BF360C', lw=1.2)
-    ax_sch.add_patch(circle_tee1)
+    # 第一个 T 接头 (Tee 1 节点: 下挂 TL7 开路谐波陷阱)
+    tee1_x = 7.7
+    ax_sch.plot([tl9_cx + 0.7, tee1_x], [y_main, y_main], color='#37474F', lw=2.0)
+    ax_sch.plot(tee1_x, y_main, 'o', color='#E65100', markersize=6.0, zorder=5)
+    ax_sch.text(tee1_x, y_main + 0.35, "Tee 1", ha='center', va='bottom', fontsize=7.5, color='#BF360C', fontweight='bold')
 
-    # 谐波陷阱枝节 TL7 (垂直向下: W=1.455, L=5.409)
-    y_stub1_end = y_main - 4.5
-    ax_sch.plot([x_tee1, x_tee1], [y_main, y_stub1_end], color='#2E7D32', lw=3.5, solid_capstyle='butt')
-    # 开路末端标记
-    ax_sch.plot([x_tee1 - 0.35, x_tee1 + 0.35], [y_stub1_end, y_stub1_end], color='#2E7D32', lw=2.0)
-    ax_sch.text(x_tee1 + 0.3, (y_main + y_stub1_end)/2.0,
-                "TL7 (二次谐波开路陷阱)\nW = 1.455 mm\nL = 5.409 mm\n(开路反射端)",
-                ha='left', va='center', fontsize=8.0, fontweight='bold', color='#1B5E20',
-                bbox=dict(boxstyle="round,pad=0.2", fc="#E8F5E9", ec="#81C784", lw=0.8))
+    # TL7 (二次谐波开路陷阱, 垂直向下: W=1.455, L=5.409)
+    tl7_cy = y_main - 2.2
+    _draw_ads_mlin(ax_sch, tee1_x, tl7_cy, 0.85, 1.6, "TL7", 1.455, 5.409, 'vertical')
+    ax_sch.plot([tee1_x, tee1_x], [y_main, tl7_cy + 0.8], color='#37474F', lw=2.0)
+    # TL7 开路端标记
+    y_open1 = tl7_cy - 0.8
+    ax_sch.plot([tee1_x, tee1_x], [tl7_cy - 0.8, y_open1 - 0.4], color='#37474F', lw=2.0)
+    ax_sch.plot(tee1_x, y_open1 - 0.4, 'o', mfc='#FFFFFF', mec='#D32F2F', mew=1.8, markersize=5.0, zorder=6)
+    ax_sch.text(tee1_x, y_open1 - 0.7, "开路反射端\n(二次谐波陷阱)", ha='center', va='top', fontsize=7.5, color='#D32F2F', fontweight='bold')
 
-    # 5. 中间级联段 (TL8 & TL2: 从 tee1 延伸至 tee2)
-    x_mid = (x_tee1 + x_tee2) / 2.0
-    ax_sch.plot([x_tee1, x_mid], [y_main, y_main], color='#4527A0', lw=2.5, solid_capstyle='butt')
-    ax_sch.text((x_tee1 + x_mid)/2.0, y_main + 0.75, "TL8\nW = 0.830 mm\nL = 1.810 mm",
-                ha='center', va='bottom', fontsize=7.5, color='#311B92')
+    # TL8: 中间阻抗匹配微带 (W=0.830, L=1.810)
+    tl8_cx = 9.2
+    _draw_ads_mlin(ax_sch, tl8_cx, y_main, 1.3, 0.85, "TL8", 0.830, 1.810, 'horizontal')
+    ax_sch.plot([tee1_x, tl8_cx - 0.65], [y_main, y_main], color='#37474F', lw=2.0)
 
-    ax_sch.plot([x_mid, x_tee2], [y_main, y_main], color='#6A1B9A', lw=4.0, solid_capstyle='butt')
-    ax_sch.text((x_mid + x_tee2)/2.0, y_main - 0.75, "TL2 (阻抗平缓过渡)\nW = 2.056 mm\nL = 3.007 mm",
-                ha='center', va='top', fontsize=7.5, fontweight='bold', color='#4A148C')
+    # TL2: 中间阻抗平缓过渡 (W=2.056, L=3.007)
+    tl2_cx = 11.0
+    _draw_ads_mlin(ax_sch, tl2_cx, y_main, 1.3, 0.85, "TL2", 2.056, 3.007, 'horizontal')
+    ax_sch.plot([tl8_cx + 0.65, tl2_cx - 0.65], [y_main, y_main], color='#37474F', lw=2.0)
+    ax_sch.plot((tl8_cx + 0.65 + tl2_cx - 0.65)/2.0, y_main, 'o', color='#263238', markersize=4.5, zorder=5)
 
-    # 6. 第二个 T 接头 (Tee 2 @ x_tee2, y_main)
-    circle_tee2 = patches.Circle((x_tee2, y_main), 0.18, fc='#E65100', ec='#BF360C', lw=1.2)
-    ax_sch.add_patch(circle_tee2)
+    # 第二个 T 接头 (Tee 2 节点: 上挂 TL5 偏置/开路枝节)
+    tee2_x = 12.3
+    ax_sch.plot([tl2_cx + 0.65, tee2_x], [y_main, y_main], color='#37474F', lw=2.0)
+    ax_sch.plot(tee2_x, y_main, 'o', color='#E65100', markersize=6.0, zorder=5)
+    ax_sch.text(tee2_x, y_main - 0.35, "Tee 2", ha='center', va='top', fontsize=7.5, color='#BF360C', fontweight='bold')
 
-    # 上挂直流偏置/辅助端口枝节 TL5 (垂直向上: W=1.500, L=6.217)
-    y_stub2_end = y_main + 4.5
-    ax_sch.plot([x_tee2, x_tee2], [y_main, y_stub2_end], color='#C2185B', lw=3.5, solid_capstyle='butt')
-    p3_marker = patches.RegularPolygon((x_tee2, y_stub2_end + 0.35), numVertices=3, radius=0.35, orientation=0,
-                                       fc='#C2185B', ec='#880E4F', lw=1.2)
-    ax_sch.add_patch(p3_marker)
-    ax_sch.text(x_tee2 + 0.4, (y_main + y_stub2_end)/2.0,
-                "TL5 (直流偏置支节)\nW = 1.500 mm\nL = 6.217 mm",
-                ha='left', va='center', fontsize=8.0, fontweight='bold', color='#880E4F',
-                bbox=dict(boxstyle="round,pad=0.2", fc="#FCE4EC", ec="#F48FB1", lw=0.8))
-    ax_sch.text(x_tee2, y_stub2_end + 0.9, "Port 3 (Bias / VDD)", ha='center', va='bottom',
-                fontsize=8.5, fontweight='bold', color='#880E4F')
+    # TL5 (上挂枝节微带: W=1.500, L=6.217)
+    tl5_cy = y_main + 2.5
+    _draw_ads_mlin(ax_sch, tee2_x, tl5_cy, 0.85, 1.6, "TL5", 1.500, 6.217, 'vertical')
+    ax_sch.plot([tee2_x, tee2_x], [y_main, tl5_cy - 0.8], color='#37474F', lw=2.0)
+    y_open2 = tl5_cy + 0.8
+    ax_sch.plot([tee2_x, tee2_x], [tl5_cy + 0.8, y_open2 + 0.4], color='#37474F', lw=2.0)
+    # 标注缺陷: 无隔直电容、无接地旁路电容
+    ax_sch.plot(tee2_x, y_open2 + 0.4, 'o', mfc='#FFFFFF', mec='#C2185B', mew=1.8, markersize=5.0, zorder=6)
+    ax_sch.text(tee2_x, y_open2 + 0.7, "Port 3 (未集成对地旁路电容)\n[缺陷: 缺乏 C_Bypass 虚地滤波]",
+                ha='center', va='bottom', fontsize=7.5, color='#C2185B', fontweight='bold')
 
-    # 7. 主干终段输出线 (TL3 & TL4: 到 Port 2 50Ω)
-    x_step3 = x_tee2 + 1.8
-    ax_sch.plot([x_tee2, x_step3], [y_main, y_main], color='#00695C', lw=3.0, solid_capstyle='butt')
-    ax_sch.text((x_tee2 + x_step3)/2.0, y_main - 0.75, "TL3\nW = 1.389 mm\nL = 2.800 mm",
-                ha='center', va='top', fontsize=7.5, color='#004D40')
+    # TL3: 主干终段过渡微带 (W=1.389, L=2.800)
+    tl3_cx = 13.8
+    _draw_ads_mlin(ax_sch, tl3_cx, y_main, 1.3, 0.85, "TL3", 1.389, 2.800, 'horizontal')
+    ax_sch.plot([tee2_x, tl3_cx - 0.65], [y_main, y_main], color='#37474F', lw=2.0)
 
-    ax_sch.plot([x_step3, x_p2], [y_main, y_main], color='#00897B', lw=3.5, solid_capstyle='butt')
-    ax_sch.text((x_step3 + x_p2)/2.0, y_main + 0.75, "TL4 (50Ω 匹配终段)\nW = 1.660 mm\nL = 5.084 mm",
-                ha='center', va='bottom', fontsize=8.0, fontweight='bold', color='#004D40',
-                bbox=dict(boxstyle="round,pad=0.2", fc="#E0F2F1", ec="#80CBC4", lw=0.8))
+    # TL4: 50Ω 匹配微带 (W=1.660, L=5.084)
+    tl4_cx = 15.5
+    _draw_ads_mlin(ax_sch, tl4_cx, y_main, 1.3, 0.85, "TL4", 1.660, 5.084, 'horizontal')
+    ax_sch.plot([tl3_cx + 0.65, tl4_cx - 0.65], [y_main, y_main], color='#37474F', lw=2.0)
+    ax_sch.plot((tl3_cx + 0.65 + tl4_cx - 0.65)/2.0, y_main, 'o', color='#263238', markersize=4.5, zorder=5)
 
-    # 8. 绘制 Port 2 (50 欧姆射频输出接口)
-    p2_marker = patches.RegularPolygon((x_p2 + 0.35, y_main), numVertices=3, radius=0.35, orientation=-math.pi/2,
-                                       fc='#1565C0', ec='#0D47A1', lw=1.2)
-    ax_sch.add_patch(p2_marker)
-    ax_sch.text(x_p2 + 0.8, y_main, "Port 2\n(RF Out 50Ω)", ha='left', va='center',
-                fontsize=9, fontweight='bold', color='#0D47A1')
+    # 8. 绘制 Port 2 (RF Out 50Ω 输出接口)
+    p2_x = 16.6
+    ax_sch.plot([tl4_cx + 0.65, p2_x - 0.3], [y_main, y_main], color='#37474F', lw=2.0)
+    _draw_port_symbol(ax_sch, p2_x, y_main, "Port 2", "RF Out 50Ω 射频输出\n(无串联隔直电容 C_Block)", '#388E3C', 'right')
+
+    # 顶部黄色警告条: 突出无源二端口缺陷
+    warn_box = patches.FancyBboxPatch((1.5, 7.5), 14.0, 1.3, boxstyle="round,pad=0.15",
+                                     fc='#FFF3E0', ec='#FF9800', lw=1.2)
+    ax_sch.add_patch(warn_box)
+    ax_sch.text(8.5, 8.15,
+                "【架构缺陷严密对标】\n"
+                "1. 纯无源二端口网络: 缺失隔直电容 C_Block 与旁路对地电容 C_Bypass，工程上必须外挂理想 Bias-Tee 供电；\n"
+                "2. 9 段矩形阶梯直角跳跃: 存在严重直角边缘场突变与 92.71 fF 寄生电容，引发高频电流拥挤与反射损耗。",
+                ha='center', va='center', fontsize=8.0, color='#E65100', fontweight='bold')
 
     # =========================================================================
     # 视角 B: 真实物理版图几何视角 (Physical Layout View, 对标 Fig. 13(d))
@@ -149,7 +181,7 @@ def render_waterloo_circuit(save_path: str, dpi: int = 300):
     rect_border_b = patches.FancyBboxPatch((-3.5, -11.0), 35.0, 22.5, boxstyle="round,pad=0.2",
                                           ec='#B0BEC5', fc='#FFFFFF', lw=1.5)
     ax_lay.add_patch(rect_border_b)
-    ax_lay.text(-3.0, 10.5, "View (b) 真实物理几何版图俯视图 (Physical Layout View, 真实毫米尺度比例, 对标 Fig. 13(d))",
+    ax_lay.text(-3.0, 10.5, "View (b) Chen 等 [8] 离散矩形微带物理版图 (对标 IEEE T-MTT 2026 Fig. 13(d))",
                 fontsize=11.5, fontweight='bold', color='#1A237E', ha='left', va='top')
 
     # 绘制介质基板背景 (Rogers RO4003C: Er=3.55, H=0.813mm, 32 mil)
@@ -164,7 +196,6 @@ def render_waterloo_circuit(save_path: str, dpi: int = 300):
     junction_color = '#FFB74D' # 接头区域浅橙色 (对标原论文中半透明接头图层)
 
     # 物理版图按真实尺寸 (mm) 逐段布局:
-    # 原点 (0, 0) 为 Port 1 界面中心
     # 1. 漏极焊盘与引线界面 (Landing Pad, Fig. 11 & Fig. 13(d))
     pad_w = 12.0
     pad_l = 1.2
@@ -255,10 +286,10 @@ def render_waterloo_circuit(save_path: str, dpi: int = 300):
 
     # 底部学术归档铭牌
     info_text = (
-        "【滑铁卢顶刊电路核心拓扑特征】\n"
-        "1. 主干多节阶梯阻抗平缓变换: TL1 (W=10.0mm) -> TL6 (W=2.886mm) -> TL2/TL3/TL4 (W=1.389~1.660mm)，实现大电流低阻到 50Ω 的平缓阶梯分担;\n"
-        "2. 谐波陷阱与偏置解耦: TL7 (垂直向下 5.409mm 开路陷阱) + TL5 (垂直向上 6.217mm 偏置引出线)，形成正交空间布局，杜绝线间互耦;\n"
-        "3. 容差钝化物理实现: 依靠 9 段微带线的低局部 Q 值阶梯级联，使得电路在 PCB 实物加工蚀刻误差 (±25μm) 下仍保持大信号高性能。"
+        "【Chen 等 [8] 顶刊网络核心拓扑特征】\n"
+        "1. 主干多节阶梯阻抗变换: TL1 (W=10.0mm) -> TL6 (W=2.886mm) -> TL2/TL3/TL4 (W=1.389~1.660mm)，大电流低阻到 50Ω 阶梯分担;\n"
+        "2. 谐波陷阱与偏置线垂直布局: TL7 (5.409mm 开路陷阱) + TL5 (6.217mm 偏置线)，正交排布降低互耦;\n"
+        "3. 核心物理缺陷: 传统离散微带阶梯在相邻段存在剧烈直角跳变，引起 92.71 fF 边缘寄生电容与局部电流拥挤。"
     )
     fig.text(0.5, 0.015, info_text, ha='center', va='bottom', fontsize=9.0, color='#37474F',
              linespacing=1.4, bbox=dict(boxstyle="round,pad=0.5", fc="#ECEFF1", ec="#CFD8DC", lw=1.0))
@@ -267,18 +298,34 @@ def render_waterloo_circuit(save_path: str, dpi: int = 300):
     os.makedirs(os.path.dirname(os.path.abspath(save_path)), exist_ok=True)
     plt.savefig(save_path, dpi=dpi, facecolor=fig.get_facecolor(), edgecolor='none')
     plt.close(fig)
-    print(f"[完成] 滑铁卢电路结构原理图与物理版图已生成: {save_path}")
+    print(f"[完成] 对标电路原理图与物理版图已生成: {save_path}")
     return save_path
 
 
 if __name__ == "__main__":
     current_dir = os.path.dirname(os.path.abspath(__file__))
-    output_png = os.path.join(current_dir, "results", "waterloo_benchmark", "滑铁卢顶刊电路结构原理图.png")
+    output_png = os.path.join(current_dir, "results", "waterloo_benchmark", "Chen_2026_TMTT_Circuit_Topology.png")
     render_waterloo_circuit(output_png, dpi=300)
+
+    # 复制至图表标准引用目录
+    fig_zh = r"d:\study\research\project\HFSS\Growable_Irregular_Network\paper_draft\zh\figures\fig1_waterloo_benchmark.png"
+    fig_en = r"d:\study\research\project\HFSS\Growable_Irregular_Network\paper_draft\en\figures\fig1_waterloo_benchmark.png"
+    fig_root = r"d:\study\research\project\HFSS\Growable_Irregular_Network\paper_draft\figures\fig1_waterloo_benchmark.png"
+    
+    os.makedirs(os.path.dirname(fig_zh), exist_ok=True)
+    os.makedirs(os.path.dirname(fig_en), exist_ok=True)
+    os.makedirs(os.path.dirname(fig_root), exist_ok=True)
+    
+    shutil.copyfile(output_png, fig_zh)
+    shutil.copyfile(output_png, fig_en)
+    shutil.copyfile(output_png, fig_root)
+    print(f"  [OK] 生成 300 DPI 原理图与真实版图: {fig_zh}")
+    print(f"  [OK] 同步至英文草稿目录: {fig_en}")
+    print(f"  [OK] 同步至根草稿目录: {fig_root}")
 
     # 同步至当前会话 Artifacts
     artifact_dir = r"C:\Users\27277\.gemini\antigravity\brain\c6bc8204-3887-421e-97a2-51196bce258d"
     if os.path.exists(artifact_dir):
-        artifact_copy = os.path.join(artifact_dir, "滑铁卢顶刊电路结构原理图.png")
+        artifact_copy = os.path.join(artifact_dir, "Chen_2026_TMTT_Circuit_Topology.png")
         shutil.copyfile(output_png, artifact_copy)
         print(f"[完成] 已同步至会话 Artifacts: {artifact_copy}")

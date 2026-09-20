@@ -122,7 +122,12 @@ class ADSSimulator:
         except Exception as e:
             return SimulationResult(success=False, error_msg=f"网表生成失败: {e}")
 
-        # 2. 调用 ADS 求解器 (前置看门狗守护，确保许可证服务正常)
+        # =========================================================================
+        # 【核心软件接口 1：Keysight ADS 官方底层求解器真实调用入口 (小信号 S 参数)】
+        # 接入方式: 通过 subprocess.Popen 无头调用 Keysight ADS 官方求解器 hpeesofsim.exe
+        # 执行命令: [hpeesofsim.exe, <net_filename>]
+        # 功能定位: 毫秒级快速求解电路级三端口 S 参数 (S11 反射, S21 插损, S31 电源隔离度)
+        # =========================================================================
         ensure_license()
         try:
             proc = subprocess.Popen(

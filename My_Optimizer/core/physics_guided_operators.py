@@ -25,7 +25,7 @@ if sys.stdout:
 W_MIN, W_MAX = 0.3, 10.0      # 微带线宽度 W 范围 (mm)
 L_MIN, L_MAX = 0.5, 25.0      # 微带线长度 L 范围 (mm)
 MAX_NET_DEGREE = 4            # 最大节点度数 (Cross 十字交叉)
-DEFAULT_N0 = 8                # 复杂度惩罚阈值 (1~7根为零惩罚平原区，超过8根施加轻微剪枝压力)
+DEFAULT_N0 = 12               # 复杂度惩罚阈值 (放宽至 12~14 根，容纳多节阶梯与对称双支节)
 KAPPA = 1e-4                  # 复杂度惩罚系数
 
 # 2.0 ~ 3.6 GHz 超宽带导波长参考 (Rogers 4350B, Er=3.66, H=0.762mm, 中心频点 2.8 GHz)
@@ -208,13 +208,14 @@ def op_physics_guided_growth(
             if len(nets) == 2:
                 deg0 = len(graph.net_to_comps.get(nets[0], []))
                 deg1 = len(graph.net_to_comps.get(nets[1], []))
-                # 排除度数=1的开路支节，且单段长度 >= 3.6mm 才能切分
-                if deg0 >= 2 and deg1 >= 2 and comp.params.get('L', 0.0) >= 3.6:
+                # 排除度数=1的开路支节，且单段长度 >= 2.0mm 才能切分 (对齐 Chen 2026 与导师工程精细尺度)
+                if deg0 >= 2 and deg1 >= 2 and comp.params.get('L', 0.0) >= 2.0:
                     series_tl_keys.append(c_id)
 
     total_series_count = sum(1 for c_id, comp in graph.components.items() if comp.comp_type == 'TL' and 'dstub' not in c_id.lower() and 'trap' not in c_id.lower())
 
-    if series_tl_keys and total_series_count < 4 and (total_series_count < 3 or random.random() < 0.40):
+    # 主干段数上限全面放开至 8 段 (对标导师 6 段主干与滑铁卢 7 段主干)
+    if series_tl_keys and total_series_count < 8:
         target_tl_id = random.choice(series_tl_keys)
         old_tl = graph.components[target_tl_id]
         nets = graph.comp_to_nets.get(target_tl_id, [])
@@ -224,8 +225,8 @@ def op_physics_guided_growth(
         old_w = old_tl.params.get('W', 1.66)
 
         split_ratio = random.uniform(0.40, 0.60)
-        l1 = max(1.8, round(old_l * split_ratio, 3))
-        l2 = max(1.8, round(old_l - l1, 3))
+        l1 = max(1.0, round(old_l * split_ratio, 3))
+        l2 = max(1.0, round(old_l - l1, 3))
         old_tl.params['L'] = l1
 
         # 产生切比雪夫阶梯突变阻抗比 (一段低阻宽线，一段高阻窄线)
@@ -296,8 +297,8 @@ def op_physics_guided_prune(graph: CircuitGraph, generation: int = 1) -> Tuple[b
     5. 仅对极短无用微带 (L < 1.2mm) 或非谐波盲肠支路进行精准切除
     """
     total_tl_count = sum(1 for c in graph.components.values() if c.comp_type == 'TL')
-    if total_tl_count <= 5:
-        return False, "微带总数已达物理下限(<=5根)，禁止剪枝以保留匹配自由度"
+    if total_tl_count <= 4:
+        return False, "微带总数已达物理下限(<=4根)，禁止剪枝以保留匹配自由度"
 
     protected = get_protected_components(graph)
     
@@ -390,10 +391,10 @@ def mutate_graph_physics_guided(
 
     for _ in range(num_ops):
         if random.random() < topo_prob:
-            # 拓扑操作: 维持 6~9 根黄金微带拓扑规模
+            # 拓扑操作: 维持 7~13 根黄金微带拓扑规模 (容纳 6~8 段主干 + 偏置线 + 谐波对称双支节)
             tl_now = new_g.get_component_count()
-            if tl_now >= 10:
-                # 支路过多 (>=10)，启动剪枝压力
+            if tl_now >= 14:
+                # 支路过多 (>=14)，启动剪枝压力
                 success, msg = op_physics_guided_prune(new_g, generation=generation)
                 if success:
                     ops_log.append(msg)
@@ -406,8 +407,8 @@ def mutate_graph_physics_guided(
                 if success:
                     ops_log.append(msg)
             else:
-                # 7~9 根黄金平原期: 60% 物理靶向生长, 40% 物理精准剪枝
-                if random.random() < 0.60:
+                # 7~13 根黄金平原期: 65% 物理靶向生长, 35% 物理精准剪枝
+                if random.random() < 0.65:
                     success, msg = op_physics_guided_growth(
                         new_g, generation=generation, z_in_re=z_in_re, z_in_im=z_in_im,
                         harmonic_trap_needed=harmonic_trap_needed, freq_ghz=freq_ghz

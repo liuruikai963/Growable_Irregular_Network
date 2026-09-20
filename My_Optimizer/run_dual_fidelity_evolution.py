@@ -78,7 +78,7 @@ class DualFidelityIndividual:
 
 def run_dual_fidelity_evolution(
     pop_size: int = getattr(config, 'POP_SIZE', 20),
-    n_generations: int = getattr(config, 'N_GENERATIONS', 40),
+    n_generations: int = getattr(config, 'N_GENERATIONS', 30),
     elite_count: int = getattr(config, 'ELITE_COUNT', 3),
     mutation_rate: float = getattr(config, 'MUTATION_RATE', 0.85)
 ):
@@ -104,27 +104,22 @@ def run_dual_fidelity_evolution(
 
     start_total_time = time.time()
 
-    # 1. 种群初始化 (先验物理种子注入: 3~4节阶梯切比雪夫阻抗变换 + MCROSS/单支节谐波陷阱)
-    print("\n[Step 1/3] 正在构建初始种群 (物理先验种子注入: 3~4节阶梯阻抗变换 + MCROSS/单支节谐波陷阱)...")
+    # 1. 种群初始化 (对标滑铁卢 Chen 2026: 从最简单微带主干起步，完全由算法自主从零生长)
+    print("\n[Step 1/3] 正在构建初始种群 (从零自主生长模式: 最简微带骨架 + 物理导向自适应裂变)...")
     population: List[DualFidelityIndividual] = []
 
-    seed_configs = [
-        ("mcross", 3),   # 3节阶梯 + MCROSS 对称双支节 (6 TLs)
-        ("single", 3),   # 3节阶梯 + 单支节谐波陷阱 (5 TLs)
-        ("mcross", 4),   # 4节阶梯 + MCROSS 对称双支节 (7 TLs)
-        ("single", 4),   # 4节阶梯 + 单支节谐波陷阱 (6 TLs)
-    ]
-
     for i in range(pop_size):
-        trap_t, sec_n = seed_configs[i % len(seed_configs)]
-        g = create_chebyshev_seed(sections=sec_n, trap_type=trap_t)
-        if i >= len(seed_configs):
-            # 对除确定性骨架种子之外的个体引入变异探索
-            g, _ = mutate_graph_physics_guided(
-                g, generation=1, max_generations=n_generations,
-                z_in_re=14.0, z_in_im=8.0,
-                harmonic_trap_needed=False
-            )
+        # 从最简 1 根主干微带的三端口物理骨架起步
+        g = create_3port_skeleton()
+        if i > 0:
+            # 施加 1~3 次初始物理定向变异探索，驱动主干自主切分与支节萌发
+            n_init_grow = random.randint(1, 3)
+            for _ in range(n_init_grow):
+                g, _ = mutate_graph_physics_guided(
+                    g, generation=1, max_generations=n_generations,
+                    z_in_re=14.0, z_in_im=8.0,
+                    harmonic_trap_needed=(i % 2 == 0)
+                )
         tune_individual_lamarckian(g, evaluator.sp_simulator, run_id=f"init_tune_{i}")
         ind = DualFidelityIndividual(graph=g)
         ind.evaluate(evaluator, run_id=f"init_{i}")
@@ -245,7 +240,7 @@ def run_dual_fidelity_evolution(
     plot_evolution_summary(
         history=history,
         best_individual=best_ind,
-        target_band=getattr(config, 'TARGET_BAND', (2.0, 3.6)),
+        target_band=getattr(config, 'TARGET_BAND', (1.8, 3.6)),
         save_path=plot_path
     )
 
@@ -334,15 +329,15 @@ def _write_evolution_report(best_ind: DualFidelityIndividual, history: list, tot
         f"综合兼顾适应度: {best_ind.fitness:.4f}",
         f"直流偏置电阻:   {res.r_dc:.4f} Ω (完全符合 R_dc <= 0.3Ω 不变量要求)",
         "",
-        "【小信号 S 参数指标 (2.0 - 3.6 GHz 超宽带目标频带)】",
+        "【小信号 S 参数指标 (1.8 - 3.6 GHz 超宽带目标频带)】",
         f"  - 带内平均反射 S11: {res.mean_s11_band:.2f} dB",
         f"  - 带内平均插损 S21: {res.mean_s21_band:.2f} dB (透射率 {10**(res.mean_s21_band/10)*100:.2f}%)",
         f"  - 偏置端口隔离 S31: {res.mean_s31_band:.2f} dB",
         "",
         "【大信号 HB 非线性多频点联合指标 (Pin = 33 dBm 额定饱和工作点)】",
         f"  - 加权综合附加效率 (PAE_weighted): {getattr(res, 'pae_weighted', res.pae_at_33):.2f}%",
-        f"  - 2.0 GHz 低频边界 PAE:            {getattr(res, 'pae_20', res.pae_at_33):.2f}%",
-        f"  - 2.8 GHz 中心频点 PAE:            {getattr(res, 'pae_28', res.pae_at_33):.2f}%",
+        f"  - 1.8 GHz 低频边界 PAE:            {getattr(res, 'pae_18', getattr(res, 'pae_20', res.pae_at_33)):.2f}%",
+        f"  - 2.7 GHz 中心频点 PAE:            {getattr(res, 'pae_27', getattr(res, 'pae_28', res.pae_at_33)):.2f}%",
         f"  - 3.6 GHz 高频边界 PAE:            {getattr(res, 'pae_36', res.pae_at_33):.2f}%",
         f"  - 最差饱和输出功率 (Pout_min):     {getattr(res, 'pout_min', res.pout_at_33):.2f} dBm ({10**((getattr(res, 'pout_min', res.pout_at_33)-30)/10):.2f} W)",
         f"  - 加权直流功耗 (Pdc_weighted):     {res.pdc_at_33:.2f} W",
@@ -388,7 +383,7 @@ def _write_evolution_report(best_ind: DualFidelityIndividual, history: list, tot
 if __name__ == '__main__':
     run_dual_fidelity_evolution(
         pop_size=getattr(config, 'POP_SIZE', 20),
-        n_generations=getattr(config, 'N_GENERATIONS', 40),
+        n_generations=getattr(config, 'N_GENERATIONS', 30),
         elite_count=getattr(config, 'ELITE_COUNT', 3),
         mutation_rate=getattr(config, 'MUTATION_RATE', 0.85)
     )

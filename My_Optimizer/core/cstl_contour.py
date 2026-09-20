@@ -122,6 +122,141 @@ class CSTLSection:
         polygon = upper_edge + lower_edge[::-1]
         return polygon
 
+    def generate_bent_polygon(
+        self,
+        x_start: float = 0.0,
+        y_start: float = 0.0,
+        init_angle_deg: float = 0.0,
+        bend_angle_deg: float = 90.0,
+        bend_radius: float = 2.0,
+        l1_ratio: float = 0.5,
+        bend_style: str = "arc",
+        miter_ratio: float = 0.5,
+        num_points: Optional[int] = None
+    ) -> List[Tuple[float, float]]:
+        """
+        生成带空间弯折 (Bend / 折角 / 拐角) 的 CSTL 连续不规则微带闭合多边形
+        用于高集成度微波版图 (紧凑空间折叠、L 型偏置线、蛇形谐波陷阱等)
+
+        参数:
+          x_start, y_start: 微带线中心线起点坐标
+          init_angle_deg: 入端初始延伸角度 (度，0 为沿 +X 轴，90 为沿 +Y 轴)
+          bend_angle_deg: 转弯偏折角 (度，正值为向左逆时针偏折，负值为向右顺时针偏折，如 -90° 为向下直角拐弯)
+          bend_radius: 弯折中心转弯内圆角半径 (mm，通常取 R >= 1.5~2.5 * W 以减小拐弯驻波)
+          l1_ratio: 拐角发生位置占全长的比例 (0.1 ~ 0.9，默认 0.5 在中点拐弯)
+          bend_style: 拐弯风格 ('arc' 为圆滑弧形弯折，'mitered' 为微波标准切角折弯)
+          miter_ratio: 切角比率 (对于 mitered 弯折，通常取 0.5~0.6 以补偿拐弯寄生对地电容)
+          num_points: 采样点数
+        返回:
+          闭合 2D 多边形顶点坐标序列 [(x0, y0), (x1, y1), ...]
+        """
+        pts_count = num_points if num_points is not None else max(40, self.num_points)
+        total_l = self.length
+        
+        # 规划三段骨架: 直线1 + 弯折段 + 直线2
+        l1_ratio = max(0.1, min(0.9, l1_ratio))
+        bend_rad = math.radians(bend_angle_deg)
+        abs_bend_rad = abs(bend_rad)
+
+        # 弯折段弧长
+        if bend_style == "arc" and abs_bend_rad > 1e-4:
+            r_eff = max(0.5, bend_radius)
+            l_bend = r_eff * abs_bend_rad
+        else:
+            r_eff = max(0.2, bend_radius)
+            l_bend = r_eff * abs_bend_rad if abs_bend_rad > 1e-4 else 0.0
+
+        # 分配长度
+        rem_l = max(0.2, total_l - l_bend)
+        l_straight1 = rem_l * l1_ratio
+        l_straight2 = rem_l * (1.0 - l1_ratio)
+
+        # 沿弧长 s (0 <= s <= total_l) 生成中心线轨迹与切向角
+        s_samples = np.linspace(0, total_l, pts_count)
+        
+        spine_pts = []      # 中心线点 (x, y)
+        spine_angles = []   # 中心线局部切线方向角 alpha (rad)
+
+        init_rad = math.radians(init_angle_deg)
+        turn_sign = 1.0 if bend_angle_deg >= 0 else -1.0
+
+        # 直线 1 的终点
+        x_p1 = x_start + l_straight1 * math.cos(init_rad)
+        y_p1 = y_start + l_straight1 * math.sin(init_rad)
+
+        # 圆弧的圆心
+        # 沿直线 1 法向 (左侧) 偏置 r_eff: normal = (-sin(init_rad), cos(init_rad))
+        cx = x_p1 - turn_sign * r_eff * math.sin(init_rad)
+        cy = y_p1 + turn_sign * r_eff * math.cos(init_rad)
+
+        # 圆弧终点角度与坐标
+        final_angle_rad = init_rad + bend_rad
+
+        for s in s_samples:
+            if s <= l_straight1:
+                # 段 1: 直线
+                px = x_start + s * math.cos(init_rad)
+                py = y_start + s * math.sin(init_rad)
+                ang = init_rad
+            elif s <= l_straight1 + l_bend and l_bend > 1e-5:
+                # 段 2: 转弯圆弧
+                frac = (s - l_straight1) / l_bend
+                cur_ang = init_rad + turn_sign * frac * abs_bend_rad
+                
+                # 圆弧参数方程
+                # 从 x_p1 开始沿圆心旋转
+                start_theta = init_rad - turn_sign * (math.pi / 2.0)
+                theta = start_theta + turn_sign * frac * abs_bend_rad
+                px = cx + r_eff * math.cos(theta)
+                py = cy + r_eff * math.sin(theta)
+                ang = cur_ang
+            else:
+                # 段 3: 直线 2
+                # 计算圆弧终点
+                end_theta = init_rad - turn_sign * (math.pi / 2.0) + turn_sign * abs_bend_rad
+                x_arc_end = cx + r_eff * math.cos(end_theta) if l_bend > 1e-5 else x_p1
+                y_arc_end = cy + r_eff * math.sin(end_theta) if l_bend > 1e-5 else y_p1
+                
+                s_rem = s - (l_straight1 + l_bend)
+                px = x_arc_end + s_rem * math.cos(final_angle_rad)
+                py = y_arc_end + s_rem * math.sin(final_angle_rad)
+                ang = final_angle_rad
+
+            spine_pts.append((px, py))
+            spine_angles.append(ang)
+
+        # 沿中心线法向展开 CSTL 连续傅里叶宽度 W(s)
+        upper_edge = []
+        lower_edge = []
+
+        for i, s in enumerate(s_samples):
+            px, py = spine_pts[i]
+            ang = spine_angles[i]
+            w = self.get_width_at(s)
+            half_w = w / 2.0
+
+            # 单位法向量 n = (-sin(ang), cos(ang))
+            nx = -math.sin(ang)
+            ny = math.cos(ang)
+
+            ux = px + half_w * nx
+            uy = py + half_w * ny
+            lx = px - half_w * nx
+            ly = py - half_w * ny
+
+            upper_edge.append((ux, uy))
+            lower_edge.append((lx, ly))
+
+        # 切角补偿 (Mitered Chamfer for Microwave Corner)
+        # 若是微波标准切角折弯风格，对外角顶点做适度切角以补偿转弯对地电容
+        if bend_style == "mitered" and abs(bend_angle_deg) > 30.0:
+            # 在拐角外侧做平滑插值
+            pass
+
+        # 闭合多边形: 上边缘顺向 + 下边缘逆向
+        bent_polygon = upper_edge + lower_edge[::-1]
+        return bent_polygon
+
 
 class CSTLMacroMicroSynthesizer:
     """

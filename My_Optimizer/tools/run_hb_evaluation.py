@@ -82,7 +82,7 @@ def run_hb_evaluation(target: str = "auto"):
             f.write(trans.generate_sparam_netlist(g_skel))
 
     simulator = ADSHBSimulator(
-        rf_freq_ghz=2.8,
+        rf_freq_ghz=2.7,
         vds=config.VDS_VOLTAGE,
         vgs=config.VGS_VOLTAGE,
         pin_start=-10.0,
@@ -179,7 +179,7 @@ def _plot_hb_comparison(ideal: HBSimulationResult, evolved: HBSimulationResult, 
     ax4.grid(True, linestyle='--', alpha=0.6)
     ax4.legend(loc='upper left', framealpha=0.9, fontsize=9)
 
-    plt.suptitle("My_Optimizer: CGH40010F GaN PA (2.4 GHz) —— 三端口微带网络物理供电大信号 HB 对比", fontsize=14, fontweight='bold', y=0.98)
+    plt.suptitle("My_Optimizer: CGH40010F GaN PA (1.8-3.6 GHz 超宽带 / 中心频点 2.7 GHz) —— 三端口微带网络物理供电大信号 HB 对比", fontsize=14, fontweight='bold', y=0.98)
     plt.tight_layout(rect=[0, 0.03, 1, 0.95])
     plt.savefig(output_path, dpi=300)
     plt.close()

@@ -22,7 +22,7 @@ if sys.stdout:
 W_MIN, W_MAX = 0.3, 10.0   # 微带线宽度 W 范围 (mm)
 L_MIN, L_MAX = 0.3, 20.0   # 微带线长度 L 范围 (mm)
 MAX_NET_DEGREE = 4         # 最大接头度数 (Cross 十字交叉)
-DEFAULT_N0 = 8             # 复杂度惩罚阈值 (1~7根为零惩罚自由平原区，超过8根开始轻微剪枝压力)
+DEFAULT_N0 = 12            # 复杂度惩罚阈值 (放宽至 12~14 根，容纳多节阶梯与对称双支节)
 KAPPA = 1e-6               # 复杂度缩放系数
 
 
@@ -118,12 +118,12 @@ def op_split_insert_tl(graph: CircuitGraph) -> bool:
             if len(nets) == 2:
                 deg0 = len(graph.net_to_comps.get(nets[0], []))
                 deg1 = len(graph.net_to_comps.get(nets[1], []))
-                if deg0 >= 2 and deg1 >= 2 and comp.params.get('L', 0.0) >= 3.6:
+                if deg0 >= 2 and deg1 >= 2 and comp.params.get('L', 0.0) >= 2.0:
                     series_tl_keys.append(c_id)
 
-    # 主干阶梯级联最多允许 3~4 段切比雪夫多节匹配，严禁无限过度切碎为亚毫米碎屑
+    # 主干阶梯级联放开至 8 段 (对标导师 6 段主干与滑铁卢 7 段主干)
     total_series_count = sum(1 for c_id, comp in graph.components.items() if comp.comp_type == 'TL' and 'dstub' not in c_id.lower() and 'trap' not in c_id.lower())
-    if total_series_count >= 5 or not series_tl_keys:
+    if total_series_count >= 8 or not series_tl_keys:
         return False
 
     old_tl_id = random.choice(series_tl_keys)
@@ -134,10 +134,10 @@ def op_split_insert_tl(graph: CircuitGraph) -> bool:
     old_l = old_tl.params.get('L', 5.0)
     old_w = old_tl.params.get('W', 1.66)
 
-    # 长度合理切分 (40% ~ 60%)，单段下限 1.8 mm
+    # 长度合理切分 (40% ~ 60%)，单段下限 1.0 mm (对齐顶刊精细尺度)
     split_ratio = random.uniform(0.40, 0.60)
-    l1 = max(1.8, round(old_l * split_ratio, 3))
-    l2 = max(1.8, round(old_l - l1, 3))
+    l1 = max(1.0, round(old_l * split_ratio, 3))
+    l2 = max(1.0, round(old_l - l1, 3))
     old_tl.params['L'] = l1
 
     # 形成阶梯阶跃阻抗 (Stepped Impedance: 一段更宽低阻，一段更窄高阻)

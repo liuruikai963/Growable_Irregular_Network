@@ -430,8 +430,8 @@ def create_3port_skeleton() -> CircuitGraph:
     g.add_component(c_block)
     g.add_component(c_bypass)
 
-    # 3. 初始主路与偏置传输线
-    tl_main = ComponentNode(node_id="TL_main", comp_type="TL", params={"W": 1.66, "L": 5.0})
+    # 3. 初始主路与偏置传输线 (最简单微带主干起步，L=16.0mm 对应 2.8GHz 约四分之一导波长)
+    tl_main = ComponentNode(node_id="TL_main", comp_type="TL", params={"W": 2.20, "L": 16.0})
     tl_bias = ComponentNode(node_id="TL_bias", comp_type="TL", params={"W": 0.60, "L": 15.0})
     g.add_component(tl_main)
     g.add_component(tl_bias)

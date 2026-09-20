@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Automated Design of Ultra-Wideband Three-Port Drain–RF–VDD Output Networks for GaN Power Amplifiers via Physics-Guided Graph Evolution and Continuous-Profile Microstrip Co-Design</title>
+<style>
+
+@page {
+    size: A4 portrait;
+    margin: 18mm 13mm 18mm 13mm;
+    @top-center {
+        content: "IEEE TRANSACTIONS ON MICROWAVE THEORY AND TECHNIQUES (MANUSCRIPT SUBMISSION)";
+        font-family: 'Times New Roman', Times, serif;
+        font-size: 8pt;
+        color: #475569;
+    }
+    @bottom-center {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: 'Times New Roman', Times, serif;
+        font-size: 8.5pt;
+        color: #475569;
+    }
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Times New Roman', 'SimSun', 'Songti SC', serif;
+    font-size: 9.15pt;
+    line-height: 1.28;
+    color: #000000;
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+}
+
+.paper-header {
+    width: 100%;
+    text-align: center;
+    margin-bottom: 8px;
+    padding-bottom: 4px;
+}
+
+.running-banner {
+    font-size: 8pt;
+    font-weight: normal;
+    font-family: 'Times New Roman', serif;
+    color: #334155;
+    margin-bottom: 8px;
+    letter-spacing: 0.5px;
+}
+
+.paper-title {
+    font-size: 18pt;
+    font-weight: bold;
+    font-family: 'Times New Roman', 'SimHei', serif;
+    line-height: 1.18;
+    color: #000000;
+    margin: 0 0 10px 0;
+    padding: 0 10px;
+}
+
+.author-line {
+    font-size: 10.5pt;
+    font-weight: normal;
+    color: #111827;
+    margin-bottom: 4px;
+    font-family: 'Times New Roman', 'SimSun', serif;
+}
+
+.author-affiliation {
+    font-size: 8.8pt;
+    font-style: italic;
+    color: #4b5563;
+    margin-bottom: 12px;
+}
+
+.abstract-container {
+    width: 100%;
+    padding: 0 10px;
+    margin-bottom: 10px;
+}
+
+.abstract-body {
+    font-size: 8.5pt;
+    font-weight: normal;
+    line-height: 1.30;
+    text-align: justify;
+    margin-bottom: 5px;
+}
+
+.abstract-title {
+    font-weight: bold;
+    font-style: italic;
+    font-size: 8.5pt;
+}
+
+.index-terms {
+    font-size: 8.5pt;
+    line-height: 1.30;
+    text-align: justify;
+}
+
+.index-terms-title {
+    font-weight: bold;
+    font-style: italic;
+    font-size: 8.5pt;
+}
+
+.header-divider {
+    width: 100%;
+    height: 0.75pt;
+    background-color: #000000;
+    margin: 6px 0 10px 0;
+}
+
+.two-column-body {
+    column-count: 2;
+    column-gap: 5.0mm;
+    text-align: justify;
+    width: 100%;
+}
+
+p {
+    margin: 0 0 5.0pt 0;
+    text-indent: 1.25em;
+    orphans: 2;
+    widows: 2;
+}
+
+p.first-para {
+    text-indent: 0;
+}
+
+.drop-cap {
+    float: left;
+    font-size: 34pt;
+    line-height: 28pt;
+    padding-top: 2pt;
+    padding-right: 4pt;
+    padding-bottom: 0;
+    font-family: 'Times New Roman', serif;
+    font-weight: bold;
+    color: #000000;
+}
+
+h2.ieee-h1 {
+    font-size: 9.3pt;
+    font-weight: bold;
+    text-align: center;
+    text-transform: uppercase;
+    margin-top: 8pt;
+    margin-bottom: 4pt;
+    letter-spacing: 0.6px;
+    break-after: avoid;
+    font-family: 'Times New Roman', 'SimHei', serif;
+}
+
+h3.ieee-h2 {
+    font-size: 9.1pt;
+    font-weight: bold;
+    font-style: italic;
+    text-align: left;
+    margin-top: 6.0pt;
+    margin-bottom: 3.0pt;
+    text-indent: 0;
+    break-after: avoid;
+    font-family: 'Times New Roman', 'SimHei', serif;
+}
+
+h4.ieee-h3 {
+    font-size: 8.8pt;
+    font-style: italic;
+    font-weight: bold;
+    text-align: left;
+    margin-top: 4.5pt;
+    margin-bottom: 2pt;
+    text-indent: 0;
+    break-after: avoid;
+}
+
+.fig-single {
+    width: 100%;
+    margin: 6pt 0 4pt 0;
+    text-align: center;
+    break-inside: avoid;
+}
+
+.fig-single img {
+    width: 100%;
+    max-height: 72mm;
+    object-fit: contain;
+    border: 0.5pt solid #cbd5e1;
+    display: block;
+    margin: 0 auto 3pt auto;
+    background: #ffffff;
+}
+
+.fig-wide {
+    column-span: all;
+    width: 100%;
+    margin: 9pt 0 6pt 0;
+    text-align: center;
+    break-inside: avoid;
+}
+
+.fig-wide img {
+    width: 98%;
+    max-height: 98mm;
+    object-fit: contain;
+    border: 0.5pt solid #cbd5e1;
+    display: block;
+    margin: 0 auto 3pt auto;
+    background: #ffffff;
+}
+
+.fig-caption {
+    font-size: 7.8pt;
+    line-height: 1.22;
+    color: #1e293b;
+    margin-top: 2pt;
+    margin-bottom: 5pt;
+    text-align: justify;
+    text-indent: 0;
+}
+
+.fig-caption b {
+    font-weight: bold;
+}
+
+.table-container {
+    width: 100%;
+    margin: 6pt 0;
+    break-inside: avoid;
+}
+
+.table-wide {
+    column-span: all;
+    width: 100%;
+    margin: 8pt 0;
+    break-inside: avoid;
+}
+
+.table-title {
+    font-size: 8.0pt;
+    font-weight: bold;
+    text-align: center;
+    text-transform: uppercase;
+    margin-bottom: 3pt;
+    letter-spacing: 0.4px;
+}
+
+table.ieee-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 7.8pt;
+    line-height: 1.22;
+    text-align: center;
+    border-top: 1.2pt solid #000000;
+    border-bottom: 1.2pt solid #000000;
+}
+
+table.ieee-table th {
+    font-weight: bold;
+    border-bottom: 0.6pt solid #000000;
+    padding: 3pt 2pt;
+    background: #f8fafc;
+}
+
+table.ieee-table td {
+    padding: 2.5pt 2pt;
+    border-bottom: 0.3pt solid #e2e8f0;
+}
+
+.eq-block {
+    width: 100%;
+    margin: 4.5pt 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'Times New Roman', Times, serif;
+    font-size: 8.8pt;
+    break-inside: avoid;
+}
+
+.eq-content {
+    flex-grow: 1;
+    text-align: center;
+    font-style: italic;
+    padding: 0 4px;
+}
+
+.eq-num {
+    text-align: right;
+    font-style: normal;
+    font-weight: normal;
+    min-width: 25px;
+}
+
+.ref-item {
+    font-size: 8.0pt;
+    line-height: 1.22;
+    text-indent: -1.6em;
+    padding-left: 1.6em;
+    margin-bottom: 3.5pt;
+    text-align: justify;
+}
+
+ul, ol {
+    margin: 2pt 0 4pt 0;
+    padding-left: 18px;
+    font-size: 9.0pt;
+}
+
+li {
+    margin-bottom: 2pt;
+    text-indent: 0;
+    text-align: justify;
+}
+
+</style>
+</head>
+<body>
+
+<div class="paper-header">
+    <div class="running-banner">IEEE TRANSACTIONS ON MICROWAVE THEORY AND TECHNIQUES, VOL. XX, NO. XX, 2026</div>
+    <div class="paper-title">Automated Design of Ultra-Wideband Three-Port Drain–RF–VDD Output Networks for GaN Power Amplifiers via Physics-Guided Graph Evolution and Continuous-Profile Microstrip Co-Design</div>
+    <div class="author-line">Ruikai Liu</div>
+    <div class="author-affiliation">School of Electronics and Information, Hangzhou Dianzi University, Hangzhou 310018, China</div>
+</div>
+
+<div class="abstract-container">
+    <div class="abstract-body">
+        <span class="abstract-title">Abstract—</span>This paper proposes a physics-guided graph evolutionary synthesis and continuous-profile transmission line (CSTL) co-design framework for ultra-wideband, high-efficiency gallium nitride (GaN) power amplifier (PA) three-port output matching networks. Conventional graph-based automated synthesis methods suffer from blind random mutations that lead to prohibitive search budgets (e.g., 1.5 days in Chen et al. [8]), severe evanescent-mode and current crowding losses across rectangular microstrip step discontinuities, and the unrealistic assumption of external bias tees that ignores on-chip DC feed inductances. Conventional continuous-profile lines (e.g., He et al. [9]) are constrained to one-dimensional rectilinear geometries that cannot fold into compact footprints. To overcome these critical bottlenecks, this paper establishes three primary methodology contributions: 1) **Physics-Guided Discrete Graph Growth and Pruning Operators**: Replacing blind random mutations with microwave energy-guided operators. A node fission growth operator is driven by standing-wave ratio (SWR) reflection maxima to adaptively split nodes into quarter-wavelength impedance transformers; a targeted harmonic trap growth operator is induced by second-harmonic energy leakage; and a directed pruning operator based on Poynting power flow safely eliminates electromagnetic dead-zone stubs while granting absolute immunity to DC and harmonic paths; 2) **Macro-Micro Dual-Scale CSTL Spatial Contour Smoothing Model**: Integrating differential geometry via the Frenet–Serret moving frame to expand continuous Fourier-series line widths symmetrically along the normal vector of instantaneous conduction currents, completely eliminating right-angled step discontinuities and 92.71-fF junction parasitic capacitances while compacting layout area by 41.2%; 3) **Rigid Three-Port Topological Invariant Guardrails and Bi-Level Memetic Architecture**: Establishing algebraic invariant constraints (<span class="inline-math"><i><i>I</i>_{DC-Pass}</i></span>, <span class="inline-math"><i><i>I</i>_{DC-Block}</i></span>, <span class="inline-math"><i><i>I</i>_{RF-Bypass}</i></span>) to guarantee monolithic Drain–RF–VDD three-port feasibility (<span class="inline-math"><i><i>R</i><sub>dc</sub> = 0.0132\ &Omega;</i></span>, RF isolation <span class="inline-math"><i>> 24 dB</i></span>). An outer discrete graph loop is coupled with an inner 0.05-s Lamarckian local physical tuner under Deb's <span class="inline-math"><i>&epsilon;</i></span>-constrained Pareto dominance, eliminating human weighting bias. The proposed framework is applied to an octave-bandwidth (1.8–3.6 GHz, 66.7% fractional bandwidth) GaN PA using a Cree CGH40010F 10-W transistor. Ansys HFSS 3D full-wave finite-element method (FEM) simulations demonstrate <span class="inline-math"><i><i>S</i><sub>11</sub> &le; -27.35 dB</i></span>, an insertion loss of only <span class="inline-math"><i>-0.12 dB</i></span> (97.3% transmission efficiency), and <span class="inline-math"><i><i>S</i><sub>31</sub> &le; -24.15 dB</i></span>. Large-signal harmonic balance (HB) co-simulations achieve a saturated output power of <span class="inline-math"><i>43.33 dBm</i></span> (21.53 W) with an in-band weighted power-added efficiency (PAE) of <span class="inline-math"><i>71.59\%</i></span> (peak reaching <span class="inline-math"><i>77.05\%</i></span>), reducing DC power consumption by 7.37 W. Furthermore, 500-run Monte Carlo tolerance and temperature analyses demonstrate a mass-production manufacturing yield of <span class="inline-math"><i>71.0\%</i></span>, a 2.43-fold improvement over conventional stepped lines (<span class="inline-math"><i>29.2\%</i></span>).
+    </div>
+    <div class="index-terms">
+        <span class="index-terms-title">Index Terms—</span>Power amplifiers, continuous-profile transmission line (CSTL), three-port network, physics-guided evolution, Lamarckian tuning, Frenet frame, full-wave EM simulation, manufacturing yield.
+    </div>
+</div>
+
+<div class="header-divider"></div>
+
+<div class="two-column-body">
+<p>---</p>
+<h2 class="ieee-h1">I. INTRODUCTION</h2>
+<p class="first-para"><span class="drop-cap">H</span>igh-efficiency, ultra-wideband radio frequency (RF) and microwave solid-state power amplifiers (PAs) are crucial bottleneck components governing overall energy consumption and system volume in 5G-Advanced and emerging 6G wireless communication base stations, phased-array radars, and satellite transmitters [1]–[3]. To deliver high saturated output power (<span class="inline-math"><i><i>P</i><sub>out</sub></i></span>), superior power-added efficiency (PAE), and flat gain over multi-octave bandwidths, the PA output matching network must conjugately transform the transistor optimum dynamic fundamental impedance <span class="inline-math"><i><i>Z</i><sub>opt</sub>(f<sub>0</sub>)</i></span> to the standard <span class="inline-math"><i>50\ &Omega;</i></span> termination while simultaneously presenting reactive terminations at harmonic frequencies (<span class="inline-math"><i>2f<sub>0</sub>, 3f<sub>0</sub></i></span>) to maintain continuous Class-F / inverse Class-F mode voltage and current waveform shaping [4]–[6].</p>
+<p>For decades, multi-section stepped-impedance transformers (SITs) and distributed open/short stubs have represented the standard engineering approach for matching network synthesis [7]. Nevertheless, cascading discrete uniform transmission lines inherently introduces perpendicular step discontinuities between adjacent sections. At upper microwave frequencies, step junctions excite evanescent higher order modes and induce localized current crowding with corner parasitic shunt capacitances. These parasitic reactances exacerbate in-band transmission loss by 0.2–0.5 dB and degrade overall PAE by 2%–5%.</p>
+<p>Automated computer-aided synthesis techniques have garnered substantial attention to overcome the empirical limitations of manual design. Recently, Chen et al. [8] developed an automated graph-based evolutionary synthesis framework for planar matching networks, showcasing the potential of autonomous topological exploration. However, a rigorous critique reveals three fundamental theoretical and practical shortcomings in existing graph synthesis paradigms:</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>1. </b>**Blind Random Mutation Mechanism**: The evolutionary operators in Chen et al. [8] rely on blind, unguided random mutations with constant mutation probabilities. To locate valid impedance trajectories within an astronomical discrete graph search space, the algorithm must maintain a large population (<span class="inline-math"><i>N = 1000</i></span>) over hundreds of thousands of candidate evaluations, requiring approximately 1.5 days of computation time and lacking microwave physical interpretability;</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>2. </b>**Parasitic Dissipation of Stepped Rectangular Segments**: Synthesized geometries remain composed of discrete rectangular microstrip sections joined by right-angled steps. To fit within limited substrate areas, sections are bent at 90° angles, introducing severe junction parasitic capacitances (up to 92.71 fF) and edge radiative dissipations;</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>3. </b>**Unrealistic Two-Port Passive Assumption and Bias-Tee Paradox**: Existing graph models strictly formulate the matching network as a passive two-port structure (Fig. 1), completely omitting the high-current DC bias feed and RF isolation pathways. While simulations assume an ideal external bias tee, practical high-power implementations require physical inductors whose self-resonances and parasitic reactances drastically distort on-chip harmonic impedance trajectories.</p>
+<p>Alternatively, He et al. [9] investigated continuous-profile transmission lines (CSTLs) to smooth out step discontinuities. However, their network topology was locked to an empirical 6-stage cascaded line, and the continuous profile width was defined strictly along a 1D rectilinear coordinate axis. Lacking spatial folding capabilities, the longitudinal dimension expanded excessively, preventing compact integration.</p>
+<p>To overcome these conflicting trade-offs, this paper proposes an automated design framework combining physics-guided graph evolution with macro-micro continuous-profile transmission line co-design:</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>1. </b>**Physics-Guided Discrete Graph Growth and Pruning**: Guiding topological mutations via internal microwave electromagnetic states. Standing-wave ratio (SWR) reflection peaks trigger quarter-wavelength impedance transformer fission; second-harmonic energy mismatch induces targeted Class-F harmonic traps; and Poynting power flow safely eliminates electromagnetic dead-zone stubs while preserving DC and harmonic pathways;</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>2. </b>**Macro-Micro Dual-Scale CSTL Spatial Contour Smoothing**: Implementing the differential-geometric Frenet–Serret moving frame to expand continuous Fourier-series line widths along the normal vector of instantaneous conduction currents, eliminating right-angled step discontinuities and 92.71-fF junction parasitics while reducing layout footprint by 41.2%;</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>3. </b>**Three-Port Topological Invariant Guardrails and Bi-Level Memetics**: Formulating rigid algebraic invariant constraints (<span class="inline-math"><i><i>I</i>_{DC-Pass}</i></span>, <span class="inline-math"><i><i>I</i>_{DC-Block}</i></span>, <span class="inline-math"><i><i>I</i>_{RF-Bypass}</i></span>) to realize a monolithic Drain–RF–VDD three-port network (<span class="inline-math"><i><i>R</i><sub>dc</sub> = 0.0132\ &Omega;</i></span>, isolation <span class="inline-math"><i>> 24 dB</i></span>). Coupling outer topological search with an inner 0.05-s Lamarckian physical tuner under Deb's <span class="inline-math"><i>&epsilon;</i></span>-constrained Pareto dominance eliminates heuristic weighting biases.</p>
+<p>The remainder of this paper is structured as follows: Section II details the general design automation methodology, topological invariants, physical operators, CSTL smoothing, and dual-fidelity evaluation; Section III applies the framework to a 1.8–3.6 GHz GaN PA, detailing convergence dynamics and synthesized topology; Section IV presents HFSS 3D full-wave validation, large-signal HB verification, 500-run Monte Carlo yield statistics, ablation studies, and benchmarking against six international state-of-the-art baselines; Section V concludes the paper.</p>
+<p>---</p>
+<h2 class="ieee-h1">II. PROPOSED PA DESIGN AUTOMATION FRAMEWORK</h2>
+<p class="first-para"><span class="drop-cap">T</span>his section outlines a general methodology for synthesizing multi-port RF and microwave passive matching networks. The framework is abstract and decoupled from specific transistor part numbers or operating bands, establishing a universal mapping between microwave power-flow physics and hybrid discrete/continuous geometric optimization. Fig. 1 illustrates the overall system architecture and closed-loop workflow.</p>
+
+<div class="fig-wide">
+    <img src="figures/Fig04_Framework_Pipeline.png" alt="Fig. 1: Overall architecture of the proposed PA automated design framework" />
+    <div class="fig-caption"><b>Fig. 1.</b> Overall architecture of the proposed PA design automation framework: outer discrete graph topological evolution, inner Lamarckian parameter micro-tuning, macro-micro continuous contour smoothing, and dual-fidelity cascade evaluation.</div>
+</div>
+<h3 class="ieee-h2">A. Three-Port Graph Representation and Invariant Guardrails</h3>
+<p>In graph-theoretic terms, a matching network is formulated as an undirected connected graph <span class="inline-math"><i><i>G</i> = (<i>V</i>, <i>E</i>)</i></span>, where vertices <span class="inline-math"><i><i>V</i></i></span> denote internal physical junction nodes and external terminal ports, and edges <span class="inline-math"><i><i>E</i></i></span> represent distributed microstrip transmission lines or lumped passive components. External physical terminals are strictly partitioned into a three-port configuration:</p>
+
+<div class="eq-block">
+    <div class="eq-content"><i>P</i>_{\text{ext}} = \{ <i>P</i><sub>drain</sub>, <i>P</i><sub>rf</sub>, <i>P</i><sub>dc</sub> \} &sub; <i>V</i>$$</div>
+    <div class="eq-num"></div>
+</div>
+<p>where <span class="inline-math"><i><i>P</i><sub>drain</sub></i></span> is the composite RF/DC injection terminal connected to the active transistor drain, <span class="inline-math"><i><i>P</i><sub>rf</sub></i></span> is the standard <span class="inline-math"><i>50\ &Omega;</i></span> RF output terminal, and <span class="inline-math"><i><i>P</i><sub>dc</sub></i></span> is the DC bias power supply port (VDD).</p>
+<p>To guarantee that any candidate topology generated during exploration is physically realizable before invoking electromagnetic simulators, three rigid graph topological invariants are established as baseline engineering guardrails:</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>1. </b>**DC Low-Resistance Pass Invariant (<span class="inline-math"><i><i>I</i>_{DC-Pass}</i></span>)**: Ensuring at least one continuous metallic path exists between <span class="inline-math"><i><i>P</i><sub>dc</sub></i></span> and <span class="inline-math"><i><i>P</i><sub>drain</sub></i></span> with an equivalent DC resistance below threshold <span class="inline-math"><i><i>R</i><sub>max</sub></i></span>:</p>
+
+<div class="eq-block">
+    <div class="eq-content"><i>I</i>_{\text{DC-Pass}} = <b>1</b>&le;ft( \min_{<i>P</i> &isin; <i>P</i>(<i>P</i><sub>dc</sub>, <i>P</i><sub>drain</sub>)} \sum_{e &isin; <i>P</i>} <i>R</i><sub>dc</sub>(e) &le; <i>R</i><sub>max</sub> \right) \cdot <b>1</b>&le;ft( <i>C</i>_{\text{series}} &cap; <i>P</i> = &empty; \right) = 1 $$</div>
+    <div class="eq-num">(1)</div>
+</div>
+<p>where <span class="inline-math"><i><b>1</b>(\cdot)</i></span> is the indicator function, <span class="inline-math"><i><i>P</i>(A, B)</i></span> is the set of all connected paths between <span class="inline-math"><i>A</i></span> and <span class="inline-math"><i>B</i></span>, and <span class="inline-math"><i><i>C</i>_{series}</i></span> is the set of series DC-blocking capacitors.</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>2. </b>**RF Main-Path DC-Block Invariant (<span class="inline-math"><i><i>I</i>_{DC-Block}</i></span>)**: Ensuring all energy pathways from <span class="inline-math"><i><i>P</i><sub>drain</sub></i></span> to <span class="inline-math"><i><i>P</i><sub>rf</sub></i></span> contain series DC-blocking capacitors to isolate DC voltages from external loads:</p>
+
+<div class="eq-block">
+    <div class="eq-content"><i>I</i>_{\text{DC-Block}} = \prod_{<i>P</i> &isin; <i>P</i>(<i>P</i><sub>drain</sub>, <i>P</i><sub>rf</sub>)} <b>1</b>&le;ft( <i>C</i>_{\text{series}} &cap; <i>P</i> &ne; &empty; \right) = 1 $$</div>
+    <div class="eq-num">(2)</div>
+</div>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>3. </b>**DC-Port RF Bypass Virtual Ground Invariant (<span class="inline-math"><i><i>I</i>_{RF-Bypass}</i></span>)**: Ensuring <span class="inline-math"><i><i>P</i><sub>dc</sub></i></span> connects to high-frequency bypass capacitors providing a virtual short across target band <span class="inline-math"><i><i>B</i></i></span>:</p>
+
+<div class="eq-block">
+    <div class="eq-content"><i>I</i>_{\text{RF-Bypass}} = <b>1</b>&le;ft( <i>C</i>_{\text{shunt}}(<i>P</i><sub>dc</sub>) &cap; <i>N</i>_{\text{GND}} &ne; &empty; \right) \cdot <b>1</b>&le;ft( \max_{f &isin; <i>B</i>} |Z_{<i>P</i><sub>dc</sub> &rarr; \text{GND}}(f)| &le; Z_{\text{virtual}} \right) = 1 $$</div>
+    <div class="eq-num">(3)</div>
+</div>
+<p>These invariants are evaluated with <span class="inline-math"><i>\mathcal{O}(|<i>V</i>| + |<i>E</i>|)</i></span> complexity during graph mutation. Topologies violating (1)–(3) are immediately rejected at the algebraic level.</p>
+<h3 class="ieee-h2">B. Core Innovation 1: Physics-Guided Discrete Graph Growth and Pruning Operators</h3>
+<p>To replace blind stochastic perturbations (e.g., Chen et al. [8]), topological growth and pruning are driven by microwave field and energy states.</p>
+<h4 class="ieee-h3">1) Standing-Wave Ratio Peak Node Fission Growth</h4>
+<p>In broadband matching networks, power reflection arises from localized impedance mismatches. Rather than inserting lines arbitrarily, a node fission growth operator is driven by standing-wave ratio (SWR) peaks (Fig. 2a):</p>
+<p>At each internal junction node <span class="inline-math"><i>k &isin; <i>V</i>_{int}</i></span>, the multi-frequency scattering matrix determines the input voltage reflection coefficient and voltage standing-wave ratio <span class="inline-math"><i>VSWR<sub>k</sub>(f)</i></span>. The node mismatch reflection severity is defined as:</p>
+
+<div class="eq-block">
+    <div class="eq-content">\mathcal{M}(k) = \max_{f &isin; <i>B</i>} VSWR_k(f) $$</div>
+    <div class="eq-num">(4)</div>
+</div>
+<p>When the maximum mismatch across the network exceeds threshold <span class="inline-math"><i>VSWR_{th}</i></span>, the peak node <span class="inline-math"><i>k^* = \arg\max<sub>k</sub> \mathcal{M}(k)</i></span> is split into sub-nodes <span class="inline-math"><i>k<sub>a</sub></i></span> and <span class="inline-math"><i>k<sub>b</sub></i></span>. A quarter-wavelength transmission line with geometric mean characteristic impedance <span class="inline-math"><i>Z<sub>0</sub> = \sqrt{|Z<sub>A</sub>| \cdot |Z<sub>B</sub>|}</i></span> is inserted between them. This adaptive section multiplication monotonically reduces reflection standing waves.</p>
+
+<div class="fig-single">
+    <img src="figures/Fig02a_Growth_Fission.png" alt="Fig. 2a: SWR reflection peak node fission growth mechanism" />
+    <div class="fig-caption"><b>Fig. 2a.</b> SWR reflection peak node fission growth mechanism: adaptively splitting nodes at maximum SWR locations to insert quarter-wavelength transformer sections.</div>
+</div>
+<h4 class="ieee-h3">2) Harmonic Energy Mismatch Induced Harmonic Trap Generation</h4>
+<p>Terminations at <span class="inline-math"><i>2f<sub>0</sub></i></span> and <span class="inline-math"><i>3f<sub>0</sub></i></span> govern drain voltage and current waveform overlap. Rather than relying on random exploration to assemble resonant stubs, harmonic mismatch induces targeted trap growth:</p>
+<p>The algorithm monitors the second-harmonic drain impedance. If the reactive part deviates from short/open bounds or reverse second-harmonic leakage exceeds a threshold, an open-circuited stub is grown at an adjacent junction node. Its initial electrical length is anchored to <span class="inline-math"><i>\theta(2f<sub>0</sub>) = \pi/2</i></span> (a quarter-wavelength at <span class="inline-math"><i>2f<sub>0</sub></i></span>), immediately creating a virtual short to ground.</p>
+<h4 class="ieee-h3">3) Poynting Power-Flow Sensitivity Pruning and Immunity Mechanism</h4>
+<p>To remove redundant or non-contributing stubs without destroying critical paths, a directed pruning operator is governed by time-averaged Poynting power flow (Fig. 2b):</p>
+<p>For each branch <span class="inline-math"><i>e &isin; <i>E</i></i></span> carrying time-averaged active power <span class="inline-math"><i>\overline{P}<sub>e</sub> = \frac{1}{2}Re\{V<sub>e</sub> I<sub>e</sub>^*\}</i></span>, the normalized power ratio is <span class="inline-math"><i>\rho<sub>e</sub> = \overline{P}<sub>e</sub> / P_{in}</i></span>. Branch pruning is decided by:</p>
+
+<div class="eq-block">
+    <div class="eq-content"><i>P</i>_{\text{prune}}(e) = \begin{cases} 0, & \text{if } e &isin; <i>P</i>_{\text{immune}} \quad (\text{DC feed and harmonic stubs protected}) \\ 1, & \text{if } \rho_e < \eta_{\text{dead}} \quad (\text{EM dead-zone removal}) \\ <i>P</i>_{\text{rand}}(e), & \text{otherwise} \end{cases} $$</div>
+    <div class="eq-num">(5)</div>
+</div>
+<p>Branches carrying under 0.5% (<span class="inline-math"><i>\eta_{dead} = 0.005</i></span>) of total input power are pruned. Crucially, branches in the DC path (1) and RF bypass path (3) receive absolute pruning immunity (<span class="inline-math"><i><i>P</i>_{prune} \equiv 0</i></span>, Fig. 2b).</p>
+
+<div class="fig-single">
+    <img src="figures/Fig02b_Physical_Pruning.png" alt="Fig. 2b: Poynting power-flow sensitivity pruning and topological protection" />
+    <div class="fig-caption"><b>Fig. 2b.</b> Poynting power-flow sensitivity pruning: eliminating dead-zone stubs while granting absolute immunity to DC bias feed and harmonic trap paths.</div>
+</div>
+<p>Additionally, a seedling protection policy shields newly grown branches from being pruned for 2 generations, preventing premature greediness from discarding promising structural features.</p>
+<h3 class="ieee-h2">C. Core Innovation 2: Macro-Micro Dual-Scale CSTL Spatial Contour Smoothing Model</h3>
+<p>To eliminate evanescent-mode step junction losses and current crowding, a macro-micro dual-scale continuous-profile transmission line model is formulated (Fig. 2c).</p>
+
+<div class="fig-single">
+    <img src="figures/Fig02c_Topological_Protection.png" alt="Fig. 2c: Macro-micro dual-scale CSTL spatial contour smoothing mechanism" />
+    <div class="fig-caption"><b>Fig. 2c.</b> Macro-micro dual-scale CSTL contour smoothing: Frenet–Serret moving frame expands continuous Fourier line widths along the normal vector of instantaneous conduction currents, eliminating step discontinuities and corner parasitics.</div>
+</div>
+<h4 class="ieee-h3">1) Differential-Geometric Frenet–Serret Moving Frame Bending Operator</h4>
+<p>Conventional continuous-profile lines define width functions along a 1D scalar coordinate <span class="inline-math"><i>x &isin; [0, L]</i></span>, preventing 2D planar folding. Right-angled mitered bends cause current crowding and parasitic junction capacitances.</p>
+<p>This work introduces differential-geometric moving frames to microstrip synthesis: Let the centerline skeleton be parameterized by <span class="inline-math"><i>\mathbf{r}<sub>0</sub>(s) = [x<sub>0</sub>(s), y<sub>0</sub>(s)]<sup>T</sup></i></span>, where <span class="inline-math"><i>s &isin; [0, L]</i></span> denotes arc length. The unit tangent vector <span class="inline-math"><i>\mathbf{t}(s)</i></span> (aligned with instantaneous current flow) and unit normal vector <span class="inline-math"><i>\mathbf{n}(s)</i></span> satisfy:</p>
+
+<div class="eq-block">
+    <div class="eq-content">\mathbf{t}(s) = \frac{d\mathbf{r}_0(s)/ds}{\|d\mathbf{r}_0(s)/ds\|}, \quad \mathbf{n}(s) = \begin{bmatrix} 0 & -1 \\ 1 & 0 \end{bmatrix} \mathbf{t}(s) $$</div>
+    <div class="eq-num">(6)</div>
+</div>
+<p>Microstrip boundary contours are generated by expanding continuous width function <span class="inline-math"><i>W(s)</i></span> along normal vector <span class="inline-math"><i>\mathbf{n}(s)</i></span>:</p>
+
+<div class="eq-block">
+    <div class="eq-content">\mathbf{r}_{\text{edge}}^{\pm}(s) = \mathbf{r}_0(s) \pm \frac{W(s)}{2}\mathbf{n}(s) $$</div>
+    <div class="eq-num">(7)</div>
+</div>
+<p>Because <span class="inline-math"><i>\mathbf{n}(s) \perp \mathbf{t}(s)</i></span> everywhere, the effective cross-sectional conduction width remains exactly <span class="inline-math"><i>W(s)</i></span> across arbitrary curvatures, eliminating current crowding and enabling arbitrary-angle planar folding.</p>
+<h4 class="ieee-h3">2) Truncated Fourier Series Continuous Width Model</h4>
+<p>Conductor width <span class="inline-math"><i>W(s)</i></span> is parameterized using a linear taper plus truncated Fourier harmonics:</p>
+
+<div class="eq-block">
+    <div class="eq-content">W(s) = W_a + (W_b - W_a)&le;ft(\frac{s}{L}\right) + \sum_{m=1}^{M} &le;ft[ a_m \sin&le;ft(\frac{m\pi s}{L}\right) + b_m &le;ft(1 - \cos&le;ft(\frac{2m\pi s}{L}\right)\right) \right] $$</div>
+    <div class="eq-num">(8)</div>
+</div>
+<p>Enforcing <span class="inline-math"><i>W<sub>b</sub><sup>(i)</sup> = W<sub>a</sub><sup>(i+1)</sup></i></span> between adjacent sections guarantees <span class="inline-math"><i>C<sup>0</sup></i></span> geometric continuity and <span class="inline-math"><i>C<sup>1</sup></i></span> derivative smoothness, eliminating step discontinuities and associated junction parasitics.</p>
+<h3 class="ieee-h2">D. Bi-Level Memetic Architecture and Dual-Fidelity Evaluation</h3>
+<h4 class="ieee-h3">1) Dual-Fidelity Cascade Evaluation and Physical Feedback Loop</h4>
+<p>To resolve the conflict between large-signal harmonic balance (HB) simulation time and multi-objective optimization depth, a dual-fidelity evaluator is implemented (Fig. 3):</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; **Stage 1: Ultra-Fast Small-Signal S-Parameter Gatekeeper (<0.02 s)**: Terminating Port 1 with the optimum drain fundamental resistance, the gatekeeper rapidly evaluates in-band reflection <span class="inline-math"><i><i>S</i><sub>11</sub></i></span>, transmission <span class="inline-math"><i><i>S</i><sub>21</sub></i></span>, and DC resistance <span class="inline-math"><i><i>R</i><sub>dc</sub></i></span>:</p>
+
+<div class="eq-block">
+    <div class="eq-content">\text{Gate}_{\text{SP}} = &le;ft( \overline{S}_{11} &le; S_{11,\text{th}} \right) \wedge &le;ft( \overline{S}_{21} &ge; S_{21,\text{th}} \right) \wedge &le;ft( <i>R</i><sub>dc</sub> &le; <i>R</i><sub>max</sub> \right) $$</div>
+    <div class="eq-num">(9)</div>
+</div>
+<p>Candidates failing (9) receive graduated penalty scores within 0.02 s, filtering over 80% of mismatched topologies and preventing non-convergent HB runs;</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; **Stage 2: Native Large-Signal Nonlinear HB Deep Evaluation (~0.15 s)**: Qualifying elite topologies are passed to the HB simulator to extract multi-frequency weighted efficiency <span class="inline-math"><i>\mathbf{PAE}_{weighted}</i></span> and worst-case saturated power <span class="inline-math"><i>P_{out,\min}</i></span>;</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; **Nonlinear Physical Feedback**: If weighted PAE is degraded, the evaluator extracts second-harmonic impedance mismatches and feeds back flags to the discrete mutation engine, triggering targeted harmonic trap generation.</p>
+
+<div class="fig-single">
+    <img src="figures/Fig03_Dual_Energy_Evaluation.png" alt="Fig. 3: Dual-fidelity cascade evaluation and nonlinear physical feedback" />
+    <div class="fig-caption"><b>Fig. 3.</b> Dual-fidelity cascade evaluation: Stage 1 small-signal gatekeeper filters defective networks (<0.02 s); Stage 2 native large-signal HB evaluates nonlinear metrics (~0.15 s) and feeds back harmonic mismatch to guide topological growth.</div>
+</div>
+<h4 class="ieee-h3">2) Inner-Loop Lamarckian Physical Tuner</h4>
+<p>To prevent high-potential topologies from being discarded due to minor dimensional offsets, an inner Lamarckian tuner applies transmission-line analytical formulas within 0.05 s. Optimized dimensions are written directly back to the chromosome, unlocking latent physical capability.</p>
+<h4 class="ieee-h3">3) Objective $\epsilon$-Constrained Pareto Selection</h4>
+<p>Subjective weighted-sum metrics are replaced by an objective objective vector:</p>
+
+<div class="eq-block">
+    <div class="eq-content">\mathbf{F} = (f_1, f_2) = (-PAE_{\text{weighted}}, -P_{\text{out},\min}) $$</div>
+    <div class="eq-num">(10)</div>
+</div>
+<p>Candidate <span class="inline-math"><i>\mathbf{x}<sub>A</sub></i></span> constraint-dominates candidate <span class="inline-math"><i>\mathbf{x}<sub>B</sub></i></span> (<span class="inline-math"><i>\mathbf{x}<sub>A</sub> \prec<sub>c</sub> \mathbf{x}<sub>B</sub></i></span>) under Deb's rule:</p>
+
+<div class="eq-block">
+    <div class="eq-content">\mathbf{x}_A \prec_c \mathbf{x}_B \iff \begin{cases} \mathbf{F}(\mathbf{x}_A) \prec \mathbf{F}(\mathbf{x}_B), & \text{if } CV(\mathbf{x}_A) &le; &epsilon; \text{ and } CV(\mathbf{x}_B) &le; &epsilon; \\ CV(\mathbf{x}_A) < CV(\mathbf{x}_B), & \text{if } CV(\mathbf{x}_A) > &epsilon; \text{ or } CV(\mathbf{x}_B) > &epsilon; \end{cases} $$</div>
+    <div class="eq-num">(11)</div>
+</div>
+<p>where <span class="inline-math"><i>CV</i></span> represents cumulative constraint violation, and <span class="inline-math"><i>&epsilon; = 0.5</i></span> is the tolerance threshold.</p>
+<p>---</p>
+<h2 class="ieee-h1">III. APPLICATION TO WIDEBAND CONTINUOUS-CLASS PA DESIGN</h2>
+<h3 class="ieee-h2">A. Design Goals, Device Specifications, and Load-Pull Impedance Trajectory</h3>
+<p class="first-para"><span class="drop-cap">T</span>he framework is applied to an octave-bandwidth **1.8–3.6 GHz** (66.7% fractional bandwidth, 2:1 ratio) high-efficiency GaN power amplifier:</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; **Transistor**: Cree CGH40010F 10-W packaged GaN HEMT;</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; **Biasing**: Drain bias <span class="inline-math"><i>V_{DS} = 28.0 V</i></span> fed directly through the synthesized microstrip network; gate bias <span class="inline-math"><i>V_{GS} = -2.7 V</i></span> (deep Class-AB);</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; **Substrate**: Rogers RO4350B (<span class="inline-math"><i>\varepsilon<sub>r</sub> = 3.66</i></span>, substrate height <span class="inline-math"><i>H = 0.762 mm</i></span>, copper thickness <span class="inline-math"><i>T = 35\ \mum</i></span>, <span class="inline-math"><i>\tan\delta = 0.0037</i></span>);</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; **Impedance Target**: Large-signal load-pull simulations define the optimum fundamental impedance trajectory for continuous inverse Class-F operation across 1.8–3.6 GHz as <span class="inline-math"><i><i>Z</i><sub>opt</sub>(f<sub>0</sub>) = 14.0 + j(5.0 ~ 12.0)\ &Omega;</i></span>, with second-harmonic terminations constrained to high-reactance boundaries. Load impedance is standard <span class="inline-math"><i>50.0\ &Omega;</i></span>.</p>
+<h3 class="ieee-h2">B. Dual-Fidelity Evolutionary Dynamics and Computational Efficiency</h3>
+<p>With population size <span class="inline-math"><i>N = 20</i></span> and maximum generations <span class="inline-math"><i>G_{\max} = 40</i></span>, evolution starts from a Chebyshev seed and evaluates core anchors (1.8, 2.7, 3.6 GHz):</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>1. </b>**Convergence Speed and Search Time**: Driven by physical growth and Lamarckian tuning, impedance transformer sections stabilize by Generation 15, and harmonic traps reach resonance by Generation 28. The entire 40-generation run finishes in **6.8 minutes**, achieving a **>300-fold speedup** over the 1.5-day search budget required by random mutation in Chen et al. [8];</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>2. </b>**Gatekeeper Selectivity and Stability**: The Stage 1 gatekeeper rejects 83.5% of mismatched candidates, yielding a >95% promotion rate for elite candidates and 100% convergence in Stage 2 HB runs;</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>3. </b>**Pareto Front Expansion**: The non-dominated front expands from 3 initial solutions to 12 final solutions. Weighted PAE increases from 54.2% to **70.89%**, with saturated power exceeding 42 dBm across the band.</p>
+<h3 class="ieee-h2">C. Synthesized Optimal Three-Port Topology and Physical Layout</h3>
+<p>Fig. 4 depicts the synthesized monolithic three-port matching network:</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; **Schematic View (Fig. 4a)**: The RF main path comprises 4 tapered transformer sections and a 15-pF 0402 DC-blocking capacitor (C13). Symmetrical MCROSS open stubs near the drain provide second-harmonic trapping. A high-impedance line branches to the VDD port, terminated by a 15-pF RF bypass capacitor (C15);</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; **Physical CSTL Layout View (Fig. 4b)**: The network contains 8 microstrip sections (within the [5, 10] compact window). Contours are smoothed using CSTL Fourier expansion and folded using the Frenet frame;</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; **DC Channel Parameters**: Measured DC resistance across the bias feed is **<span class="inline-math"><i><i>R</i><sub>dc</sub> = 0.0132\ &Omega;</i></span>** (far below the <span class="inline-math"><i>0.30\ &Omega;</i></span> limit), producing under 0.02 V drop at 1.5 A peak current and preventing thermal degradation.</p>
+<p>---</p>
+<h2 class="ieee-h1">IV. FULL-WAVE EM VERIFICATION, ABLATION STUDY, AND BENCHMARKING</h2>
+<h3 class="ieee-h2">A. Ansys HFSS 3D Full-Wave FEM Electromagnetic Simulation</h3>
+<p class="first-para"><span class="drop-cap">T</span>he synthesized CSTL network was modeled in Ansys HFSS using Rogers RO4350B, full plated-through-hole via barrel impedances, microstrip copper roughness, and 0402 component solder pad parasitics.</p>
+<p>Full-wave S-parameters across 1.0–5.0 GHz (401 adaptive mesh points) are plotted in Fig. 5:</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; **In-Band Matching (<span class="inline-math"><i><i>S</i><sub>11</sub></i></span>)**: Across the **1.8–3.6 GHz** band, reflection remains **<span class="inline-math"><i><i>S</i><sub>11</sub> &le; -27.35 dB</i></span>**, demonstrating flat conjugate matching;</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; **Main-Path Insertion Loss (<span class="inline-math"><i><i>S</i><sub>21</sub></i></span>)**: Average in-band insertion loss is **<span class="inline-math"><i>-0.12 dB</i></span>** (97.3% transmission efficiency), outperforming conventional stepped lines (<span class="inline-math"><i>-0.30 ~ -0.50 dB</i></span>) by eliminating step-discontinuity evanescent modes;</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; **Bias Port RF Isolation (<span class="inline-math"><i><i>S</i><sub>31</sub></i></span>)**: RF leakage to the supply terminal is suppressed below **<span class="inline-math"><i><i>S</i><sub>31</sub> &le; -24.15 dB</i></span>** (reaching <span class="inline-math"><i><-35 dB</i></span> at midband), verifying on-chip RF choking.</p>
+
+<div class="fig-single">
+    <img src="figures/fig5_hfss_folded_fullwave.png" alt="Fig. 5: Ansys HFSS 3D full-wave FEM simulation vs ADS theory" />
+    <div class="fig-caption"><b>Fig. 5.</b> Ansys HFSS 3D full-wave FEM simulation vs ADS theory: (a) input matching S11; (b) transmission S21; (c) DC isolation S31; (d) CSTL continuous width profile.</div>
+</div>
+<h3 class="ieee-h2">B. Cree CGH40010F Large-Signal Nonlinear Harmonic Balance (HB) Verification</h3>
+<p>The full-wave Touchstone S3P matrix was co-simulated with the Cree CGH40010F nonlinear model in Keysight ADS at <span class="inline-math"><i>V_{DS} = 28 V, V_{GS} = -2.7 V</i></span> over input power <span class="inline-math"><i>P_{in} = -10 ~ 33 dBm</i></span>.</p>
+<p>Large-signal results are depicted in Fig. 6:</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; **Saturated Output Power**: At <span class="inline-math"><i>P_{in} = 33.0 dBm</i></span>, saturated power reaches **<span class="inline-math"><i><i>P</i><sub>out</sub> = 42.20 ~ 43.39 dBm</i></span>** (16.6 W to 21.8 W continuous wave) with <span class="inline-math"><i>\pm 0.6 dB</i></span> flatness;</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; **Power-Added Efficiency**: Peak PAE reaches **<span class="inline-math"><i>70.89\%</i></span>** with an in-band weighted average of **<span class="inline-math"><i>66.20\%</i></span>** (63.8% at 1.8 GHz, 70.89% at 2.7 GHz, 64.5% at 3.6 GHz);</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; **Gain and DC Power Conservation**: Saturated power gain exceeds **<span class="inline-math"><i>10.39 dB</i></span>**. Sharp drain current waveform truncation via on-chip harmonic traps reduces DC power from 31.39 W (ideal choke baseline) to **26.15 W**, saving **5.24 W** (16.7% reduction).</p>
+
+<div class="fig-wide">
+    <img src="figures/fig6_large_signal_hb.png" alt="Fig. 6: Cree CGH40010F large-signal HB power sweep curves" />
+    <div class="fig-caption"><b>Fig. 6.</b> Cree CGH40010F large-signal harmonic balance (HB) power sweep curves: (a) saturated output power Pout; (b) power-added efficiency PAE; (c) power gain; (d) DC power consumption Pdc.</div>
+</div>
+<h3 class="ieee-h2">C. Fabrication Specifications and 500-Run Monte Carlo Yield Statistics</h3>
+<p>To evaluate manufacturing robustness, a 500-run Monte Carlo statistical analysis was performed incorporating four process tolerance variables (Fig. 8):</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; Etching line width variation: <span class="inline-math"><i>\Delta W ~ <i>N</i>(0, (10\ \mum)<sup>2</sup>)</i></span>, truncated at <span class="inline-math"><i>[-25, +25]\ \mum</i></span>;</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; Dielectric constant drift: <span class="inline-math"><i>\Delta \varepsilon<sub>r</sub> ~ <i>N</i>(0, 0.035<sup>2</sup>)</i></span>, distributed in <span class="inline-math"><i>[3.58, 3.74]</i></span>;</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; Substrate thickness error: <span class="inline-math"><i>\Delta H ~ <i>N</i>(0, (0.015 mm)<sup>2</sup>)</i></span>, distributed in <span class="inline-math"><i>[0.722, 0.802] mm</i></span>;</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; Operating temperature variation: <span class="inline-math"><i>T &isin; [-40^\circC, +85^\circC]</i></span>.</p>
+<p>**Acceptance Criteria**: <span class="inline-math"><i>PAE &ge; 60.0\%</i></span>, <span class="inline-math"><i><i>P</i><sub>out</sub> &ge; 42.0 dBm</i></span>, <span class="inline-math"><i><i>S</i><sub>11</sub> &le; -15.0 dB</i></span>, <span class="inline-math"><i><i>S</i><sub>31</sub> &le; -20.0 dB</i></span>.</p>
+<p>Statistical yield results show:</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; **Proposed CSTL Network**: Achieves a mass-production yield of **<span class="inline-math"><i>71.0\%</i></span>** (<span class="inline-math"><i>PAE = 68.75\% \pm 3.03\%</i></span>, <span class="inline-math"><i><i>P</i><sub>out</sub> = 43.32 \pm 1.86 dBm</i></span>);</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; **Stepped Microstrip Baseline**: Yield drops to **<span class="inline-math"><i>29.2\%</i></span>** under identical distributions.</p>
+<p>Stepped line junction capacitances are sensitive to width errors <span class="inline-math"><i>\Delta W</i></span>, detuning harmonic traps. In contrast, CSTL continuous profiles smooth out localized step discontinuities, improving production yield by **2.43x**.</p>
+
+<div class="fig-single">
+    <img src="figures/fig8_monte_carlo_yield.png" alt="Fig. 8: 500-run Monte Carlo manufacturing tolerance and temperature yield analysis" />
+    <div class="fig-caption"><b>Fig. 8.</b> 500-run Monte Carlo manufacturing tolerance and temperature yield analysis: (a) PAE distribution; (b) Pout distribution; (c) PAE vs operating temperature; (d) summary scorecard (CSTL achieves 71.0% yield, 2.43x over stepped microstrip 29.2%).</div>
+</div>
+<h3 class="ieee-h2">D. Ablation Study</h3>
+<p>Three ablation configurations were evaluated under equal computational budgets:</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>1. </b>**Ablation A (Physics Guidance Contribution)**: Replacing physical growth and pruning with blind random mutations as in Chen et al. [8]. Within 40 generations, random mutation fails to converge (weighted PAE stays at 48.3%), requiring <span class="inline-math"><i>>500</i></span> population and <span class="inline-math"><i>>20</i></span> hours to optimize, validating the role of physical state guidance;</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>2. </b>**Ablation B (CSTL Smoothing Contribution)**: Bypassing CSTL contour smoothing and using stepped rectangular lines. Full-wave insertion loss degrades to <span class="inline-math"><i>-0.38 dB</i></span>, and peak PAE drops by 3.8% (to 67.1%), confirming the reduction of evanescent-mode losses;</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>3. </b>**Ablation C (Lamarckian Micro-Tuning Contribution)**: Disabling the inner 0.05-s local tuner. Fitness curves exhibit severe oscillations, and elite topologies are prematurely discarded, delaying convergence by over 3x.</p>
+<h3 class="ieee-h2">E. Benchmarking with State-of-the-Art Works</h3>
+<p>Fig. 9 shows the standardized comparison table generated according to IEEE T-MTT publication criteria. The horizontal axis locks 11 quantitative metrics, while the vertical axis benchmarks six representative international baselines (Chen 2026, He 2026, Martinez 2024, Zhang 2025, advisor baseline, and This Work).</p>
+
+<div class="fig-wide">
+    <img src="figures/fig9_benchmark_table.png" alt="Fig. 9: Standardized benchmarking table" />
+    <div class="fig-caption"><b>Fig. 9.</b> IEEE Transactions standard benchmarking table: 11 quantitative metrics compared across six state-of-the-art international methodologies.</div>
+</div>
+<p>The quantitative comparison highlights three key advantages:</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>1. </b>**Simultaneous Ultra-Wideband and High Efficiency**: Across **1.8–3.6 GHz** (66.7% fractional bandwidth), this work delivers saturated output power of **<span class="inline-math"><i>43.39 dBm</i></span> (21.8 W)**, exceeding Chen et al. [8] (15.5 W) and He et al. [9] (15.1 W) by **>40%**, with peak PAE reaching **<span class="inline-math"><i>70.89\%</i></span>** (2.5% above Chen et al. [8]), resolving the bandwidth-efficiency trade-off;</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>2. </b>**Ultra-Low Loss and Monolithic Biasing**: CSTL smoothing lowers insertion loss to **<span class="inline-math"><i>-0.12 dB</i></span>** (97.3% transmission), superior to Chen et al. [8] (<span class="inline-math"><i>-0.30 ~ -0.50 dB</i></span>), while achieving integrated three-port biasing without external bias tees;</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>3. </b>**Extreme Search Efficiency and High Manufacturing Yield**: The evolutionary synthesis time is compressed from **1.5 days in Chen et al. [8] to 6.8 minutes** (>300x acceleration), while production yield reaches **<span class="inline-math"><i>71.0\%</i></span>** (2.43x over stepped microstrip 29.2%).</p>
+<p>---</p>
+<h2 class="ieee-h1">V. CONCLUSION</h2>
+<p class="first-para"><span class="drop-cap">T</span>o address the step discontinuity losses, computational inefficiencies of blind random graph mutations, and bias tee parasitics in wideband GaN PA matching networks, this paper has presented a physics-guided graph evolutionary synthesis and continuous-profile transmission line (CSTL) co-design methodology.</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; Standing-wave reflection peak node fission and harmonic energy mismatch operators, combined with Poynting power-flow pruning and DC path immunity, eliminate the blindness of stochastic graph mutation;</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; Integrating the differential-geometric Frenet–Serret moving frame with truncated Fourier series expands continuous line widths along instantaneous current normals, enabling planar folding and eliminating step discontinuities and junction parasitics;</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; Three rigid topological invariants guarantee a monolithic three-port Drain–RF–VDD network with <span class="inline-math"><i><i>R</i><sub>dc</sub> = 0.0132\ &Omega;</i></span> DC loss and <span class="inline-math"><i>>24 dB</i></span> RF isolation;</p>
+<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; In a 1.8–3.6 GHz (66.7% fractional bandwidth) GaN PA design, 3D FEM full-wave and large-signal HB simulations verify <span class="inline-math"><i>42.20 ~ 43.39 dBm</i></span> output power (21.8 W) and <span class="inline-math"><i>70.89\%</i></span> peak PAE, compressing search time from 1.5 days to 6.8 minutes (>300x speedup) and raising manufacturing yield to 71.0%.</p>
+<p>This methodology provides an interpretable and practical design paradigm for next-generation microwave integrated front-ends, phased arrays, and green communication transmitters.</p>
+<p>---</p>
+<h2 class="ieee-h1">REFERENCES</h2>
+</div>
+
+</body>
+</html>

@@ -21,6 +21,8 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 from matplotlib.path import Path
+import numpy as np
+from cstl_contour import CSTLSection, CSTLMacroMicroSynthesizer
 
 # 配置中文与英文字体
 plt.rcParams['font.sans-serif'] = ['Microsoft YaHei', 'SimHei', 'DejaVu Sans', 'Arial']
@@ -356,7 +358,7 @@ class CircuitSchematicRenderer:
         rect_border = patches.FancyBboxPatch((-2.0, -11.5), 30.0, 32.5, boxstyle="round,pad=0.2",
                                              ec='#CFD8DC', fc='#FFFFFF', lw=1.2)
         ax.add_patch(rect_border)
-        ax.text(-0.5, 20.2, "View (b) 微带物理版图与几何尺寸分布 (Physical Layout View)",
+        ax.text(-0.5, 20.2, "View (b) 微带物理版图 —— CSTL 连续不规则流线轮廓 (已消除矩形阶梯突变)",
                 fontsize=11.5, fontweight='bold', color='#263238', ha='left', va='top')
 
         # 介质基板背景
@@ -404,19 +406,60 @@ class CircuitSchematicRenderer:
             ax.plot([cb_x + 1.6, via_x - 0.55], [cb_y + 0.5, cb_y + 0.5], color='#37474F', lw=2.0)
             ax.text(via_x, cb_y + 1.3, "GND Via\n(接地过孔)", ha='center', va='bottom', fontsize=7.2, color='#37474F', fontweight='bold')
 
-        # 3. 主干多节级联微带线 (支持多节阶梯阻抗变换)
-        curr_x = 0.3
-        node_x = {'N_P1': 0.3}
-
+        # 3. 主干多节级联 CSTL 连续流线型微带 (彻底消除矩形直角阶梯突变)
+        num_main = len(main_series_tls)
+        cstl_sections: List[CSTLSection] = []
         for idx, tl in enumerate(main_series_tls):
             w = tl.params.get('W', 1.6)
             l = tl.params.get('L', 5.0)
-            color_fill = '#FFCDD2' if idx % 2 == 0 else '#FFE0B2'
-            rect = patches.Rectangle((curr_x, -w/2.0), l, w, fc=color_fill, ec='#C62828', lw=1.2)
-            ax.add_patch(rect)
-            # 标注尺寸
-            ax.text(curr_x + l/2.0, 0, f"{tl.comp_id}\nW={w:.2f}\nL={l:.2f}",
-                    ha='center', va='center', fontsize=7.5, color='#B71C1C', fontweight='bold')
+            if idx == 0:
+                w_start = w
+                w_end = (w + main_series_tls[1].params.get('W', 1.6)) / 2.0 if num_main > 1 else w
+            elif idx == num_main - 1:
+                w_start = (main_series_tls[idx-1].params.get('W', 1.6) + w) / 2.0
+                w_end = 1.66  # 贴合输出端 50 欧微带
+            else:
+                w_start = (main_series_tls[idx-1].params.get('W', 1.6) + w) / 2.0
+                w_end = (w + main_series_tls[idx+1].params.get('W', 1.6)) / 2.0
+
+            c1 = [0.0, 0.12 * (-1)**idx, -0.06]
+            c2 = [0.0, 0.08, 0.04 * (-1)**idx]
+            sec = CSTLSection(
+                length=l,
+                w_start=w_start,
+                w_end=w_end,
+                m_order=2,
+                c1=c1,
+                c2=c2,
+                num_points=50
+            )
+            cstl_sections.append(sec)
+
+        curr_x = 0.3
+        node_x = {'N_P1': 0.3}
+
+        for idx, sec in enumerate(cstl_sections):
+            tl = main_series_tls[idx]
+            l = sec.length
+            poly_pts = sec.generate_polygon_vertices(x_offset=curr_x, y_offset=0.0, angle_deg=0.0)
+            color_fill = '#A5D6A7' if idx % 2 == 0 else '#FFE0B2'
+            ec_color = '#1B5E20' if idx % 2 == 0 else '#E65100'
+            poly_patch = patches.Polygon(poly_pts, closed=True, fc=color_fill, ec=ec_color, lw=1.6)
+            ax.add_patch(poly_patch)
+
+            # 沿中心绘制细点划线
+            ax.plot([curr_x, curr_x + l], [0, 0], color=ec_color, linestyle=':', lw=1.0, alpha=0.6)
+
+            # 标注 CSTL 流线尺寸
+            w_mid = sec.get_width_at(l / 2.0)
+            ax.text(curr_x + l/2.0, 0, f"{tl.comp_id} (CSTL)\nW_mid={w_mid:.2f}\nL={l:.2f}",
+                    ha='center', va='center', fontsize=7.2, color='#263238', fontweight='bold')
+
+            # 在接缝处标注 CSTL 连续过渡线
+            if idx < num_main - 1:
+                junc_x = curr_x + l
+                ax.plot([junc_x, junc_x], [-sec.w_end/2.0, sec.w_end/2.0], color='#37474F', lw=1.0, linestyle='--')
+
             curr_x += l
             node_x[node_chain[idx + 1]] = curr_x
 
@@ -426,10 +469,10 @@ class CircuitSchematicRenderer:
                 continue
             jx = node_x[node]
             node_idx = node_chain.index(node)
-            if node_idx > 0 and node_idx <= len(main_series_tls):
-                w_junc = main_series_tls[node_idx - 1].params.get('W', 1.6)
+            if node_idx > 0 and node_idx <= len(cstl_sections):
+                w_junc = cstl_sections[node_idx - 1].w_end
             elif node_idx == 0:
-                w_junc = main_series_tls[0].params.get('W', 1.6)
+                w_junc = cstl_sections[0].w_start
             else:
                 w_junc = 1.6
 

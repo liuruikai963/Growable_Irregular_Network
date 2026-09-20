@@ -42,18 +42,18 @@ class MultiFidelityResult:
     z_in_re: float = 50.0
     z_in_im: float = 0.0
     
-    # 大信号 HB 非线性指标 (Stage 2: 2.0/2.8/3.6 GHz 三频点联合加权)
+    # 大信号 HB 非线性指标 (Stage 2: 1.8/2.7/3.6 GHz 三频点联合加权)
     hb_result: Optional[HBSimulationResult] = None
     pae_at_33: float = 0.0
     pout_at_33: float = 0.0
     pdc_at_33: float = 0.0
-    pae_20: float = 0.0
-    pae_28: float = 0.0
+    pae_18: float = 0.0
+    pae_27: float = 0.0
     pae_36: float = 0.0
     pae_weighted: float = 0.0
     pout_min: float = 0.0
-    pout_20: float = 0.0
-    pout_28: float = 0.0
+    pout_18: float = 0.0
+    pout_27: float = 0.0
     pout_36: float = 0.0
     
     # 物理反哺标志
@@ -87,29 +87,29 @@ class MultiFidelityEvaluator:
         self.pae_target = pae_target
         self.pout_min_dbm = pout_min_dbm
         
-        # 初始化底层仿真器 (2.0 ~ 3.6 GHz 超宽带)
+        # 初始化底层仿真器 (1.8 ~ 3.6 GHz 超宽带)
         # Port 1 设定为芯片漏极最佳基波实部阻抗 14.0 Ohm，消除由于 50 Ohm 终接带来的虚假反射
         self.sp_simulator = ADSSimulator(
-            f_start_ghz=1.8,
-            f_stop_ghz=4.0,
+            f_start_ghz=1.6,
+            f_stop_ghz=4.2,
             f_step_ghz=0.05,
-            target_band=(2.0, 3.6),
+            target_band=(1.8, 3.6),
             z_port1=14.0,
             z_port2=50.0,
             clean_temp=clean_temp
         )
         self.translator = ADSNetlistTranslator(
-            f_start_ghz=1.8,
-            f_stop_ghz=4.0,
+            f_start_ghz=1.6,
+            f_stop_ghz=4.2,
             f_step_ghz=0.05,
             z_port1=14.0,
             z_port2=50.0
         )
         
         if self.enable_hb:
-            # 配置高速单点/核心点 HB 仿真 (中心频点 2.8 GHz, Pin = 33.0 dBm 额定饱和点，Order=5)
+            # 配置高速单点/核心点 HB 仿真 (中心频点 2.7 GHz, Pin = 33.0 dBm 额定饱和点，Order=5)
             self.hb_simulator = ADSHBSimulator(
-                rf_freq_ghz=2.8,
+                rf_freq_ghz=2.7,
                 vds=28.0,
                 vgs=-2.7,
                 pin_start=33.0,
@@ -200,21 +200,21 @@ class MultiFidelityEvaluator:
                 error_msg="未过S门禁(安全阻断)" if not gate_passed else "仅S参数模式"
             )
 
-        # 3. Stage 2: 大信号 HB 非线性真值深度评估 (2.0/2.8/3.6 GHz 三频点联合加权)
+        # 3. Stage 2: 大信号 HB 非线性真值深度评估 (1.8/2.7/3.6 GHz 三频点联合加权)
         # 通过门禁的精英个体，生成网表送入 ADS HB
         sp_netlist = self.translator.generate_sparam_netlist(graph)
         netlist_file = os.path.join(self.sp_simulator.work_dir, f"candidate_{run_id}.net")
         with open(netlist_file, "w", encoding="utf-8") as f:
             f.write(sp_netlist)
 
-        # 核心中心频点 2.8 GHz 优先评估 (权重 0.50)
+        # 核心中心频点 2.7 GHz 优先评估 (权重 0.50)
         try:
-            hb_net_28 = self.hb_simulator.build_hb_netlist_for_netlist_file(netlist_file, run_id=f"hb28_{run_id}", rf_freq_ghz=2.8)
-            hb_res_28 = self.hb_simulator.simulate_netlist(hb_net_28, run_id=f"hb28_{run_id}")
+            hb_net_27 = self.hb_simulator.build_hb_netlist_for_netlist_file(netlist_file, run_id=f"hb27_{run_id}", rf_freq_ghz=2.7)
+            hb_res_27 = self.hb_simulator.simulate_netlist(hb_net_27, run_id=f"hb27_{run_id}")
         except Exception as e:
-            hb_res_28 = HBSimulationResult(success=False, error_msg=str(e))
+            hb_res_27 = HBSimulationResult(success=False, error_msg=str(e))
 
-        if not hb_res_28.success:
+        if not hb_res_27.success:
             # HB 偶然未收敛时，使用 S 参数适应度加适度惩罚兜底
             return MultiFidelityResult(
                 success=True,
@@ -227,44 +227,44 @@ class MultiFidelityEvaluator:
                 r_dc=sp_res.r_dc,
                 z_in_re=z_re,
                 z_in_im=z_im,
-                error_msg=f"HB 2.8GHz未收敛兜底: {hb_res_28.error_msg}"
+                error_msg=f"HB 2.7GHz未收敛兜底: {hb_res_27.error_msg}"
             )
 
-        pae_28 = hb_res_28.pae_at_33
-        pout_28 = hb_res_28.pout_at_33
-        pdc_28 = hb_res_28.pdc_at_33
+        pae_27 = hb_res_27.pae_at_33
+        pout_27 = hb_res_27.pout_at_33
+        pdc_27 = hb_res_27.pdc_at_33
 
         # 早阻断快速过滤：若中心频点 PAE < 42% 或 Pout < 38.0 dBm，拦截其余频点避免浪费时间
-        if pae_28 < 42.0 or pout_28 < 38.0:
-            pae_20, pout_20, pdc_20 = pae_28, pout_28, pdc_28
-            pae_36, pout_36, pdc_36 = pae_28, pout_28, pdc_28
-            pae_weighted = pae_28
-            pout_min = pout_28
-            pdc_weighted = pdc_28
+        if pae_27 < 42.0 or pout_27 < 38.0:
+            pae_18, pout_18, pdc_18 = pae_27, pout_27, pdc_27
+            pae_36, pout_36, pdc_36 = pae_27, pout_27, pdc_27
+            pae_weighted = pae_27
+            pout_min = pout_27
+            pdc_weighted = pdc_27
         else:
-            # 扩展评估低频边界 2.0 GHz 与高频边界 3.6 GHz (各权重 0.25)
+            # 扩展评估低频边界 1.8 GHz 与高频边界 3.6 GHz (各权重 0.25)
             try:
-                hb_net_20 = self.hb_simulator.build_hb_netlist_for_netlist_file(netlist_file, run_id=f"hb20_{run_id}", rf_freq_ghz=2.0)
-                hb_res_20 = self.hb_simulator.simulate_netlist(hb_net_20, run_id=f"hb20_{run_id}")
-                pae_20 = hb_res_20.pae_at_33 if hb_res_20.success else pae_28 * 0.85
-                pout_20 = hb_res_20.pout_at_33 if hb_res_20.success else pout_28 - 0.5
-                pdc_20 = hb_res_20.pdc_at_33 if hb_res_20.success else pdc_28
+                hb_net_18 = self.hb_simulator.build_hb_netlist_for_netlist_file(netlist_file, run_id=f"hb18_{run_id}", rf_freq_ghz=1.8)
+                hb_res_18 = self.hb_simulator.simulate_netlist(hb_net_18, run_id=f"hb18_{run_id}")
+                pae_18 = hb_res_18.pae_at_33 if hb_res_18.success else pae_27 * 0.85
+                pout_18 = hb_res_18.pout_at_33 if hb_res_18.success else pout_27 - 0.5
+                pdc_18 = hb_res_18.pdc_at_33 if hb_res_18.success else pdc_27
             except Exception:
-                pae_20, pout_20, pdc_20 = pae_28 * 0.85, pout_28 - 0.5, pdc_28
+                pae_18, pout_18, pdc_18 = pae_27 * 0.85, pout_27 - 0.5, pdc_27
 
             try:
                 hb_net_36 = self.hb_simulator.build_hb_netlist_for_netlist_file(netlist_file, run_id=f"hb36_{run_id}", rf_freq_ghz=3.6)
                 hb_res_36 = self.hb_simulator.simulate_netlist(hb_net_36, run_id=f"hb36_{run_id}")
-                pae_36 = hb_res_36.pae_at_33 if hb_res_36.success else pae_28 * 0.85
-                pout_36 = hb_res_36.pout_at_33 if hb_res_36.success else pout_28 - 0.5
-                pdc_36 = hb_res_36.pdc_at_33 if hb_res_36.success else pdc_28
+                pae_36 = hb_res_36.pae_at_33 if hb_res_36.success else pae_27 * 0.85
+                pout_36 = hb_res_36.pout_at_33 if hb_res_36.success else pout_27 - 0.5
+                pdc_36 = hb_res_36.pdc_at_33 if hb_res_36.success else pdc_27
             except Exception:
-                pae_36, pout_36, pdc_36 = pae_28 * 0.85, pout_28 - 0.5, pdc_28
+                pae_36, pout_36, pdc_36 = pae_27 * 0.85, pout_27 - 0.5, pdc_27
 
-            # 三频点联合加权指标 (2.0 GHz: 0.25, 2.8 GHz: 0.50, 3.6 GHz: 0.25)
-            pae_weighted = 0.25 * pae_20 + 0.50 * pae_28 + 0.25 * pae_36
-            pout_min = min(pout_20, pout_28, pout_36)
-            pdc_weighted = 0.25 * pdc_20 + 0.50 * pdc_28 + 0.25 * pdc_36
+            # 三频点联合加权指标 (1.8 GHz: 0.25, 2.7 GHz: 0.50, 3.6 GHz: 0.25)
+            pae_weighted = 0.25 * pae_18 + 0.50 * pae_27 + 0.25 * pae_36
+            pout_min = min(pout_18, pout_27, pout_36)
+            pdc_weighted = 0.25 * pdc_18 + 0.50 * pdc_27 + 0.25 * pdc_36
 
         # 4. 计算 NSGA-II 纯客观物理多目标向量与约束违背量 (版本六: PAE vs Pout 经典 Pareto 双目标)
         # 目标 1: f1 = -pae_weighted (最小化，即纯物理驱动最大化 PAE)
@@ -273,7 +273,7 @@ class MultiFidelityEvaluator:
         #   - 饱和功率 (>= 40.8 dBm, 12W 额定)
         #   - 主干插损 (S21 >= -0.30 dB)
         #   - 带内匹配 (S11 <= -9.0 dB)
-        #   - 拓扑物理区间: 5 ~ 10 根微带 (低于5根丧失阻抗变换与谐波自由度，高于10根产生过度损耗)
+        #   - 拓扑物理区间: 4 ~ 14 根微带 (容纳 6~8 段阶梯主干 + 偏置线 + 谐波对称双支节)
         tl_count = sum(1 for c in graph.components.values() if c.comp_type == 'TL')
         
         cv_pout = max(0.0, self.pout_min_dbm - pout_min) * 2.0
@@ -281,10 +281,10 @@ class MultiFidelityEvaluator:
         cv_s11 = max(0.0, (sp_res.mean_s11_band + 9.0) * 0.2)
         
         cv_tl = 0.0
-        if tl_count < 5:
-            cv_tl = (5 - tl_count) * 1.5
-        elif tl_count > 10:
-            cv_tl = (tl_count - 10) * 0.5
+        if tl_count < 4:
+            cv_tl = (4 - tl_count) * 1.5
+        elif tl_count > 14:
+            cv_tl = (tl_count - 14) * 0.5
 
         cv_total = round(cv_pout + cv_s21 + cv_s11 + cv_tl, 4)
 
@@ -305,7 +305,7 @@ class MultiFidelityEvaluator:
             f2=f2_val,
             constraint_violation=cv_total,
             sp_result=sp_res,
-            hb_result=hb_res_28,
+            hb_result=hb_res_27,
             mean_s11_band=sp_res.mean_s11_band,
             mean_s21_band=sp_res.mean_s21_band,
             mean_s31_band=sp_res.mean_s31_band,
@@ -315,13 +315,13 @@ class MultiFidelityEvaluator:
             pae_at_33=pae_weighted,
             pout_at_33=pout_min,
             pdc_at_33=pdc_weighted,
-            pae_20=pae_20,
-            pae_28=pae_28,
+            pae_18=pae_18,
+            pae_27=pae_27,
             pae_36=pae_36,
             pae_weighted=pae_weighted,
             pout_min=pout_min,
-            pout_20=pout_20,
-            pout_28=pout_28,
+            pout_18=pout_18,
+            pout_27=pout_27,
             pout_36=pout_36,
             harmonic_trap_needed=harmonic_trap_needed
         )
