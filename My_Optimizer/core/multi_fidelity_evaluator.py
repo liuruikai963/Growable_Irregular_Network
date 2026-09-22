@@ -64,8 +64,10 @@ class MultiFidelityResult:
     error_msg: str = ""
 
     # NSGA-II 多目标向量与物理约束指标 (Deb 约束支配)
-    f1: float = 0.0                      # -PAE (minimize)
-    f2: float = 0.0                      # N_TL (minimize)
+    f1: float = 0.0                      # -PAE (minimize, 最大化带内加权 PAE)
+    f2: float = 0.0                      # -Pout_min (minimize, 最大化带内最低饱和输出功率)
+    f3: float = 0.0                      # -pae_band_min (minimize, 版本十-A: 最大化全带最低频点 PAE,
+                                         # 立起"带内一致性"为真实第三目标轴, 激励多段阶梯全带覆盖)
     constraint_violation: float = 999.0  # CV (0.0 为完全可行)
 
 
@@ -286,15 +288,30 @@ class MultiFidelityEvaluator:
             pout_min = min(pout_18, pout_27, pout_36)
             pdc_weighted = 0.25 * pdc_18 + 0.50 * pdc_27 + 0.25 * pdc_36
 
-        # 4. 计算 NSGA-II 纯客观物理多目标向量与约束违背量 (版本六: PAE vs Pout 经典 Pareto 双目标)
+        # 4. 计算 NSGA-II 纯客观物理多目标向量与约束违背量
+        #    版本十-A: 真正立起"带内全频点一致性"为第三目标轴 f3 (最低频点 PAE),
+        #    并叠加全带达标硬约束 cv_pae_band/cv_pae_spread —— 使少段"单点参数套利解"
+        #    在任一频点掉坑即被 ε-约束支配淘汰, 只有多段阶梯能全带覆盖而存活,
+        #    从而从主导地位逼出 6~9 根, 无需任何硬性段数规定。
         cv_pout = max(0.0, self.pout_min_dbm - pout_min) * 2.0
         cv_s21 = max(0.0, -0.30 - sp_res.mean_s21_band) * 5.0
         cv_s11 = max(0.0, (sp_res.mean_s11_band + 9.5) * 0.2)
 
-        cv_total = round(cv_pout + cv_s21 + cv_s11, 4)
+        pae_band = [pae_18, pae_27, pae_36]
+        pae_band_min = min(pae_band)
+        pae_band_spread = max(pae_band) - pae_band_min
 
-        f1_val = -pae_weighted
-        f2_val = -pout_min
+        # 全带低点 PAE 达标硬约束 (温和下界, 低于中心加权 PAE; 多段解轻松满足, 少段解某频点易掉坑出局)
+        pae_floor = 58.0
+        cv_pae_band = max(0.0, pae_floor - pae_band_min) * 3.0
+        # 带内 PAE 起伏收拢约束 (访平, 激励分频段/多段赋形)
+        cv_pae_spread = max(0.0, pae_band_spread - 12.0) * 1.0
+
+        cv_total = round(cv_pout + cv_s21 + cv_s11 + cv_pae_band + cv_pae_spread, 4)
+
+        f1_val = -pae_weighted           # 目标 1: 最大化带内加权 PAE
+        f2_val = -pout_min               # 目标 2: 最大化带内最低饱和输出功率
+        f3_val = -pae_band_min           # 目标 3 (版本十-A): 最大化全带最低频点 PAE (一致性硬轴)
 
         hb_fitness = f1_val + cv_total * 10.0
 
@@ -310,6 +327,7 @@ class MultiFidelityEvaluator:
             fitness=round(hb_fitness, 4),
             f1=f1_val,
             f2=f2_val,
+            f3=f3_val,
             constraint_violation=cv_total,
             sp_result=sp_res,
             hb_result=hb_res_27,

@@ -35,13 +35,13 @@ class NSGA2Selector:
         p_feas = (p_cv <= epsilon)
         q_feas = (q_cv <= epsilon)
 
-        # 情况 1: 两者均在 ε 容差之内 -> 纯多目标帕累托支配比较 (-PAE, -Pout)
+        # 情况 1: 两者均在 ε 容差之内 -> 纯多目标帕累托支配比较 (-PAE, -Pout, -PaeBandMin)
         if p_feas and q_feas:
-            p_f1, p_f2 = getattr(p, 'f1', 0.0), getattr(p, 'f2', 0.0)
-            q_f1, q_f2 = getattr(q, 'f1', 0.0), getattr(q, 'f2', 0.0)
+            p_f1, p_f2, p_f3 = getattr(p, 'f1', 0.0), getattr(p, 'f2', 0.0), getattr(p, 'f3', 0.0)
+            q_f1, q_f2, q_f3 = getattr(q, 'f1', 0.0), getattr(q, 'f2', 0.0), getattr(q, 'f3', 0.0)
 
-            better_or_equal = (p_f1 <= q_f1 + 1e-6) and (p_f2 <= q_f2 + 1e-6)
-            strictly_better = (p_f1 < q_f1 - 1e-6) or (p_f2 < q_f2 - 1e-6)
+            better_or_equal = (p_f1 <= q_f1 + 1e-6) and (p_f2 <= q_f2 + 1e-6) and (p_f3 <= q_f3 + 1e-6)
+            strictly_better = (p_f1 < q_f1 - 1e-6) or (p_f2 < q_f2 - 1e-6) or (p_f3 < q_f3 - 1e-6)
             return better_or_equal and strictly_better
 
         # 情况 2: p 满足容差，q 严重超标 -> p 支配 q
@@ -134,6 +134,19 @@ class NSGA2Selector:
                 prev_f2 = getattr(front[i - 1], 'f2', 0.0)
                 next_f2 = getattr(front[i + 1], 'f2', 0.0)
                 front[i].crowding_distance += (next_f2 - prev_f2) / f2_range
+
+        # 目标 3: f3 (-pae_band_min, 版本十-A 带内一致性轴)
+        front.sort(key=lambda x: getattr(x, 'f3', 0.0))
+        front[0].crowding_distance = float('inf')
+        front[-1].crowding_distance = float('inf')
+        f3_min = getattr(front[0], 'f3', 0.0)
+        f3_max = getattr(front[-1], 'f3', 0.0)
+        f3_range = f3_max - f3_min
+        if f3_range > 1e-6:
+            for i in range(1, l - 1):
+                prev_f3 = getattr(front[i - 1], 'f3', 0.0)
+                next_f3 = getattr(front[i + 1], 'f3', 0.0)
+                front[i].crowding_distance += (next_f3 - prev_f3) / f3_range
 
     @staticmethod
     def environmental_selection(

@@ -55,6 +55,7 @@ class DualFidelityIndividual:
         # NSGA-II 目标向量与 Deb ε-约束支配属性
         self.f1: float = 0.0                      # -PAE (minimize, 最大化 PAE)
         self.f2: float = 0.0                      # -Pout (minimize, 最大化饱和输出功率)
+        self.f3: float = 0.0                      # -pae_band_min (minimize, 版本十-A 带内一致性轴)
         self.constraint_violation: float = 999.0  # CV (<= 0.5 为 ε-可行)
         self.pareto_rank: int = 999
         self.crowding_distance: float = 0.0
@@ -67,6 +68,7 @@ class DualFidelityIndividual:
             self.fitness = self.result.fitness
             self.f1 = getattr(self.result, 'f1', -self.result.pae_at_33)
             self.f2 = getattr(self.result, 'f2', -self.result.pout_at_33)
+            self.f3 = getattr(self.result, 'f3', 0.0)
             self.constraint_violation = getattr(self.result, 'constraint_violation', 0.0)
             self.z_in_re = self.result.z_in_re
             self.z_in_im = self.result.z_in_im
@@ -76,6 +78,7 @@ class DualFidelityIndividual:
             self.fitness = 999.0
             self.f1 = 0.0
             self.f2 = 0.0
+            self.f3 = 0.0
             self.constraint_violation = 500.0
         return self.fitness
 
@@ -90,6 +93,27 @@ class DualFidelityIndividual:
 # ============================================================================
 def _human_ts() -> str:
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+def _graph_signature(graph):
+    """轻量拓扑签名 (版本十-C 修复): 粗粒度"量化的几何+结构"签名
+    版本九的精确签名(仅 id+类型+连接网络, 不含几何)会把"同结构/仅参数微异"的高性能
+    参数调优子代全部误判为近亲而排掉, 砍断了连续参数变异与高段数新生良种的探索空间,
+    这是 gen5 起塌缩到 2~3 根、20 代爬不回多项段结构的重要原因之一。
+    版本十改为: TL 元件纳入 W/L 且量化到 0.5mm 档 —— 结构相同但参数差异显著的子代
+    不再被判重复, 既保留"近亲规避"(真正完全相同的结构仍被去重), 又释放参数/高段数探索。
+    """
+    parts = []
+    for c_id in sorted(graph.components.keys()):
+        c = graph.components[c_id]
+        nets = ",".join(sorted(graph.comp_to_nets.get(c_id, [])))
+        if getattr(c, 'comp_type', None) == 'TL':
+            w = round(c.params.get('W', 0.0) * 2) / 2   # 量化到 0.5mm 档
+            l = round(c.params.get('L', 0.0) * 2) / 2
+            parts.append(f"{c_id}({c.comp_type}|{nets}|W{w}L{l})")
+        else:
+            parts.append(f"{c_id}({c.comp_type}|{nets})")
+    return ";".join(parts)
 
 
 def _tl_details(graph):
@@ -117,6 +141,10 @@ def _make_snapshot(ind: DualFidelityIndividual, gen: int, run_sec: float, transl
         "fidelity_level": getattr(res, 'fidelity_level', None),
         "pae_weighted": round(getattr(res, 'pae_weighted', -1.0), 3),
         "pae_at_33": round(getattr(res, 'pae_at_33', -1.0), 3),
+        "pae_band_min": round(min(
+            getattr(res, 'pae_18', getattr(res, 'pae_weighted', -1.0)),
+            getattr(res, 'pae_27', getattr(res, 'pae_weighted', -1.0)),
+            getattr(res, 'pae_36', getattr(res, 'pae_weighted', -1.0))), 3),
         "pout_min_dbm": round(getattr(res, 'pout_min', -1.0), 3),
         "pout_at_33_dbm": round(getattr(res, 'pout_at_33', -1.0), 3),
         "mean_s11_band_db": round(getattr(res, 'mean_s11_band', -99.0), 3),
@@ -146,6 +174,7 @@ def _write_checkpoint(results_dir: str, ckpt_dir: str, best_ind: DualFidelityInd
         summary = {
             "gen": gen, "ts": snap["ts"], "runtime_sec": snap["runtime_sec"],
             "best_fitness": snap["fitness"], "best_pae": snap["pae_weighted"],
+            "best_pae_band_min": snap["pae_band_min"],
             "best_pout_dbm": snap["pout_min_dbm"], "best_s11_db": snap["mean_s11_band_db"],
             "tl_count": snap["tl_count"], "cv": snap["constraint_violation"],
             "mismatch": snap["mismatch_profile"],
@@ -267,11 +296,25 @@ def run_dual_fidelity_evolution(
         offspring_pop: List[DualFidelityIndividual] = []
 
         # 生成 pop_size 个子代个体
+        # 多样产子控制 (版本九·#7-3): 用已选父本拓扑签名去重, 主动规避近亲重复,
+        # 保证各结构分支(主干型/支路型/混合型)都有生育机会, 防单一精英后代过度占位。
+        seen_signatures: set = set()
         while len(offspring_pop) < pop_size:
-            # 拥挤度锦标赛选择
-            parent = NSGA2Selector.crowded_tournament_selection(population, k=2)
+            parent = None
+            _try = 0
+            while parent is None and _try < 6:      # 近亲规避: 最多重抽6次找拓扑不同父本
+                cand = NSGA2Selector.crowded_tournament_selection(population, k=2)
+                sig = _graph_signature(cand.graph)
+                if sig not in seen_signatures:
+                    parent = cand
+                    seen_signatures.add(sig)
+                    break
+                _try += 1
+            if parent is None:                       # 兜底: 种群已高度同质, 取精英即可
+                parent = NSGA2Selector.crowded_tournament_selection(population, k=2)
 
             offspring_g = copy.deepcopy(parent.graph)
+            op_msg = "保持原样"
             if random.random() < mutation_rate:
                 offspring_g, op_msg = mutate_graph_physics_guided(
                     offspring_g,
@@ -283,8 +326,10 @@ def run_dual_fidelity_evolution(
                     mismatch_profile=parent.mismatch_profile
                 )
 
-            # 拉马克内层局域物理微调 (对新长出或变异的微带尺寸执行极速调谐，反写获得性参数)
-            tune_individual_lamarckian(offspring_g, evaluator.sp_simulator, run_id=f"g{gen}_{len(offspring_pop)}")
+            # 拉马克精调降频 (版本九·#7-4): 仅当拓扑发生实质结构调整(裂变/长支/剪枝/参数变动)
+            # 时才执行内层极速微调, 对"保持原样"个体跳过, 减少无用拉马克开销。
+            if op_msg != "保持原样":
+                tune_individual_lamarckian(offspring_g, evaluator.sp_simulator, run_id=f"g{gen}_{len(offspring_pop)}")
 
             offspring = DualFidelityIndividual(graph=offspring_g)
             offspring.evaluate(evaluator, run_id=f"g{gen}_{len(offspring_pop)}")
@@ -320,7 +365,11 @@ def run_dual_fidelity_evolution(
 
         best_pae = getattr(best_ind.result, 'pae_weighted', best_ind.result.pae_at_33)
         best_pout = getattr(best_ind.result, 'pout_min', best_ind.result.pout_at_33)
-        hb_detail = f"PAE={best_pae:.2f}% Pout={best_pout:.2f}dBm" if best_ind.result.fidelity_level == "FULL_HB" else f"S11={best_ind.result.mean_s11_band:.2f}dB"
+        best_pae_min = min(
+            getattr(best_ind.result, 'pae_18', best_pae),
+            getattr(best_ind.result, 'pae_27', best_pae),
+            getattr(best_ind.result, 'pae_36', best_pae))
+        hb_detail = f"PAE={best_pae:.2f}%(min{best_pae_min:.2f}) Pout={best_pout:.2f}dBm" if best_ind.result.fidelity_level == "FULL_HB" else f"S11={best_ind.result.mean_s11_band:.2f}dB"
 
         print(f"  [Gen {gen:02d}/{n_generations:02d}] 耗时:{gen_time:.1f}s | "
               f"Pareto前沿:{len(fronts[0])}个 (TL跨度={tl_span}) | HB晋级:{hb_ratio:4.1f}% | "

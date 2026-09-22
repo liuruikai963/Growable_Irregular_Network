@@ -1,0 +1,1032 @@
+
+========== PAGE 1 ==========
+                    This article has been accepted for inclusion in a future issue of this journal. Content is final as presented, with the exception of pagination.
+
+
+IEEE TRANSACTIONS ON MICROWAVE THEORY AND TECHNIQUES                                                                                   1
+
+  Automated Broadband Power Ampliﬁer Design
+          via Circuit-Graph Evolution and
+            Layout-Aware Synthesis
+
+       Yuxuan Chen   , Graduate Student Member, IEEE, Hang Yu   , Graduate Student Member, IEEE,
+          Zi Jun Su   , Graduate Student Member, IEEE, and Slim Boumaiza   , Senior Member, IEEE
+
+
+
+
+  Abstract—This article presents an automated design frame-
+work  for  broadband  power  ampliﬁers  (PAs)  based  on  a
+graph-driven evolutionary optimization approach. In the pro-
+posed framework, the input and output matching networks are
+represented as graphs and jointly synthesized in both the topology
+and parameter spaces to optimize the small- and large-signal
+performance of the PA. This approach enables the automated
+synthesis of physically realizable broadband source and load    Fig. 1.  Illustration of the proposed circuit graph representation.
+impedance  trajectories without  relying on predeﬁned  circuit
+templates. In addition, a graph-to-layout generation methodology
+is introduced to automatically translate the evolved circuit graphs
+into manufacturable layouts while incorporating electromagnetic
+(EM)-aware optimization. The proposed framework  is experi-
+mentally validated through the design and fabrication of a 10-W
+GaN PA operating from 3.2 to 4.3 GHz and supporting 1 GHz
+instantaneous modulation bandwidth across the 5G NR n77
+band. The fabricated prototype achieves a peak output power of
+41.6 ± 0.8 dBm and a peak power-added eﬃciency (PAE) ranging
+from 40% to 63% across the operating band. Under excitation
+with a 1 GHz 5G NR 256-QAM OFDM signal exhibiting a 9-dB
+peak-to-average power ratio (PAPR), the PA achieves an adjacent
+channel power ratio (ACPR) of −52.7 dBc and an error vector    Fig. 2.  Proposed PA design automation framework based on circuit graph
+magnitude (EVM) of 0.66% after digital predistortion (DPD)    evolution and layout generation.
+using a complexity-reduced Volterra-series model.
+
+  Index Terms—Broadband power  ampliﬁers  (PAs),  circuit
+design automation,  digital  predistortion (DPD),  evolutionary                                                                           [2], [3], [4], [5]. These approaches provide valuable insights
+algorithms, 5G, graph optimization, matching networks.
+                                                                    into optimal operating conditions and guide the synthesis of
+                                                         matching networks and biasing strategies. However, they do
+                           I. INTRODUCTION                       not  fully capture transistor-speciﬁc nonidealities, including
+   OWER ampliﬁers (PAs) for modern terrestrial and non-   parasitics, nonlinear behavior, and thermal eﬀects, which lead
+      terrestrial communication systems must simultaneously   to signiﬁcant deviations from ideal performance in practicalP
+achieve high output power, eﬃciency,  linearity, and wide   implementations. Consequently, designers often rely on com-
+instantaneous bandwidth. These competing demands are fur-   pact transistor models or source- and load-pull characterization
+ther compounded by the adoption of wideband modulated   to determine optimal impedances and bias conditions at the
+signals  with  high  peak-to-average power  ratios (PAPRs),   frequencies of interest [5], [6], [7], [8], [9], [10], [11].
+which pose stringent challenges to conventional, experience-   A fundamental challenge in broadband PA design lies in
+driven PA design methodologies.                                the physical realization of the determined optimal source and
+  Over the years, theoretical frameworks have been developed   load impedance trajectories over frequency using matching
+to analyze idealized PA operation in terms of voltage and cur-   networks. Conventional techniques  rely on predeﬁned  cir-
+rent waveforms and their associated spectral characteristics [1],   cuit topologies derived from ﬁlter theory, where impedance
+                                                                functions are approximated using LC ladder or distributed
+  Received 7 July 2026; revised 10 August 2026; accepted 12 August 2026.   structures [9], [10], [11], [12], [13], [14]. However, the opti-
+This work was supported in part by the Natural Sciences and Engineering
+Research Council of Canada (NSERC) and in part by Ontario Research Fund-  mal impedance trajectories, particularly those associated with
+Research Excellence (ORF-RE). (Corresponding author: Yuxuan Chen.)      high eﬃciency, often exhibit rapid frequency variations and
+  The authors are with the Department of Electrical and Computer Engi-   counterclockwise rotations on the Smith chart that cannot
+neering, University of Waterloo, Waterloo, ON N2L 3G1, Canada (e-mail:
+y236chen@uwaterloo.ca).                                      be exactly realized across the full band using conventional
+   Digital Object Identiﬁer 10.1109/TMTT.2026.3724479                 network topologies. As a result, broadband PA design remains
+
+            0018-9480 © 2026 IEEE. All rights reserved, including rights for text and data mining, and training of artiﬁcial intelligence and
+                           similar technologies. Personal use is permitted, but republication/redistribution requires IEEE permission.
+                                  See https://www.ieee.org/publications/rights/index.html for more information.
+ Authorized licensed use limited to: National Institute of Technology- Delhi. Downloaded on August 27,2026 at 05:25:54 UTC from IEEE Xplore. Restrictions apply.
+========== PAGE 2 ==========
+                    This article has been accepted for inclusion in a future issue of this journal. Content is final as presented, with the exception of pagination.
+
+
+2                                                                             IEEE TRANSACTIONS ON MICROWAVE THEORY AND TECHNIQUES
+
+
+
+
+
+Fig. 3.  Proposed overall circuit design automation ﬂow. Illustrating the circuit graph representation and the initial graph skeleton.
+
+
+an iterative and experience-driven process that seeks a tradeoﬀ
+between performance and bandwidth, often leading to subopti-
+mal solutions due to restricted exploration of the design space.
+  To overcome these limitations, recent research eﬀorts have
+explored design automation techniques capable of generating
+arbitrary circuit designs, enabling an unbiased and systematic
+exploration of a signiﬁcantly expanded design space toward
+more optimal solutions. A key enabler of such automation is
+the choice of circuit representation. Pixel-based, layout-level
+representations of microwave circuits have been proposed in
+[15], [16], [17], [18], [19], [20], [21], [22], and [23], in which
+circuit design is cast as an image-generation problem. This
+paradigm lends  itself to the use of neural networks acting
+either as surrogate electromagnetic (EM) solvers [15], [16],
+[17], [18], [20], [21], [22] or as layout generators [20], [21],
+[22], and direct optimization of multilayer pixelated layouts
+has likewise been investigated [19], [23]. While such repre-
+sentations oﬀer considerable ﬂexibility at the layout level, the
+ﬁxed pixel grid quantizes the achievable feature dimensions,
+and, unless explicitly constrained, the resulting layouts tend    Fig. 4.  Illustration of circuit graph topology operations. (a) and (b) Compo-
+to be highly randomized and diﬃcult to interpret as circuit   nent insertion. (c) and (d) Component removal.
+schematics. Moreover, although machine-learning-based EM
+surrogates enable fast evaluation once trained, they incur an
+                                                        spaces—is more amenable to optimization. Its physical layoutsup-front cost in dataset generation and training that must be
+                                                                 are also not conﬁned to a ﬁxed grid, and the evaluation processpartially repeated whenever the technology, stackup, or design
+                                                          does not require a pretrained surrogate model.task changes.
+                                                     To  validate the proposed framework, a 10-W GaN PA  In this work, a graph-based, schematic-level circuit repre-
+                                                               operating from 3.2 to 4.3 GHz is designed, fabricated, andsentation is proposed that provides structured control over both
+                                                              experimentally characterized. The measured results demon-circuit topology and component parameters, as illustrated in
+                                                                         strate broadband  operation, high eﬃciency, and  excellentFig. 1, facilitating the use of circuit simulators for evalua-
+                                                                       linearizability under wideband modulated excitation, includingtion. Building on this representation, a PA design-automation
+                                                     1 GHz instantaneous modulation bandwidth across the 5G n77framework is developed that represents the input and output
+                                                            band. These results highlight the capability of the proposedmatching networks as circuit graphs and employs an evolution-
+                                                       methodology to realize high-performance broadband RF PAsary optimization method to co-design these matching-network
+                                                           while substantially reducing reliance on manual, experience-graphs,  together with PA-level  scalar  parameters,  for  the
+                                                               driven design procedures.overall small- and large-signal performance of the PA, as
+illustrated in Fig. 2. A graph-to-layout generation method
+                                                                                 II. PROPOSED PA DESIGN AUTOMATION FRAMEWORKis then introduced  to generate the corresponding physical
+layouts of the evolved circuit graphs and optimize them for    The proposed design automation framework employs a
+manufacturability, ease of integration, and EM performance.   graph-based evolutionary algorithm to optimize a population
+The proposed framework establishes an end-to-end automated   of PA designs whose matching networks are represented as cir-
+design ﬂow that bridges circuit synthesis and physical real-   cuit graphs. The framework operates in two stages as depicted
+ization without relying on predeﬁned  circuit templates or   in Fig. 3. The ﬁrst stage performs fast, broad-range discovery
+prescribed impedance trajectories. Compared to pixel-based  and optimization of candidate PA designs spanning diverse
+representations,  the  proposed  circuit  graph  representation   input and output matching network topologies. The second
+remains directly interpretable as a circuit schematic, and its   stage addresses the physical realization of high-performing
+structured formulation—with separate topology and parameter   discovered designs by generating matching network layouts
+
+ Authorized licensed use limited to: National Institute of Technology- Delhi. Downloaded on August 27,2026 at 05:25:54 UTC from IEEE Xplore. Restrictions apply.
+========== PAGE 3 ==========
+                    This article has been accepted for inclusion in a future issue of this journal. Content is final as presented, with the exception of pagination.
+
+
+CHEN et al.: AUTOMATED BROADBAND POWER AMPLIFIER DESIGN VIA CIRCUIT-GRAPH EVOLUTION                                                  3
+
+
+and reﬁning them for EM performance, manufacturability,
+and integration. The remainder of this section describes the
+four key components of the proposed framework: the circuit
+graph representation, the performance evaluation process, the
+circuit graph evolutionary optimization process, and the layout
+generation technique.
+
+A. Circuit Graph Representation
+  Representing the circuit as a graph allows the connectivity
+of circuit components to be expressed unambiguously while
+permitting structured modiﬁcation of both topology and com-
+ponent parameters in a physically consistent manner. The
+circuit graph is formulated as an undirected bipartite graph                                                                                   Fig. 5.  Individual architecture and performance evaluation ﬂow.
+comprising two types of nodes: component nodes and net
+nodes, as illustrated in Fig. 3. Component nodes correspond to
+parameterized circuit elements, including ports and microstrip                                                          adjustments—including parameter tuning and junction  ori-
+transmission lines (TLs), while net nodes represent electri-                                                                  entation correction—to be carried out through circuit graph
+cal junctions between components. Degree-2, degree-3, and                                                                  operations.
+degree-4 net nodes are mapped to polarized Step, Tee, and
+Cross junctions between TL sections, respectively.
+  Each node carries attributes such as its name, type (compo-
+                                                             B. Performance Evaluation Process
+nent or net; port or TL), instance number, tunable parameters,
+terminal assignments that track which terminal connects to     In the proposed PA design automation framework, a popula-
+which neighbor, and auxiliary attributes such as the protected-   tion of individuals, each representing a complete PA design, is
+property ﬂag. By the bipartite construction, edges connect only   optimized. Each individual has two circuit graphs representing
+component nodes to net nodes—a component node is never   the input and output matching networks, respectively, as well
+adjacent to another component node, nor a net node to another   as PA-level scalar parameters, such as VGS, as illustrated in
+net node—and the edges themselves carry no attributes.         Fig. 5. To evaluate the performance of the PA individuals,
+ A set of operations  is deﬁned to eﬃciently modify the   the two matching network circuit graphs are ﬁrst simulated
+graph. Topology operations include inserting a component at   for  their S-parameters (using  either the schematic or EM
+an edge between a component and a net, as illustrated in   simulator), and then a PA-level schematic, which corresponds
+Fig. 4(a), or between two nets, as illustrated in Fig. 4(b).   to Fig. 2, inherits those matching network S-parameters and
+Parallel connections between two components are prohibited   the scalar parameters and is simulated using harmonic balance
+because of conﬂicts in layout generation; therefore, when   to obtain the overall PA performance. The simulation results
+adding a component between two nets, one of the nets must be   are then used to calculate the deﬁned objective functions
+open or grounded, forming a stub. A component can also be   to rank the designs in the current population and guide the
+actively selected for removal, after which its neighboring nets   selection of designs into the next generation. The overall
+are either removed if left isolated, as in Fig. 4(c), or merged to   evaluation process  is illustrated in Fig. 5, and this section
+preserve connectivity, as in Fig. 4(d). Additional operations are   describes the simulation framework and the objective functions
+deﬁned to change the node’s tunable parameters and terminal   in detail.
+assignments. In the proposed design-automation framework,     1) Circuit Graph Simulation Framework: The proposed
+these basic operations are used to generate randomized circuit   circuit graph  representation  is, by  construction, a one-to-
+graphs with arbitrary size, topology, and parameter distribu-  one  link  to  the  circuit  schematic;  therefore,   it  can  be
+tion, as in population initialization (see Section II-C1), and   uniquely translated into a circuit netlist compatible with a
+to modify existing circuit graphs, as in graph mutation (see   circuit simulator for schematic-level simulation. The circuit
+Section II-C2). Additionally, to facilitate layout generation and   graphs can also be exported into a layout for full-wave EM
+physical integration, component parameters can be preset and   S-parameter simulation, as described in Section II-D, where
+locked, which also protects the node from deletion, and the   the TL components on the graph are drawn as metal polygons
+net degree, except for the ground net, is capped at four—the  on the desired layer of the stackup and ground vias are added
+largest supported junction with a deﬁned layout. Higher-degree   for the short-circuited TLs.
+net connections can be equivalently realized during the design     In the proposed framework, keysight advanced design sys-
+using combinations of degree-3 and degree-4 junctions.       tem (ADS) is used as the circuit simulator and Ansys high
+  This circuit graph representation uniquely encodes a circuit   frequency structure simulator (HFSS) is used as the 3-D EM
+schematic, enabling direct translation into a netlist for fast   simulator. To balance simulation speed with design accu-
+schematic-level S-parameter simulation. EM performance of   racy, schematic-level S-parameter simulations are performed
+a circuit graph is obtained by generating  its corresponding   throughout the ﬁrst stage of the design-automation process,
+physical layouts, as described in Section II-D, and performing   Fig. 6(a), to quickly identify a few elite designs; EM simula-
+full-wave EM simulation. The mapping from circuit graph   tion is then performed in the second stage, Fig. 6(b), to adapt,
+to physical layout is likewise unique, enabling layout-level   reﬁne, and screen those elite designs into the one ﬁnal design.
+
+ Authorized licensed use limited to: National Institute of Technology- Delhi. Downloaded on August 27,2026 at 05:25:54 UTC from IEEE Xplore. Restrictions apply.
+========== PAGE 4 ==========
+                    This article has been accepted for inclusion in a future issue of this journal. Content is final as presented, with the exception of pagination.
+
+
+4                                                                             IEEE TRANSACTIONS ON MICROWAVE THEORY AND TECHNIQUES
+
+
+
+
+
+Fig. 6. Flow diagram of the PA design automation pipeline. (a) Proposed circuit graph evolution stage. (b) Proposed ﬁnal layout selection stage.
+
+
+  To partially mitigate the schematic-to-EM discrepancy, the   input and output matching networks, and the S-parameters of
+degree-2, degree-3, and degree-4 net nodes in the circuit graph   the PA and matching networks, to be selectively grouped for
+are replaced by polarized Step, Tee, and Cross discontinuity   a more meaningful construction of each objective.
+models—which capture the orientation-dependent behavior of     Four objectives are deﬁned within the multiobjective opti-
+each junction, such as signal passing straight through versus   mization framework: three related to performance and one
+turning—before exporting  to  the simulation  netlist. Since   related to design complexity. The evolutionary search mini-
+the dimensions of these junctions are fully determined by   mizes the resulting objective vector under NSGA-II
+the widths and connectivity of their neighboring TLs, they
+                                                  L = (L1, L2, L3, C)                   (1)introduce no additional tunable parameters and can therefore
+be hidden from the evolutionary optimization.
+                                                      where each performance objective Lm, for m ∈{1, 2, 3}, is a
+  2) PA-Level   Simulation   Framework:   Linking   the   weighted sum of the losses of the goals grouped under it
+S-parameters  of  the  evolving  matching  networks  to  the
+rest  of  the PA  for  system-level  evaluation  requires  an                  Lm = X wg ℓg                     (2)
+interconnect  structure.  In  the  proposed  framework,  the                                 g∈Gm
+interconnect is set to be a common structure among all the
+                                                      where Gm is the set of goals assigned to objective m, ℓg is
+individuals and  is unchanged during  the  evolution. Such
+                                                                 the loss of goal g, deﬁned in (4), and wg weights the relative
+an  interconnect  is manually designed and EM-simulated,
+                                                                 contribution of that goal within the objective.
+as discussed in Section III-A, and  is included as a ﬁxed
+                                                       Each goal sets a target tg on a variable x evaluated over a
+S-parameter block in a PA-level netlist corresponding to the
+                                                         swept frequency set F and, for large-signal goals, an available-
+PA-level schematic in Fig. 2. This interconnect incorporates
+                                                          source-power window P. Here F and P  are the  sets of
+the stability and biasing networks and connects the simulated
+                                                             simulated frequency and power points within the ranges listed
+matching-network  S-parameters  with  the  transistor  and
+                                                                    in Table  I. For the large-signal goals, the variable  is ﬁrst
+the  discrete components. The  resulting PA  netlist  is then
+                                                           averaged over the power points at each frequency
+simulated using harmonic balance across the frequency band,
+and the results are used to calculate the objective functions.                         1
+                                                                                                                                            ¯xf = X x (f, p) .                  (3)  Since simulation takes the majority of the runtime in the                              |P|
+proposed design-automation framework,  parallel simulation                               p∈P
+techniques are employed to accelerate the process. A batch  The goal loss is then the frequency-averaged error
+of netlists, corresponding to multiple circuit graphs or PAs,
+can be merged together to allow simultaneous simulation of                                                  8max  0, tg −¯x f   ,  (>)
+                                                               1                                                                                                    ˆ<multiple circuits in a single process. These batches are then          ℓg =                       X e f ,   e f =                                                                     max  0,  ¯xf −tg  ,  (<)     (4)
+                                                                             |F|distributed across multiple processes for parallel execution.                    f∈F                                                                                                    ˆ:ˇˇ¯xf −tg ˇˇ ,          (=)
+  3) Objective Functions: The PA design task is formulated
+                                                      where (>), (<), and (=) denote goals requiring the variable toas a multiobjective optimization problem, where the objec-
+                                                             exceed, remain below, or match the target tg, respectively.tives are kept on separate axes (rather than collapsed into a
+                                                            Band-ﬂatness goals instead penalize the spread of  ¯x f acrosssingle weighted sum) to preserve the tradeoﬀsurface among
+                                                                 the band beyond a span ∆gcompeting performance targets. Candidate solutions are ranked
+according to Pareto dominance using the Nondominated Sort-
+ing Genetic Algorithm  II (NSGA-II) framework [24]. The               ℓg = max  0, max ¯x f −min ¯x f −∆g    .        (5)
+                                                                                                                                                                                                f                     f
+best-performing designs form the ﬁrst Pareto front (Front0),
+where no design dominates another across  all  objectives,    The speciﬁc settings of the objective functions used in
+thereby establishing Pareto optimality. Each objective is eval-   this design are listed in Table I. Goals marked as constraints
+uated as a weighted sum of several “goals,” corresponding to   are enforced as hard requirements: a design violating any of
+speciﬁc PA key performance indicators (KPIs) over frequency.  them is assigned a large penalty across all objectives. These
+This allows KPIs, such as transducer gain, power-added eﬃ-   constraints narrow the Pareto front, steering the search toward
+ciency (PAE), output power, AM/AM and AM/PM distortion,   a focused region of the design space and away from extreme
+ΓS MN and ΓLMN, i.e., the reﬂection coeﬃcients looking into the   tradeoﬀs.
+
+ Authorized licensed use limited to: National Institute of Technology- Delhi. Downloaded on August 27,2026 at 05:25:54 UTC from IEEE Xplore. Restrictions apply.
+========== PAGE 5 ==========
+                    This article has been accepted for inclusion in a future issue of this journal. Content is final as presented, with the exception of pagination.
+
+
+CHEN et al.: AUTOMATED BROADBAND POWER AMPLIFIER DESIGN VIA CIRCUIT-GRAPH EVOLUTION                                                  5
+
+ A complexity term  additionally  penalizes  unnecessarily  Algorithm 1 Circuit Graph Evolutionary Optimization
+large circuits                                                                      1:  initial pool ←RANDOMINDIVIDUALGENERATION()
+               C = κ max (0, n −n0)                  (6)      2: EVALUATE(initial pool)
+                                                                                       3:  population ←POPULATIONSELECT(initial pool)
+where n is the largest component count among the graphs      4:  for ℓo = 1 to Lo do
+                                                                                       5:     for ℓi = 1 to Li doin the individual, n0 is a threshold below which no penalty
+                                                                                       6:        parents ←PARENTSELECT(population)
+applies, and κ is a small scale factor.                                                                                       7:         pairs ←PAIRPARENTS(parents)
+  While  the  four  losses  are  treated  as  separate  Pareto      8:        for all (P1, P2) ∈pairs do
+dimensions for generational selection under NSGA-II, certain      9:          O1, O2 ←copy(P1), copy(P2)
+stages of the framework require a single scalar ﬁgure of    10:         E ←SAMPLESUBSET(elements(P1) ∩elements(P2))
+merit: the parameter optimization (see Section II-C3) and the    11:           for all graph element Gi ∈E do
+                                                                              12:              O1.Gi, O2.Gi←GRAPHCROSSOVER(P1.Gi, P2.Gi)initial-population selection (see Section II-C1) operate on an
+                                                                              13:             O1.Gi ←GRAPHMUTATION(O1.Gi)
+aggregated loss                                                                              14:             O2.Gi ←GRAPHMUTATION(O2.Gi)
+                                                                              15:         end for                Lagg = L1 + L2 + L3 + C.              (7)
+                                                                              16:           for all scalar element S i ∈E do
+In this aggregated form, the relative scaling of the objectives    17:             O1.S i, O2.S i←SCALARCROSSOVER(P1.S i, P2.S i)
+                                                                              18:             O1.S i ←SCALARMUTATION(O1.S i)directly aﬀects the optimization, in contrast to the Pareto
+                                                                              19:             O2.S i ←SCALARMUTATION(O2.S i)
+ranking, which is invariant to it. Consequently, with κ chosen                                                                              20:         end for
+small, the complexity term  is negligible in the aggregated    21:          oﬀspring ←oﬀspring ∪{O1, O2}
+loss and does not bias the parameter optimization, yet  it    22:      end for
+still breaks ties between otherwise comparable designs during    23:      EVALUATE(oﬀspring)
+                                                                              24:       population←SURVIVORSELECT(population∪oﬀspring)multiobjective ranking.
+                                                                              25:    end for
+                                                                              26:     population ←COMPLEXITYREDUCTION(population)
+C. Circuit Graph Evolutionary Optimization Process              27:     population ←ORIENTATIONCORRECTION(population)
+                                                                              28:     population ←PARAMETEROPTIMIZATION(population)
+  Using the circuit graph representation for the input and                                                                              29: end for
+output matching networks, the PA design problem  is  for-    30: return population
+mulated as a discrete, combinatorial graph optimization task
+in  which  both  topology  and component  parameters  are
+jointly optimized. Evolutionary algorithms are  particularly
+well suited to problems of  this nature, as  their crossover
+                                                                     diversity collapse and premature convergence, where a fewand mutation operations inherently enable  structural mod-
+                                                             higher-performing designs dominate and eliminate most of theiﬁcations while eﬃciently exploring large, complex design
+                                                                               initial population in the earliest generations. The population-spaces  [25],  [26],  [27]. Following the principles of natu-
+                                                                         initialization process corresponds to lines 1–3 in Algorithm 1.ral selection, the evolutionary process  iteratively improves
+                                                     The  circuit graphs  in each individual are  initialized asa population of candidate solutions by recombining high-
+                                                          graph skeletons with the desired number of ports and anperforming  designs  and  introducing  controlled  variations
+                                                                associated TL connected to each port, as illustrated in Fig. 3.[28], [29].
+                                                   The port impedances and TL widths  in the skeleton can  In the proposed framework, a tailored evolutionary algo-
+                                                        be preset based on the PA speciﬁcations and interconnectrithm optimizes a population of N PA designs, where each
+                                                          dimensions to ensure seamless physical integration betweenindividual comprises two circuit graphs representing the input
+                                                                 the evolving matching networks and the ﬁxed PA interconnect.and output matching networks, along with scalar PA parame-
+                                                     Each skeleton is then grown by applying a randomized numberters such as VGS, as illustrated in Fig. 5. An initial population is
+                                                               of graph operations at randomized locations, ﬁlling the pool ofﬁrst generated with a diverse combination of input and output
+                                                                  individuals with varied graph sizes, topologies, and parametermatching networks. This  initial population  is then evolved
+                                                                       distributions.toward optimal PA performance through successive genera-
+                                                              This initial pool of individuals is then evaluated, and Ntions of topology evolution. Periodically between generations,
+                                                                  individuals are selected based on their aggregated performanceadditional processes condition  the population  for reduced
+complexity and layout feasibility, and then perform parameter   Lagg to form the initial population. This biases the initial pop-
+                                                                   ulation to be better suited to the design objectives, and becauseoptimization to  facilitate convergence. After evolution, the
+                                                                 the pool  is generated randomly, a larger pool yields morelayouts of the ﬁnal circuit graphs are generated, screened, and
+                                                                 diverse yet competent solutions in the evolving population,further optimized, as described in Section II-D. The overall
+                                                      which tends to slow the loss of diversity over evolutionaryevolutionary optimization process is illustrated in Fig. 6(a),
+                                                                 generations.and its pseudocode is provided in Algorithm 1. The remainder
+of this subsection details the key processes of the proposed     2) Generational  Topology  Evolution:  The  topology-
+evolutionary optimization.                                      evolution process iteratively updates the population toward
+  1) Population Initialization: The initial population must be   improved Pareto-optimality, performing successive iterations
+diverse in both graph topology and parameters to ensure a   of parent-pair selection, crossover and mutation, performance
+wide search space for the evolution. At the same time, the   evaluation, and survivor selection, as illustrated in Fig. 6(a),
+individuals must be suﬃciently competent to prevent early  and corresponds to lines 6–24 in Algorithm 1.
+
+ Authorized licensed use limited to: National Institute of Technology- Delhi. Downloaded on August 27,2026 at 05:25:54 UTC from IEEE Xplore. Restrictions apply.
+========== PAGE 6 ==========
+                    This article has been accepted for inclusion in a future issue of this journal. Content is final as presented, with the exception of pagination.
+
+
+6                                                                             IEEE TRANSACTIONS ON MICROWAVE THEORY AND TECHNIQUES
+
+
+   First, N binary tournaments are performed on the popu-
+lation, and N parents (with repetition allowed) are selected
+based on Pareto-dominance ranking and crowding distance,
+following the NSGA-II framework. These N parents are then
+randomly paired into N/2 pairs for crossover and mutation in
+the next step. Alternatively, the pairing can be similarity-based,
+favoring  high-merit  pairs  that  are complementary—either
+similar in performance but topologically dissimilar, or topo-
+logically similar but diﬀering in performance. This focuses
+crossover on complementary solutions and introduces addi-
+tional diversity into the population, helping to prevent diversity
+collapse in the nearly converged stages of evolution.
+  Then, the crossover and mutation operators propose new
+solutions (oﬀspring) from  the  parents by  probabilistically
+exchanging  their  substructures and  introducing  controlled
+random  variations.  Each  individual  I  contains  the  two
+matching-network circuit graphs and the scalar PA parameter
+
+                      I = {GIMN, GOMN, S VGS }                (8)
+
+where GIMN and GOMN are the input and output matching-
+network graphs, and S VGS is the scalar element holding the
+transistor gate bias VGS. During crossover and mutation on the
+individuals, the operators are applied to a subset of their ele-
+ments; depending on whether a selected element is a graph or
+a scalar, the corresponding graph or scalar operator is applied.
+This allows the matching networks and the scalar parameter
+to be updated together or tuned individually, providing ﬁner
+steps in the optimization.
+ A circuit-graph crossover operator  is developed to  split
+and recombine the circuit graphs while maintaining structural
+validity, as illustrated in Fig. 7. Unlike in classical genetic
+algorithms, two circuit graphs cannot be split arbitrarily while
+guaranteeing compatibility for recombination. The proposed
+method therefore identiﬁes a set of net nodes, the interface
+nets NI, that act as boundaries dividing a graph into sub-
+graphs. A valid  set NI  partitions a parent graph GP  into
+(GR, NI, GE), where the exchanging subgraph GE  is a fully
+internally connected graph  that contains no ports and no    Fig. 7.  Circuit graph crossover illustration. (a) Graph splitting for parent
+protected components, and connects to all the nets in NI; the    graphs. (b) Graph recombination to produce oﬀspring graphs.
+remainder graph GR comprises everything on the other side of
+the interface. These valid interface-net sets serve as candidate   the interface-net copies of the two halves in random pairs,
+cut points for graph splitting, as illustrated in Fig. 7(a).        reconnecting the subgraphs into single graphs.
+  For a pair of parent graphs GP1 and GP2, crossover  is    Graph mutations are then applied probabilistically to the
+permitted only  if there exist interface-net sets NI1 and NI2   oﬀspring  as  a  series  of  graph  operations  that  introduce
+of equal size that partition GP1 and GP2 into (GR1, NI1, GE1)   ﬁner  changes. The number  of  operations  is drawn  ran-
+and (GR2, NI2, GE2), respectively, as illustrated in Fig. 7(a).  domly from  a  distribution skewed  toward  small  values,
+To ﬁnd such a partition, the method tries various interface-net   ranging from zero  to ﬁve. This  lets a mutation apply a
+sizes and requires the same size to yield a valid split on both   combination  of operations—adding  or removing  a  single
+parents; ground nets are excluded from the interface nets.     component or an entire subgraph, or changing component
+  Once graph crossover is permitted, each parent graph is split   parameters—maintaining the reach of the search space.
+along its interface nets by duplicating them, with each copy     For the scalar values, crossover exchanges the parameters
+retaining the edges to its own side of the cut. Parent GP1 is thus   across parents with a minor perturbation, while mutation is
+separated into a remainder side (GR1, NI1)R and an exchanging   applied probabilistically and perturbs the parameter around its
+side (NI1,E GE1), written together as ((GR1, NI1),R  (NI1,E  GE1)),   current value.
+and likewise GP2 into ((GR2, NI2),R  (NI2,E  GE2)), as illustrated    The resulting oﬀspring are then evaluated for their per-
+in Fig.  7(a). Exchanging the halves yields the  split form   formance and combined with the existing population, after
+of oﬀspring graph GO1 as ((GR1, NI1),R  (NI2,E GE2)) and GO2   which  all individuals are jointly ranked into Pareto fronts,
+as ((GR2, NI2),R  (NI1,E  GE1)), as illustrated in Fig. 7(b). The  and the next generation of N individuals is selected using the
+oﬀspring graphs GO1 and GO2 are then formed by merging  NSGA-II framework.
+
+ Authorized licensed use limited to: National Institute of Technology- Delhi. Downloaded on August 27,2026 at 05:25:54 UTC from IEEE Xplore. Restrictions apply.
+========== PAGE 7 ==========
+                    This article has been accepted for inclusion in a future issue of this journal. Content is final as presented, with the exception of pagination.
+
+
+CHEN et al.: AUTOMATED BROADBAND POWER AMPLIFIER DESIGN VIA CIRCUIT-GRAPH EVOLUTION                                                  7
+
+
+                                                           This improves the manufacturability and ease of integration
+                                                               of the  resulting layouts and reduces the schematic-to-EM
+                                                                discrepancy.
+                                                                         Finally, parameter optimization is performed on the tunable
+                                                            parameters of the components in the population’s graphs, as
+                                                             well as the PA-level scalar parameter, to  facilitate conver-
+                                                         gence in the continuous parameter space. Covariance Matrix
+                                                           Adaptation Evolution Strategy (CMA-ES) [30] is chosen as
+                                                                 the optimizer for  its ﬂexibility in choosing the number of
+                                                                   directions evaluated per iteration, giving the design-automation
+                                                       framework direct control over the optimization eﬀort.
+                                            CMA-ES is employed as a single-objective optimizer by
+                                                              aggregating  all evolutionary objectives into a single scalar
+                                                                    loss Lagg. A separate CMA-ES instance is created for each
+                                                                 individual and jointly optimizes all of its free parameters—the
+                                                           widths and lengths of the TLs in both the input and output
+                                                         matching networks together with the PA bias voltage—while
+                                                                 the topology remains ﬁxed. The initial step size is set to
+
+                                                                     σ0 = 0.1 · std (x0)                    (9)
+Fig. 8.  Microstrip-line junction layout with deﬁned terminal orientations.
+(a) Step. (b) Tee. (c) Cross.                                   where x0 is the vector of those tunable parameters.
+                                                     The optimization eﬀort of CMA-ES is scheduled to avoid
+                                                           premature convergence. Applying excessive parameter opti-
+                                                            mization in the early stages would drive the graphs into highly
+                                                                 specialized parameter conﬁgurations, thereby diminishing the
+                                                              eﬀectiveness of crossover in subsequent topology-evolution
+                                                                 generations. Consequently, only a single CMA iteration  is
+                                                         performed in the early stages, using a modest CMA population
+                                                                    size of 4 + 3 ln(d), where d is the dimension of x0. Toward the
+                                                       end of the evolutionary process, the CMA optimization eﬀort
+                                                                               is increased to full strength, continuing until a plateau of three
+                                                              consecutive iterations with loss improvement smaller than 10−4
+                                                                               is observed or a prescribed maximum number of iterations is
+                                                               reached, employing an extended CMA population size of d. To
+                                                              prevent repetitive optimization of identical circuit topologies
+Fig. 9.  Illustration of layout generation and orientation variations.          with similar parameter values, a topology-uniqueness ﬁlter
+                                                                     retains at most three individuals per canonical graph signature
+                                                                    for parameter tuning. This ﬁlter substantially reduces the size
+  3) Intraevolution Correction:  Additional procedures are   of the CMA optimization pool in later evolutionary stages as
+periodically  applied between  generations  to  constrain  the   circuit topologies gradually converge, thereby accelerating the
+search space for layout feasibility and to promote convergence.   overall process.
+After every Li generations, the population undergoes com-
+plexity reduction, orientation correction and then parameter
+                                                      D. Layout Generation Techniqueoptimization, as illustrated in Fig. 6(a); this stage corresponds
+to lines 26–28 in Algorithm 1.                             To ground the algorithmic circuit evolution in the context
+  Through complexity reduction, individuals whose circuit   of physical implementation, the layout generation technique
+graphs exceed a prescribed size threshold are heavily penal-   automatically produces the matching-network layouts of the
+ized. Sequential TLs with similar widths are merged into a   evolved PA population and optimizes them for integration,
+single longer TL, and TLs with negligible length are removed   manufacturability, and EM  performance,  as  illustrated  in
+where appropriate. Keeping the graph complexity low reduces   Fig. 6(b).
+the schematic-to-EM discrepancy and encourages more inten-   A unique layout polygon is drawn directly from the circuit
+tional designs; the reduced number of tunable parameters also   graph using the TL dimensions, component connectivity, and
+accelerates parameter optimization and can lower the design’s   the junction orientations encoded in the junction terminal
+sensitivity to manufacturing tolerances.                        assignments, as illustrated in Fig. 8. The dimensions of each
+  Then,  orientation  corrections  are  performed  to  reori-   junction are determined by the widths of its connected TLs
+ent the TL junctions—by optimizing the junction terminal  and their connectivity. The drawing process starts from the TL
+assignments—so that the corresponding layout has no metal   connected to Port 1, drawn horizontally to the right, which
+overlap,  maximizes  spatial  clearance,  and  achieves  port   ﬁxes an absolute orientation for all connected components;
+alignment,  as  discussed  in more  detail  in  Section  II-D.    it then iteratively draws each component by following the
+
+ Authorized licensed use limited to: National Institute of Technology- Delhi. Downloaded on August 27,2026 at 05:25:54 UTC from IEEE Xplore. Restrictions apply.
+========== PAGE 8 ==========
+                    This article has been accepted for inclusion in a future issue of this journal. Content is final as presented, with the exception of pagination.
+
+
+8                                                                             IEEE TRANSACTIONS ON MICROWAVE THEORY AND TECHNIQUES
+
+
+
+
+
+                                                                                   Fig. 11. Designed PA interconnect for matching-networks evolution.
+
+
+                                                                 Incorporating the layout generation technique for selecting
+                                                                 the ﬁnal design out of the N evolved PA individuals, the
+                                                                  pipeline shown in Fig. 6(b) employs a gradual elimination
+                                                                   strategy to reduce the number of expensive full-wave EM sim-
+                                                                      ulations. A subset of size NEM is ﬁrst selected from the evolvedFig.  10.   Tee  junction  reorientation.  (a)  Original.  (b) Symmetric-swap.
+(c) Asymmetric-swap.                                             population based on topological uniqueness and schematic-
+                                                                     level performance. After evaluation of their EM performance, a
+                                                                    further subset of size N′EM is subsequently selected for param-
+                                                                      eter optimization using the CMA-ES optimizer introduced in
+graph’s connectivity and propagating the incoming and out-
+                                                              Section II-C3. After an initial few CMA iterations that allow
+going directions of each component. The process ends when
+                                                                 the individuals to adapt to the EM environment, the individual
+all graph nodes have been traversed, yielding a layout uniquely
+                                                           with the highest loss is eliminated at each subsequent iteration
+determined by the circuit graph. The deﬁned junction layouts
+                                                      from the CMA pool until only a single design remains. The
+have a ﬁxed clockwise terminal ordering: when a junction is
+                                                               surviving ﬁnal design is then EM optimized to convergence,
+drawn from an already-placed TL,  it is rotated to align  its
+                                                                physically integrated into the interconnect, and further reﬁned
+incoming terminal with that TL, and the remaining connected
+                                                                    to achieve the ﬁnal PA simulated performance.
+TLs are then drawn through the rotated junction.
+  For EM performance evaluation, each matching-network
+layout is exported to a 3-D environment, placed on the desired      III. APPLICATION OF THE PROPOSED FRAMEWORK TO
+layer of the speciﬁed stackup with ground vias added for            WIDEBAND 10 W PA DESIGN
+short-circuited  stubs, and EM-simulated  separately  for  its    To  validate the proposed PA design automation frame-
+S-parameters. The subsequent PA evaluation then follows the  work based on circuit-graph evolution and layout-generation
+procedure outlined in Fig. 5.                                    techniques,  it is applied to the design of a 10-W GaN PA
+  Although each circuit graph maps uniquely to a physical   covering the 5G n77 band (3.3–4.2 GHz) for wireless com-
+layout, alternative layouts obtained through geometric junction   munication. The design emphasizes linearity across the entire
+reorientations, such as ﬂipping a line, correspond to the same  band and linearizability using digital predistortion (DPD) to
+graph topology while exhibiting diﬀerent EM performance due   support full-band modulation with 1 GHz 5G NR OFDM
+to diﬀerences in coupling or signal path, as illustrated in Fig. 9.   signals. In this section, the design of the PA interconnect is
+Junction reorientation is performed by swapping the terminal   ﬁrst described, followed by the presentation of the evolved
+assignments on a junction—changing which TL connects   matching networks and  their corresponding simulated PA
+to which terminal—as illustrated in Fig. 10. Depending on   performance.
+which two terminals are swapped, the junction shape is either
+preserved, Fig. 10(b), or changed, Fig. 10(c), in which case
+                                                             A. PA Interconnect Designthe schematic-level performance of the circuit also changes.
+  To achieve optimal performance and facilitate layout inte-    An interconnect structure is required to interface the evolv-
+gration, the junctions’ terminal assignments are varied; the   ing input and output matching networks with the rest of the PA
+resulting layout variants are ﬁltered for port alignment and the   system. This interconnect enables a clear separation between
+absence of metal overlap, and are then ranked by spatial clear-   the automatically designed matching networks and the manu-
+ance. Maximizing clearance keeps separate metal sections well   ally designed components of the PA, thereby constraining the
+apart, so the realized layout remains close to the schematic-   automated design to speciﬁc board-level requirements while
+level assumption  of  negligible coupling between  separate   preserving ﬂexibility of the overall framework.
+lines, reducing the schematic-to-EM discrepancy. Orientation     In this work, the PA interconnect is implemented on a two-
+correction, in addition to being applied during the ﬁnal layout   layer PCB using RO4003C substrate, as shown in Fig. 11.
+selection stage in Fig. 6(b), is also applied periodically during  The interconnect includes the transistor and connector landing
+the intraevolution correction stage of the evolutionary process,   pads, bypass and DC-blocking SMD capacitors, stability and
+as shown in Fig. 6(a), allowing the evolution to mitigate these   biasing networks, and associated mechanical structures. The
+eﬀects prior to ﬁnal design selection.                        packaged transistor used is the MACOM CG2H40010F.
+
+ Authorized licensed use limited to: National Institute of Technology- Delhi. Downloaded on August 27,2026 at 05:25:54 UTC from IEEE Xplore. Restrictions apply.
+========== PAGE 9 ==========
+                    This article has been accepted for inclusion in a future issue of this journal. Content is final as presented, with the exception of pagination.
+
+
+CHEN et al.: AUTOMATED BROADBAND POWER AMPLIFIER DESIGN VIA CIRCUIT-GRAPH EVOLUTION                                                  9
+
+
+
+                      TABLE I
+
+DESIGN GOALS CONSTITUTING THE THREE PERFORMANCE OBJECTIVES
+
+
+
+
+
+                                                                                   Fig.  12.   Circuit graph  evolution  progress. Dashed  vertical  lines mark
+                                                                                   intraevolution correction events. (a) Total aggregated loss convergence (Lagg).
+                                                                                     (b) Multiobjective losses convergence (L1, L2, L3, C). (c) Topology diversity
+                                                                                                statistics and Front0  size.  (d) Average component count  statistics. Best
+                                                                                  individual denotes the individual with the lowest Lagg. IMN and OMN denote
+  The interconnect is designed to minimize the group delay    the input and output matching networks, respectively.
+between the matching networks and the transistor package,
+thereby maximizing the design freedom available to the evolv-
+ing matching networks. The lineup of bypass capacitors is  As the evolution progresses, these constraints are gradually
+selected to ensure low impedance across the video bandwidth,   tightened to track the current performance of the population,
+eﬀectively suppressing long-term memory eﬀects.               progressively narrowing the search.
+  The two-port input matching network is placed before the    The circuit-graph evolution uses a population size of N =
+DC-blocking capacitor to permit the use of short-circuited TLs,   1000, initially selected from a randomly generated pool of
+whereas the three-port output matching network, which also  17 000 individuals during population initialization (see Sec-
+handles drain biasing, is restricted from using such structures.   tion II-C1), an EM population size of NEM =  50, and a
+  To accommodate variations in the size of the evolving   ﬁnal EM-optimization population size of N′EM =  10. The
+matching networks, the interconnect—although ﬁxed during  TL parameter bounds used  in graph generation, mutation
+evolution—is designed  to be  resizable afterward  for ﬁnal  and parameter optimization are [0.3, 15] mm for length and
+integration. The components at the input and output ends of the   [0.3, 10] mm for width. The bias voltage parameter bound is
+board, as well as the drain bias network, can be repositioned   [−2.9, −2.5] V, spanning a wide range of Class-AB operation.
+to physically connect to the ﬁnal evolved matching networks  The evolution schedule uses Li = 100 for an  initial long
+without degrading RF performance.                          phase of broad topology evolution, followed by Li = 20 for
+                                                                 the remaining stages to progressively focus the search space,
+                                                           with a total of 180 evolution generations. CMA-ES parameter
+B. Evolution Conﬁguration and Progress                                                               optimization is scheduled as follows: a single iteration is used
+  The circuit graph evolution targets performance across the   in the early stages, 10 iterations are performed at generation
+3.2–4.3 GHz frequency range, slightly exceeding the n77 band   160, and a maximum of 100 iterations is allocated at gen-
+to ensure robust broadband behavior. The evolution employs   eration 180. In the EM stage, 2 initial CMA iterations are
+four objectives, as deﬁned in (1): three performance objec-   followed by progressive elimination, after which the surviving
+tives and one complexity objective. The three performance   design is optimized with a maximum of 50 CMA iterations.
+objectives are listed in Table I. The ﬁrst targets PAE across  The automated PA design process completes in approximately
+power levels. The second targets gain and gain variation over   1.5 days on an AMD EPYC 9554 processor.
+frequency, as well as driving the magnitudes of the reﬂection    The evolutionary optimization progress of the PA is sum-
+coeﬃcients looking into the matching networks |ΓS MN| and   marized in Fig. 12: the total aggregated loss in Fig. 12(a),
+|ΓLMN| (deﬁned at the reference planes in Fig. 11), toward   the individual objective losses in Fig. 12(b), the number of
+unity at the harmonic frequencies. The third targets linearity,   input- and output-matching-network topologies present in the
+encouraging low AM/AM and AM/PM distortion across power   population together with the Front0 size in Fig. 12(c), and the
+levels while maintaining adequate output power and PAE. The   average number of components in the input and output match-
+complexity objective, as deﬁned in (6), penalizes designs in   ing networks in Fig. 12(d). The vertical dashed lines mark the
+which either matching network exceeds n0 = 12 components,   intraevolution correction events, scheduled at generations 100,
+with the scaling factor set to κ = 10−6 so that the term is   120, 140, 160, and 180, which include complexity reduction,
+negligible in the aggregated loss.                                 orientation correction, and CMA-ES parameter optimization.
+  The PAE and gain constraints listed in Table I are inten-     Overall,  the  objective  losses  converge   steadily,  the
+tionally set low to gate the selection of the initial population.   population’s topological diversity gradually reduces to a sus-
+
+ Authorized licensed use limited to: National Institute of Technology- Delhi. Downloaded on August 27,2026 at 05:25:54 UTC from IEEE Xplore. Restrictions apply.
+========== PAGE 10 ==========
+                    This article has been accepted for inclusion in a future issue of this journal. Content is final as presented, with the exception of pagination.
+
+
+10                                                                            IEEE TRANSACTIONS ON MICROWAVE THEORY AND TECHNIQUES
+
+
+
+
+
+                                                                                   Fig.  15.   Evolved PA  harmonic-balance  simulation  with  goal  overlay.
+                                                                                         (a) Transducer gain. (b) PAE. (c) AM/AM. (d) AM/PM.
+
+
+
+
+
+                                                                                   Fig. 16.  Simulated modulated-signal and linearization performance of the
+Fig. 13.  Evolved matching networks and simulated reﬂection coeﬃcients   evolved PA under a 5G NR 1000 MHz 256-QAM OFDM signal with 9-dB
+from 0 to 15 GHz. (a) Input matching graph. (b) Output matching graph.  PAPR centered at 3.75 GHz. (a) Output spectrum. (b) AM/AM and AM/PM.
+(c) Input matching layout. (d) Output matching layout. (e) ΓS MN . (f) ΓLMN .
+
+                                                          C. Evolved Matching Networks and Simulated Performance
+
+                                                  Shown in Fig. 13 are the evolved matching networks and
+                                                                 the simulated ΓS MN and ΓLMN. The circuit graphs in Fig. 13(a)
+                                                       and (b) show the schematics of the matching networks, while
+                                                                 the generated layouts in Fig. 13(c) and (d) reveal a branched
+                                                                 stepped-line structure with axially aligned ports. The simulated
+                                                               reﬂection coeﬃcients in Fig. 13(e) and  (f) show  that the
+                                                          matching-network design places the fundamental ΓS MN and
+Fig. 14.  Small-signal simulation with the 1 GHz signal band and adjacent   ΓLMN  within a resonance region, providing low impedance
+bands shaded. (a) S-parameters. (b) S 21 phase and group delay.              variation across the fundamental frequency while pushing the
+                                                        harmonic ΓS MN and ΓLMN toward the edge of the Smith chart.
+tained amount instead of collapsing, Front0 grows between    The evolved matching-network layouts in Fig. 13(c) and (d)
+correction events, and the component counts settle to stable   are physically integrated into the interconnect in Fig. 11. Then,
+values for both matching networks. The ﬁrst correction event,   optional postlayout tuning is performed, consisting of adding
+at generation 100, causes the largest disturbance. The com-   top ground structures and applying minor corner rounding,
+plexity reduction and orientation correction forcefully modify   producing the ﬁnal PA design. The following simulated PA
+the matching networks  for layout  feasibility and reduced   performance corresponds to this ﬁnal design.
+schematic-to-EM discrepancy, visibly increasing the losses;    The simulated small-signal performance of the evolved
+the subsequent parameter optimization then sharply reduces  PA  is shown  in Fig. 14. The S-parameters  in Fig. 14(a)
+the Front0 size, as  it uncovers a small set of designs that  show a ﬂat gain across the objective bandwidth and a wider
+improve signiﬁcantly with minimal tuning and dominate the  3-dB bandwidth from 2.17 to 4.51 GHz. For linearizability
+rest. A similar sharp reduction in Front0 size occurs at the ﬁnal   over the 1 GHz signal bandwidth, a predistorted signal band-
+generation, where CMA-ES parameter optimization is run to   width of 3 GHz, spanning one adjacent band on each side,
+full strength and fully converges the designs, again surfacing    is required to suppress the dominant third-order nonlinear-
+the  elite designs that proceed to the ﬁnal layout selection    ity. The simulated S-parameters conﬁrm a slow gain roll-oﬀ
+stage.                                                  and the absence of transmission zeros in the adjacent bands,
+
+ Authorized licensed use limited to: National Institute of Technology- Delhi. Downloaded on August 27,2026 at 05:25:54 UTC from IEEE Xplore. Restrictions apply.
+========== PAGE 11 ==========
+                    This article has been accepted for inclusion in a future issue of this journal. Content is final as presented, with the exception of pagination.
+
+
+CHEN et al.: AUTOMATED BROADBAND POWER AMPLIFIER DESIGN VIA CIRCUIT-GRAPH EVOLUTION                                                 11
+
+
+
+
+
+Fig. 17.  Manufactured PA on PCB (80.4 × 55.0 mm).
+
+
+
+
+
+Fig. 18. Measured (solid) and simulated (dashed) small-signal S-parameters
+and group delay. The 1 GHz signal bandwidth centered at 3.75 GHz and the
+adjacent bands are highlighted in light blue and orange, respectively.
+
+
+while the simulated group delay in Fig. 14(b) further shows
+minimal variation across the 3 GHz bandwidth, indicating low
+memory eﬀects.
+  The simulated large-signal performance of the evolved PA
+is shown in Fig. 15. Across the 3.2–4.3 GHz band, the PA
+achieves a transducer gain of 15.08–15.35 dB with a minimal
+variation of 0.28 dB. The peak PAE ranges from 49.7% to
+70.4%, while the output 1-dB compression point (OP1dB) spans
+34.2–36.8 dBm and the saturated output power (Psat) ranges
+from 40.8 to 42.0 dBm. In addition, consistent AM/AM and
+AM/PM characteristics are observed across the band. These
+results demonstrate the eﬀectiveness of the proposed circuit-
+graph evolution in balancing multiple design objectives using
+arbitrary circuit topologies.
+  To assess the linearizability of the evolved PA, using the
+framework proposed in [31], envelope simulation is performed
+and DPD based on the complexity-reduced Volterra series
+(CRVs) [32] is applied to linearize the simulated PA under
+a 5G NR 1 GHz 256-QAM OFDM signal with 9-dB PAPR
+centered at 3.75 GHz. Fig. 16(a) shows the PA output spectrum    Fig. 19.  Measured (solid) and simulated (dashed) large-signal CW perfor-
+before and  after DPD, while Fig. 16(b) shows the corre-   mance. (a) Transducer gain, (b) PAE, (c) AM/AM, and (d) AM/PM.
+sponding AM/AM and AM/PM distortions. The simulated
+average output power  is 30.1 dBm. After linearization, the
+                                                                      IV. EVOLVED PA MEASUREMENT RESULTSnormalized mean-square error (NMSE) improves from 5.67%
+to 0.71%, and  the adjacent channel power  ratio (ACPR)    The  fabricated PA  is  shown  in  Fig.  17,  and   it  is
+improves from −32.51 / −37.15 dBc to −53.81 / −53.80 dBc.   characterized  using  small-signal  S-parameter,  large-signal
+These  results demonstrate the strong  linearizability of the   continuous-wave (CW), and modulated-signal measurements.
+simulated PA under a 1 GHz modulation bandwidth using  The drain of the transistor (CG2H40010F) is biased at 28 V,
+CRV-based DPD. With the linearizability validated in simu-  and the gate  is biased to obtain a quiescent drain current
+lation, the PA is fabricated on PCB and the measurements are   of approximately 265 mA,  consistent with  the  simulation
+discussed in Section IV.                                          setup.
+
+ Authorized licensed use limited to: National Institute of Technology- Delhi. Downloaded on August 27,2026 at 05:25:54 UTC from IEEE Xplore. Restrictions apply.
+========== PAGE 12 ==========
+                    This article has been accepted for inclusion in a future issue of this journal. Content is final as presented, with the exception of pagination.
+
+
+12                                                                            IEEE TRANSACTIONS ON MICROWAVE THEORY AND TECHNIQUES
+
+
+
+
+
+Fig. 20.  Measurement setup for wideband modulated signal testing of the
+PA. (a) Block diagram. (b) Measurement bench photograph.
+
+
+
+A. Small-Signal S-Parameter Measurements                                                                                   Fig. 21.  Measured modulated signals centered  at 3.75 GHz for 5G NR
+  The small-signal S-parameter measurement  is conducted   100 MHz 256-QAM OFDM signal with 9-dB PAPR. Performance before and                                                                                          after linearization. (a) Output spectrum. (b) AM/AM and AM/PM distortions.
+using a Keysight PNA-X N5247B network analyzer.
+   Fig. 18 shows the measured and simulated S-parameters
+of the PA. The measurements show a  larger variation  in    The measured peak PAE in Fig. 19(b) ranges from 40% to
+small-signal  gain  within  the  objective band from  3.2  to  63%, also exhibiting a larger variation than that observed in
+4.3 GHz compared  to the simulation. The measured 3-dB   simulation. Fig. 19(c) and (d) show the measured AM/AM and
+bandwidth (2.63–4.68 GHz) extends well beyond the 1 GHz  AM/PM characteristics. Except at the band edges near 3.2 and
+signal band centered at 3.75 GHz (3.25–4.25 GHz). Moreover,   4.3 GHz, the measurements demonstrate consistent AM/AM
+the adjacent-band response shows a gradual gain roll-oﬀ, no  and AM/PM behavior across frequency.
+transmission zeros, and a ﬂat group delay, indicating favorable
+conditions for adjacent-band spectral regrowth suppression
+through DPD.                                             C. Modulated Signal Measurements
+                                                            For modulated-signal measurements, the block diagram of
+                                                                 the measurement setup and a photograph of the measurement
+B. Large-Signal CW Measurements
+                                                       bench are shown in Fig. 20(a) and (b), respectively. A Keysight
+  The large-signal measurement is conducted using Keysight  M5300A AWG is used as the signal generator and a Keysight
+PNA-X  N5247B  network   analyzer.  A   Mini-Circuits  MSOS804A oscilloscope is used as the receiver.
+ZVE-3W-83 +  ampliﬁer  (2–8 GHz)  is  used  as  a  driver     For eﬀective  linearization of a 1 GHz  signal, wideband
+for the PA.                                                       signal generation is required. Based on the modulated-signal
+   Fig. 19 shows the measured and simulated large-signal   simulation results in Fig. 16, a predistorted signal bandwidth
+performance of the PA. The measured transducer gain in   of  at least 3 GHz  is necessary. However, each channel of
+Fig. 19(a) exhibits a larger variation across frequency, ranging   the M5300A AWG is limited to a 2 GHz signal-generation
+from 14.49  to 16.12 dB (1.62 dB  span), compared  to the   bandwidth. To overcome  this  limitation, two channels are
+simulated variation of 0.27 dB. The measured OP1dB varies  combined using the frequency stitching technique proposed
+from 29.40 to 33.46 dBm, while the Psat ranges from 41.23 to   in [33] to synthesize a 4 GHz bandwidth signal. The DPD
+42.04 dBm.                                                                 is subsequently band-limited to 4 GHz for both transmission
+
+ Authorized licensed use limited to: National Institute of Technology- Delhi. Downloaded on August 27,2026 at 05:25:54 UTC from IEEE Xplore. Restrictions apply.
+========== PAGE 13 ==========
+                    This article has been accepted for inclusion in a future issue of this journal. Content is final as presented, with the exception of pagination.
+
+
+CHEN et al.: AUTOMATED BROADBAND POWER AMPLIFIER DESIGN VIA CIRCUIT-GRAPH EVOLUTION                                                 13
+
+
+
+
+
+Fig. 22.  Measured modulated signals centered  at 3.75 GHz for 5G NR    Fig. 23.  Measured modulated signals centered  at 3.75 GHz for 5G NR
+1000 MHz 256-QAM OFDM signal with 9-dB PAPR. Performance before and    carrier-aggregated 10 × 100 MHz 256-QAM OFDM signal with allocation
+after linearization. (a) Output spectrum. (b) AM/AM and AM/PM distortions.   “1010110101” and 10-dB PAPR. Performance before and after linearization.
+                                                                                         (a) Output spectrum. (b) AM/AM and AM/PM distortions.
+
+and observation. A Mini-Circuits ZVE-3W-83 + ampliﬁer
+(2–8 GHz) is used as a wideband driver to deliver the wideband
+predistorted signals to the PA, and an additional wideband
+predriver, Mini-Circuits ZX60-123LN-S+ (0.5–12 GHz),  is
+used to compensate for the combiner loss associated with
+frequency stitching.
+  Wideband couplers are used to sense the driver output for
+transmitter calibration and driver linearization to ensure the
+signal quality delivered to the PA, as well as to sense the PA
+output for accurate measurement of the average output power
+using a power sensor.
+  Three signals are used for testing: a 100 MHz signal, a
+1 GHz signal, and a 10 × 100 MHz carrier-aggregated sig-
+nal. A linear equalization ﬁlter is applied at the receiver to
+compensate for linear distortion in the measurement chain. A
+CRVs model is used as the DPD engine for PA linearization
+[32], [34].                                                                      Fig. 24. Measured constellations of the active channels after linearization for
+  1) 100 MHz Modulated Signal Testing: A 100 MHz 5G   a 5G NR carrier-aggregated 10 × 100 MHz 256-QAM OFDM signal with
+                                                                                    allocation pattern “1010110101.”
+NR 256-QAM OFDM signal with 9 dB PAPR and a cen-
+ter  frequency  of  3.75 GHz  is  used  to  evaluate  the PA
+under narrowband excitation. Fig. 21(a) and (b) show the    The average output power  is 30.05 dBm and the  aver-
+PA output spectrum and distortions before and after DPD,   age  drain  eﬃciency   is  12.7%.  With  linearization,  the
+respectively.                               NMSE improves from 3.24% to 0.16%, the ACPR for the
+
+ Authorized licensed use limited to: National Institute of Technology- Delhi. Downloaded on August 27,2026 at 05:25:54 UTC from IEEE Xplore. Restrictions apply.
+========== PAGE 14 ==========
+                    This article has been accepted for inclusion in a future issue of this journal. Content is final as presented, with the exception of pagination.
+
+
+14                                                                            IEEE TRANSACTIONS ON MICROWAVE THEORY AND TECHNIQUES
+
+
+                                                TABLE II
+
+                      PERFORMANCE SUMMARY AND COMPARISON OF STATE-OF-THE-ART GAN PAS ON PCB
+
+
+
+
+
+lower / upper channels improves from −38.42 / −38.80 dBc to    The average output power  is 29.53 dBm and the  aver-
+−65.06 / −66.47 dBc, and the error vector magnitude (EVM)   age  drain  eﬃciency   is  11.2%.  With  linearization,  the
+improves from 3.33% (−29.6 dB) to 0.09% (−60.92 dB). These  NMSE  improves  from  5.92%  to  0.96%,  the  overall
+results show excellent linearity of the PA under narrowband  1000 MHz band ACPR improves from −32.35 / −32.90 dBc to
+excitation using CRV.                                    −47.89 / −46.29 dBc.
+                                                           Across the six active 100 MHz channels, the per-channel  2) 1 GHz Modulated Signal  Testing: A 1 GHz 5G NR
+                                         ACPR improves from an average of −30.62 dBc (−29.62 to256-QAM OFDM  signal  with 9 dB PAPR and  a  center
+                                                       −31.65 dBc) to −47.44 dBc (−46.91 to −48.66 dBc) after DPD.frequency  of  3.75 GHz  is  used  to  evaluate  the PA  for
+                                                   The per-channel EVM improves from an average of 4.66%full-bandwidth  modulation.  Fig.  22(a) and  (b) show  the
+                                                      (4.31%–5.09%) to 0.57% (0.53%–0.63%) after DPD. Fig. 24PA output spectrum and distortions before and after DPD,
+                                                     shows the constellations of the demodulated signals for therespectively.
+                                                                   activated channels. These results demonstrate the potential for  The average output power is 30.03 dBm and the average
+                                                                     practical deployment of the PA to serve the entire 5G n77drain eﬃciency  is 12.6%. With  linearization,  the NMSE
+                                                      band with excellent linearity after CRV DPD.improves from 5.61% to 0.73%, the ACPR improves from
+−32.63 / −33.36 dBc  to −52.71 / −51.01 dBc, and the EVM
+improves from 6.02% (−24.41 dB)  to 0.66% (−43.61 dB).  D. Performance Comparison and Remarks
+These results validate the broad instantaneous bandwidth of the                                                     The performance summary of the evolved PA and a com-
+PA, demonstrating model-based DPD performance with ACPR                                                               parison with other state-of-the-art GaN PAs on PCB in a
+below −50 dBc over a 26.7% fractional signal bandwidth,                                                                   similar frequency range are presented in Table II, including
+which, to the best of the authors’ knowledge, represents the                                                                      single-transistor broadband PAs in [7] and [8], an automati-
+widest reported demonstration in the literature in terms of both                                                                    cally designed narrowband Doherty in [36], and Doherty and
+absolute and fractional signal bandwidth.                                                           load-modulated balanced ampliﬁers (LMBAs) with wideband
+  3) 10 × 100 MHz Carrier-Aggregated Signal Testing: For   modulated-signal measurements in [37], [38], and [39]. The
+a more practical scenario of utilizing the 1 GHz bandwidth   comparison shows that the evolved PA achieves the widest
+for 5G  applications  [35], a 10-channel  carrier-aggregated   modulation bandwidth and the strongest measured linearity
+noncontiguous signal is generated by summing ten diﬀerent   after CRV model-based DPD, even when compared to the
+100 MHz 5G NR 256-QAM OFDM signals, each with 9 dB  works in [36], [37], and [39], which use nonparametric iter-
+PAPR. A channel allocation pattern of “1010110101” is used   ative learning control (ILC) linearization. This highlights the
+to represent a challenging case for per-channel ACPR. The   PA’s practical potential to serve the entire 5G n77 band. A
+phases of the six active channels are optimized to reduce   limitation of the evolved PA is its average drain eﬃciency,
+the PAPR of the aggregated signal to near 10 dB, minimizing   attributed to the single-transistor architecture and the high
+the needed power backoﬀ. The center frequency of the overall  PAPR of the signal; improving it would require multitransistor
+aggregated signal is 3.75 GHz.                                   architectures such as Doherty or LMBA, with an emphasis on
+   Fig. 23(a) shows the PA output spectrum before and after  back-oﬀeﬃciency enhancement.
+applying DPD, and Fig. 23(b) shows the output AM/AM and    Beyond the measured performance, the evolved match-
+AM/PM distortions before and after applying DPD.            ing networks remain intuitively interpretable and resemble a
+
+ Authorized licensed use limited to: National Institute of Technology- Delhi. Downloaded on August 27,2026 at 05:25:54 UTC from IEEE Xplore. Restrictions apply.
+========== PAGE 15 ==========
+                    This article has been accepted for inclusion in a future issue of this journal. Content is final as presented, with the exception of pagination.
+
+
+CHEN et al.: AUTOMATED BROADBAND POWER AMPLIFIER DESIGN VIA CIRCUIT-GRAPH EVOLUTION                                                 15
+
+
+conventional PA design. This is a meaningful outcome: that    [8]  C. M. Andersson, J. Moon, C. Fager, B. Kim, and N. Rorsman, “Decade
+an unbiased automated search over a broad space of arbitrary        bandwidth high eﬃciency GaN HEMT power ampliﬁer designed with
+                                                                                                resistive harmonic loading,” in IEEE MTT-S Int. Microw. Symp. Dig.,
+topologies converges toward an eﬃcient, intuitive structure                                                                                      Jun. 2012, pp. 1–3.
+indicates that the method ﬁnds sound solutions, while its value    [9]  K. Chen and D. Peroulis, “Design of highly eﬃcient broadband class-E
+lies in reaching them automatically and in  its capability to        power ampliﬁer using synthesized low-pass matching networks,” IEEE
+                                                                                    Trans. Microw. Theory Techn., vol. 59, no. 12, pp. 3162–3173, Dec.
+discover less conventional structures when the design problem                                                                              2011.
+requires them.                                                              [10] Z. Dai, J. Pang, M. Li, Q. Li, J. Peng, and S. He, “A direct solving
+                                                                             approach for high-order power ampliﬁer matching network design,”
+                    V. CONCLUSION                            IEEE Trans. Microw. Theory Techn., vol. 68, no. 8, pp. 3278–3286,
+                                                                        Aug. 2020.
+  This article presented an automated broadband PA design    [11] X. Meng, C. Yu, Y. Liu, and Y. Wu, “Design approach for implementa-
+framework based on circuit-graph evolution and layout-aware          tion of class-J broadband power ampliﬁers using synthesized band-pass
+synthesis. By representing microwave circuits as graphs, the        and low-pass matching topology,” IEEE Trans. Microw. Theory Techn.,
+                                                                                              vol. 65, no. 12, pp. 4984–4996, Dec. 2017.
+proposed methodology enables the simultaneous optimization    [12] B. Yarman and H. Carlin, “A simpliﬁed ‘real frequency’ technique
+of circuit topology and component parameters directly with         applied to broad-band multistage microwave ampliﬁers,” IEEE Trans.
+respect to the overall small- and large-signal PA performance.        Microw. Theory  Techn.,  vol. MTT-30, no. 12, pp. 2216–2222, Dec.
+                                                                              1982.
+In addition, a graph-to-layout generation technique was intro-    [13] Z. Dai, S. He, J. Peng, C. Huang, W. Shi, and J. Pang, “A semianalyt-
+duced to automatically translate the evolved circuit graphs          ical matching approach for power ampliﬁer with extended Chebyshev
+into manufacturable layouts while incorporating EM-aware         function and real frequency technique,” IEEE Trans. Microw. Theory
+                                                                                       Techn., vol. 65, no. 10, pp. 3892–3902, Oct. 2017.
+reﬁnement and physical implementation constraints. The pro-                                                                               [14] H. Meng, P. Zhao, K.-L. Wu, and G. Macchiarella, “Direct synthesis
+posed framework establishes an end-to-end automated design         of complex loaded Chebyshev ﬁlters in a complex ﬁltering network,”
+ﬂow that bridges algorithmic circuit synthesis and physical       IEEE Trans. Microw. Theory Techn., vol. 64, no. 12, pp. 4455–4462,
+realization without relying on predeﬁned circuit templates or        Dec. 2016.
+                                                                               [15] E. A. Karahan, Z. Liu, and K. Sengupta, “Deep-learning-based inverse-
+prescribed impedance trajectories. To validate the proposed         designed millimeter-wave passives and power ampliﬁers,” IEEE J. Solid-
+methodology, a 10-W GaN PA operating from 3.2 to 4.3 GHz         State Circuits, vol. 58, no. 11, pp. 3074–3088, Nov. 2023.
+was designed, fabricated, and experimentally characterized.    [16]  J. Wang, J. Li, Y. Wei, S. Meng, T. Yang, and C. Wang, “Inverse design
+                                                                                     of broadband optimal power ampliﬁers enabled by deep learning,” IEEE
+The measured results demonstrated broadband operation, high         Trans. Microw. Theory Techn., vol. 73, no. 10, pp. 7500–7514, Oct.
+output power, and high eﬃciency across the operating band.        2025.
+Under a 1 GHz 5G NR 256-QAM OFDM signal with 9-dB    [17] C. Chu et al., “AI-assisted template-seeded pixelated design for multi-
+                                                                                     metal-layer high-coupling EM structures: A Ku-band 6G FR3 PA in
+PAPR, the PA achieved ACPR below −50 dBc and an EVM                                                                       22 nm FDX+,” in IEEE MTT-S Int. Microw. Symp. Dig., Jun. 2025,
+of 0.66% after DPD, validating  its excellent linearizability         pp. 922–925.
+under wideband excitation. The results demonstrate the capa-    [18]  S. Hang Chai, H. Chae, H. Yu, D. Z. Pan, and S. Li, “A D-band InP
+bility of the proposed framework to realize high-performance        power ampliﬁer featuring fully AI-generated passive networks,” IEEE
+                                                                            Microw. Wireless Technol. Lett., vol. 35, no. 6, pp. 824–827, Jun. 2025.
+broadband RF PAs while signiﬁcantly reducing reliance on    [19] V. Chenna and H. Hashemi, “Topology-optimized nonintuitive multi-
+manual and experience-driven design methodologies. The pro-         layered mm-wave power ampliﬁers,” in Proc. IEEE Radio Freq. Integr.
+posed approach further provides a scalable foundation for          Circuits Symp. (RFIC), Jun. 2025, pp. 279–282.
+                                                                               [20] Y. Guo  et  al., “Dall-EM: Generative AI with diﬀusion models for
+future automated RF and microwave circuit design targeting       new design space discovery and  target-to-electromagnetic  structure
+increasingly complex communication systems and hardware          synthesis,”  in IEEE MTT-S  Int.  Microw. Symp.  Dig.,  Jun.  2025,
+architectures.                                                                     pp. 926–929.
+                                                                               [21]  J. Zhou, E. A. Karahan, S. Ghozzy, Z. Liu, H. Jalili, and K. Sengupta,
+                                                                                “25.3 AI-enabled design space discovery and end-to-end synthesis for
+                 REFERENCES                               RFICs with reinforcement learning and inverse methods demonstrating
+[1]   S. C. Cripps, RF Power Ampliﬁers for Wireless Communications, 2nd       mm-Wave/sub-THz PAs between 30 and 120 GHz,” in IEEE Int. Solid-
+      ed., Norwood, MA, USA: Artech House, 2006.                                  State Circuits Conf. (ISSCC) Dig. Tech. Papers, Feb. 2025, pp. 1–3.
+[2]   S. C. Cripps, P. J. Tasker, A. L. Clarke, J. Lees, and J. Benedikt, “On    [22]  J. Zhou, E. A. Karahan, J. Park, S. Ghozzy, and K. Sengupta, “AI-
+      the continuity of high eﬃciency modes in linear RF power ampliﬁers,”         enabled end-to-end design in RFICs with controllable architectural style
+    IEEE Microw. Wireless Compon. Lett., vol. 19, no. 10, pp. 665–667,        from ‘classical’ to ‘non-intuitive’ for mm-Wave/sub-THz LNAs,” in
+     Oct. 2009.                                                     IEEE Int. Solid-State Circuits Conf. (ISSCC) Dig. Tech. Papers, Feb.
+[3]   V. Carrubba et al., “On the extension of the continuous class-F mode        2026, pp. 1–3.
+     power ampliﬁer,” IEEE Trans. Microw. Theory Techn., vol. 59, no. 5,    [23] V. Chenna and H. Hashemi, “A nonintuitively frequency-staggered wide-
+     pp. 1294–1303, May 2011.                                             band mm-wave low-noise ampliﬁer,” in IEEE Int. Solid-State Circuits
+[4]  C. J. Clark, C. P. Silva, A. A. Moulthrop, and M. S. Muha, “Power-         Conf. (ISSCC) Dig. Tech. Papers, Feb. 2026, pp. 236–238.
+     ampliﬁer characterization using a two-tone measurement technique,”    [24] K. Deb, A. Pratap, S. Agarwal, and T. Meyarivan, “A fast and elitist
+    IEEE Trans. Microw. Theory Techn., vol. 50, no. 6, pp. 1590–1602, Jun.         multiobjective genetic algorithm: NSGA-II,” IEEE Trans. Evol. Com-
+     2002.                                                                                      put., vol. 6, no. 2, pp. 182–197, Apr. 2002.
+[5]   S. Eskandari, Y. Zhao, M. Helaoui, F. M. Ghannouchi, and A. B. Kouki,    [25]  J. Hong, S. Kim, and D. Jeon, “An automatic circuit design framework
+     “Continuous-mode  inverse  class-GF power  ampliﬁer  with  second-          for level shifter circuits,” IEEE Trans. Comput.-Aided Design Integr.
+     harmonic impedance optimization at device input,” IEEE Trans. Microw.          Circuits Syst., vol. 41, no. 12, pp. 5169–5181, Dec. 2022.
+     Theory Techn., vol. 69, no. 5, pp. 2506–2518, May 2021.                 [26]  T. R. Dastidar, P. P. Chakrabarti, and P. Ray, “A synthesis system for
+[6]  D. Y.-T. Wu, F. Mkadem, and S. Boumaiza, “Design of a broadband         analog circuits based on evolutionary search and topological reuse,”
+     and highly eﬃcient 45W GaN power ampliﬁer via simpliﬁed  real       IEEE Trans. Evol. Comput., vol. 9, no. 2, pp. 211–224, Apr. 2005.
+     frequency technique,” in IEEE MTT-S Int. Microw. Symp. Dig., May    [27]  J. R. Koza, F. H. Bennett, D. Andre, M. A. Keane, and F. Dunlap,
+     2010, pp. 1090–1093.                                                 “Automated synthesis of analog electrical circuits by means of genetic
+[7]   P. Saad, C. Fager, H. Cao, H. Zirath, and K. Andersson, “Design        programming,” IEEE Trans. Evol. Comput., vol. 1, no. 2, pp. 109–128,
+      of  a  highly  eﬃcient 2 × 4-GHz  octave  bandwidth GaN-HEMT           Jul. 1997.
+     power ampliﬁer,” IEEE Trans. Microw. Theory Techn., vol. 58, no. 7,    [28]  J. H. Holland, Adaptation in Natural and Artiﬁcial Systems. Ann Arbor,
+     pp. 1677–1685, Jul. 2010.                                             MI, USA: University of Michigan Press, 1975.
+
+ Authorized licensed use limited to: National Institute of Technology- Delhi. Downloaded on August 27,2026 at 05:25:54 UTC from IEEE Xplore. Restrictions apply.
+========== PAGE 16 ==========
+                    This article has been accepted for inclusion in a future issue of this journal. Content is final as presented, with the exception of pagination.
+
+
+16                                                                            IEEE TRANSACTIONS ON MICROWAVE THEORY AND TECHNIQUES
+
+
+
+[29] D. E. Goldberg, Genetic Algorithms  in Search,  Optimization, and                    Hang  Yu  (Graduate  Student  Member,  IEEE)
+     Machine Learning. Reading, MA, USA: Addison-Wesley, 1989.                                   received the B.Sc. and M.Sc. degrees in electrical
+[30] N.  Hansen  and  A.  Ostermeier,  “Completely  derandomized  self-                           engineering from the University of Waterloo, Water-
+     adaptation  in  evolution  strategies,”  Evol.  Comput.,  vol. 9,  no. 2,                               loo, ON, Canada, in 2019 and 2021, respectively,
+     pp. 159–195, Jun. 2001.                                                                where he is currently pursuing the Ph.D. degree in
+[31]  J. G. Lim, H. Yu, E. Traore, M. Almoneer, J. Xia, and S. Boumaiza,                                electrical and computer engineering.
+     “Modulated-signal-based EM/RF/DSP co-simulation framework for pre-                            His  research  interests  include sub-6-GHz and
+      dictive analysis of fully digital MIMO transmitters,” in Proc. 51st Eur.                        FR3-band GaN power ampliﬁers, high-frequency
+     Microw. Conf. (EuMC), 2022, pp. 454–457.                                 CMOS SOI power ampliﬁers, and millimeter-wave
+[32]  F. Mkadem, M. C. Fares, S. Boumaiza, and  J. Wood, “Complexity-                              integrated circuit designs, with a focus on phase-
+     reduced Volterra series model for power ampliﬁer digital predistortion,”                         change material (PCM) based phase shifter designs
+     Anal. Integr. Circuits Signal Process., vol. 79, no. 2, pp. 331–343, May                              for reconﬁgurable front-ends.
+     2014.
+[33] Z. J. Su, A. B. Ayed, and S. Boumaiza, “Wideband vector signal gen-
+      eration using multiple narrowband phase-coherent synchronous signal
+     channels,” in Proc. 103rd ARFTG Microw. Meas. Conf. (ARFTG), Jun.
+     2024, pp. 1–4.
+[34] A. Chung, M. Ben Rejeb, Y. Beltagy, A. M. Darwish, H. A. Hung, and
+      S. Boumaiza, “IQ imbalance compensation and digital predistortion for
+     millimeter-wave transmitters using reduced sampling rate observations,”
+    IEEE Trans. Microw. Theory Techn., vol. 66, no. 7, pp. 3433–3442, Jul.
+     2018.
+[35]  S. Parkvall, E. Dahlman, A. Furuskar, and M. Frenne, “NR: The new
+    5G radio access technology,” IEEE Commun. Standards Mag., vol. 1,
+     no. 4, pp. 24–30, Dec. 2017.
+[36] H. Zhou, H. Chang, D. Wid´en, and C. Fager, “Deep learning-driven                         Zi Jun Su  (Graduate  Student Member, IEEE)
+      inverse design of Doherty power ampliﬁers using pixelated combiners                            received the B.Sc. degree from Western University,
+     and dual-state impedance synthesis,” in IEEE MTT-S Int. Microw. Symp.                         London, ON, Canada, in 2022, and the M.A.Sc.
+      Dig., Jun. 2026, pp. 138–141.                                                                 degree in electrical and computer engineering from
+[37] M. Li, J. Pang, Y. Li, and A. Zhu, “Ultra-wideband dual-mode Doherty                             the University of Waterloo, Waterloo, ON, Canada,
+     power ampliﬁer using reciprocal gate bias for 5G applications,” IEEE                              in 2025.
+     Trans. Microw. Theory Techn., vol. 67, no. 10, pp. 4246–4259, Oct.                      He  is currently a Research Associate with the
+     2019.                                                                               Emerging Radio Systems Group (EmRG), Univer-
+[38]  J. Pang et al., “Analysis and design of highly eﬃcient wideband RF-                                 sity  of  Waterloo. His  research  interests  include
+      input sequential load modulated balanced power ampliﬁer,” IEEE Trans.                        wideband modulated signal generation using channel
+     Microw. Theory Techn., vol. 68, no. 5, pp. 1741–1753, May 2020.                             bonding techniques, RF component characterization
+[39]  P. Saad and R. Hou, “Symmetrical load modulated balanced power   and measurement, and digital predistortion.
+     ampliﬁer  with  asymmetrical  output  coupling  for  load  modulation
+     continuum,” IEEE  Trans.  Microw.  Theory  Techn.,  vol. 70,  no. 4,
+     pp. 2315–2327, Apr. 2022.
+[40]  J. Kim and K. Konstantinou, “Digital predistortion of wideband signals
+     basedon power ampliﬁer model with memory,” Electron. Lett., vol. 37,
+     no. 23, pp. 1417–1418, Nov. 2001. [Online]. Available: https://digital-
+      library.theiet.org/doi/abs/10.1049/el3A20010940
+[41]  J. Chani-Cahuana, P. N. Landin, C. Fager, and T. Eriksson, “Iterative
+      learning control for RF power ampliﬁer linearization,” IEEE Trans.
+     Microw. Theory Techn., vol. 64, no. 9, pp. 2778–2789, Sep. 2016.
+[42] Y. Li, W. Cao, and A. Zhu, “Instantaneous sample indexed magnitude-
+      selective aﬃne function-based behavioral model for digital predistortion
+      of RF power ampliﬁers,” IEEE Trans. Microw. Theory Techn., vol. 66,
+                                                                                         Slim Boumaiza (Senior Member, IEEE) received
+     no. 11, pp. 5000–5010, Nov. 2018.
+                                                                                                          the B.Eng. degree in  electrical engineering from
+                                                                                                          the ´Ecole Nationale d’ing´enieurs de Tunis, Tunis,
+                   Yuxuan Chen (Graduate Student Member, IEEE)                             Tunisia, in 1997, and the M.S. and Ph.D. degrees
+                         received the B.A.Sc. degree in electrical engineering                        from the ´Ecole Polytechnique de Montr´ea, Montreal,
+                     from the University of British Columbia, Vancouver,                      QC, Canada, in 1999 and 2004, respectively.
+                    BC, Canada, in 2022, and the M.A.Sc. degree in                      He is currently a Professor with the Department of
+                            electrical and computer engineering from the Uni-                               Electrical and Computer Engineering, University of
+                           versity of Waterloo, Waterloo, ON, Canada, in 2024,                           Waterloo, Waterloo, ON, Canada, where he leads the
+                     where he is currently pursuing the Ph.D. degree in                        Emerging Radio Systems Group. He has authored
+                            electrical and computer engineering at the Emerging                            or co-authored more than 80 journal articles and
+                      Radio Systems Group.                          more than 140 conference papers. He has extensive experience in the devel-
+                        His current research focuses on advancing com-   opment of high-performance (energy-eﬃcient, linear) wireless transmitters
+                       munication systems through  the development  of    for 3G/4G/5G radio systems. This includes expertise in characterization,
+high-performance microwave front-ends and intelligent systems. His research   modeling, and design of microwave circuits, high-eﬃciency power ampliﬁer
+interests span a broad range  of  topics, including RF and mixed-signal   design and linearization techniques, and mixed RF/digital signal processing
+circuit and system design, circuit design automation, phased antenna array   design methodology.
+and beamformer design, as well as modeling, calibration, and linearization      Dr. Boumaiza was a recipient of an Early Researcher Award from the
+techniques.                                                                 Ontario Research Fund and the NSERC Accelerator and Synergy Awards.
+
+
+
+
+
+ Authorized licensed use limited to: National Institute of Technology- Delhi. Downloaded on August 27,2026 at 05:25:54 UTC from IEEE Xplore. Restrictions apply.
