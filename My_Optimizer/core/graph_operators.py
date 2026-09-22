@@ -1,9 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-Graph Operators for Circuit Evolution (电路图进化算子: 生长、剪枝、变异、复杂度计算)
-严格复刻 IEEE T-MTT 2026 顶级论文:
-'Automated Broadband Power Amplifier Design via Circuit-Graph Evolution and Layout-Aware Synthesis'
-Section II-A (Topology operations) & Section II-C (Mutation and Complexity)
+Graph Operators for Circuit Evolution (电路图进化算子: 生长、剪枝、变异)
+拓扑生长/剪枝与尺寸变异算子全集。规模与复杂度完全由 NSGA-II 多目标帕累托支配自主涌现。
 """
 
 import random
@@ -18,22 +16,19 @@ if sys.stdout:
         pass
 
 
-# 论文物理参数约束 (Section II-B / Table I)
+# 微带线物理与可制造性约束 (唯一保留的硬约束)
 W_MIN, W_MAX = 0.3, 10.0   # 微带线宽度 W 范围 (mm)
 L_MIN, L_MAX = 0.3, 20.0   # 微带线长度 L 范围 (mm)
 MAX_NET_DEGREE = 4         # 最大接头度数 (Cross 十字交叉)
-DEFAULT_N0 = 12            # 复杂度惩罚阈值 (放宽至 12~14 根，容纳多节阶梯与对称双支节)
-KAPPA = 1e-6               # 复杂度缩放系数
 
 
-def calculate_complexity_penalty(graph: CircuitGraph, n0: int = DEFAULT_N0, kappa: float = KAPPA) -> float:
+def calculate_complexity_penalty(graph: CircuitGraph, n0=12, kappa=0.0) -> float:
     """
-    计算论文公式 (6) 的复杂度惩罚项:
-    C = kappa * max(0, n - n0)
-    当微带线数量 n > n0 时施加惩罚，迫使算法自动剪枝 (1~7 根零惩罚平原区)
+    复杂度惩罚项 (版本八起彻底停用，历史接口保留以兼容 backend 调用)。
+    规模不再受任何复杂度惩罚约束，完全由 PAE/Pout 帕累托支配自主收敛。
+    恒返回 0，不参与适应度计算。
     """
-    n = graph.get_component_count()
-    return kappa * max(0, n - n0)
+    return 0.0
 
 
 def mutate_parameters(graph: CircuitGraph, std_ratio: float = 0.15) -> bool:
@@ -121,9 +116,8 @@ def op_split_insert_tl(graph: CircuitGraph) -> bool:
                 if deg0 >= 2 and deg1 >= 2 and comp.params.get('L', 0.0) >= 2.0:
                     series_tl_keys.append(c_id)
 
-    # 主干阶梯级联放开至 8 段 (对标导师 6 段主干与滑铁卢 7 段主干)
-    total_series_count = sum(1 for c_id, comp in graph.components.items() if comp.comp_type == 'TL' and 'dstub' not in c_id.lower() and 'trap' not in c_id.lower())
-    if total_series_count >= 8 or not series_tl_keys:
+    # 主干阶梯裂变：无段数硬上限，段数完全自由涌现 (仅需存在可切分的串联段)
+    if not series_tl_keys:
         return False
 
     old_tl_id = random.choice(series_tl_keys)
@@ -134,10 +128,10 @@ def op_split_insert_tl(graph: CircuitGraph) -> bool:
     old_l = old_tl.params.get('L', 5.0)
     old_w = old_tl.params.get('W', 1.66)
 
-    # 长度合理切分 (40% ~ 60%)，单段下限 1.0 mm (对齐顶刊精细尺度)
+    # 长度合理切分 (40% ~ 60%)，防御性最小段长 0.3 mm (仅可制造性兜底，非规模门槛)
     split_ratio = random.uniform(0.40, 0.60)
-    l1 = max(1.0, round(old_l * split_ratio, 3))
-    l2 = max(1.0, round(old_l - l1, 3))
+    l1 = max(0.3, round(old_l * split_ratio, 3))
+    l2 = max(0.3, round(old_l - l1, 3))
     old_tl.params['L'] = l1
 
     # 形成阶梯阶跃阻抗 (Stepped Impedance: 一段更宽低阻，一段更窄高阻)
@@ -248,32 +242,33 @@ def mutate_graph(
     max_generations: int = 30
 ) -> Tuple[CircuitGraph, str]:
     """
-    图变异总调度器 (先粗后细动态退火调度机制):
-    - 阶段 1 (前 35% 代，拓扑自由探索期):
-        * 拓扑变异概率高 (75% 增删枝节/阶梯分段)，快速搜寻潜力结构
-        * 参数变异大步长 (std_ratio = 0.25)，在阻抗图上大步跳跃
-    - 阶段 2 (35% ~ 70% 代，拓扑定型期):
-        * 拓扑与尺寸均衡 (50% 拓扑调整，50% 尺寸调整)
-        * 参数变异中步长 (std_ratio = 0.12)
-    - 阶段 3 (70% ~ 100% 代，高精微米精修期):
-        * 锁定骨架结构，防止破坏优秀拓扑 (80% 尺寸精修，仅 20% 偶发剪枝/枝节调整)
-        * 参数变异小步长 (std_ratio 衰减至 0.035，即 30~50 微米精细逼近)
+    图变异总调度器 (统一退火调度驱动探索-利用平衡):
+    - 高温期 (早期): 拓扑调整概率高、参数步长大，快速探索潜力结构
+    - 低温期 (后期): 锁定骨架、参数小幅精修，防止破坏优秀拓扑
+    温度曲线 T(gen) 单调下降, 无写死概率。
     """
     progress = max(0.0, min(1.0, (generation - 1) / max(1, max_generations - 1)))
-    # 动态连续参数步长 (先粗 0.25 -> 后细 0.035)
-    current_std_ratio = 0.25 * (1.0 - progress) + 0.035 * progress
-    # 动态拓扑操作概率 (先粗探 0.75 -> 后锁定 0.18)
-    topo_prob = 0.75 * (1.0 - progress) + 0.18 * progress
+
+    # 统一退火调度 (修改点#5): 指数冷却温度，控制探索强度
+    T0_ANN = 1.0
+    BETA_ANN = 2.0
+    T_anneal = T0_ANN * ((1.0 - progress) ** BETA_ANN)
+
+    # 动态连续参数步长 (高温大 / 低温细)
+    current_std_ratio = 0.25 * T_anneal + 0.035 * (1.0 - T_anneal)
+    # 动态拓扑操作概率 (高温高探索 / 低温锁精修)
+    topo_prob = 0.75 * T_anneal + 0.18 * (1.0 - T_anneal)
 
     new_g = graph.clone()
-    num_ops = random.randint(1, 2) if progress > 0.6 else random.randint(1, 3)
+    # 一代动作数: 高温多动(探索)，低温收敛为少动作(精修)
+    num_ops = random.randint(1, 2) if T_anneal < 0.25 else random.randint(1, 3)
     ops_log = []
 
     for _ in range(num_ops):
         if random.random() < topo_prob:
-            # 拓扑生长与剪枝操作
+            # 拓扑生长与剪枝操作 (方向比例由退火温度微调: 高温偏生长探索, 低温偏剪枝收敛)
             sub_choice = random.random()
-            if sub_choice < 0.45:
+            if sub_choice < 0.40:
                 if op_insert_stub(new_g):
                     ops_log.append("生长[插入开路枝节]")
             elif sub_choice < 0.75:
@@ -285,7 +280,7 @@ def mutate_graph(
         else:
             # 连续参数微调 (根据当前代数先粗后细)
             if mutate_parameters(new_g, std_ratio=current_std_ratio):
-                tag = "粗调" if progress < 0.35 else ("中调" if progress < 0.7 else "微米精调")
+                tag = "粗调" if T_anneal > 0.6 else ("中调" if T_anneal > 0.2 else "微米精调")
                 ops_log.append(f"参数{tag}[W/L sigma={current_std_ratio*100:.1f}%]")
 
     valid, msg = new_g.is_valid_bipartite()

@@ -20,3 +20,8 @@ work/
 
 # gh 本地凭据（不进版本库）
 .gh_config/
+
+# 大体积训练过程产物（保留最优结果 .txt/.net/.png，排除过程 checkpoint 与整机备份）
+My_Optimizer/results/**/checkpoints/
+My_Optimizer/results/backup_*/
+My_Optimizer/results/*_bak_*/

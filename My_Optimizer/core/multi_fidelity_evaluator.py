@@ -11,6 +11,7 @@ Feedback: 提取漏极输入阻抗与非线性波形状态，反哺给创新点�
 
 import os
 import sys
+import copy
 from dataclasses import dataclass, field
 from typing import Optional, Tuple
 
@@ -18,6 +19,7 @@ from ads_simulator import ADSSimulator, SimulationResult
 from ads_hb_simulator import ADSHBSimulator, HBSimulationResult
 from circuit_graph import CircuitGraph
 from ads_translator import ADSNetlistTranslator
+from physics_guided_operators import classify_mismatch_profile
 
 if sys.stdout:
     try:
@@ -58,6 +60,7 @@ class MultiFidelityResult:
     
     # 物理反哺标志
     harmonic_trap_needed: bool = False
+    mismatch_profile: str = 'FLAT'        # 带内失配光谱画像 (FLAT/EDGE/SPIKE/GOOD)，驱动生长路由
     error_msg: str = ""
 
     # NSGA-II 多目标向量与物理约束指标 (Deb 约束支配)
@@ -73,8 +76,8 @@ class MultiFidelityEvaluator:
     def __init__(
         self,
         enable_hb: bool = True,
-        s11_gate_db: float = -6.5,       # S11 门禁阈值 (放宽至 -6.5 dB，放行真实宽带非50欧匹配与谐波陷阱)
-        s21_gate_db: float = -2.5,       # S21 门禁阈值 (插损不能过大)
+        s11_gate_db: float = -9.5,       # S11 门禁阈值 (收紧至物理合理的 -9.5 dB，有效拦截劣质个体，杜绝HB泛滥)
+        s21_gate_db: float = -2.0,       # S21 门禁阈值 (保证通带透射效率)
         r_dc_gate_ohm: float = 0.30,     # 直流电阻门禁阈值
         pae_target: float = 75.0,        # 目标 PAE (%)
         pout_min_dbm: float = 40.8,      # 饱和输出功率达标线 (dBm, 12W 真实额定达标线)
@@ -86,6 +89,7 @@ class MultiFidelityEvaluator:
         self.r_dc_gate_ohm = r_dc_gate_ohm
         self.pae_target = pae_target
         self.pout_min_dbm = pout_min_dbm
+        self._eval_cache: dict = {}      # 评估结果哈希缓存，命中时 0 耗时返回，大幅加速演化
         
         # 初始化底层仿真器 (1.8 ~ 3.6 GHz 超宽带)
         # Port 1 设定为芯片漏极最佳基波实部阻抗 14.0 Ohm，消除由于 50 Ohm 终接带来的虚假反射
@@ -121,11 +125,25 @@ class MultiFidelityEvaluator:
         else:
             self.hb_simulator = None
 
+    def _get_graph_signature(self, graph: CircuitGraph) -> str:
+        """生成电路拓扑与几何尺寸的唯一哈希特征字符串"""
+        parts = []
+        for c_id in sorted(graph.components.keys()):
+            c = graph.components[c_id]
+            p_str = ",".join(f"{k}:{round(v, 2)}" for k, v in sorted(c.params.items()) if isinstance(v, (int, float)))
+            nets = ",".join(sorted(graph.comp_to_nets.get(c_id, [])))
+            parts.append(f"{c_id}({c.comp_type}|{nets}|{p_str})")
+        return ";".join(parts)
+
     def evaluate(self, graph: CircuitGraph, run_id: str = "mf_eval") -> MultiFidelityResult:
         """
         执行双保真度级联评估流程:
-        [图拓扑不变量初检] -> [Stage 1: S参数门禁] -> [Stage 2: HB非线性精评]
+        [缓存命中快速直出] -> [图拓扑不变量初检] -> [Stage 1: S参数门禁] -> [Stage 2: HB非线性精评]
         """
+        # 0. 拓扑与参数特征缓存命中检查 (零仿真耗时秒级直出)
+        sig = self._get_graph_signature(graph)
+        if sig in self._eval_cache:
+            return copy.deepcopy(self._eval_cache[sig])
         # 1. 图拓扑不变量零开销检查
         inv_valid, inv_msg, inv_metrics = graph.check_topological_invariants()
         tl_count = sum(1 for c in graph.components.values() if c.comp_type == 'TL')
@@ -183,7 +201,7 @@ class MultiFidelityEvaluator:
                 penalty += (self.s21_gate_db - sp_res.mean_s21_band) * 15.0
 
             fit_val = sp_res.fitness + penalty
-            return MultiFidelityResult(
+            sp_only_res = MultiFidelityResult(
                 success=True,
                 fidelity_level="SPARAM_ONLY",
                 fitness=round(fit_val, 4),
@@ -199,6 +217,8 @@ class MultiFidelityEvaluator:
                 z_in_im=z_im,
                 error_msg="未过S门禁(安全阻断)" if not gate_passed else "仅S参数模式"
             )
+            self._eval_cache[sig] = copy.deepcopy(sp_only_res)
+            return sp_only_res
 
         # 3. Stage 2: 大信号 HB 非线性真值深度评估 (1.8/2.7/3.6 GHz 三频点联合加权)
         # 通过门禁的精英个体，生成网表送入 ADS HB
@@ -234,8 +254,8 @@ class MultiFidelityEvaluator:
         pout_27 = hb_res_27.pout_at_33
         pdc_27 = hb_res_27.pdc_at_33
 
-        # 早阻断快速过滤：若中心频点 PAE < 42% 或 Pout < 38.0 dBm，拦截其余频点避免浪费时间
-        if pae_27 < 42.0 or pout_27 < 38.0:
+        # 早阻断快速过滤：若中心频点 PAE < 46% 或 Pout < 39.5 dBm，拦截高低频求解避免浪费算力
+        if pae_27 < 46.0 or pout_27 < 39.5:
             pae_18, pout_18, pdc_18 = pae_27, pout_27, pdc_27
             pae_36, pout_36, pdc_36 = pae_27, pout_27, pdc_27
             pae_weighted = pae_27
@@ -267,37 +287,24 @@ class MultiFidelityEvaluator:
             pdc_weighted = 0.25 * pdc_18 + 0.50 * pdc_27 + 0.25 * pdc_36
 
         # 4. 计算 NSGA-II 纯客观物理多目标向量与约束违背量 (版本六: PAE vs Pout 经典 Pareto 双目标)
-        # 目标 1: f1 = -pae_weighted (最小化，即纯物理驱动最大化 PAE)
-        # 目标 2: f2 = -pout_min (最小化，即纯物理驱动最大化带内最低饱和输出功率)
-        # 物理约束违背量 CV:
-        #   - 饱和功率 (>= 40.8 dBm, 12W 额定)
-        #   - 主干插损 (S21 >= -0.30 dB)
-        #   - 带内匹配 (S11 <= -9.0 dB)
-        #   - 拓扑物理区间: 4 ~ 14 根微带 (容纳 6~8 段阶梯主干 + 偏置线 + 谐波对称双支节)
-        tl_count = sum(1 for c in graph.components.values() if c.comp_type == 'TL')
-        
         cv_pout = max(0.0, self.pout_min_dbm - pout_min) * 2.0
         cv_s21 = max(0.0, -0.30 - sp_res.mean_s21_band) * 5.0
-        cv_s11 = max(0.0, (sp_res.mean_s11_band + 9.0) * 0.2)
-        
-        cv_tl = 0.0
-        if tl_count < 4:
-            cv_tl = (4 - tl_count) * 1.5
-        elif tl_count > 14:
-            cv_tl = (tl_count - 14) * 0.5
+        cv_s11 = max(0.0, (sp_res.mean_s11_band + 9.5) * 0.2)
 
-        cv_total = round(cv_pout + cv_s21 + cv_s11 + cv_tl, 4)
+        cv_total = round(cv_pout + cv_s21 + cv_s11, 4)
 
         f1_val = -pae_weighted
         f2_val = -pout_min
 
-        # 单标量兼顾适应度: 可行解等于 -PAE (越小越优)，不可行解叠加物理约束罚项
         hb_fitness = f1_val + cv_total * 10.0
 
         # 判断是否需要 2f0 谐波陷阱反哺：如果加权 PAE 依然低于 68% 或直流功耗 Pdc > 28W
         harmonic_trap_needed = (pae_weighted < 68.0 or pdc_weighted > 27.0)
 
-        return MultiFidelityResult(
+        # 带内失配光谱画像: 由全带复数 S11 生成，驱动下游生长路由定向
+        mismatch_profile = classify_mismatch_profile(sp_res.s11_complex)
+
+        final_res = MultiFidelityResult(
             success=True,
             fidelity_level="FULL_HB",
             fitness=round(hb_fitness, 4),
@@ -323,5 +330,8 @@ class MultiFidelityEvaluator:
             pout_18=pout_18,
             pout_27=pout_27,
             pout_36=pout_36,
-            harmonic_trap_needed=harmonic_trap_needed
+            harmonic_trap_needed=harmonic_trap_needed,
+            mismatch_profile=mismatch_profile
         )
+        self._eval_cache[sig] = copy.deepcopy(final_res)
+        return final_res

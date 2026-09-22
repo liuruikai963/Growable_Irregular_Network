@@ -10,6 +10,7 @@ Run Dual-Fidelity S+HB Closed-Loop Evolution (双保真度 S+HB 级联闭环驱�
 import os
 import sys
 import copy
+import json
 import time
 import random
 from datetime import datetime
@@ -34,7 +35,8 @@ import config
 
 if sys.stdout:
     try:
-        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+        # line_buffering=True: 逐代 print 实时刷出，无缓冲，支持中途查看训练进度
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace', line_buffering=True)
     except Exception:
         pass
 
@@ -48,6 +50,7 @@ class DualFidelityIndividual:
         self.z_in_re: float = 18.0
         self.z_in_im: float = 8.0
         self.harmonic_trap_needed: bool = False
+        self.mismatch_profile: str = 'FLAT'   # 带内失配光谱画像，向生长算子传参驱动路由
 
         # NSGA-II 目标向量与 Deb ε-约束支配属性
         self.f1: float = 0.0                      # -PAE (minimize, 最大化 PAE)
@@ -68,12 +71,112 @@ class DualFidelityIndividual:
             self.z_in_re = self.result.z_in_re
             self.z_in_im = self.result.z_in_im
             self.harmonic_trap_needed = self.result.harmonic_trap_needed
+            self.mismatch_profile = getattr(self.result, 'mismatch_profile', 'FLAT')
         else:
             self.fitness = 999.0
             self.f1 = 0.0
             self.f2 = 0.0
             self.constraint_violation = 500.0
         return self.fitness
+
+
+# ============================================================================
+# 检查点 (Checkpoint) 落盘工具 —— 支持逐代实时可查、中途查看前面结果、出错断层回读
+# 每次演化运行在 results/proposed_dual_fidelity/checkpoints/ 下产出 4 类文件:
+#   history.jsonl         每代一行轻量 Summary (实时追加, 供快速看收敛曲线/进度)
+#   current_best.json     当前全局最优完整快照 (覆盖写, 供随时看"目前最好")
+#   gen_XX_best.json      第 XX 代最优完整快照 (含微带明细与网表, 供查看"前面每一代结果")
+#   progress.json         {"current_gen":X,"state":"RUNNING|DONE|FATAL"} 供立刻知道跑到第几代
+# ============================================================================
+def _human_ts() -> str:
+    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+def _tl_details(graph):
+    """提取所有微带线的 id / 宽 / 长, 供快照记录拓扑规模明细"""
+    tls = []
+    for c_id, comp in graph.components.items():
+        if getattr(comp, 'comp_type', None) == 'TL':
+            tls.append({
+                "id": c_id,
+                "W": round(comp.params.get('W', 0.0), 3),
+                "L": round(comp.params.get('L', 0.0), 3),
+            })
+    return tls
+
+
+def _make_snapshot(ind: DualFidelityIndividual, gen: int, run_sec: float, translator) -> dict:
+    """把某代全局最优个体固化为可 JSON 序列化的状态快照"""
+    res = ind.result
+    return {
+        "gen": gen,
+        "ts": _human_ts(),
+        "runtime_sec": round(run_sec, 1),
+        "fitness": round(ind.fitness, 4),
+        "mismatch_profile": getattr(ind, 'mismatch_profile', 'FLAT'),
+        "fidelity_level": getattr(res, 'fidelity_level', None),
+        "pae_weighted": round(getattr(res, 'pae_weighted', -1.0), 3),
+        "pae_at_33": round(getattr(res, 'pae_at_33', -1.0), 3),
+        "pout_min_dbm": round(getattr(res, 'pout_min', -1.0), 3),
+        "pout_at_33_dbm": round(getattr(res, 'pout_at_33', -1.0), 3),
+        "mean_s11_band_db": round(getattr(res, 'mean_s11_band', -99.0), 3),
+        "mean_s21_band_db": round(getattr(res, 'mean_s21_band', -99.0), 3),
+        "z_in": [round(getattr(ind, 'z_in_re', 0.0), 2), round(getattr(ind, 'z_in_im', 0.0), 2)],
+        "constraint_violation": round(ind.constraint_violation, 4),
+        "tl_count": ind.graph.get_component_count(),
+        "microstrips": _tl_details(ind.graph),
+        "netlist": translator.generate_sparam_netlist(ind.graph),
+    }
+
+
+def _write_checkpoint(results_dir: str, ckpt_dir: str, best_ind: DualFidelityIndividual,
+                      executor, gen: int, pop_info: dict, is_final: bool = False):
+    """原子落盘当前代状态; 任何写盘异常都不会拖垮演化 (仅打印告警, 演化继续)"""
+    try:
+        run_sec = time.time() - executor['t0']
+        snap = _make_snapshot(best_ind, gen, run_sec, executor['translator'])
+
+        # 1) 每代完整快照 (供中途查看前面各代结果)
+        with open(os.path.join(ckpt_dir, f"gen_{gen:02d}_best.json"), "w", encoding="utf-8") as f:
+            json.dump(snap, f, ensure_ascii=False, indent=1)
+        # 2) 当前全局最优覆盖写 (快速看目前最好)
+        with open(os.path.join(ckpt_dir, "current_best.json"), "w", encoding="utf-8") as f:
+            json.dump(snap, f, ensure_ascii=False, indent=1)
+        # 3) 每代轻量 Summary 追加 (实时进度/收敛曲线)
+        summary = {
+            "gen": gen, "ts": snap["ts"], "runtime_sec": snap["runtime_sec"],
+            "best_fitness": snap["fitness"], "best_pae": snap["pae_weighted"],
+            "best_pout_dbm": snap["pout_min_dbm"], "best_s11_db": snap["mean_s11_band_db"],
+            "tl_count": snap["tl_count"], "cv": snap["constraint_violation"],
+            "mismatch": snap["mismatch_profile"],
+            "eta_gen_sec": pop_info.get("gen_time_sec"),
+            "n_gens_done": pop_info.get("done_gens"),
+            "progress": pop_info.get("progress"),
+        }
+        with open(os.path.join(ckpt_dir, "history.jsonl"), "a", encoding="utf-8") as f:
+            f.write(json.dumps(summary, ensure_ascii=False) + "\n")
+        # 4) 进度指针
+        state = "DONE" if is_final else "RUNNING"
+        with open(os.path.join(ckpt_dir, "progress.json"), "w", encoding="utf-8") as f:
+            json.dump({"current_gen": gen, "state": state, "ts": snap["ts"]}, f, ensure_ascii=False)
+    except Exception as e:  # checkpoint 仅辅助, 不容许它中断演化
+        print(f"  [checkpoint 告警] 第 {gen} 代状态落盘失败: {e}", flush=True)
+
+
+def _write_fatal(results_dir: str, ckpt_dir: str, gen: int, err_text: str):
+    """出错即停: 固化致命错误现场, 便于从断层处回读"""
+    try:
+        with open(os.path.join(ckpt_dir, "FATAL_ERROR.json"), "w", encoding="utf-8") as f:
+            json.dump({"current_gen": gen, "state": "FATAL", "ts": _human_ts(),
+                       "error": err_text}, f, ensure_ascii=False, indent=1)
+        with open(os.path.join(ckpt_dir, "progress.json"), "w", encoding="utf-8") as f:
+            json.dump({"current_gen": gen, "state": "FATAL", "ts": _human_ts()}, f, ensure_ascii=False)
+    except Exception:
+        pass
+
+
+# 全局运行状态 (供 __main__ 异常处理读取断层位置)
+_RUN_STATE = {}
 
 
 def run_dual_fidelity_evolution(
@@ -91,6 +194,13 @@ def run_dual_fidelity_evolution(
     results_dir = os.path.join(CURRENT_DIR, "results", "proposed_dual_fidelity")
     os.makedirs(results_dir, exist_ok=True)
     clean_results_directory(results_dir)
+
+    # 检查点目录 (逐代实时可查的落盘根)
+    ckpt_dir = os.path.join(results_dir, "checkpoints")
+    os.makedirs(ckpt_dir, exist_ok=True)
+    executor = {"t0": time.time(), "translator": ADSNetlistTranslator()}
+    _RUN_STATE['results_dir'] = results_dir
+    _RUN_STATE['ckpt_dir'] = ckpt_dir
 
     evaluator = MultiFidelityEvaluator(
         enable_hb=True,
@@ -144,6 +254,10 @@ def run_dual_fidelity_evolution(
     hb_status_init = f"PAE={best_pae_init:.2f}% | Pout={best_pout_init:.2f}dBm" if best_ind.result.fidelity_level == "FULL_HB" else f"S11={best_ind.result.mean_s11_band:.2f}dB"
     print(f"  初始化完成! Front 0 个体数={len(fronts[0])} | 当前最优: [{best_ind.result.fidelity_level}] | TL数={best_ind.graph.get_component_count()} | {hb_status_init} | CV={best_ind.constraint_violation:.3f}")
 
+    # 初始化 checkpoint: 记录 gen_0 基线, 便于与后续代对比 (起步即落盘, 中途可查)
+    _write_checkpoint(results_dir, ckpt_dir, best_ind, executor, gen=0,
+                      pop_info={"gen_time_sec": None, "done_gens": 0, "progress": 0.00})
+
     # 2. 世代演化循环 (双层模因架构: 外层 NSGA-II 帕累托非支配前沿 + 内层拉马克局域微调)
     print("\n[Step 2/3] 开始双层模因多目标演化循环 (NSGA-II 帕累托前沿 + 拉马克物理微调)...")
     history = []
@@ -165,7 +279,8 @@ def run_dual_fidelity_evolution(
                     max_generations=n_generations,
                     z_in_re=parent.z_in_re,
                     z_in_im=parent.z_in_im,
-                    harmonic_trap_needed=parent.harmonic_trap_needed
+                    harmonic_trap_needed=parent.harmonic_trap_needed,
+                    mismatch_profile=parent.mismatch_profile
                 )
 
             # 拉马克内层局域物理微调 (对新长出或变异的微带尺寸执行极速调谐，反写获得性参数)
@@ -224,6 +339,19 @@ def run_dual_fidelity_evolution(
             "hb_ratio": hb_ratio,
             "pareto_front_size": len(fronts[0])
         })
+
+        _RUN_STATE['last_gen'] = gen   # 记录最后完成代, 出错时可从断层回读
+
+        # 每代 checkpoint: 实时落盘, 支持中途查看进度与前面各代结果
+        _write_checkpoint(results_dir, ckpt_dir, best_ind, executor, gen=gen,
+                          pop_info={"gen_time_sec": round(gen_time, 1),
+                                    "done_gens": gen,
+                                    "progress": round(gen / n_generations, 4)})
+
+    # 收尾 checkpoint: 标志着演化已全部完成
+    _write_checkpoint(results_dir, ckpt_dir, best_ind, executor, gen=n_generations,
+                      pop_info={"gen_time_sec": None, "done_gens": n_generations,
+                                "progress": 1.00}, is_final=True)
 
     total_time = time.time() - start_total_time
     print(f"\n[Step 3/3] 演化完成! 总耗时: {total_time:.1f} 秒 ({total_time/60:.2f} 分钟)")
@@ -369,9 +497,22 @@ def _write_evolution_report(best_ind: DualFidelityIndividual, history: list, tot
 
 
 if __name__ == '__main__':
-    run_dual_fidelity_evolution(
-        pop_size=getattr(config, 'POP_SIZE', 20),
-        n_generations=getattr(config, 'N_GENERATIONS', 30),
-        elite_count=getattr(config, 'ELITE_COUNT', 3),
-        mutation_rate=getattr(config, 'MUTATION_RATE', 0.85)
-    )
+    try:
+        run_dual_fidelity_evolution(
+            pop_size=getattr(config, 'POP_SIZE', 20),
+            n_generations=getattr(config, 'N_GENERATIONS', 30),
+            elite_count=getattr(config, 'ELITE_COUNT', 3),
+            mutation_rate=getattr(config, 'MUTATION_RATE', 0.85)
+        )
+    except Exception as _e:
+        import traceback as _tb
+        _ckpt = _RUN_STATE.get('ckpt_dir')
+        _gen = _RUN_STATE.get('last_gen', 0)
+        _err = f"{type(_e).__name__}: {_e}\n{_tb.format_exc()}"
+        if _ckpt:
+            _write_fatal(results_dir=_RUN_STATE.get('results_dir'),
+                         ckpt_dir=_ckpt, gen=_gen, err_text=_err)
+        print(f"\n[FATAL] 训练在中途出错并已暂停 (完成至第 {_gen} 代)。"
+              f"现场已固化至 {_ckpt or 'N/A'}/FATAL_ERROR.json", flush=True)
+        print(_err, flush=True)
+        sys.exit(1)

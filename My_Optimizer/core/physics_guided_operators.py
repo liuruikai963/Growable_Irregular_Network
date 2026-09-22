@@ -25,15 +25,21 @@ if sys.stdout:
 W_MIN, W_MAX = 0.3, 10.0      # 微带线宽度 W 范围 (mm)
 L_MIN, L_MAX = 0.5, 25.0      # 微带线长度 L 范围 (mm)
 MAX_NET_DEGREE = 4            # 最大节点度数 (Cross 十字交叉)
-DEFAULT_N0 = 12               # 复杂度惩罚阈值 (放宽至 12~14 根，容纳多节阶梯与对称双支节)
-KAPPA = 1e-4                  # 复杂度惩罚系数
 
-# 2.0 ~ 3.6 GHz 超宽带导波长参考 (Rogers 4350B, Er=3.66, H=0.762mm, 中心频点 2.8 GHz)
-# 基波中心 2.8 GHz 导波长 lambda_g0 ~ 61.7 mm -> lambda_g0/4 ~ 15.4 mm
-# 二次谐波中心 5.6 GHz (4.0 ~ 7.2 GHz) 导波长 lambda_g2 ~ 30.8 mm -> lambda_g2/4 ~ 7.7 mm (谐波短路陷阱范围 6.0 ~ 10.5 mm)
-LAMBDA_G0_QUARTER = 15.4
-LAMBDA_G2_QUARTER = 7.7
-HARMONIC_L_RANGE = (6.0, 10.5)
+# 2.0 ~ 3.6 GHz 超宽带导波长参考 (Rogers 4350B, Er=3.66, H=0.762mm)
+# 谐波陷阱长度区间由带宽两端基频的 2f0 四分之一导波长推导 (λ ∝ 1/f)，端值全物理、无魔法系数:
+#   中心 2.8 GHz -> 2f0=5.6 GHz -> λ_g2/4 ≈ 7.7 mm
+#   下界 = 中心 2f0 的 λ_g2/4 × (5.6/7.2) = 6.0 mm  (带内高频边缘 3.6GHz 的 2f0=7.2GHz 对应)
+#   上界 = 中心 2f0 的 λ_g2/4 × (5.6/3.6) = 12.0 mm (带内低频边缘 1.8GHz 的 2f0=3.6GHz 对应)
+F_2F0_CENTER = 2.8 * 2.0          # 中心基频 2.8 GHz 的二次谐波 5.6 GHz
+F_2F0_HIGH_EDGE = 3.6 * 2.0       # 带内高频边缘 3.6 GHz 基频的二次谐波 7.2 GHz
+F_2F0_LOW_EDGE = 1.8 * 2.0        # 带内低频边缘 1.8 GHz 基频的二次谐波 3.6 GHz
+LAMBDA_G0_QUARTER = 15.4          # 基波中心 λ_g0/4
+LAMBDA_G2_QUARTER = 7.7           # 中心 2f0 的 λ_g2/4 (2f0=5.6 GHz)
+HARMONIC_L_RANGE = (
+    round(LAMBDA_G2_QUARTER * F_2F0_CENTER / F_2F0_HIGH_EDGE, 1),
+    round(LAMBDA_G2_QUARTER * F_2F0_CENTER / F_2F0_LOW_EDGE, 1)
+)
 
 import json
 import os
@@ -65,6 +71,58 @@ def get_target_impedance(freq_ghz: float = 2.8) -> Tuple[float, float]:
             x = p1["x_opt"] + ratio * (p2["x_opt"] - p1["x_opt"])
             return round(r, 2), round(x, 2)
     return 14.0, 8.0
+
+
+def classify_mismatch_profile(
+    s11_complex: List[complex],
+    target_band: Tuple[float, float] = (1.8, 3.6)
+) -> str:
+    """
+    带内失配光谱画像函数: 输入全带复数 S11 + 目标频段，输出失配画像类别。
+    驱动生长路由定向，替代"随机/固定顺序"决策:
+      - 'FLAT'   : 全带平坦失配(整体偏高且平缓) -> 级联阻抗变换阶数不足 -> 裂主干成多级阶梯
+      - 'EDGE'   : 边缘翘起(高/低频失配明显大于中心) -> 边界自由度不足 -> 加边缘支节
+      - 'SPIKE'  : 单点尖峰(局部强谐振/谐波泄漏) -> 波形畸变 -> 出 λ/4 谐波陷阱
+      - 'GOOD'   : 带内深度匹配良好(平均反射优于 -17 dB 且起伏平缓) -> 转剪枝/精调
+    """
+    if not s11_complex or len(s11_complex) < 4:
+        return 'FLAT'
+
+    mags = [abs(s) for s in s11_complex]
+    n = len(mags)
+    hz_lo, hz_hi = target_band
+
+    # 依目标频段在完整扫描 [1.6,4.2] 中定位带内窗口
+    idx_lo = max(0, int(round((hz_lo - 1.6) / ((4.2 - 1.6) / (n - 1)))))
+    idx_hi = min(n - 1, int(round((hz_hi - 1.6) / ((4.2 - 1.6) / (n - 1)))))
+    band = mags[idx_lo:idx_hi + 1]
+    if len(band) < 3:
+        return 'FLAT'
+
+    band_mean = sum(band) / len(band)
+    center = band[len(band) // 2]
+    edge_mean = (band[0] + band[-1]) / 2.0
+    spread = max(band) - min(band)
+
+    # 1. 判定单点尖峰: 带内最大与邻域均值差异明显 (强谐波失配或谐振突变)
+    peak = max(band)
+    peak_idx = band.index(peak)
+    neigh = band[max(0, peak_idx - 1):peak_idx] + band[peak_idx + 1:min(len(band), peak_idx + 2)]
+    if neigh and peak > sum(neigh) / len(neigh) + 0.10 and peak > band_mean + 0.12:
+        return 'SPIKE'
+
+    # 2. 判定边缘翘起: 两端平均明显高于中心(带宽两端失配收缩)
+    if edge_mean > center + 0.05 and edge_mean > 0.15:
+        return 'EDGE'
+
+    # 3. 判定全带深度匹配 (GOOD):
+    # 微波工程中 |S11| <= 0.14 对应 -17.1 dB，且最大反射不超过 0.20 (-14.0 dB)
+    if band_mean <= 0.14 and peak <= 0.20:
+        return 'GOOD'
+
+    # 4. 全带平坦失配 (FLAT):
+    # 只要未达到 GOOD 且起伏平缓，或者平均反射偏高 (典型单段/少段微带阶数不足)，坚决归为 FLAT
+    return 'FLAT'
 
 
 def get_protected_components(graph: CircuitGraph) -> set:
@@ -113,19 +171,20 @@ def op_physics_guided_growth(
     z_in_re: float = 50.0,
     z_in_im: float = 0.0,
     harmonic_trap_needed: bool = False,
-    freq_ghz: float = 2.8
+    freq_ghz: float = 2.8,
+    mismatch_profile: str = 'FLAT'
 ) -> Tuple[bool, str]:
     """
-    物理信号导向的宽带靶向生长算子 (2.0-3.6 GHz 轨迹阻抗与 4.0-7.2 GHz 宽带谐波双轨诱导):
-    1. 策略 A (谐波波形反哺): 若 harmonic_trap_needed 为 True (HB 检测到 2f0 电压大):
-       在靠近漏极节点定向生成覆盖 4.0-7.2 GHz 的 lambda/4 谐波短路陷阱 (6.0~10.5 mm)，实现波形平顶整容
+    物理信号导向的宽带靶向生长算子 (带内失配光谱诊断驱动):
+    1. 策略 A (谐波波形反哺): 若 harmonic_trap_needed 为 True (HB 检测到 2f0 电压大)
+       或失配画像为 SPIKE (单点尖峰) -> 在靠近漏极节点生成 λ/4 谐波短路陷阱，整容波形平顶
     2. 策略 B (感抗补偿): 若 z_in_im > x_target + 5.0 (呈现过量感抗):
-       定向生成并联低阻抗开路电容枝节 (宽线、短线, ~3-8 mm, W ~ 3-6 mm)，拉低感抗
+       定向生成并联低阻抗开路电容枝节 (宽线、短线)，拉低感抗
     3. 策略 C (基波阻抗失配诱导): 若 |z_in_re - r_target| > 5.0 (偏离轨迹最佳实部):
-       在主干串联插入宽线阶梯变换段 (W ~ 2.0-5.0 mm)，完成大电流低阻匹配变换
-    4. 伴生局域微调: 新生枝节挂载后自动触发相邻微带阻抗协同微调，避免贪婪早熟抹杀
-    5. 兜底: 标准支路探索生长
+       在主干串联插入宽线阶梯变换段，完成大电流低阻匹配变换
+    4. 兜底: 标准支路探索生长
     注：新生微带均打上 birth_generation 戳记，享有 2 代幼苗免死保护期。
+    节点选择以"离漏极 N_P1 电气距离"加权，非均匀随机。
     """
     r_target, x_target = get_target_impedance(freq_ghz)
 
@@ -137,17 +196,14 @@ def op_physics_guided_growth(
     if not candidate_nets:
         return False, "无可用节点"
 
-    # 优先选择离 N_P1 最近的节点
+    # 电气距离加权节点选择: 始终倾向离漏极 N_P1 最近的主干节点 (确定定向，非均匀随机)
     candidate_nets.sort(key=lambda n: 0 if n == "N_P1" else (1 if "N_d" in n or "N_main" in n else 2))
-    target_net_id = candidate_nets[0] if random.random() < 0.75 else random.choice(candidate_nets)
+    target_net_id = candidate_nets[0]
 
     # 伴生局域微调前置准备
     co_tune_adjacent_microstrips(graph, target_net_id)
 
-    # =========================================================================
-    # 策略 1 (版本 4.1 核心): 优先确保 MCROSS 成对对称双支节 (2f0 平衡谐波陷阱)
-    # 微波物理铁律: GaN 功放 75%+ PAE 依赖 2f0 虚短路钳位时域波形！若电路缺乏谐波支节，必须以最高优先级生成！
-    # =========================================================================
+    # 提取网络当前特征
     has_harmonic_stub = any(
         ('dstub' in c_id.lower() or 'trap' in c_id.lower() or 'top' in c_id.lower() or 'bot' in c_id.lower())
         for c_id in graph.components
@@ -158,49 +214,7 @@ def op_physics_guided_growth(
         if not net.is_ground and len(graph.net_to_comps.get(n_id, [])) <= 2
     ]
 
-    if low_deg_nets and (not has_harmonic_stub or harmonic_trap_needed or random.random() < 0.35):
-        low_deg_nets.sort(key=lambda n: 0 if "N_step" in n else (1 if "N_main" in n or n == "N_P1" else 2))
-        target_net = low_deg_nets[0] if random.random() < 0.75 else random.choice(low_deg_nets)
-
-        # 50% 概率生成滑铁卢顶刊同款“单支节谐波陷阱”(T接头自由度高)，50% 概率生成 MCROSS 对称双支节
-        if random.random() < 0.55:
-            # 滑铁卢 Fig. 13 同款单支节谐波陷阱 TL_trap
-            single_w = round(random.uniform(1.2, 2.8), 3)
-            single_l = round(random.uniform(HARMONIC_L_RANGE[0], HARMONIC_L_RANGE[1]), 3)
-            trap_id = graph.new_comp_id("TL_trap")
-            trap_tl = ComponentNode(trap_id, "TL", params={"W": single_w, "L": single_l}, birth_generation=generation)
-            graph.add_component(trap_tl)
-            open_net_id = graph.new_net_id("N_trap_open")
-            graph.add_net(NetNode(open_net_id))
-            graph.connect(trap_id, target_net)
-            graph.connect(trap_id, open_net_id)
-            return True, f"物理生长[滑铁卢同款单支节2f0谐波陷阱 W={single_w:.2f}mm L={single_l:.2f}mm @{target_net} Gen={generation}]"
-        else:
-            # MCROSS 镜像对称双支节 (单边线宽折半)
-            stub_w = round(random.uniform(0.9, 2.0), 3)
-            stub_l = round(random.uniform(HARMONIC_L_RANGE[0], HARMONIC_L_RANGE[1]), 3)
-            top_tl_id = graph.new_comp_id("TL_dstub_top")
-            top_tl = ComponentNode(top_tl_id, "TL", params={"W": stub_w, "L": stub_l}, birth_generation=generation)
-            graph.add_component(top_tl)
-            top_open_id = graph.new_net_id("N_open_top")
-            graph.add_net(NetNode(top_open_id))
-            graph.connect(top_tl_id, target_net)
-            graph.connect(top_tl_id, top_open_id)
-
-            bot_tl_id = graph.new_comp_id("TL_dstub_bot")
-            bot_tl = ComponentNode(bot_tl_id, "TL", params={"W": stub_w, "L": stub_l}, birth_generation=generation)
-            graph.add_component(bot_tl)
-            bot_open_id = graph.new_net_id("N_open_bot")
-            graph.add_net(NetNode(bot_open_id))
-            graph.connect(bot_tl_id, target_net)
-            graph.connect(bot_tl_id, bot_open_id)
-
-            return True, f"MCROSS对称双支节[2f0平衡谐波陷阱 W={stub_w:.2f}mm L={stub_l:.2f}mm @{target_net} Gen={generation}]"
-
-    # =========================================================================
-    # 策略 2: 主干阶梯阻抗裂变 (Stepped-Impedance Split)
-    # 严格物理约束: 主干总段数严格控制在 2~3 节切比雪夫平滑阶梯，单段 L >= 1.8mm，坚决杜绝过度碎屑化
-    # =========================================================================
+    # 提取所有可切分的串联主干微带 (两端节点度数>=2，非开路端)
     series_tl_keys = []
     for c_id, comp in graph.components.items():
         if comp.comp_type == 'TL' and not comp.is_locked and 'dstub' not in c_id.lower() and 'trap' not in c_id.lower():
@@ -208,15 +222,29 @@ def op_physics_guided_growth(
             if len(nets) == 2:
                 deg0 = len(graph.net_to_comps.get(nets[0], []))
                 deg1 = len(graph.net_to_comps.get(nets[1], []))
-                # 排除度数=1的开路支节，且单段长度 >= 2.0mm 才能切分 (对齐 Chen 2026 与导师工程精细尺度)
-                if deg0 >= 2 and deg1 >= 2 and comp.params.get('L', 0.0) >= 2.0:
+                if deg0 >= 2 and deg1 >= 2 and comp.params.get('L', 0.0) >= 0.8:
                     series_tl_keys.append(c_id)
 
-    total_series_count = sum(1 for c_id, comp in graph.components.items() if comp.comp_type == 'TL' and 'dstub' not in c_id.lower() and 'trap' not in c_id.lower())
+    # 长段优先裂变: 总是切分"当前最长"的串联段，段长自动均衡 → 生成多级均匀阶梯，
+    # 避免固定切离漏极最近段导致反复切碎同一段 (物理依据: 长段电长度冗余更多，阻抗变换余量更大)
+    series_tl_keys.sort(key=lambda c_id: graph.components[c_id].params.get('L', 0.0), reverse=True)
 
-    # 主干段数上限全面放开至 8 段 (对标导师 6 段主干与滑铁卢 7 段主干)
-    if series_tl_keys and total_series_count < 8:
-        target_tl_id = random.choice(series_tl_keys)
+    # =========================================================================
+    # 【核心路由机制】基于带内失配光谱画像严格分流 (绝不写死串行 if-elif 抢占垄断):
+    # 1. FLAT (全带平坦失配/主干极简 <=2 段): 级联阻抗变换阶数不足 -> 坚决优先裂变主干阶梯！
+    # 2. SPIKE (单点谐振尖峰/谐波泄漏): 局部波形畸变 -> 坚决优先出 λ/4 谐波短路陷阱！
+    # 3. EDGE (边缘翘起/带宽受限): 边界自由度不足 -> 优先加对称双支节或裂主干！
+    # =========================================================================
+    # 主干裂变正判据 (解 SPIKE 饿死死锁):
+    #   FLAT(全带平坦失配→级联阶数不足) 或 段数尚少(<=2) → 裂主干;
+    #   SPIKE 且已有谐波陷阱仍未消峰 → 说明单靠陷阱不足，转裂主干做阻抗整形消尖峰;
+    #   → 不再被"非 FLAT"一刀切断主干通道，也不硬性规定段数上限。
+    spike_stuck = (mismatch_profile == 'SPIKE') and has_harmonic_stub
+    prefer_split_main = (mismatch_profile == 'FLAT') or (len(series_tl_keys) <= 2) or spike_stuck
+
+    # 分支 A: 优先执行主干阶梯阻抗裂变
+    if prefer_split_main and series_tl_keys:
+        target_tl_id = series_tl_keys[0]
         old_tl = graph.components[target_tl_id]
         nets = graph.comp_to_nets.get(target_tl_id, [])
         net_a, net_b = nets[0], nets[1]
@@ -225,11 +253,10 @@ def op_physics_guided_growth(
         old_w = old_tl.params.get('W', 1.66)
 
         split_ratio = random.uniform(0.40, 0.60)
-        l1 = max(1.0, round(old_l * split_ratio, 3))
-        l2 = max(1.0, round(old_l - l1, 3))
+        l1 = max(0.3, round(old_l * split_ratio, 3))
+        l2 = max(0.3, round(old_l - l1, 3))
         old_tl.params['L'] = l1
 
-        # 产生切比雪夫阶梯突变阻抗比 (一段低阻宽线，一段高阻窄线)
         w_step_ratio = random.uniform(1.15, 1.45)
         if random.random() < 0.5:
             w1 = min(W_MAX, round(old_w * w_step_ratio, 3))
@@ -255,6 +282,87 @@ def op_physics_guided_growth(
 
         return True, f"主干阶梯裂变[级联阶梯 W1={w1:.2f}mm/L1={l1:.2f}mm + W2={w2:.2f}mm/L2={l2:.2f}mm @{mid_net_id} Gen={generation}]"
 
+    # 分支 B: 谐波支节与边缘滤波支节生成
+    # 默认支结只应在"还没任何支结且主干尚简(<=2 段)"时补一次，
+    # 否则长支结会无限抢跑、饿死分支 C 的兜底裂变 → 主干段数无法增长 (解主干-支结互斥死锁)。
+    needs_default_stub = (not has_harmonic_stub) and (len(series_tl_keys) <= 2)
+    needs_harmonic = harmonic_trap_needed or (mismatch_profile == 'SPIKE') or needs_default_stub
+    if low_deg_nets and needs_harmonic:
+        low_deg_nets.sort(key=lambda n: 0 if "N_step" in n else (1 if "N_main" in n or n == "N_P1" else 2))
+        target_net = low_deg_nets[0]
+
+        use_single = (mismatch_profile == 'SPIKE')
+        if use_single:
+            single_w = round(random.uniform(1.2, 2.8), 3)
+            single_l = round(random.uniform(HARMONIC_L_RANGE[0], HARMONIC_L_RANGE[1]), 3)
+            trap_id = graph.new_comp_id("TL_trap")
+            trap_tl = ComponentNode(trap_id, "TL", params={"W": single_w, "L": single_l}, birth_generation=generation)
+            graph.add_component(trap_tl)
+            open_net_id = graph.new_net_id("N_trap_open")
+            graph.add_net(NetNode(open_net_id))
+            graph.connect(trap_id, target_net)
+            graph.connect(trap_id, open_net_id)
+            return True, f"物理生长[单支节2f0谐波陷阱 W={single_w:.2f}mm L={single_l:.2f}mm @{target_net} Gen={generation}]"
+        else:
+            stub_w = round(random.uniform(0.9, 2.0), 3)
+            stub_l = round(random.uniform(HARMONIC_L_RANGE[0], HARMONIC_L_RANGE[1]), 3)
+            top_tl_id = graph.new_comp_id("TL_dstub_top")
+            top_tl = ComponentNode(top_tl_id, "TL", params={"W": stub_w, "L": stub_l}, birth_generation=generation)
+            graph.add_component(top_tl)
+            top_open_id = graph.new_net_id("N_open_top")
+            graph.add_net(NetNode(top_open_id))
+            graph.connect(top_tl_id, target_net)
+            graph.connect(top_tl_id, top_open_id)
+
+            bot_tl_id = graph.new_comp_id("TL_dstub_bot")
+            bot_tl = ComponentNode(bot_tl_id, "TL", params={"W": stub_w, "L": stub_l}, birth_generation=generation)
+            graph.add_component(bot_tl)
+            bot_open_id = graph.new_net_id("N_open_bot")
+            graph.add_net(NetNode(bot_open_id))
+            graph.connect(bot_tl_id, target_net)
+            graph.connect(bot_tl_id, bot_open_id)
+
+            return True, f"MCROSS对称双支节[2f0平衡谐波陷阱 W={stub_w:.2f}mm L={stub_l:.2f}mm @{target_net} Gen={generation}]"
+
+    # 分支 C: 兜底裂变主干 (若分支 B 未命中且主干可裂)
+    if series_tl_keys:
+        target_tl_id = series_tl_keys[0]
+        old_tl = graph.components[target_tl_id]
+        nets = graph.comp_to_nets.get(target_tl_id, [])
+        net_a, net_b = nets[0], nets[1]
+
+        old_l = old_tl.params.get('L', 5.0)
+        old_w = old_tl.params.get('W', 1.66)
+
+        split_ratio = random.uniform(0.40, 0.60)
+        l1 = max(0.3, round(old_l * split_ratio, 3))
+        l2 = max(0.3, round(old_l - l1, 3))
+        old_tl.params['L'] = l1
+
+        w_step_ratio = random.uniform(1.15, 1.45)
+        if random.random() < 0.5:
+            w1 = min(W_MAX, round(old_w * w_step_ratio, 3))
+            w2 = max(W_MIN, round(old_w / w_step_ratio, 3))
+        else:
+            w1 = max(W_MIN, round(old_w / w_step_ratio, 3))
+            w2 = min(W_MAX, round(old_w * w_step_ratio, 3))
+
+        old_tl.params['W'] = w1
+
+        mid_net_id = graph.new_net_id("N_step")
+        mid_net = NetNode(mid_net_id)
+        graph.add_net(mid_net)
+
+        new_tl_id = graph.new_comp_id("TL_ser")
+        new_tl = ComponentNode(new_tl_id, "TL", params={"W": w2, "L": l2}, birth_generation=generation)
+        graph.add_component(new_tl)
+
+        graph.disconnect(target_tl_id, net_b)
+        graph.connect(target_tl_id, mid_net_id)
+        graph.connect(new_tl_id, mid_net_id)
+        graph.connect(new_tl_id, net_b)
+
+        return True, f"主干阶梯裂变[级联阶梯 W1={w1:.2f}mm/L1={l1:.2f}mm + W2={w2:.2f}mm/L2={l2:.2f}mm @{mid_net_id} Gen={generation}]"
     # =========================================================================
     # 策略 3: 感抗过大 -> 生长低阻抗并联微带电容 (宽微带、中短长度)
     # =========================================================================
@@ -295,11 +403,8 @@ def op_physics_guided_prune(graph: CircuitGraph, generation: int = 1) -> Tuple[b
     3. 优化二【新生枝节幼苗保护】：新长出不足 2 代的微带线拥有免死金牌，破除贪婪早熟锁死
     4. 核心物理免疫【谐波陷阱绝对保护】：电路中的 MCROSS 对称双支节与 2f0 谐波陷阱享受绝对免死权，严禁误剪！
     5. 仅对极短无用微带 (L < 1.2mm) 或非谐波盲肠支路进行精准切除
+    注：无微带规模硬下限；结构安全由二部图规则与三重不变量硬约束保证 (回滚保护)
     """
-    total_tl_count = sum(1 for c in graph.components.values() if c.comp_type == 'TL')
-    if total_tl_count <= 4:
-        return False, "微带总数已达物理下限(<=4根)，禁止剪枝以保留匹配自由度"
-
     protected = get_protected_components(graph)
     
     # 统计当前存活的谐波陷阱数量
@@ -333,13 +438,12 @@ def op_physics_guided_prune(graph: CircuitGraph, generation: int = 1) -> Tuple[b
     if not stub_candidates:
         return False, "无合法可剪枝枝节(受不变量、谐波陷阱或幼苗免死保护)"
 
-    # 计算剪枝优先级评分: 长度极短 (L < 1.2mm) 或总数超标时的边缘枝节拥有极高剪枝权重
+    # 剪枝优先级评分: 长度极短的电磁死区/盲肠枝节 (L < 1.2mm) 拥有极高剪枝权重，其余按长度降序
     scored_stubs = []
-    total_tl_count = sum(1 for c in graph.components.values() if c.comp_type == 'TL')
     for c_id, open_net, comp in stub_candidates:
         length = comp.params.get('L', 5.0)
-        # 碎线短盲肠得分极高 (必须剪除)
-        score = 10.0 if length < 1.2 else (5.0 if total_tl_count > DEFAULT_N0 else 1.0)
+        # 碎线短盲肠 (可制造性/电磁死区) 得分极高，必须剪除
+        score = 10.0 if length < 1.2 else 1.0
         scored_stubs.append((score, c_id, open_net, length))
 
     # 按概率加权抽样
@@ -372,53 +476,54 @@ def mutate_graph_physics_guided(
     z_in_re: float = 14.0,
     z_in_im: float = 8.0,
     harmonic_trap_needed: bool = False,
-    freq_ghz: float = 2.8
+    freq_ghz: float = 2.8,
+    mismatch_profile: str = 'FLAT'
 ) -> Tuple[CircuitGraph, str]:
     """
-    物理先验与大信号态反哺的总变异调度器 (支持 2.0-3.6 GHz 任意工作频段自适应驱动)
+    物理先验与大信号态反哺的总变异调度器 (带内失配光谱诊断 + 统一退火调度驱动):
+      - 动作方向(长主干/长支节/出谐波/剪枝) 由 mismatch_profile 画像唯一驱动;
+      - 探索强度(变异概率/步长) 由统一退火温度 T(gen) 单调下降控制, 全无写死概率。
     """
     from graph_operators import mutate_parameters
     
     progress = max(0.0, min(1.0, (generation - 1) / max(1, max_generations - 1)))
-    current_std_ratio = 0.22 * (1.0 - progress) + 0.035 * progress
-    topo_prob = 0.70 * (1.0 - progress) + 0.15 * progress
+
+    # 统一退火调度 (修改点#5): 探索-利用平衡的温度曲线 T ∈ [T0, 0]，随代数单调下降。
+    # T 高(早期) -> 高探索(变异概率高、步长大); T 低(后期) -> 收敛(变异收敛、步长细)。
+    T0_ANN = 1.0
+    BETA_ANN = 2.0                        # 指数冷却指数: 前期快降、后期趋缓
+    T_anneal = T0_ANN * ((1.0 - progress) ** BETA_ANN)
+
+    # 探索强度受退火温度控制 (而非写死概率): 早期大胆拓扑调整，后期锁定精修
+    topo_prob = 0.70 * (1.0 - T_anneal) + 0.12 * T_anneal
+    current_std_ratio = 0.22 * T_anneal + 0.035 * (1.0 - T_anneal)
+    # 一代动作数: 高温多动(探索)，低温收敛为单动作(精修)
+    num_ops = 1 if T_anneal < 0.2 else random.randint(1, 2)
 
     new_g = graph.clone()
-    num_ops = 1 if progress > 0.6 else random.randint(1, 2)
     ops_log = []
-
-    tl_count = new_g.get_component_count()
 
     for _ in range(num_ops):
         if random.random() < topo_prob:
-            # 拓扑操作: 维持 7~13 根黄金微带拓扑规模 (容纳 6~8 段主干 + 偏置线 + 谐波对称双支节)
-            tl_now = new_g.get_component_count()
-            if tl_now >= 14:
-                # 支路过多 (>=14)，启动剪枝压力
-                success, msg = op_physics_guided_prune(new_g, generation=generation)
-                if success:
-                    ops_log.append(msg)
-            elif tl_now <= 6:
-                # 支路 <= 6 根时，强制定向物理生长
+            # 拓扑操作: 方向由失配画像驱动, 倾向由退火温度控制
+            # 画像 GOOD(匹配良好) -> 优先剪枝/精调, 不自增复杂度
+            # 画像 FLAT/EDGE/SPIKE -> 需要生长(段数/自由度/谐波)
+            need_growth = mismatch_profile != 'GOOD'
+            grow_bias = 1.0 if need_growth else 0.25      # 失配存在时强倾向生长
+
+            # 生长/剪枝倾向 = 退火温度 × 失配亟需度
+            if random.random() < (0.95 * grow_bias):
                 success, msg = op_physics_guided_growth(
                     new_g, generation=generation, z_in_re=z_in_re, z_in_im=z_in_im,
-                    harmonic_trap_needed=harmonic_trap_needed, freq_ghz=freq_ghz
+                    harmonic_trap_needed=harmonic_trap_needed, freq_ghz=freq_ghz,
+                    mismatch_profile=mismatch_profile
                 )
                 if success:
                     ops_log.append(msg)
             else:
-                # 7~13 根黄金平原期: 65% 物理靶向生长, 35% 物理精准剪枝
-                if random.random() < 0.65:
-                    success, msg = op_physics_guided_growth(
-                        new_g, generation=generation, z_in_re=z_in_re, z_in_im=z_in_im,
-                        harmonic_trap_needed=harmonic_trap_needed, freq_ghz=freq_ghz
-                    )
-                    if success:
-                        ops_log.append(msg)
-                else:
-                    success, msg = op_physics_guided_prune(new_g, generation=generation)
-                    if success:
-                        ops_log.append(msg)
+                success, msg = op_physics_guided_prune(new_g, generation=generation)
+                if success:
+                    ops_log.append(msg)
         else:
             # 连续物理尺寸微米精修
             if mutate_parameters(new_g, std_ratio=current_std_ratio):

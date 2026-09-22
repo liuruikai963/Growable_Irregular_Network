@@ -678,7 +678,6 @@ def parse_markdown_to_ieee_html(md_path: str, lang: str = 'zh') -> str:
         'Fig04_Framework_Pipeline.png',
         'Fig04_Optimal_Topology_Schematic.png',
         'fig6_large_signal_hb.png',
-        'fig7_fabrication_layout.png',
         '可生长三端口网络_最终加工级PCB物理版图.png',
         'fig9_benchmark_table.png',
     ]
