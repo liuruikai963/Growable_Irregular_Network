@@ -82,8 +82,31 @@ def run_cstl_synthesis():
     # 1. 解析网表元器件
     components, circuit_name = CircuitSchematicRenderer.parse_netlist_file(netlist_path)
     
-    # 提取主干阶梯微带链
-    main_tls = [c for c in components if c.comp_id in ['TL_step_1', 'TL_step_2', 'TL_step_3']]
+    # 提取主干阶梯微带链 (动态追踪从 N_P1 到 net_N_main_rf 的串联主干)
+    # 当前最优网表中主干为 TL_main -> TL_ser_5
+    main_tls = []
+    curr_node = 'N_P1'
+    visited_nodes = set()
+    visited_comps = set()
+    while curr_node != 'net_N_main_rf' and curr_node not in visited_nodes:
+        visited_nodes.add(curr_node)
+        found = False
+        for c in components:
+            if c.comp_id not in visited_comps and c.comp_type == 'TL' and 'bias' not in c.comp_id.lower() and 'stub' not in c.comp_id.lower() and 'trap' not in c.comp_id.lower():
+                if curr_node in c.nets:
+                    main_tls.append(c)
+                    visited_comps.add(c.comp_id)
+                    next_node = c.nets[1] if c.nets[0] == curr_node else c.nets[0]
+                    curr_node = next_node
+                    found = True
+                    break
+        if not found:
+            break
+
+    # 若未能完全提取，则保底提取所有非 stub/非 bias 的微带
+    if not main_tls:
+        main_tls = [c for c in components if c.comp_type == 'TL' and 'bias' not in c.comp_id.lower() and 'stub' not in c.comp_id.lower()]
+
     stubs = [c for c in components if 'stub' in c.comp_id.lower() or 'trap' in c.comp_id.lower()]
     tl_bias = next((c for c in components if 'bias' in c.comp_id.lower()), None)
 
@@ -101,7 +124,7 @@ def run_cstl_synthesis():
         w = tl.params['W']
         if i == 0:
             w_start = w
-            w_end = (w + main_tls[1].params['W']) / 2.0
+            w_end = (w + main_tls[1].params['W']) / 2.0 if num_tls > 1 else 1.66
         elif i == num_tls - 1:
             w_start = (main_tls[i-1].params['W'] + w) / 2.0
             w_end = 1.66  # 贴合 50 欧输出微带
@@ -283,16 +306,15 @@ def run_cstl_synthesis():
     ax3.plot(x_plot, w_raw_plot, color='#D50000', lw=2.2, linestyle='--', label='传统直微带 W_raw(x) (阶梯突变跳跃)')
     ax3.plot(x_plot, w_cstl_plot, color='#2E7D32', lw=2.5, linestyle='-', label='CSTL 轮廓 W_cstl(x) (连续光滑流线)')
     
-    # 标出突变台阶
-    step_x1 = main_tls[0].params['L']
-    step_x2 = step_x1 + main_tls[1].params['L']
-    ax3.axvline(step_x1, color='#FF8F00', linestyle=':', lw=1.5)
-    ax3.axvline(step_x2, color='#FF8F00', linestyle=':', lw=1.5)
-    ax3.text(step_x1, 2.7, " 突变阶梯 1", fontsize=8, color='#E65100', fontweight='bold')
-    ax3.text(step_x2, 1.8, " 突变阶梯 2", fontsize=8, color='#E65100', fontweight='bold')
+    # 动态标出突变台阶
+    curr_step_x = 0.0
+    for idx_step in range(len(main_tls) - 1):
+        curr_step_x += main_tls[idx_step].params['L']
+        ax3.axvline(curr_step_x, color='#FF8F00', linestyle=':', lw=1.5)
+        ax3.text(curr_step_x, 2.4, f" 突变阶梯 {idx_step + 1}", fontsize=8, color='#E65100', fontweight='bold')
 
     ax3.set_xlim(0, total_main_l)
-    ax3.set_ylim(0.8, 3.4)
+    ax3.set_ylim(0.5, max(3.4, max(tl.params['W'] for tl in main_tls) + 0.6))
     ax3.set_xlabel("微带轴向物理位置 X (mm)", fontsize=9.5, fontweight='bold')
     ax3.set_ylabel("微带物理宽度 W (mm)", fontsize=9.5, fontweight='bold')
     ax3.legend(loc='upper right', fontsize=9)

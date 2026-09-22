@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+@page { size: A4 portrait; margin: 18mm 13mm; }
+body { font-family: 'Times New Roman', 'SimSun', serif; font-size: 9.15pt; line-height: 1.28; margin: 0; }
+.two-column { column-count: 2; column-gap: 5.5mm; width: 100%; }
+.eq-block { width: 100%; margin: 4pt 0; display: flex; justify-content: space-between; align-items: center; font-size: 8.6pt; }
+.eq-content { flex-grow: 1; text-align: left; }
+.eq-content math mtd { text-align: left; }
+.eq-num { text-align: right; font-size: 8.5pt; min-width: 24px; }
+p { margin: 0 0 5pt 0; text-indent: 1.25em; }
+</style>
+</head>
+<body>
+<div class="two-column">
+<p>为保证由算法生成的任意拓扑在微波物理与直流供电层面绝对具备物理可行性：</p>
+<p><b>1. 直流低阻直通不变量：</b></p>
+<div class="eq-block"><div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtable><mtr><mtd><msub><mi>&#x02110;</mi><mrow><mtext>DC-Pass</mtext></mrow></msub><mo>&#x0003D;</mo><mi>&#x1D540;</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mo>min</mo><mrow><mi>&#x1D4AB;</mi><mo>&#x02208;</mo><mi>&#x02119;</mi><mo stretchy="false">&#x00028;</mo><msub><mi>P</mi><mrow><mtext>dc</mtext></mrow></msub><mo>&#x0002C;</mo><msub><mi>P</mi><mrow><mtext>drain</mtext></mrow></msub><mo stretchy="false">&#x00029;</mo></mrow></msub><msub><mo>&#x02211;</mo><mrow><mi>e</mi><mo>&#x02208;</mo><mi>&#x1D4AB;</mi></mrow></msub><msub><mi>R</mi><mrow><mtext>dc</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mi>e</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02264;</mo><msub><mi>R</mi><mrow><mtext>max</mtext></mrow></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mtd></mtr><mtr><mtd><mo>&#x000B7;</mo><mtext>&#x000A0;</mtext><mi>&#x1D540;</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>&#x1D49E;</mi><mrow><mtext>series</mtext></mrow></msub><mo>&#x02229;</mo><mi>&#x1D4AB;</mi><mo>&#x0003D;</mo><mo>&#x02205;</mo><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0003D;</mo><mn>1</mn></mtd></mtr></mtable></mrow></math></div><div class="eq-num">(1)</div></div>
+<p><b>3. 直流端口射频旁路虚地不变量：</b></p>
+<div class="eq-block"><div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtable><mtr><mtd><msub><mi>&#x02110;</mi><mrow><mtext>RF-Bypass</mtext></mrow></msub><mo>&#x0003D;</mo><mi>&#x1D540;</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>&#x1D49E;</mi><mrow><mtext>shunt</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><msub><mi>P</mi><mrow><mtext>dc</mtext></mrow></msub><mo stretchy="false">&#x00029;</mo><mo>&#x02229;</mo><msub><mi>&#x1D4A9;</mi><mrow><mtext>GND</mtext></mrow></msub><mo>&#x02260;</mo><mo>&#x02205;</mo><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mtd></mtr><mtr><mtd><mo>&#x000B7;</mo><mtext>&#x000A0;</mtext><mi>&#x1D540;</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mo>max</mo><mrow><mi>f</mi><mo>&#x02208;</mo><mi>&#x0212C;</mi></mrow></msub><mo stretchy="false">&#x0007C;</mo><msub><mi>Z</mi><mrow><msub><mi>P</mi><mrow><mtext>dc</mtext></mrow></msub><mo>&#x02192;</mo><mtext>GND</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mi>f</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="false">&#x0007C;</mo><mo>&#x02264;</mo><msub><mi>Z</mi><mrow><mtext>virtual</mtext></mrow></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0003D;</mo><mn>1</mn></mtd></mtr></mtable></mrow></math></div><div class="eq-num">(3)</div></div>
+<p>三大拓扑不变量在图变异阶段执行复杂度为超轻量图遍历检索。</p>
+<p>右栏对照文字测试：算子通过在反射最严重的物理位置有针对性地引入阻抗变换阶梯，单调衰减内部反射驻波，实现宽带匹配的快速定向收敛。</p>
+</div>
+</body>
+</html>

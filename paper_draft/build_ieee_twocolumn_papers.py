@@ -11,6 +11,7 @@ import sys
 import re
 import subprocess
 import shutil
+from latex2mathml.converter import convert
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 FIG_DIR = os.path.join(BASE_DIR, "figures")
@@ -143,13 +144,13 @@ body {
 
 .two-column-body {
     column-count: 2;
-    column-gap: 5.0mm;
+    column-gap: 5.5mm;
     text-align: justify;
     width: 100%;
 }
 
 p {
-    margin: 0 0 5.0pt 0;
+    margin: 0 0 3.8pt 0;
     text-indent: 1.25em;
     orphans: 2;
     widows: 2;
@@ -176,8 +177,8 @@ h2.ieee-h1 {
     font-weight: bold;
     text-align: center;
     text-transform: uppercase;
-    margin-top: 8pt;
-    margin-bottom: 4pt;
+    margin-top: 7pt;
+    margin-bottom: 3pt;
     letter-spacing: 0.6px;
     break-after: avoid;
     font-family: 'Times New Roman', 'SimHei', serif;
@@ -188,8 +189,8 @@ h3.ieee-h2 {
     font-weight: bold;
     font-style: italic;
     text-align: left;
-    margin-top: 6.0pt;
-    margin-bottom: 3.0pt;
+    margin-top: 5.0pt;
+    margin-bottom: 2.5pt;
     text-indent: 0;
     break-after: avoid;
     font-family: 'Times New Roman', 'SimHei', serif;
@@ -200,7 +201,7 @@ h4.ieee-h3 {
     font-style: italic;
     font-weight: bold;
     text-align: left;
-    margin-top: 4.5pt;
+    margin-top: 4.0pt;
     margin-bottom: 2pt;
     text-indent: 0;
     break-after: avoid;
@@ -208,32 +209,32 @@ h4.ieee-h3 {
 
 .fig-single {
     width: 100%;
-    margin: 6pt 0 4pt 0;
+    margin: 4pt 0 3pt 0;
     text-align: center;
     break-inside: avoid;
 }
 
 .fig-single img {
     width: 100%;
-    max-height: 72mm;
+    max-height: 48mm;
     object-fit: contain;
     border: 0.5pt solid #cbd5e1;
     display: block;
-    margin: 0 auto 3pt auto;
+    margin: 0 auto 2pt auto;
     background: #ffffff;
 }
 
 .fig-wide {
     column-span: all;
     width: 100%;
-    margin: 9pt 0 6pt 0;
+    margin: 7pt 0 4pt 0;
     text-align: center;
     break-inside: avoid;
 }
 
 .fig-wide img {
     width: 98%;
-    max-height: 98mm;
+    max-height: 90mm;
     object-fit: contain;
     border: 0.5pt solid #cbd5e1;
     display: block;
@@ -299,29 +300,57 @@ table.ieee-table td {
     border-bottom: 0.3pt solid #e2e8f0;
 }
 
+math {
+    font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', serif;
+    color: #000000;
+}
+
+math * {
+    color: #000000;
+}
+
+.inline-math math {
+    font-size: 9.15pt;
+}
+
 .eq-block {
     width: 100%;
-    margin: 5pt 0;
+    max-width: 100%;
+    margin: 4.0pt 0;
     display: flex;
     justify-content: space-between;
     align-items: center;
     font-family: 'Times New Roman', Times, serif;
-    font-size: 9.0pt;
+    font-size: 8.6pt;
     break-inside: avoid;
+    box-sizing: border-box;
 }
 
 .eq-content {
     flex-grow: 1;
+    min-width: 0;
     text-align: center;
-    font-style: italic;
-    padding: 0 4px;
+    padding: 0 2px;
+}
+
+.eq-content math {
+    font-size: 8.6pt;
+    max-width: 100%;
+}
+
+.eq-content math mtd {
+    text-align: left;
 }
 
 .eq-num {
     text-align: right;
+    font-family: 'Times New Roman', serif;
+    font-size: 8.6pt;
     font-style: normal;
     font-weight: normal;
-    min-width: 30px;
+    min-width: 24px;
+    flex-shrink: 0;
+    color: #000000;
 }
 
 .ref-item {
@@ -471,36 +500,50 @@ def format_math_symbols(text: str) -> str:
     text = re.sub(r'\\text\{([^\}]+)\}', r'<span style="font-style: normal;">\1</span>', text)
 
     replacements = [
-        (r'\\leq\b', '&le;'),
-        (r'\\geq\b', '&ge;'),
-        (r'\\le\b', '&le;'),
-        (r'\\ge\b', '&ge;'),
-        (r'\\neq\b', '&ne;'),
-        (r'\\times\b', '&times;'),
-        (r'\\approx\b', '&asymp;'),
-        (r'\\sim\b', '~'),
-        (r'\\in\b', '&isin;'),
-        (r'\\subset\b', '&sub;'),
-        (r'\\cap\b', '&cap;'),
-        (r'\\cup\b', '&cup;'),
-        (r'\\emptyset\b', '&empty;'),
-        (r'\\rightarrow\b', '&rarr;'),
-        (r'\\to\b', '&rarr;'),
-        (r'\\Omega\b', '&Omega;'),
-        (r'\\Gamma\b', '&Gamma;'),
-        (r'\\Phi\b', '&Phi;'),
-        (r'\\theta\b', '&theta;'),
-        (r'\\pi\b', '&pi;'),
-        (r'\\rho\b', '&rho;'),
-        (r'\\eta\b', '&eta;'),
-        (r'\\epsilon\b', '&epsilon;'),
-        (r'\\quad\b', '&emsp;'),
-        (r'\\qquad\b', '&emsp;&emsp;'),
-        (r'\\arg\\max\b', 'arg max'),
-        (r'\\max\b', 'max'),
-        (r'\\min\b', 'min'),
-        (r'\\Re\b', 'Re'),
-        (r'\\sqrt\b', '&radic;'),
+        # Literal braces must be replaced FIRST before other patterns consume them
+        (r'\\\{', '{'),
+        (r'\\\}', '}'),
+        # Comparison operators
+        (r'\\leq(?![a-zA-Z_])', '&le;'),
+        (r'\\geq(?![a-zA-Z_])', '&ge;'),
+        (r'\\le(?![a-zA-Z_])', '&le;'),
+        (r'\\ge(?![a-zA-Z_])', '&ge;'),
+        (r'\\neq(?![a-zA-Z_])', '&ne;'),
+        (r'\\times(?![a-zA-Z_])', '&times;'),
+        (r'\\approx(?![a-zA-Z_])', '&asymp;'),
+        (r'\\sim(?![a-zA-Z_])', '~'),
+        (r'\\in(?![a-zA-Z_])', '&isin;'),
+        (r'\\subset(?![a-zA-Z_])', '&sub;'),
+        (r'\\cap(?![a-zA-Z_])', '&cap;'),
+        (r'\\cup(?![a-zA-Z_])', '&cup;'),
+        (r'\\emptyset(?![a-zA-Z_])', '&empty;'),
+        (r'\\rightarrow(?![a-zA-Z_])', '&rarr;'),
+        (r'\\to(?![a-zA-Z_])', '&rarr;'),
+        (r'\\prec(?![a-zA-Z_])', '&prec;'),
+        (r'\\iff(?![a-zA-Z_])', '&hArr;'),
+        (r'\\wedge(?![a-zA-Z_])', '&and;'),
+        (r'\\pm(?![a-zA-Z_])', '&plusmn;'),
+        (r'\\cdot(?![a-zA-Z_])', '&sdot;'),
+        (r'\\prod(?![a-zA-Z_])', '&prod;'),
+        (r'\\sum(?![a-zA-Z_])', '&sum;'),
+        # Greek letters — use (?![a-zA-Z_]) so they match before underscored subscripts
+        (r'\\Omega(?![a-zA-Z_])', '&Omega;'),
+        (r'\\Gamma(?![a-zA-Z_])', '&Gamma;'),
+        (r'\\Phi(?![a-zA-Z_])', '&Phi;'),
+        (r'\\theta(?![a-zA-Z_])', '&theta;'),
+        (r'\\pi(?![a-zA-Z_])', '&pi;'),
+        (r'\\rho(?![a-zA-Z_])', '&rho;'),
+        (r'\\eta(?![a-zA-Z_])', '&eta;'),
+        (r'\\epsilon(?![a-zA-Z_])', '&epsilon;'),
+        (r'\\quad(?![a-zA-Z_])', '&emsp;'),
+        (r'\\qquad(?![a-zA-Z_])', '&emsp;&emsp;'),
+        (r'\\arg\\max(?![a-zA-Z_])', 'arg max'),
+        (r'\\max(?![a-zA-Z_])', 'max'),
+        (r'\\min(?![a-zA-Z_])', 'min'),
+        (r'\\Re(?![a-zA-Z_])', 'Re'),
+        (r'\\sqrt(?![a-zA-Z_])', '&radic;'),
+        # mathcal — must come before generic subscript processing
+        (r'\\mathcal\{O\}', '<i>O</i>'),
         (r'\\mathcal\{G\}', '<i>G</i>'),
         (r'\\mathcal\{V\}', '<i>V</i>'),
         (r'\\mathcal\{E\}', '<i>E</i>'),
@@ -517,22 +560,23 @@ def format_math_symbols(text: str) -> str:
         (r'\\mathbb\{I\}', '<b>1</b>'),
         (r'\\mathbb\{P\}', '<i>P</i>'),
         (r'\\mathbb\{R\}', '<b>R</b>'),
-        (r'P_{\\text\{drain\}}', '<i>P</i><sub>drain</sub>'),
-        (r'P_{\\text\{rf\}}', '<i>P</i><sub>rf</sub>'),
-        (r'P_{\\text\{dc\}}', '<i>P</i><sub>dc</sub>'),
-        (r'P_{\\text\{out\}}', '<i>P</i><sub>out</sub>'),
-        (r'P_{\\text\{in\}}', '<i>P</i><sub>in</sub>'),
-        (r'P_{\\text\{prune\}}', '<i>P</i><sub>prune</sub>'),
-        (r'P_{\\text\{immune\}}', '<i>P</i><sub>immune</sub>'),
-        (r'P_{\\text\{rand\}}', '<i>P</i><sub>rand</sub>'),
-        (r'R_{\\text\{max\}}', '<i>R</i><sub>max</sub>'),
-        (r'R_{\\text\{dc\}}', '<i>R</i><sub>dc</sub>'),
+        # Specific subscripted expressions (pre-expand before generic sub regex)
+        (r'P_\{\\text\{drain\}\}', '<i>P</i><sub>drain</sub>'),
+        (r'P_\{\\text\{rf\}\}', '<i>P</i><sub>rf</sub>'),
+        (r'P_\{\\text\{dc\}\}', '<i>P</i><sub>dc</sub>'),
+        (r'P_\{\\text\{out\}\}', '<i>P</i><sub>out</sub>'),
+        (r'P_\{\\text\{in\}\}', '<i>P</i><sub>in</sub>'),
+        (r'P_\{\\text\{prune\}\}', '<i>P</i><sub>prune</sub>'),
+        (r'P_\{\\text\{immune\}\}', '<i>P</i><sub>immune</sub>'),
+        (r'P_\{\\text\{rand\}\}', '<i>P</i><sub>rand</sub>'),
+        (r'R_\{\\text\{max\}\}', '<i>R</i><sub>max</sub>'),
+        (r'R_\{\\text\{dc\}\}', '<i>R</i><sub>dc</sub>'),
         (r'S_\{11\}', '<i>S</i><sub>11</sub>'),
         (r'S_\{21\}', '<i>S</i><sub>21</sub>'),
         (r'S_\{31\}', '<i>S</i><sub>31</sub>'),
         (r'Z_\{0\}', '<i>Z</i><sub>0</sub>'),
-        (r'Z_{\\text\{opt\}}', '<i>Z</i><sub>opt</sub>'),
-        (r'Z_{\\text\{virtual\}}', '<i>Z</i><sub>virtual</sub>'),
+        (r'Z_\{\\text\{opt\}\}', '<i>Z</i><sub>opt</sub>'),
+        (r'Z_\{\\text\{virtual\}\}', '<i>Z</i><sub>virtual</sub>'),
         (r'\\text\{VSWR\}', 'VSWR'),
         (r'\\text\{PAE\}', 'PAE'),
         (r'\\text\{dBm\}', 'dBm'),
@@ -544,22 +588,30 @@ def format_math_symbols(text: str) -> str:
     for pattern, repl in replacements:
         text = re.sub(pattern, repl, text)
 
-    # 上下标格式化
-    text = re.sub(r'_\{([^\}]+)\}', r'<sub>\1</sub>', text)
-    text = re.sub(r'\^\{([^\}]+)\}', r'<sup>\1</sup>', text)
+    # 上下标格式化 — 支持一层嵌套花括号（如 _{\mathbb{P}(...)}）
+    nested_sub_pat = r'_\{((?:[^{}]|\{[^{}]*\})*)\}'
+    nested_sup_pat = r'\^\{((?:[^{}]|\{[^{}]*\})*)\}'
+    text = re.sub(nested_sub_pat, r'<sub>\1</sub>', text)
+    text = re.sub(nested_sup_pat, r'<sup>\1</sup>', text)
     text = re.sub(r'_([a-zA-Z0-9])', r'<sub>\1</sub>', text)
     text = re.sub(r'\^([a-zA-Z0-9\*])', r'<sup>\1</sup>', text)
+
     return text
 
 
 def format_math_text(text: str) -> str:
     """
-    行内公式替换
+    行内公式替换 (优先采用 MathML 原生高保真渲染，若失败回退到格式化文本)
     """
     def inline_math_sub(match):
-        inner = match.group(1)
-        res = format_latex_fallback(inner)
-        return f'<span class="inline-math"><i>{res}</i></span>'
+        inner = match.group(1).strip()
+        inner_clean = inner.replace(r'\arg\max', r'\operatorname{arg\,max}')
+        try:
+            m_html = convert(inner_clean, display="inline")
+            return f'<span class="inline-math">{m_html}</span>'
+        except Exception:
+            res = format_latex_fallback(inner)
+            return f'<span class="inline-math"><i>{res}</i></span>'
 
     text = re.sub(r'\$([^\$]+)\$', inline_math_sub, text)
     return text
@@ -624,9 +676,11 @@ def parse_markdown_to_ieee_html(md_path: str, lang: str = 'zh') -> str:
 
     wide_figures = [
         'Fig04_Framework_Pipeline.png',
+        'Fig04_Optimal_Topology_Schematic.png',
         'fig6_large_signal_hb.png',
+        'fig7_fabrication_layout.png',
+        '可生长三端口网络_最终加工级PCB物理版图.png',
         'fig9_benchmark_table.png',
-        'fig1_waterloo_benchmark.png'
     ]
 
     idx = 0
@@ -638,6 +692,11 @@ def parse_markdown_to_ieee_html(md_path: str, lang: str = 'zh') -> str:
             idx += 1
             continue
 
+        if line == '<!-- column-break -->':
+            two_column_html.append('<div style="break-before: column;"></div>')
+            idx += 1
+            continue
+
         if line.startswith('## 参考文献') or line.startswith('## REFERENCES'):
             in_references = True
             two_column_html.append('<h2 class="ieee-h1">REFERENCES</h2>')
@@ -645,10 +704,10 @@ def parse_markdown_to_ieee_html(md_path: str, lang: str = 'zh') -> str:
             continue
 
         if in_references:
-            m_ref = re.match(r'^\[(\d+)\]\s*(.*)$', line)
+            m_ref = re.match(r'^(?:\[(\d+)\]|(\d+)\.)\s*(.*)$', line)
             if m_ref:
-                ref_num = m_ref.group(1)
-                ref_text = format_markdown_inline(format_math_text(m_ref.group(2)))
+                ref_num = m_ref.group(1) or m_ref.group(2)
+                ref_text = format_markdown_inline(format_math_text(m_ref.group(3)))
                 two_column_html.append(f'<p class="ref-item">[{ref_num}] {ref_text}</p>')
             elif line.startswith('- '):
                 ref_text = format_markdown_inline(format_math_text(line[2:].strip()))
@@ -683,30 +742,20 @@ def parse_markdown_to_ieee_html(md_path: str, lang: str = 'zh') -> str:
 
         if line.startswith('### '):
             h2_text = line[4:].strip()
-            # 自动映射 A. B. C. D.，优先把“定向生长与剪枝”映射为 A，“三端口不变量”映射为 B
-            if '定向生长与剪枝' in h2_text or '核心创新点一' in h2_text:
-                prefix = 'A. '
-            elif '三端口图拓扑' in h2_text or '刚性不变量' in h2_text:
-                prefix = 'B. '
-            elif 'CSTL' in h2_text or '核心创新点二' in h2_text:
-                prefix = 'C. '
-            elif '双保真' in h2_text or '双层模因' in h2_text or '拉马克' in h2_text:
-                prefix = 'D. '
-            elif '五、' in h2_text or h2_text.startswith('E.'):
-                prefix = 'E. '
-            elif '一、' in h2_text or h2_text.startswith('A.'):
-                prefix = 'A. '
-            elif '二、' in h2_text or h2_text.startswith('B.'):
-                prefix = 'B. '
-            elif '三、' in h2_text or h2_text.startswith('C.'):
-                prefix = 'C. '
-            elif '四、' in h2_text or h2_text.startswith('D.'):
-                prefix = 'D. '
-            else:
-                prefix = ''
+            # 自动映射 一、-> A. , 二、-> B. , 三、-> C. , 四、-> D. , 五、-> E. , 六、-> F.
+            num_map = {'一': 'A. ', '二': 'B. ', '三': 'C. ', '四': 'D. ', '五': 'E. ', '六': 'F. '}
+            prefix = ''
+            for ch, pfx in num_map.items():
+                if h2_text.startswith(ch + '、') or h2_text.startswith(ch + '.'):
+                    prefix = pfx
+                    break
+            if not prefix:
+                m_alpha = re.match(r'^([A-F]\.)\s*', h2_text)
+                if m_alpha:
+                    prefix = m_alpha.group(1) + ' '
 
-            clean_h2 = re.sub(r'^[一二三四五]、\s*', '', h2_text)
-            clean_h2 = re.sub(r'^[A-E]\.\s*', '', clean_h2)
+            clean_h2 = re.sub(r'^[一二三四五六]、\s*', '', h2_text)
+            clean_h2 = re.sub(r'^[A-F]\.\s*', '', clean_h2)
             clean_h2 = format_markdown_inline(clean_h2)
             clean_h2 = format_math_text(clean_h2)
             two_column_html.append(f'<h3 class="ieee-h2">{prefix}{clean_h2}</h3>')
@@ -722,7 +771,7 @@ def parse_markdown_to_ieee_html(md_path: str, lang: str = 'zh') -> str:
             idx += 1
             continue
 
-        # 块级公式处理：保留全部公式，采用 LaTeX-to-HTML 结构化渲染
+        # 块级公式处理：采用 MathML 结构化原生渲染，编号靠右
         if line.startswith('$$'):
             if line.endswith('$$') and len(line) > 4:
                 raw_eq = line[2:-2].strip()
@@ -743,9 +792,19 @@ def parse_markdown_to_ieee_html(md_path: str, lang: str = 'zh') -> str:
                 tag_str = f'({tag_match.group(1)})'
                 raw_eq = raw_eq[:tag_match.start()] + raw_eq[tag_match.end():]
             else:
-                tag_str = ''
+                q_match = re.search(r'\\qquad\s*\((\d+)\)', raw_eq)
+                if q_match:
+                    tag_str = f'({q_match.group(1)})'
+                    raw_eq = raw_eq[:q_match.start()] + raw_eq[q_match.end():]
+                else:
+                    tag_str = ''
             
-            clean_eq = format_latex_fallback(raw_eq.strip())
+            raw_clean = raw_eq.strip().replace(r'\arg\max', r'\operatorname{arg\,max}')
+            try:
+                clean_eq = convert(raw_clean, display="block")
+            except Exception:
+                clean_eq = format_latex_fallback(raw_clean)
+                
             two_column_html.append(f'''
 <div class="eq-block">
     <div class="eq-content">{clean_eq}</div>

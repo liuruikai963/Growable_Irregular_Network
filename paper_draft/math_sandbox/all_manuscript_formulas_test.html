@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>IEEE T-MTT 论文全套数学公式与排版环境专项测试审核</title>
+<style>
+@page {
+    size: A4 portrait;
+    margin: 15mm 12mm 15mm 12mm;
+    @top-center {
+        content: "IEEE T-MTT MANUSCRIPT FORMULA REVIEW (OFFICIAL ISOLATED TEST HARNESS)";
+        font-family: 'Times New Roman', serif;
+        font-size: 8pt;
+        color: #64748b;
+    }
+    @bottom-center {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: 'Times New Roman', serif;
+        font-size: 8.5pt;
+        color: #64748b;
+    }
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Times New Roman', 'SimSun', 'Songti SC', serif;
+    font-size: 9.2pt;
+    line-height: 1.38;
+    color: #0f172a;
+    background: #ffffff;
+    margin: 0;
+    padding: 0;
+}
+
+/* 顶栏信息 */
+.test-suite-header {
+    text-align: center;
+    border-bottom: 1.5pt solid #1e3a8a;
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+}
+.test-suite-title {
+    font-size: 15pt;
+    font-weight: bold;
+    font-family: 'Times New Roman', 'SimHei', serif;
+    color: #1e3a8a;
+    margin: 0 0 4px 0;
+}
+.test-suite-sub {
+    font-size: 8.5pt;
+    color: #475569;
+}
+.audit-badge {
+    display: inline-block;
+    background: #f1f5f9;
+    border: 0.8pt solid #cbd5e1;
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 7.8pt;
+    color: #334155;
+    margin-top: 5px;
+}
+
+/* 核心公式卡片 */
+.test-item-card {
+    border: 1pt solid #cbd5e1;
+    border-radius: 5px;
+    background: #ffffff;
+    margin-bottom: 12px;
+    page-break-inside: avoid;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+}
+
+.item-header {
+    background: #f8fafc;
+    border-bottom: 0.8pt solid #e2e8f0;
+    padding: 4px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.item-title {
+    font-weight: bold;
+    font-size: 9.0pt;
+    color: #1e3a8a;
+    font-family: 'Times New Roman', 'SimHei', serif;
+}
+.item-sec {
+    font-size: 7.6pt;
+    color: #64748b;
+    font-style: italic;
+}
+
+.card-body {
+    padding: 8px 12px;
+}
+
+.context-para {
+    text-align: justify;
+    font-size: 9.0pt;
+    color: #1e293b;
+    margin: 0;
+}
+.before-para {
+    margin-bottom: 6px;
+}
+.after-para {
+    margin-top: 6px;
+}
+
+/* 公式排版结构 (复刻 IEEE 双栏右对齐) */
+.equation-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin: 8px 0;
+    padding: 4px 0;
+    background: #fbfcfe;
+    border-radius: 3px;
+}
+.eq-math-cell {
+    flex: 1;
+    text-align: center;
+    padding: 0 10px;
+    overflow: visible;
+}
+.eq-num {
+    font-family: 'Times New Roman', serif;
+    font-size: 9.2pt;
+    font-weight: bold;
+    color: #000000;
+    white-space: nowrap;
+    text-align: right;
+    min-width: 45px;
+    padding-right: 8px;
+}
+.eq-num-empty {
+    min-width: 45px;
+}
+
+/* MathML 样式加固 */
+math {
+    font-family: 'Cambria Math', 'Latin Modern Math', 'Times New Roman', serif;
+    font-size: 1.05em;
+}
+math[display="block"] {
+    display: inline-block;
+    margin: 0 auto;
+}
+.inline-math {
+    display: inline;
+    padding: 0 1px;
+}
+.inline-math math {
+    font-size: 0.98em;
+}
+
+/* 强化 cases 表格对齐 */
+math table, math mtable {
+    display: inline-table;
+    vertical-align: middle;
+    text-align: left;
+    margin: 0;
+    border-spacing: 0;
+}
+math mtr {
+    display: table-row;
+    line-height: 1.45;
+}
+math mtd {
+    display: table-cell;
+    padding: 2px 5px;
+    text-align: left;
+    white-space: nowrap;
+}
+
+</style>
+</head>
+<body>
+
+<div class="test-suite-header">
+    <div class="test-suite-title">IEEE T-MTT 论文全套核心数学公式与排版环境专项审核</div>
+    <div class="test-suite-sub">Official Mathematical Typography & Context Co-Rendering Verification Suite</div>
+    <div class="audit-badge">测试状态: 隔离沙箱测试（未动主稿） | 驱动引擎: W3C MathML Native + Edge Headless | 共 12 项代表性公式</div>
+</div>
+
+
+        <div class="test-item-card">
+            <div class="item-header">
+                <span class="item-title">微波能量状态场定义 (Energy-State Field)</span>
+                <span class="item-sec">Section II-A: 微波能量状态场驱动的自适应定向生长剪枝算子</span>
+            </div>
+            <div class="card-body">
+                <div class="context-para before-para">本文将离散电路图映射至微波能量状态场（Microwave Energy-State Field, <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mrow><mi mathvariant="bold">&#x003A8;</mi></mrow><mrow><mtext>EM</mtext></mrow></msub></mrow></math></span>），该场由三元物理状态分量联合张成：</div>
+                <div class="equation-row">
+                    <div class="eq-math-cell"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mrow><mi mathvariant="bold">&#x003A8;</mi></mrow><mrow><mtext>EM</mtext></mrow></msub><mo>&#x0003D;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x0007B;</mo><msub><mtext>VSWR</mtext><mi>k</mi></msub><mo stretchy="false">&#x00028;</mo><mi>f</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><mspace width="0.167em" /><msub><mi>P</mi><mrow><mtext>leak</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mn>2</mn><msub><mi>f</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><mspace width="0.167em" /><msub><mover><mrow><mi>S</mi></mrow><mo stretchy="true">&#x000AF;</mo></mover><mrow><mi>z</mi><mo>&#x0002C;</mo><mi>e</mi></mrow></msub><mo stretchy="true" fence="true" form="postfix">&#x0007D;</mo></mrow></mrow></math></div>
+                    <div class="eq-num-empty"></div>
+                </div>
+                <div class="context-para after-para">其中：<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mtext>VSWR</mtext><mi>k</mi></msub><mo stretchy="false">&#x00028;</mo><mi>f</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> 为内部节点 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi></mrow></math></span> 处的频变电压驻波比反射场；<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>leak</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mn>2</mn><msub><mi>f</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span> 为高阶谐波泄漏场；<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover><mrow><mi>S</mi></mrow><mo stretchy="true">&#x000AF;</mo></mover><mrow><mi>z</mi><mo>&#x0002C;</mo><mi>e</mi></mrow></msub></mrow></math></span> 为各微带分支的时间平均坡印廷能流密度。</div>
+            </div>
+        </div>
+        
+
+        <div class="test-item-card">
+            <div class="item-header">
+                <span class="item-title">公式 (1): 节点阻抗失配反射强度泛函</span>
+                <span class="item-sec">Section II-A: 驻波比反射极大值节点自适应分裂生长机制</span>
+            </div>
+            <div class="card-body">
+                <div class="context-para before-para">针对候选网络内部各汇流节点 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi><mo>&#x02208;</mo><msub><mi>&#x1D4B1;</mi><mrow><mtext>int</mtext></mrow></msub></mrow></math></span>，基于多频点散射矩阵求解带内输入电压反射系数与对应电压驻波比 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mtext>VSWR</mtext><mi>k</mi></msub><mo stretchy="false">&#x00028;</mo><mi>f</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>。定义节点阻抗失配反射强度泛函：</div>
+                <div class="equation-row">
+                    <div class="eq-math-cell"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>&#x02133;</mi><mo stretchy="false">&#x00028;</mo><mi>k</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msub><mo>max</mo><mrow><mi>f</mi><mo>&#x02208;</mo><mi>&#x0212C;</mi></mrow></msub><msub><mtext>VSWR</mtext><mi>k</mi></msub><mo stretchy="false">&#x00028;</mo><mi>f</mi><mo stretchy="false">&#x00029;</mo></mrow></math></div>
+                    <div class="eq-num">(1)</div>
+                </div>
+                <div class="context-para after-para">当全网最大失配强度超过工程可接受阈值 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mtext>VSWR</mtext><mrow><mtext>th</mtext></mrow></msub></mrow></math></span> 时，能量状态场精准锁定反射极值奇点 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>k</mi><mo>&#x0002A;</mo></msup><mo>&#x0003D;</mo><mo /><msub><mrow><mi>a</mi><mi>r</mi><mi>g</mi><mspace width="0.167em" /><mi>m</mi><mi>a</mi><mi>x</mi></mrow><mi>k</mi></msub><mi>&#x02133;</mi><mo stretchy="false">&#x00028;</mo><mi>k</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>。在该处触发自适应节点分裂，插入阶梯阻抗变换微带段。</div>
+            </div>
+        </div>
+        
+
+        <div class="test-item-card">
+            <div class="item-header">
+                <span class="item-title">公式 (2): 微波微带分支时间平均有功功率</span>
+                <span class="item-sec">Section II-A: 坡印廷能流灵敏度定向修剪与直流免死机制</span>
+            </div>
+            <div class="card-body">
+                <div class="context-para before-para">基于微波时间平均坡印廷矢量的空间积分，提取各微带分支在实际工作状态下的时间平均有功功率：</div>
+                <div class="equation-row">
+                    <div class="eq-math-cell"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mover><mrow><mi>P</mi></mrow><mo stretchy="true">&#x000AF;</mo></mover><mi>e</mi></msub><mo>&#x0003D;</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>2</mn></mrow></mfrac><mtext>Re</mtext><mrow><mo stretchy="true" fence="true" form="prefix">&#x0007B;</mo><msub><mi>V</mi><mi>e</mi></msub><mo>&#x000B7;</mo><msubsup><mi>I</mi><mi>e</mi><mo>&#x0002A;</mo></msubsup><mo stretchy="true" fence="true" form="postfix">&#x0007D;</mo></mrow></mrow></math></div>
+                    <div class="eq-num">(2)</div>
+                </div>
+                <div class="context-para after-para">设端口总注入功率为 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>in</mtext></mrow></msub></mrow></math></span>，定义该分支在当前网络中的归一化能流贡献灵敏度 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003C1;</mi><mi>e</mi></msub><mo>&#x0003D;</mo><msub><mover><mrow><mi>P</mi></mrow><mo stretchy="true">&#x000AF;</mo></mover><mi>e</mi></msub><mo>&#x0002F;</mo><msub><mi>P</mi><mrow><mtext>in</mtext></mrow></msub></mrow></math></span>。分支剪枝决策规则如下：</div>
+            </div>
+        </div>
+        
+
+        <div class="test-item-card">
+            <div class="item-header">
+                <span class="item-title">公式 (3): 坡印廷能流灵敏度定向修剪与幼苗免死保护规则</span>
+                <span class="item-sec">Section II-A: 坡印廷能流灵敏度定向修剪与直流免死机制</span>
+            </div>
+            <div class="card-body">
+                <div class="context-para before-para">结合能量流动死区剔除与幼苗免死保护机制，微带分支剪枝决策规则构建为分段指示映射：</div>
+                <div class="equation-row">
+                    <div class="eq-math-cell"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>&#x1D4AB;</mi><mrow><mtext>prune</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mi>e</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x0007B;</mo><mtable><mtr><mtd columnalign="left"><mn>0</mn><mo>&#x0002C;</mo></mtd><mtd columnalign="left"><mtext>若&#x000A0;</mtext><mi>e</mi><mo>&#x02208;</mo><msub><mi>&#x02130;</mi><mrow><mtext>DC/Trap</mtext></mrow></msub><mtext>&#x000A0;或&#x000A0;</mtext><mtext>Age</mtext><mo stretchy="false">&#x00028;</mo><mi>e</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02264;</mo><msub><mi>&#x003C4;</mi><mrow><mtext>protect</mtext></mrow></msub></mtd></mtr><mtr><mtd columnalign="left"><mn>1</mn><mo>&#x0002C;</mo></mtd><mtd columnalign="left"><mtext>若&#x000A0;</mtext><msub><mi>&#x003C1;</mi><mi>e</mi></msub><mo>&#x0003C;</mo><msub><mi>&#x003B7;</mi><mrow><mtext>dead</mtext></mrow></msub><mspace width="1em" /><mo stretchy="false">&#x00028;</mo><mtext>电磁死区安全剪除</mtext><mo stretchy="false">&#x00029;</mo></mtd></mtr><mtr><mtd columnalign="left"><msub><mi>&#x1D4AB;</mi><mrow><mtext>rand</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mi>e</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo></mtd><mtd columnalign="left"><mtext>其他普通分支</mtext></mtd></mtr></mtable></mrow></mrow></math></div>
+                    <div class="eq-num">(3)</div>
+                </div>
+                <div class="context-para after-para">式中 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B7;</mi><mrow><mtext>dead</mtext></mrow></msub><mo>&#x0003D;</mo><mn>0.005</mn></mrow></math></span>。对于能流占比低于 0.5% 的死区支节实施确定性安全剪除；同时对直流供电骨架与 Class-F 滤波支节赋予 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D4AB;</mi><mrow><mtext>prune</mtext></mrow></msub><mo>&#x02261;</mo><mn>0</mn></mrow></math></span> 的绝对免死金牌。</div>
+            </div>
+        </div>
+        
+
+        <div class="test-item-card">
+            <div class="item-header">
+                <span class="item-title">三端口外部物理端口集划分</span>
+                <span class="item-sec">Section II-B: 三端口电路图论表征与刚性拓扑不变量护栏</span>
+            </div>
+            <div class="card-body">
+                <div class="context-para before-para">在图论表征体系中，匹配网络被形式化定义为无向连通图 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D4A2;</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mi>&#x1D4B1;</mi><mo>&#x0002C;</mo><mi>&#x02130;</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>。外部物理端口严格划分为三端体系：</div>
+                <div class="equation-row">
+                    <div class="eq-math-cell"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>&#x1D4AB;</mi><mrow><mtext>ext</mtext></mrow></msub><mo>&#x0003D;</mo><mo stretchy="false">&#x0007B;</mo><msub><mi>P</mi><mrow><mtext>drain</mtext></mrow></msub><mo>&#x0002C;</mo><msub><mi>P</mi><mrow><mtext>rf</mtext></mrow></msub><mo>&#x0002C;</mo><msub><mi>P</mi><mrow><mtext>dc</mtext></mrow></msub><mo stretchy="false">&#x0007D;</mo><mo>&#x02282;</mo><mi>&#x1D4B1;</mi></mrow></math></div>
+                    <div class="eq-num-empty"></div>
+                </div>
+                <div class="context-para after-para">其中 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>drain</mtext></mrow></msub></mrow></math></span> 为有源器件漏极射频与直流复合注入端，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>rf</mtext></mrow></msub></mrow></math></span> 为标准 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>50</mn><mtext>&#x000A0;</mtext><mi>&#x003A9;</mi></mrow></math></span> 射频输出端，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>dc</mtext></mrow></msub></mrow></math></span> 为直流电源供电端（VDD）。</div>
+            </div>
+        </div>
+        
+
+        <div class="test-item-card">
+            <div class="item-header">
+                <span class="item-title">公式 (4): 直流低阻直通不变量 (I_DC-Pass)</span>
+                <span class="item-sec">Section II-B: 刚性拓扑不变量护栏体系</span>
+            </div>
+            <div class="card-body">
+                <div class="context-para before-para">1. 直流低阻直通不变量（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x02110;</mi><mrow><mtext>DC-Pass</mtext></mrow></msub></mrow></math></span>）：保证供电端 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>dc</mtext></mrow></msub></mrow></math></span> 至漏极端 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>drain</mtext></mrow></msub></mrow></math></span> 之间存在至少一条纯金属导体直流通路，且通路直流等效电阻不超过上限阈值 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>R</mi><mrow><mtext>max</mtext></mrow></msub></mrow></math></span>：</div>
+                <div class="equation-row">
+                    <div class="eq-math-cell"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>&#x02110;</mi><mrow><mtext>DC-Pass</mtext></mrow></msub><mo>&#x0003D;</mo><mi>&#x1D540;</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mo>min</mo><mrow><mi>&#x1D4AB;</mi><mo>&#x02208;</mo><mi>&#x02119;</mi><mo stretchy="false">&#x00028;</mo><msub><mi>P</mi><mrow><mtext>dc</mtext></mrow></msub><mo>&#x0002C;</mo><msub><mi>P</mi><mrow><mtext>drain</mtext></mrow></msub><mo stretchy="false">&#x00029;</mo></mrow></msub><msub><mo>&#x02211;</mo><mrow><mi>e</mi><mo>&#x02208;</mo><mi>&#x1D4AB;</mi></mrow></msub><msub><mi>R</mi><mrow><mtext>dc</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mi>e</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02264;</mo><msub><mi>R</mi><mrow><mtext>max</mtext></mrow></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x000B7;</mo><mi>&#x1D540;</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>&#x1D49E;</mi><mrow><mtext>series</mtext></mrow></msub><mo>&#x02229;</mo><mi>&#x1D4AB;</mi><mo>&#x0003D;</mo><mo>&#x02205;</mo><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0003D;</mo><mn>1</mn></mrow></math></div>
+                    <div class="eq-num">(4)</div>
+                </div>
+                <div class="context-para after-para">式中 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D540;</mi><mo stretchy="false">&#x00028;</mo><mo>&#x000B7;</mo><mo stretchy="false">&#x00029;</mo></mrow></math></span> 为布尔指示函数，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x02119;</mi><mo stretchy="false">&#x00028;</mo><mi>A</mi><mo>&#x0002C;</mo><mi>B</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> 为节点 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>A</mi></mrow></math></span> 至 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>B</mi></mrow></math></span> 之间的所有连通路径集合，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D49E;</mi><mrow><mtext>series</mtext></mrow></msub></mrow></math></span> 为串联隔直电容元件集。</div>
+            </div>
+        </div>
+        
+
+        <div class="test-item-card">
+            <div class="item-header">
+                <span class="item-title">公式 (5): 射频主路隔直不变量 (I_DC-Block)</span>
+                <span class="item-sec">Section II-B: 刚性拓扑不变量护栏体系</span>
+            </div>
+            <div class="card-body">
+                <div class="context-para before-para">2. 射频主路隔直不变量（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x02110;</mi><mrow><mtext>DC-Block</mtext></mrow></msub></mrow></math></span>）：保证漏极端 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>drain</mtext></mrow></msub></mrow></math></span> 至射频输出端 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>rf</mtext></mrow></msub></mrow></math></span> 的所有可能能量通路中，必须存在串联隔直电容，阻断 28V 强电直流通向后端天线：</div>
+                <div class="equation-row">
+                    <div class="eq-math-cell"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>&#x02110;</mi><mrow><mtext>DC-Block</mtext></mrow></msub><mo>&#x0003D;</mo><munder><mo>&#x0220F;</mo><mrow><mi>&#x1D4AB;</mi><mo>&#x02208;</mo><mi>&#x02119;</mi><mo stretchy="false">&#x00028;</mo><msub><mi>P</mi><mrow><mtext>drain</mtext></mrow></msub><mo>&#x0002C;</mo><msub><mi>P</mi><mrow><mtext>rf</mtext></mrow></msub><mo stretchy="false">&#x00029;</mo></mrow></munder><mi>&#x1D540;</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>&#x1D49E;</mi><mrow><mtext>series</mtext></mrow></msub><mo>&#x02229;</mo><mi>&#x1D4AB;</mi><mo>&#x02260;</mo><mo>&#x02205;</mo><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0003D;</mo><mn>1</mn></mrow></math></div>
+                    <div class="eq-num">(5)</div>
+                </div>
+                <div class="context-para after-para">3. 直流端口射频旁路虚地不变量（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x02110;</mi><mrow><mtext>RF-Bypass</mtext></mrow></msub></mrow></math></span>）：保证电源供电端 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>dc</mtext></mrow></msub></mrow></math></span> 对地连接有大容量射频旁路电容，并在目标工作频带 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x0212C;</mi></mrow></math></span> 内提供高频虚拟短路：</div>
+            </div>
+        </div>
+        
+
+        <div class="test-item-card">
+            <div class="item-header">
+                <span class="item-title">公式 (6): 直流端口射频旁路虚地不变量 (I_RF-Bypass)</span>
+                <span class="item-sec">Section II-B: 刚性拓扑不变量护栏体系</span>
+            </div>
+            <div class="card-body">
+                <div class="context-para before-para">保证电源供电端 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>dc</mtext></mrow></msub></mrow></math></span> 对地连接有大容量射频旁路电容，并在目标工作频带 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x0212C;</mi></mrow></math></span> 内提供高频虚拟短路：</div>
+                <div class="equation-row">
+                    <div class="eq-math-cell"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>&#x02110;</mi><mrow><mtext>RF-Bypass</mtext></mrow></msub><mo>&#x0003D;</mo><mi>&#x1D540;</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>&#x1D49E;</mi><mrow><mtext>shunt</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><msub><mi>P</mi><mrow><mtext>dc</mtext></mrow></msub><mo stretchy="false">&#x00029;</mo><mo>&#x02229;</mo><msub><mi>&#x1D4A9;</mi><mrow><mtext>GND</mtext></mrow></msub><mo>&#x02260;</mo><mo>&#x02205;</mo><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x000B7;</mo><mi>&#x1D540;</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mo>max</mo><mrow><mi>f</mi><mo>&#x02208;</mo><mi>&#x0212C;</mi></mrow></msub><mo stretchy="false">&#x0007C;</mo><msub><mi>Z</mi><mrow><msub><mi>P</mi><mrow><mtext>dc</mtext></mrow></msub><mo>&#x02192;</mo><mtext>GND</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mi>f</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="false">&#x0007C;</mo><mo>&#x02264;</mo><msub><mi>Z</mi><mrow><mtext>virtual</mtext></mrow></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0003D;</mo><mn>1</mn></mrow></math></div>
+                    <div class="eq-num">(6)</div>
+                </div>
+                <div class="context-para after-para">三大拓扑不变量在图构建与变异阶段执行 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D4AA;</mi><mo stretchy="false">&#x00028;</mo><mo stretchy="false">&#x0007C;</mo><mi>&#x1D4B1;</mi><mo stretchy="false">&#x0007C;</mo><mo>&#x0002B;</mo><mo stretchy="false">&#x0007C;</mo><mi>&#x02130;</mi><mo stretchy="false">&#x0007C;</mo><mo stretchy="false">&#x00029;</mo></mrow></math></span> 复杂度的零开销图遍历检索，构成了演化过程坚不可摧的底层工程护栏。</div>
+            </div>
+        </div>
+        
+
+        <div class="test-item-card">
+            <div class="item-header">
+                <span class="item-title">公式 (7): 微分几何 Frenet 动标架切向与法向单位向量</span>
+                <span class="item-sec">Section II-C: 宏微双尺度连续平滑微带 (CSTL) 空间展开模型</span>
+            </div>
+            <div class="card-body">
+                <div class="context-para before-para">设微带中心折线骨架由二维参数化曲线 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D42B;</mi><mn>0</mn></msub><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mo stretchy="false">[</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><msub><mi>y</mi><mn>0</mn></msub><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><msup><mo stretchy="false">]</mo><mi>T</mi></msup></mrow></math></span> 描述（其中 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>s</mi><mo>&#x02208;</mo><mo stretchy="false">[</mo><mn>0</mn><mo>&#x0002C;</mo><mi>L</mi><mo stretchy="false">]</mo></mrow></math></span> 为沿骨架中心线的弧长参数）。定义切向单位向量 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D42D;</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> 与正交法向单位向量 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D427;</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>：</div>
+                <div class="equation-row">
+                    <div class="eq-math-cell"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>&#x1D42D;</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mfrac><mrow><mi>d</mi><msub><mi>&#x1D42B;</mi><mn>0</mn></msub><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mi>d</mi><mi>s</mi></mrow><mrow><mo fence="false" stretchy="false">&#x02016;</mo><mi>d</mi><msub><mi>&#x1D42B;</mi><mn>0</mn></msub><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mi>d</mi><mi>s</mi><mo fence="false" stretchy="false">&#x02016;</mo></mrow></mfrac><mo>&#x0002C;</mo><mspace width="1em" /><mi>&#x1D427;</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mo>&#x0005B;</mo><mtable><mtr><mtd><mn>0</mn></mtd><mtd><mo>&#x02212;</mo><mn>1</mn></mtd></mtr><mtr><mtd><mn>1</mn></mtd><mtd><mn>0</mn></mtd></mtr></mtable><mo>&#x0005D;</mo><mi>&#x1D42D;</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo></mrow></math></div>
+                    <div class="eq-num">(7)</div>
+                </div>
+                <div class="context-para after-para">显然有 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D427;</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x000B7;</mo><mi>&#x1D42D;</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02261;</mo><mn>0</mn></mrow></math></span>。微带导体的物理边界轮廓多边形通过将连续宽度函数 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>W</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> 沿正交法向 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D427;</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> 双向对称展开得到：</div>
+            </div>
+        </div>
+        
+
+        <div class="test-item-card">
+            <div class="item-header">
+                <span class="item-title">公式 (8): 导带物理边界法向对称展开展开算子</span>
+                <span class="item-sec">Section II-C: 宏微双尺度连续平滑微带 (CSTL) 空间展开模型</span>
+            </div>
+            <div class="card-body">
+                <div class="context-para before-para">显然有 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D427;</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x000B7;</mo><mi>&#x1D42D;</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02261;</mo><mn>0</mn></mrow></math></span>。微带导体的物理边界轮廓多边形通过将连续宽度函数 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>W</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> 沿正交法向 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D427;</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> 双向对称展开得到：</div>
+                <div class="equation-row">
+                    <div class="eq-math-cell"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mi>&#x1D42B;</mi><mrow><mtext>edge</mtext></mrow><mrow><mi>&#x000B1;</mi></mrow></msubsup><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msub><mi>&#x1D42B;</mi><mn>0</mn></msub><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mi>&#x000B1;</mi><mfrac><mrow><mi>W</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo></mrow><mrow><mn>2</mn></mrow></mfrac><mi>&#x1D427;</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo></mrow></math></div>
+                    <div class="eq-num">(8)</div>
+                </div>
+                <div class="context-para after-para">由于法向量 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D427;</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> 处处垂直于高频传导电流方向，式 (8) 严格保证了高频电磁波在任意弯折曲率下，其横截面有效导电宽度严格恒等于 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>W</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>，消除内侧电流拥挤。</div>
+            </div>
+        </div>
+        
+
+        <div class="test-item-card">
+            <div class="item-header">
+                <span class="item-title">公式 (9): 截断傅里叶级数参数化连续线宽模型</span>
+                <span class="item-sec">Section II-C: 宏微双尺度连续平滑微带 (CSTL) 空间展开模型</span>
+            </div>
+            <div class="card-body">
+                <div class="context-para before-para">在宏观中心骨架法向展开的基础上，微观导体宽度 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>W</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> 采用包含线性基底与截断正余弦傅里叶谐波的连续函数参数化表征：</div>
+                <div class="equation-row">
+                    <div class="eq-math-cell"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>W</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msub><mi>W</mi><mi>a</mi></msub><mo>&#x0002B;</mo><mo stretchy="false">&#x00028;</mo><msub><mi>W</mi><mi>b</mi></msub><mo>&#x02212;</mo><msub><mi>W</mi><mi>a</mi></msub><mo stretchy="false">&#x00029;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><mfrac><mrow><mi>s</mi></mrow><mrow><mi>L</mi></mrow></mfrac><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0002B;</mo><munderover><mo>&#x02211;</mo><mrow><mi>m</mi><mo>&#x0003D;</mo><mn>1</mn></mrow><mrow><mi>M</mi></mrow></munderover><mrow><mo stretchy="true" fence="true" form="prefix">[</mo><msub><mi>a</mi><mi>m</mi></msub><mi>sin</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><mfrac><mrow><mi>m</mi><mi>&#x003C0;</mi><mi>s</mi></mrow><mrow><mi>L</mi></mrow></mfrac><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0002B;</mo><msub><mi>b</mi><mi>m</mi></msub><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><mn>1</mn><mo>&#x02212;</mo><mi>cos</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><mfrac><mrow><mn>2</mn><mi>m</mi><mi>&#x003C0;</mi><mi>s</mi></mrow><mrow><mi>L</mi></mrow></mfrac><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo stretchy="true" fence="true" form="postfix">]</mo></mrow></mrow></math></div>
+                    <div class="eq-num">(9)</div>
+                </div>
+                <div class="context-para after-para">式中 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>W</mi><mi>a</mi></msub></mrow></math></span> 与 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>W</mi><mi>b</mi></msub></mrow></math></span> 分别为微带起点与终点的宽度。通过强制前级终点宽度等于后级起点宽度（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>W</mi><mi>b</mi><mrow><mo stretchy="false">&#x00028;</mo><mi>i</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x0003D;</mo><msubsup><mi>W</mi><mi>a</mi><mrow><mo stretchy="false">&#x00028;</mo><mi>i</mi><mo>&#x0002B;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></msubsup></mrow></math></span>），自然实现了级联界面处的 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>C</mi><mn>0</mn></msup></mrow></math></span> 阶几何连续与 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>C</mi><mn>1</mn></msup></mrow></math></span> 阶导数平滑。</div>
+            </div>
+        </div>
+        
+
+        <div class="test-item-card">
+            <div class="item-header">
+                <span class="item-title">公式 (10): Stage 1 超轻量小信号 S 参数快速门禁</span>
+                <span class="item-sec">Section II-D: 双层模因架构与双保真度级联客观评价机制</span>
+            </div>
+            <div class="card-body">
+                <div class="context-para before-para">在端口 1 设定芯片漏极最佳基波阻抗实部，快速求解带内回波损耗 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover><mrow><mi>S</mi></mrow><mo accent="true">&#x02015;</mo></mover><mrow><mn>11</mn></mrow></msub></mrow></math></span>、主干插损 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover><mrow><mi>S</mi></mrow><mo accent="true">&#x02015;</mo></mover><mrow><mn>21</mn></mrow></msub></mrow></math></span> 及直流内阻 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>R</mi><mrow><mtext>dc</mtext></mrow></msub></mrow></math></span>。门禁准则设定为：</div>
+                <div class="equation-row">
+                    <div class="eq-math-cell"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mtext>Gate</mtext><mrow><mtext>SP</mtext></mrow></msub><mo>&#x0003D;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mover><mrow><mi>S</mi></mrow><mo accent="true">&#x02015;</mo></mover><mrow><mn>11</mn></mrow></msub><mo>&#x02264;</mo><msub><mi>S</mi><mrow><mn>11</mn><mo>&#x0002C;</mo><mtext>th</mtext></mrow></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x02227;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mover><mrow><mi>S</mi></mrow><mo accent="true">&#x02015;</mo></mover><mrow><mn>21</mn></mrow></msub><mo>&#x02265;</mo><msub><mi>S</mi><mrow><mn>21</mn><mo>&#x0002C;</mo><mtext>th</mtext></mrow></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x02227;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>R</mi><mrow><mtext>dc</mtext></mrow></msub><mo>&#x02264;</mo><msub><mi>R</mi><mrow><mtext>max</mtext></mrow></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mrow></math></div>
+                    <div class="eq-num">(10)</div>
+                </div>
+                <div class="context-para after-para">未通过门禁的个体直接在 0.02 秒内被拦截并施加梯度罚分，拦截了 80% 以上阻抗严重失配的无效拓扑，杜绝了算力浪费与大信号求解器崩溃。</div>
+            </div>
+        </div>
+        
+
+        <div class="test-item-card">
+            <div class="item-header">
+                <span class="item-title">公式 (11): 纯物理客观优化目标向量</span>
+                <span class="item-sec">Section II-D: 基于 Deb 准则的 epsilon-约束客观多目标帕累托选择</span>
+            </div>
+            <div class="card-body">
+                <div class="context-para before-para">彻底废除将多目标强行加权求和的经验打分陋习。定义纯物理客观目标向量：</div>
+                <div class="equation-row">
+                    <div class="eq-math-cell"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>&#x1D405;</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><msub><mi>f</mi><mn>1</mn></msub><mo>&#x0002C;</mo><msub><mi>f</mi><mn>2</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mo>&#x02212;</mo><msub><mtext>PAE</mtext><mrow><mtext>weighted</mtext></mrow></msub><mo>&#x0002C;</mo><mo>&#x02212;</mo><msub><mi>P</mi><mrow><mtext>out</mtext><mo>&#x0002C;</mo><mo>min</mo></mrow></msub><mo stretchy="false">&#x00029;</mo></mrow></math></div>
+                    <div class="eq-num">(11)</div>
+                </div>
+                <div class="context-para after-para">根据 Kalyanmoy Deb 提出的约束支配准则，个体 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D431;</mi><mi>A</mi></msub></mrow></math></span> 约束支配个体 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D431;</mi><mi>B</mi></msub></mrow></math></span>（记为 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D431;</mi><mi>A</mi></msub><msub><mo>&#x0227A;</mo><mi>c</mi></msub><msub><mi>&#x1D431;</mi><mi>B</mi></msub></mrow></math></span>）当且仅当：</div>
+            </div>
+        </div>
+        
+
+        <div class="test-item-card">
+            <div class="item-header">
+                <span class="item-title">公式 (12): 基于 Deb 准则的 epsilon-约束支配关系</span>
+                <span class="item-sec">Section II-D: 基于 Deb 准则的 epsilon-约束客观多目标帕累托选择</span>
+            </div>
+            <div class="card-body">
+                <div class="context-para before-para">根据 Kalyanmoy Deb 提出的约束支配准则，个体 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D431;</mi><mi>A</mi></msub></mrow></math></span> 约束支配个体 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D431;</mi><mi>B</mi></msub></mrow></math></span>（记为 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D431;</mi><mi>A</mi></msub><msub><mo>&#x0227A;</mo><mi>c</mi></msub><msub><mi>&#x1D431;</mi><mi>B</mi></msub></mrow></math></span>）当且仅当：</div>
+                <div class="equation-row">
+                    <div class="eq-math-cell"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>&#x1D431;</mi><mi>A</mi></msub><msub><mo>&#x0227A;</mo><mi>c</mi></msub><msub><mi>&#x1D431;</mi><mi>B</mi></msub><mi>&#x027FA;</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x0007B;</mo><mtable><mtr><mtd columnalign="left"><mi>&#x1D405;</mi><mo stretchy="false">&#x00028;</mo><msub><mi>&#x1D431;</mi><mi>A</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0227A;</mo><mi>&#x1D405;</mi><mo stretchy="false">&#x00028;</mo><msub><mi>&#x1D431;</mi><mi>B</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo></mtd><mtd columnalign="left"><mtext>若&#x000A0;</mtext><mi>C</mi><mi>V</mi><mo stretchy="false">&#x00028;</mo><msub><mi>&#x1D431;</mi><mi>A</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x02264;</mo><mi>&#x003F5;</mi><mtext>&#x000A0;且&#x000A0;</mtext><mi>C</mi><mi>V</mi><mo stretchy="false">&#x00028;</mo><msub><mi>&#x1D431;</mi><mi>B</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x02264;</mo><mi>&#x003F5;</mi></mtd></mtr><mtr><mtd columnalign="left"><mi>C</mi><mi>V</mi><mo stretchy="false">&#x00028;</mo><msub><mi>&#x1D431;</mi><mi>A</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0003C;</mo><mi>C</mi><mi>V</mi><mo stretchy="false">&#x00028;</mo><msub><mi>&#x1D431;</mi><mi>B</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo></mtd><mtd columnalign="left"><mtext>若&#x000A0;</mtext><mi>C</mi><mi>V</mi><mo stretchy="false">&#x00028;</mo><msub><mi>&#x1D431;</mi><mi>A</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0003E;</mo><mi>&#x003F5;</mi><mtext>&#x000A0;或&#x000A0;</mtext><mi>C</mi><mi>V</mi><mo stretchy="false">&#x00028;</mo><msub><mi>&#x1D431;</mi><mi>B</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0003E;</mo><mi>&#x003F5;</mi></mtd></mtr></mtable></mrow></mrow></math></div>
+                    <div class="eq-num">(12)</div>
+                </div>
+                <div class="context-para after-para">式中 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>C</mi><mi>V</mi></mrow></math></span> 为综合物理约束违背量（包含带内反射门限、微带数量物理黄金区间 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">[</mo><mn>5</mn><mo>&#x0002C;</mo><mn>10</mn><mo stretchy="false">]</mo></mrow></math></span> 约束等），<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003F5;</mi><mo>&#x0003D;</mo><mn>0.5</mn></mrow></math></span> 为容差阈值。算法纯粹依据非支配排序与拥挤度距离进行环境选择，杜绝人工赋权偏见。</div>
+            </div>
+        </div>
+        
+
+</body>
+</html>
