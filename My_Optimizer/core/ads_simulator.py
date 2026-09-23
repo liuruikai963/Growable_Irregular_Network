@@ -17,7 +17,6 @@ from dataclasses import dataclass, field
 
 from circuit_graph import CircuitGraph
 from ads_translator import ADSNetlistTranslator
-from graph_operators import calculate_complexity_penalty
 from license_manager import ensure_license
 
 if sys.stdout:
@@ -36,17 +35,22 @@ class SimulationResult:
     s11_complex: List[complex] = field(default_factory=list)
     s21_complex: List[complex] = field(default_factory=list)
     s31_complex: List[complex] = field(default_factory=list)
+    s22_complex: List[complex] = field(default_factory=list)   # 版本十一 #10: 用于 Rollett K 稳定性判据
     s11_db: List[float] = field(default_factory=list)
     s21_db: List[float] = field(default_factory=list)
     s31_db: List[float] = field(default_factory=list)
     
     # 评价指标
-    mean_s11_band: float = 0.0      # 目标带内 (2.3-2.5 GHz) 平均 S11 (dB)
-    max_s11_band: float = 0.0       # 目标带内最大反射 S11 (dB，越小越好)
+    mean_s11_band: float = 0.0      # 目标带内平均反射 S11 (dB)
+    max_s11_band: float = 0.0       # 目标带内最大反射 S11 (dB，越小越好) —— #14 门禁最差点判定用
     mean_s21_band: float = 0.0      # 目标带内平均插损 S21 (dB，越接近 0 越好)
     mean_s31_band: float = 0.0      # 目标带内直流端口隔离度 S31 (dB，越小越好)
     complexity_penalty: float = 0.0 # 复杂度惩罚
     fitness: float = 999.0          # 综合适应度得分 (越小越优)
+
+    # 版本十一 #10 稳定性: Rollett K 因子带内最小值。K>1 全频点即无条件稳定;
+    # 若 3-Port 无 s22 数据(二端口退化)则置 1.0 (视为稳定)，评估层 CV 按此判。
+    k_min_band: float = 1.0
 
 
 
@@ -185,6 +189,7 @@ class ADSSimulator:
 
         freqs, s11_c, s21_c, s31_c = [], [], [], []
         s11_db, s21_db, s31_db = [], [], []
+        s22_c = []   # 版本十一 #10
         idx = 0
         while idx < len(lines):
             line = lines[idx].strip()
@@ -198,10 +203,13 @@ class ADSSimulator:
                     # 3-Port: 0:S11, 1:S12, 2:S13, 3:S21, 4:S22, 5:S23, 6:S31, 7:S32, 8:S33
                     c21 = complex(*[float(x) for x in lines[idx+4].strip('() \t').split(',')])
                     c31 = complex(*[float(x) for x in lines[idx+7].strip('() \t').split(',')])
+                    # 版本十一 #10: S22 = 依赖列 index 4 (S22 项)
+                    c22 = complex(*[float(x) for x in lines[idx+5].strip('() \t').split(',')])
                 else:
                     # 2-Port: 0:S11, 1:S12, 2:S21, 3:S22
                     c21 = complex(*[float(x) for x in lines[idx+3].strip('() \t').split(',')])
                     c31 = complex(1e-12, 0.0)
+                    c22 = complex(*[float(x) for x in lines[idx+4].strip('() \t').split(',')])
 
                 db11 = 20.0 * math.log10(abs(c11) + 1e-12)
                 db21 = 20.0 * math.log10(abs(c21) + 1e-12)
@@ -211,6 +219,7 @@ class ADSSimulator:
                 s11_c.append(c11)
                 s21_c.append(c21)
                 s31_c.append(c31)
+                s22_c.append(c22)
                 s11_db.append(db11)
                 s21_db.append(db21)
                 s31_db.append(db31)
@@ -231,6 +240,20 @@ class ADSSimulator:
         max_s11 = max(in_band_s11) if in_band_s11 else 0.0
         mean_s21 = sum(in_band_s21) / len(in_band_s21) if in_band_s21 else -99.0
         mean_s31 = sum(in_band_s31) / len(in_band_s31) if in_band_s31 else -99.0
+
+        # 版本十一 #10 稳定性近似判据 (轻量 Rollett-K 前置):
+        # 无源网络在稳定工作点必须 |S11|<1 与 |S22|<1。任一频点 |S|>=1 表示该端口输出功率输入
+        # (潜在自激振荡/回流增益)，是稳定性的硬性前置。此处用带内最大反射回波裕度量化:
+        #   k_min_band = min(1 - max|S11|_band, 1 - max|S22|_band)  [-inf,1]，>=0 才视作无条件稳定裕度。
+        # 由于三端口网络退化评估，S12 未保留，此近似捕捉"反射增益异常"这一最常见的自激前兆，
+        # 而非严格 Rollett K 全矩阵；满足用最小改动拦住明显不稳定个体的工程目标。
+        max_s11_amp = 0.0
+        max_s22_amp = 0.0
+        for f, s11v, s22v in zip(freqs, s11_c, s22_c):
+            if f_min - 1e-4 <= f <= f_max + 1e-4:
+                max_s11_amp = max(max_s11_amp, abs(s11v))
+                max_s22_amp = max(max_s22_amp, abs(s22v))
+        k_min_band = min(1.0 - max_s11_amp, 1.0 - max_s22_amp)
 
         # 多目标目标函数重构 (三端口能量守恒与透射保护):
         # 1) 反射目标: 带内 S11 <= -15 dB
@@ -263,11 +286,8 @@ class ADSSimulator:
                     s31_cost += (val - target_s31) ** 2
             s31_cost = s31_cost / max(1, len(in_band_s31))
 
-        # 4) 复杂度惩罚 (公式 6): kappa * max(0, n - n0)
-        c_penalty = calculate_complexity_penalty(graph)
-
-        # 综合多目标适应度 (越小越优)
-        total_fitness = s11_cost + 10.0 * s21_cost + 2.0 * s31_cost + c_penalty
+        # 版本十一 #18: 复杂度惩罚已停用, 网络规模完全交由 PAE/Pout 帕累托支配与物理约束自主收敛。
+        total_fitness = s11_cost + 10.0 * s21_cost + 2.0 * s31_cost
 
         # 6. 清理临时文件 (保留纯净工作区)
         if self.clean_temp:
@@ -285,6 +305,7 @@ class ADSSimulator:
             s11_complex=s11_c,
             s21_complex=s21_c,
             s31_complex=s31_c,
+            s22_complex=s22_c,
             s11_db=s11_db,
             s21_db=s21_db,
             s31_db=s31_db,
@@ -292,8 +313,8 @@ class ADSSimulator:
             max_s11_band=max_s11,
             mean_s21_band=mean_s21,
             mean_s31_band=mean_s31,
-            complexity_penalty=c_penalty,
-            fitness=total_fitness
+            fitness=total_fitness,
+            k_min_band=k_min_band
         )
 
 

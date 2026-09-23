@@ -472,6 +472,138 @@ def create_3port_skeleton() -> CircuitGraph:
     return g
 
 
+def create_input_skeleton() -> CircuitGraph:
+    """
+    版本十一 #8-B: 输入匹配网络二端口初始骨架 (Source–Gate + 栅偏置 λ/4 支路联合演化)
+
+    物理拓扑:
+      Port 1 (P_Drain): 50Ω 射频源口 (N_source)  —— 复用 netlist 生成器的 P_Drain→N_P1 映射
+      Port 2 (P_RF_Out): 栅口 (N_gate)           —— 复用 P_RF_Out→N_P2 映射, 接 CGH40010F 栅极路径
+      内置器件:
+        - TL_main1 / TL_main2 / TL_main3: 三节阶梯主匹配微带 (源→栅逐级级联, 宽带阻抗变换)。
+          初值取自 2026-09-23 MVP 实证最优 M3_long 几何 (W/L 0.65/9.5·0.50/8.5·0.38/7.5),
+          该组在真实双网三频点 HB 下将高边欠驱动系统性修复 (minPAE 40.52→48.08%),
+          消除"单节 λ/4 窄带匹配导致高边崩塌"的起步死区; 各节 W/L 仍交由拉马克精调与
+          物理算子裂变/调谐自由演化, 非锁定模板。
+        - TL_bias: 栅偏置 λ/4 高阻线 (连接 N_gate 与地, 谐波终端角色——将 VGS 交流短路到 2f₀,
+                   随网络演化其接入节点/长度, 复用输出偏置的"供电-匹配"对称口径)
+
+    栅极偏置 VGS: 电压标量直接叠加于栅节点 (N_gate)，因栅极电流≈0 不占用端口、不流经网络供电。
+    二端口退化: 无 P_VDD → generate_sparam_netlist 自动仅出 P1/P2，S11 源反射 / S21 源→栅。
+    """
+    g = CircuitGraph("2Port_Source_Gate_MultiSec_Skeleton")
+
+    # 1. 端口定义 (P_Drain=源, P_RF_Out=栅; 复用 netlist 的 P1/P2 映射)
+    p_src = ComponentNode(node_id="P_Drain", comp_type="Port", params={"Z0": 50.0}, is_locked=True)
+    p_gate = ComponentNode(node_id="P_RF_Out", comp_type="Port", params={"Z0": 200.0}, is_locked=True)
+    g.add_component(p_src)
+    g.add_component(p_gate)
+
+    # 2. 三节阶梯主匹配 (低阻降阶阶梯: 50Ω -> 30Ω -> 18Ω -> 真实栅口 ~2.8Ω) + 栅偏置 λ/4 高阻线
+    #    物理依据: 真实 CGH40010F 栅极看入复阻抗约为 2.78 + 8.20j Ω，由 50Ω 源向低阻栅极变换需渐进加宽微带
+    tl_main1 = ComponentNode(node_id="TL_main1", comp_type="TL", params={"W": 1.66, "L": 5.0})
+    tl_main2 = ComponentNode(node_id="TL_main2", comp_type="TL", params={"W": 3.50, "L": 4.5})
+    tl_main3 = ComponentNode(node_id="TL_main3", comp_type="TL", params={"W": 6.00, "L": 4.0})
+    tl_bias = ComponentNode(node_id="TL_bias", comp_type="TL", params={"W": 0.60, "L": 15.4})
+    g.add_component(tl_main1)
+    g.add_component(tl_main2)
+    g.add_component(tl_main3)
+    g.add_component(tl_bias)
+
+    # 4. 网络连接点
+    n_source = NetNode("N_source")
+    n_m1 = NetNode("N_m1")
+    n_m2 = NetNode("N_m2")
+    n_gate = NetNode("N_gate")
+    n_gnd = NetNode("N_GND", is_ground=True)   # 栅偏置 λ/4 线远端交流接地 (VGS 电压源内阻≈0 = 交流短路)
+    g.add_net(n_source)
+    g.add_net(n_m1)
+    g.add_net(n_m2)
+    g.add_net(n_gate)
+    g.add_net(n_gnd)
+
+    # 5. 拓扑连线
+    # 源口 -> TL_main1 -> TL_main2 -> TL_main3 -> 栅口 (三节宽带阶梯);
+    # 栅偏置 TL_bias 从 N_gate 分出接地 (λ/4 在 2f₀ 呈短路=谐波终端)
+    g.connect("P_Drain", "N_source")
+    g.connect("TL_main1", "N_source")
+    g.connect("TL_main1", "N_m1")
+    g.connect("TL_main2", "N_m1")
+    g.connect("TL_main2", "N_m2")
+    g.connect("TL_main3", "N_m2")
+    g.connect("TL_main3", "N_gate")
+    g.connect("P_RF_Out", "N_gate")
+    g.connect("TL_bias", "N_gate")
+    g.connect("TL_bias", "N_GND")
+
+    g._comp_counter = 6
+    g._net_counter = 5
+    return g
+
+
+def create_random_input_seed(tl_sections: int = 4) -> CircuitGraph:
+    """
+    版本十一 #迭代02: 停滞注入 —— 随机多段输入初始种子 (用于精英锁死打破)
+    生成 N 节级联主匹配 + 栅偏置 λ/4 谐波终端，给随机化初始长度宽度。
+    
+    参数: tl_sections: 主匹配阶梯节数 (3-7，对应总 TL 数含偏置 = tl_sections+1)
+    返回: 随机初始化的输入二端口 CircuitGraph
+    """
+    import random
+    g = CircuitGraph(f"RandomInput_{tl_sections}Sec_Seed")
+
+    # 1. 端口定义 (源+栅口)
+    p_src = ComponentNode(node_id="P_Drain", comp_type="Port", params={"Z0": 50.0}, is_locked=True)
+    p_gate = ComponentNode(node_id="P_RF_Out", comp_type="Port", params={"Z0": 50.0}, is_locked=True)
+    g.add_component(p_src)
+    g.add_component(p_gate)
+
+    # 2. 主匹配: 从源端向栅端渐变加宽 (50Ω 源端 W~1.66mm -> 栅端低阻 W~4.0~6.5mm)
+    tl_list = []
+    for s_idx in range(tl_sections):
+        frac = s_idx / max(tl_sections - 1, 1)
+        w_base = 1.66 + 3.84 * frac   # 1.66 (50Ω) → 5.50 (~22Ω)
+        w = w_base + random.uniform(-0.35, 0.35)
+        w = max(min(w, 8.0), 0.8)     # 制造可行物理边界
+        l = random.uniform(3.0, 7.0)
+        tl = ComponentNode(node_id=f"TL_main{s_idx+1}", comp_type="TL", params={"W": round(w, 3), "L": round(l, 3)})
+        tl_list.append(tl)
+        g.add_component(tl)
+
+    # 3. 栅偏置 λ/4 谐波终端
+    w_b = 0.60 + random.uniform(-0.15, 0.15)
+    l_b = 15.4 + random.uniform(-2.5, 2.5)  # 中心 15.4mm ±2.5
+    tl_bias = ComponentNode(node_id="TL_bias", comp_type="TL", params={"W": round(w_b, 3), "L": round(l_b, 3)})
+    g.add_component(tl_bias)
+
+    # 4. 网络节点
+    n_source = NetNode("N_source")
+    g.add_net(n_source)
+    g.connect("P_Drain", "N_source")
+    prev_net = n_source
+    # 级联主匹配: 源 -> TL1 -> N1 -> TL2 -> N2 -> ... -> TLn -> N_gate
+    for s_idx, tl in enumerate(tl_list):
+        if s_idx == len(tl_list) - 1:
+            curr_net = NetNode("N_gate")
+        else:
+            curr_net = NetNode(f"N_m{s_idx+1}")
+        g.add_net(curr_net)
+        g.connect(tl.node_id, prev_net.net_id)
+        g.connect(tl.node_id, curr_net.net_id)
+        prev_net = curr_net
+
+    n_gnd = NetNode("N_GND", is_ground=True)
+    g.add_net(n_gnd)
+    g.connect("TL_bias", "N_gate")
+    g.connect("TL_bias", "N_GND")
+    g.connect("P_RF_Out", "N_gate")
+
+    # 计数器
+    g._comp_counter = 2 + len(tl_list) + 1  # 端口+TL+偏置
+    g._net_counter = 1 + len(tl_list) + 1  # 源 + 中间节点 + 地
+    return g
+
+
 def create_chebyshev_seed(sections: int = 3, trap_type: str = "mcross") -> CircuitGraph:
     """
     版本六核心先验注入: 切比雪夫阶梯阻抗变换 + 谐波陷阱黄金初始种子网络

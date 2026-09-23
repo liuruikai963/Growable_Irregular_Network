@@ -1,0 +1,141 @@
+# -*- coding: utf-8 -*-
+"""
+Input Matching Network Evaluator (输入匹配网络评估器, 版本十一 #8-B)
+
+物理对象: 源–栅二端口输入匹配网络 (纯 S 参数目标, 无大信号 HB, 单次 <0.02s 超轻量)。
+输入网络复用三端口译码器的 P1(源)/P2(栅) 端口映射, ADSSimulator 自动识别二端口退化为 S11/S21。
+
+与输出网络 (HB 大信号目标) 的互补关系:
+  - 输出网络: 决定功率/效率上限 (HB: PAE, Pout)
+  - 输入网络: 决定增益/驱动摆幅/源反射/栅极谐波终端 (S 参数: S11 源反射, S21 源→栅传输,
+    |S21| 带内平坦度=驱动摆幅一致性, 2f₀ 栅极谐波短路)
+
+优化目标 (纯 S 参数, 真实物理):
+  t1 (f1): -min|S11| 源反射深度 (minimize → 最大化带内最深反射抑制, 源匹配质量)
+  t2 (f2): S21 传输增益损失 (minimize → 源→栅主路透射越接近 0dB 越好, 驱动效率)
+  t3 (f3): -|S21| 带内平坦度 (minimize → 驱动摆幅在全频带一致, 宽带激励一致性)
+  约束违反 (CV): 源反射门禁 / S21 插损门禁 / 带内稳定性 (k_min_band>0)
+
+本模块为输入网络短轮次演化提供评估入口, 不改造输出侧评估逻辑。
+"""
+
+import os
+import sys
+import copy
+from dataclasses import dataclass, field
+from typing import Optional, List
+
+from ads_simulator import ADSSimulator, SimulationResult
+from circuit_graph import CircuitGraph
+from physics_guided_operators import classify_mismatch_profile
+
+
+if sys.stdout:
+    try:
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    except Exception:
+        pass
+
+
+@dataclass
+class InputNetworkResult:
+    """输入匹配网络 S 参数评估结果"""
+    success: bool
+    sp_result: Optional[SimulationResult] = None
+    f1: float = 0.0                  # -min|S11|_band (minimize: 代内最深反射抑制)
+    f2: float = 0.0                  # S21 损失 (minimize: 源→栅 主路透射损失)
+    f3: float = 0.0                  # -|S21|_band_min (minimize: 驱动摆幅最低, 平坦性)
+    fitness: float = 999.0
+    constraint_violation: float = 0.0    # CV (<= epsilon 为可行)
+    mismatch_profile: str = 'FLAT'       # 带内失配光谱画像, 驱动输入生长路由
+    mean_s11_band: float = 0.0
+    mean_s21_band: float = 0.0
+    s21_flatness: float = 0.0            # |S21_band_max - S21_band_min| 或 std
+    k_min_band: float = 1.0
+    error_msg: str = ""
+
+
+class InputNetworkEvaluator:
+    """
+    输入匹配网络 S 参数评估器 (输出三端口主演化完成后的输入侧专项演化)
+    """
+    def __init__(
+        self,
+        s11_gate_db: float = -10.0,
+        s21_gate_db: float = -1.5,
+        gate_z_ohm: float = 200.0,
+        clean_temp: bool = True
+    ):
+        self.s11_gate_db = s11_gate_db
+        self.s21_gate_db = s21_gate_db
+        self._eval_cache: dict = {}
+
+        # ADSSimulator: 复用二端口/三端口自动判定的 S 参数机器
+        # P1 源口 50Ω, P2 栅口为 CGH40010F 栅极小信号输入阻抗。
+        # 默认用 ~200Ω 高阻近似; 版本十一阶段二增强: 可传复数 gate_z_ohm
+        # (如从真实输出网络+管芯偏置下提取的栅极看入复阻抗), ADS 端口支持 Z=complex(re, im)。
+        self.sp_simulator = ADSSimulator(
+            f_start_ghz=1.6,
+            f_stop_ghz=4.2,
+            f_step_ghz=0.05,
+            target_band=(1.8, 3.6),
+            z_port1=50.0,
+            z_port2=complex(gate_z_ohm),
+            clean_temp=clean_temp
+        )
+
+    def evaluate(self, graph: CircuitGraph, run_id: str = "input_eval") -> InputNetworkResult:
+        """评估输入网络（纯 S 参数）"""
+        try:
+            sp = self.sp_simulator.simulate(graph, run_id=run_id)
+        except Exception as e:
+            return InputNetworkResult(success=False, error_msg=f"S参数仿真异常: {e}")
+
+        if not sp.success:
+            return InputNetworkResult(success=False, error_msg=sp.error_msg)
+
+        mean_s11 = sp.mean_s11_band
+        mean_s21 = sp.mean_s21_band
+
+        # 目标带内 S21 序列提取 (1.8 ~ 3.6 GHz)
+        in_band_s21 = [db for f, db in zip(sp.freqs_ghz, sp.s21_db) if 1.8 - 1e-4 <= f <= 3.6 + 1e-4]
+        min_s21 = min(in_band_s21) if in_band_s21 else mean_s21
+        s21_flatness = abs(max(in_band_s21) - min_s21) if in_band_s21 else 0.0
+
+        # 1. f1: 源反射抑制 (minimize: 最小化带内最差反射 max_s11)
+        f1 = -sp.max_s11_band
+
+        # 2. f2: 源→栅平均传输损失 (minimize: 平均透射损耗越小越好)
+        f2 = -mean_s21 if mean_s21 > -50.0 else 30.0
+
+        # 3. f3: 驱动摆幅最差频点损失 (minimize: 抬升全带最弱频点透射，根治边缘欠驱动)
+        f3 = -min_s21 if min_s21 > -50.0 else 30.0
+
+        # 5. CV 约束: 源反射门禁 / S21 插损门禁 / 稳定性
+        cv = 0.0
+        if mean_s11 > getattr(self, 's11_gate_db', -10.0):
+            cv += (mean_s11 - getattr(self, 's11_gate_db', -10.0)) * 0.5   # 反射不达标
+        if mean_s21 < getattr(self, 's21_gate_db', -1.5):
+            cv += (getattr(self, 's21_gate_db', -1.5) - mean_s21) * 0.5     # 插损过大
+        k_min = getattr(sp, 'k_min_band', 1.0)
+        cv += max(0.0, -k_min) * 1.0                                        # 不稳定
+
+        # 失配画像 (驱动输入生长路由器: FLAT/EDGE/SPIKE/GOOD)
+        profile = classify_mismatch_profile(sp.s11_complex, target_band=(1.8, 3.6))
+
+        fitness = f1 + cv * 4.0   # 综合适应度 (越小越好), 与输出侧同量纲表达
+
+        return InputNetworkResult(
+            success=True,
+            sp_result=sp,
+            f1=f1,
+            f2=f2,
+            f3=f3,
+            fitness=fitness,
+            constraint_violation=cv,
+            mismatch_profile=profile,
+            mean_s11_band=mean_s11,
+            mean_s21_band=mean_s21,
+            s21_flatness=s21_flatness,
+            k_min_band=k_min,
+        )

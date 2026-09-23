@@ -231,16 +231,14 @@ def op_physics_guided_growth(
 
     # =========================================================================
     # 【核心路由机制】基于带内失配光谱画像严格分流 (绝不写死串行 if-elif 抢占垄断):
-    # 1. FLAT (全带平坦失配/主干极简 <=2 段): 级联阻抗变换阶数不足 -> 坚决优先裂变主干阶梯！
+    # 1. FLAT (全带平坦失配): 级联阻抗变换阶数不足 -> 坚决优先裂变主干阶梯！
     # 2. SPIKE (单点谐振尖峰/谐波泄漏): 局部波形畸变 -> 坚决优先出 λ/4 谐波短路陷阱！
     # 3. EDGE (边缘翘起/带宽受限): 边界自由度不足 -> 优先加对称双支节或裂主干！
     # =========================================================================
-    # 主干裂变正判据 (解 SPIKE 饿死死锁):
-    #   FLAT(全带平坦失配→级联阶数不足) 或 段数尚少(<=2) → 裂主干;
-    #   SPIKE 且已有谐波陷阱仍未消峰 → 说明单靠陷阱不足，转裂主干做阻抗整形消尖峰;
-    #   → 不再被"非 FLAT"一刀切断主干通道，也不硬性规定段数上限。
+    # 主干裂变正判据 (版本十一 #17): 由"存在电长度>λg0/4 长段"或失配亟需度决定，
+    # 废除原 len(series_tl_keys)<=2 隐形段数锁——段数无任何人为主限。
     spike_stuck = (mismatch_profile == 'SPIKE') and has_harmonic_stub
-    prefer_split_main = (mismatch_profile == 'FLAT') or (len(series_tl_keys) <= 2) or spike_stuck
+    prefer_split_main = (mismatch_profile == 'FLAT') or _has_long_series_segment(graph) or spike_stuck
 
     # 分支 A: 优先执行主干阶梯阻抗裂变
     if prefer_split_main and series_tl_keys:
@@ -283,9 +281,9 @@ def op_physics_guided_growth(
         return True, f"主干阶梯裂变[级联阶梯 W1={w1:.2f}mm/L1={l1:.2f}mm + W2={w2:.2f}mm/L2={l2:.2f}mm @{mid_net_id} Gen={generation}]"
 
     # 分支 B: 谐波支节与边缘滤波支节生成
-    # 默认支结只应在"还没任何支结且主干尚简(<=2 段)"时补一次，
-    # 否则长支结会无限抢跑、饿死分支 C 的兜底裂变 → 主干段数无法增长 (解主干-支结互斥死锁)。
-    needs_default_stub = (not has_harmonic_stub) and (len(series_tl_keys) <= 2)
+    # 默认支节只在"还没任何支节且主干存在长段(电长度>λg0/4)"时补一次 (版本十一 #17):
+    # 去除原 len<=2 隐形段数锁——只要还没有谐波支节且存在长段主干，就值得补支节做谐波整形。
+    needs_default_stub = (not has_harmonic_stub) and _has_long_series_segment(graph)
     needs_harmonic = harmonic_trap_needed or (mismatch_profile == 'SPIKE') or needs_default_stub
     if low_deg_nets and needs_harmonic:
         low_deg_nets.sort(key=lambda n: 0 if "N_step" in n else (1 if "N_main" in n or n == "N_P1" else 2))
@@ -419,6 +417,29 @@ def _extract_growth_features(graph: CircuitGraph):
     return has_harmonic_stub, low_deg_nets, series_tl_keys
 
 
+def _has_long_series_segment(graph: CircuitGraph) -> bool:
+    """物理判据 (版本十一 #17 修复): 是否存在具备多节阶梯切分空间的串联主干段。
+
+    物理依据: 宽带多节阶梯阻抗变换中，单节段长 > 3.2 mm (对应电长度约 20°~30°)
+    即可裂变为两段 >= 1.5 mm 的物理级联阶梯，使网络能从 1~2 节自然扩展至 5~7 节多级阶梯。
+    原写死的 15.4 mm (λg/4) 会在第 1 次切分后永久阻断后续裂变，现已修正。
+    """
+    th = 3.2            # mm: 允许主干平滑裂变为多节阶梯的物理阈值 (保留足够制造尺寸)
+    for c_id, comp in graph.components.items():
+        if comp.comp_type != 'TL' or comp.is_locked:
+            continue
+        if 'dstub' in c_id.lower() or 'trap' in c_id.lower():
+            continue                    # 谐波支节长度本就按 2f0 推导，不参与主干裂变判定
+        nets = graph.comp_to_nets.get(c_id, [])
+        if len(nets) != 2:
+            continue
+        deg0 = len(graph.net_to_comps.get(nets[0], []))
+        deg1 = len(graph.net_to_comps.get(nets[1], []))
+        if deg0 >= 2 and deg1 >= 2 and comp.params.get('L', 0.0) > th:
+            return True
+    return False
+
+
 def op_split_main(
     graph: CircuitGraph,
     generation: int = 1,
@@ -434,10 +455,11 @@ def op_split_main(
     if not series_tl_keys:
         return False, "无主干可裂(缺串联段)"
 
-    # 主干裂变正判据 (解 SPIKE 饿死死锁, 保留): FLAT(级联阶数不足) 或 段数尚少(<=2) 或 SPIKE 且已有谐波陷阱
-    prefer = (mismatch_profile == 'FLAT') or (len(series_tl_keys) <= 2) or spike_stuck
+    # 主干裂变正判据 (版本十一 #17): 裂不裂由"存在电长度>λg0/4 的长段"或失配亟需度决定，
+    # 彻底废除 len(series_tl_keys)<=2 的隐形段数锁——段数不再设任何人为上限。
+    prefer = (mismatch_profile == 'FLAT') or _has_long_series_segment(graph) or spike_stuck
     if not prefer:
-        return False, "主干已足量非FLAT(转支路优先)"
+        return False, "主干无长段且非FLAT(转支路优先)"
 
     target_tl_id = series_tl_keys[0]
     old_tl = graph.components[target_tl_id]
@@ -499,8 +521,9 @@ def op_grow_shunt(
     low_deg_nets.sort(key=lambda n: 0 if "N_step" in n else (1 if "N_main" in n or n == "N_P1" else 2))
     target_net = low_deg_nets[0]
 
-    # 谐波支节触发: HB 反哺 / SPIKE 画像 / 尚无任何支节且主干尚简(<=2)
-    needs_default_stub = (not has_harmonic_stub) and (len(series_tl_keys) <= 2)
+    # 谐波支节触发 (版本十一 #17): HB 反哺 / SPIKE 画像 / 尚无任何支节且主干存在长段(>λg0/4)。
+    # 去除原 len(series_tl_keys)<=2 隐形段数锁——段数不设人为上限。
+    needs_default_stub = (not has_harmonic_stub) and _has_long_series_segment(graph)
     needs_harmonic = harmonic_trap_needed or (mismatch_profile == 'SPIKE') or needs_default_stub
 
     if needs_harmonic:
@@ -660,8 +683,8 @@ def mutate_graph_physics_guided(
     BETA_ANN = 2.0                        # 指数冷却指数: 前期快降、后期趋缓
     T_anneal = T0_ANN * ((1.0 - progress) ** BETA_ANN)
 
-    # 探索强度受退火温度控制 (而非写死概率): 早期大胆拓扑调整，后期锁定精修
-    topo_prob = 0.70 * (1.0 - T_anneal) + 0.12 * T_anneal
+    # 探索强度受退火温度控制 (而非写死概率): 早期大胆拓扑调整 (0.70)，后期锁定精修 (0.12)
+    topo_prob = 0.70 * T_anneal + 0.12 * (1.0 - T_anneal)
     current_std_ratio = 0.22 * T_anneal + 0.035 * (1.0 - T_anneal)
     # 一代动作数: 高温多动(探索)，低温收敛为单动作(精修)
     num_ops = 1 if T_anneal < 0.2 else random.randint(1, 2)
@@ -697,24 +720,26 @@ def mutate_graph_physics_guided(
     ops_log = []
 
     for _ in range(num_ops):
-        # 独立掷骰: 先判是否裂主干, 再判是否长支路, 二者互不阻塞
+        # 独立掷骰: 主干裂变与支路生长对等由退火拓扑总闸门与画像概率驱动
         did_topology = False
-        if random.random() < topo_prob and random.random() < p_split:
-            success, msg = op_split_main(new_g, generation=generation,
-                                         mismatch_profile=mismatch_profile,
-                                         spike_stuck=spike_stuck)
-            if success:
-                ops_log.append(msg)
-                did_topology = True
-        if random.random() < p_shunt:
-            success, msg = op_grow_shunt(
-                new_g, generation=generation, freq_ghz=freq_ghz, z_in_re=z_in_re,
-                z_in_im=z_in_im, harmonic_trap_needed=harmonic_trap_needed,
-                mismatch_profile=mismatch_profile
-            )
-            if success:
-                ops_log.append(msg)
-                did_topology = True
+        if random.random() < topo_prob:
+            if random.random() < p_split:
+                success, msg = op_split_main(new_g, generation=generation,
+                                             mismatch_profile=mismatch_profile,
+                                             spike_stuck=spike_stuck)
+                if success:
+                    ops_log.append(msg)
+                    did_topology = True
+            if random.random() < p_shunt:
+                success, msg = op_grow_shunt(
+                    new_g, generation=generation, freq_ghz=freq_ghz, z_in_re=z_in_re,
+                    z_in_im=z_in_im, harmonic_trap_needed=harmonic_trap_needed,
+                    mismatch_profile=mismatch_profile
+                )
+                if success:
+                    ops_log.append(msg)
+                    did_topology = True
+
         if not did_topology:
             # 两算子均未触发(GOOD/概率未中): 按失配亟需度决定剪枝或微米精修
             if mismatch_profile == 'GOOD' and random.random() < 0.8:

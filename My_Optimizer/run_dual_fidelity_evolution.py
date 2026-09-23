@@ -13,6 +13,8 @@ import copy
 import json
 import time
 import random
+import pickle
+import argparse
 from datetime import datetime
 from typing import List, Optional
 
@@ -56,6 +58,7 @@ class DualFidelityIndividual:
         self.f1: float = 0.0                      # -PAE (minimize, 最大化 PAE)
         self.f2: float = 0.0                      # -Pout (minimize, 最大化饱和输出功率)
         self.f3: float = 0.0                      # -pae_band_min (minimize, 版本十-A 带内一致性轴)
+        self.f4: float = 0.0                      # 谐波偏离度 (minimize, 版本十一 谐波整形正式第4目标轴)
         self.constraint_violation: float = 999.0  # CV (<= 0.5 为 ε-可行)
         self.pareto_rank: int = 999
         self.crowding_distance: float = 0.0
@@ -69,6 +72,7 @@ class DualFidelityIndividual:
             self.f1 = getattr(self.result, 'f1', -self.result.pae_at_33)
             self.f2 = getattr(self.result, 'f2', -self.result.pout_at_33)
             self.f3 = getattr(self.result, 'f3', 0.0)
+            self.f4 = getattr(self.result, 'f4', 0.0)
             self.constraint_violation = getattr(self.result, 'constraint_violation', 0.0)
             self.z_in_re = self.result.z_in_re
             self.z_in_im = self.result.z_in_im
@@ -79,6 +83,7 @@ class DualFidelityIndividual:
             self.f1 = 0.0
             self.f2 = 0.0
             self.f3 = 0.0
+            self.f4 = 1.0
             self.constraint_violation = 500.0
         return self.fitness
 
@@ -149,6 +154,7 @@ def _make_snapshot(ind: DualFidelityIndividual, gen: int, run_sec: float, transl
         "pout_at_33_dbm": round(getattr(res, 'pout_at_33', -1.0), 3),
         "mean_s11_band_db": round(getattr(res, 'mean_s11_band', -99.0), 3),
         "mean_s21_band_db": round(getattr(res, 'mean_s21_band', -99.0), 3),
+        "harmonic_dev_f4": round(getattr(res, 'f4', getattr(ind, 'f4', -1.0)), 4),
         "z_in": [round(getattr(ind, 'z_in_re', 0.0), 2), round(getattr(ind, 'z_in_im', 0.0), 2)],
         "constraint_violation": round(ind.constraint_violation, 4),
         "tl_count": ind.graph.get_component_count(),
@@ -208,23 +214,87 @@ def _write_fatal(results_dir: str, ckpt_dir: str, gen: int, err_text: str):
 _RUN_STATE = {}
 
 
+# =========================================================================
+# 版本十一 #20 断点续训基础设施: 完整种群 pickle 落盘 + 优雅停止 + 断点续跑。
+# 训练可随时中断 (放置 STOP_REQUEST 文件即在下代边界优雅刹车)，数据完整保留，
+# 下次以 --resume 从断点恢复，配合 #21 规模精简实现"小步快跑、及时看结果、不对就改算法"。
+# =========================================================================
+STOP_REQUEST_FILE = "STOP_REQUEST"          # 优雅停止请求: 存在则本代结束后停止
+DUALRESUME_PKL = "resume_state.pkl"         # 完整可续训快照 (种群+最优+代数+随机种子)
+
+
+def _save_resume_state(ckpt_dir: str, population: List['DualFidelityIndividual'],
+                       best_ind: 'DualFidelityIndividual', gen: int,
+                       rng_state=None, seed: Optional[int] = None) -> None:
+    """原子化保存完整续训状态到 pickle。任何失败仅告警, 不中断演化。"""
+    try:
+        payload = {
+            "gen": gen,
+            "population": population,
+            "best_ind": best_ind,
+            "seed": seed if seed is not None else random.getstate(),
+            "ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        }
+        tmp_path = os.path.join(ckpt_dir, DUALRESUME_PKL + ".tmp")
+        final_path = os.path.join(ckpt_dir, DUALRESUME_PKL)
+        with open(tmp_path, "wb") as f:
+            pickle.dump(payload, f, protocol=pickle.HIGHEST_PROTOCOL)
+        os.replace(tmp_path, final_path)      # 原子替换, 防半写残档
+    except Exception as e:
+        print(f"  [警告] 断点续训快照保存失败(演化继续): {e}", flush=True)
+
+
+def _load_resume_state(ckpt_dir: str):
+    """加载断点快照。返回 (population, best_ind, gen) 或 (None,None,None)。"""
+    pkl_path = os.path.join(ckpt_dir, DUALRESUME_PKL)
+    if not os.path.exists(pkl_path):
+        return None, None, None
+    try:
+        with open(pkl_path, "rb") as f:
+            payload = pickle.load(f)
+        return payload.get("population"), payload.get("best_ind"), int(payload.get("gen", 0))
+    except Exception as e:
+        print(f"  [警告] 断点快照加载失败, 改为全新训练: {e}", flush=True)
+        return None, None, None
+
+
+def _stop_requested(ckpt_dir: str) -> bool:
+    """检测是否存在优雅停止请求文件。"""
+    try:
+        return os.path.exists(os.path.join(ckpt_dir, STOP_REQUEST_FILE))
+    except Exception:
+        return False
+
+
 def run_dual_fidelity_evolution(
     pop_size: int = getattr(config, 'POP_SIZE', 20),
     n_generations: int = getattr(config, 'N_GENERATIONS', 30),
     elite_count: int = getattr(config, 'ELITE_COUNT', 3),
-    mutation_rate: float = getattr(config, 'MUTATION_RATE', 0.85)
+    mutation_rate: float = getattr(config, 'MUTATION_RATE', 0.85),
+    resume: bool = False
 ):
     print("=" * 80)
     print("  My_Optimizer —— 双保真度 S+HB 级联闭环驱动演化引擎 (四大创新点协同实战)")
-    print(f"  种群规模: {pop_size} | 演化代数: {n_generations} | 精英保留: {elite_count}")
+    print(f"  种群规模: {pop_size} | 演化代数: {n_generations} | 精英保留: {elite_count} | 续训: {resume}")
     print("  核心机制: [S参数快速门禁初筛] + [ADS HB大信号真值评估] + [非线性态反哺生长剪枝]")
     print("=" * 80)
 
     results_dir = os.path.join(CURRENT_DIR, "results", "proposed_dual_fidelity")
-    os.makedirs(results_dir, exist_ok=True)
-    clean_results_directory(results_dir)
 
-    # 检查点目录 (逐代实时可查的落盘根)
+    # 断点续训 (版本十一 #20): 优先尝试从断点快照恢复完整种群, 支持中途停机续跑
+    resume_pop, resume_best, resume_loaded_gen = _load_resume_state(
+        os.path.join(results_dir, "checkpoints"))
+    use_resume = (resume and resume_pop is not None
+                  and resume_best is not None and resume_loaded_gen > 0)
+    if use_resume:
+        print(f"  [续训] 检测到断点快照: 从第 {resume_loaded_gen} 代恢复种群"
+              f"(规模 {len(resume_pop)})，继续演化至第 {n_generations} 代。")
+    else:
+        # 全新训练先清理旧结果目录 (再重建 checkpoints, 见下方 makedirs)
+        clean_results_directory(results_dir)
+
+    # 检查点目录 (逐代实时可查的落盘根): 必须后于 clean 重建, 否则会被清空
+    os.makedirs(results_dir, exist_ok=True)
     ckpt_dir = os.path.join(results_dir, "checkpoints")
     os.makedirs(ckpt_dir, exist_ok=True)
     executor = {"t0": time.time(), "translator": ADSNetlistTranslator()}
@@ -241,58 +311,72 @@ def run_dual_fidelity_evolution(
         clean_temp=True
     )
 
+    history = []
     start_total_time = time.time()
+    start_gen = 1
 
-    # 1. 种群初始化 (对标滑铁卢 Chen 2026: 从最简单微带主干起步，完全由算法自主从零生长)
-    print("\n[Step 1/3] 正在构建初始种群 (从零自主生长模式: 最简微带骨架 + 物理导向自适应裂变)...")
-    population: List[DualFidelityIndividual] = []
-
-    for i in range(pop_size):
-        # 从最简 1 根主干微带的三端口物理骨架起步
-        g = create_3port_skeleton()
-        if i > 0:
-            # 施加 1~3 次初始物理定向变异探索，驱动主干自主切分与支节萌发
-            n_init_grow = random.randint(1, 3)
-            for _ in range(n_init_grow):
-                g, _ = mutate_graph_physics_guided(
-                    g, generation=1, max_generations=n_generations,
-                    z_in_re=14.0, z_in_im=8.0,
-                    harmonic_trap_needed=(i % 2 == 0)
-                )
-        tune_individual_lamarckian(g, evaluator.sp_simulator, run_id=f"init_tune_{i}")
-        ind = DualFidelityIndividual(graph=g)
-        ind.evaluate(evaluator, run_id=f"init_{i}")
-        population.append(ind)
-
-    # 初次 ε-快速非支配排序与拥挤距离计算
-    fronts = NSGA2Selector.fast_non_dominated_sort(population, epsilon=NSGA2Selector.EPSILON_DEFAULT)
-    for front in fronts:
-        NSGA2Selector.calculate_crowding_distance(front)
-
-    # 寻找初始最优个体 (Front 0 中 ε-可行且 PAE 最高者，若不可行则 CV 最小者)
-    feasible_f0 = [ind for ind in fronts[0] if ind.constraint_violation <= NSGA2Selector.EPSILON_DEFAULT]
-    if feasible_f0:
-        feasible_f0.sort(key=lambda x: x.f1)
-        best_ind = copy.deepcopy(feasible_f0[0])
+    if use_resume:
+        # 断点续训: 直接用已保存的种群与最优个体, 跳过初始化
+        population = resume_pop
+        best_ind = resume_best
+        start_gen = resume_loaded_gen + 1
+        print(f"  [Step 1/3] 已从断点恢复 {len(population)} 个个体 (上次完成至第 {resume_loaded_gen} 代)")
     else:
-        population.sort(key=lambda x: (x.constraint_violation, x.fitness))
-        best_ind = copy.deepcopy(population[0])
+        # 1. 种群初始化 (对标滑铁卢 Chen 2026: 从最简单微带主干起步，完全由算法自主从零生长)
+        print("\n[Step 1/3] 正在构建初始种群 (从零自主生长模式: 最简微带骨架 + 物理导向自适应裂变)...")
+        population: List[DualFidelityIndividual] = []
 
-    best_pae_init = getattr(best_ind.result, 'pae_weighted', best_ind.result.pae_at_33)
-    best_pout_init = getattr(best_ind.result, 'pout_min', best_ind.result.pout_at_33)
-    hb_status_init = f"PAE={best_pae_init:.2f}% | Pout={best_pout_init:.2f}dBm" if best_ind.result.fidelity_level == "FULL_HB" else f"S11={best_ind.result.mean_s11_band:.2f}dB"
-    print(f"  初始化完成! Front 0 个体数={len(fronts[0])} | 当前最优: [{best_ind.result.fidelity_level}] | TL数={best_ind.graph.get_component_count()} | {hb_status_init} | CV={best_ind.constraint_violation:.3f}")
+        for i in range(pop_size):
+            # 从最简 1 根主干微带的三端口物理骨架起步
+            g = create_3port_skeleton()
+            if i > 0:
+                # 施加 1~3 次初始物理定向变异探索，驱动主干自主切分与支节萌发
+                n_init_grow = random.randint(1, 3)
+                for _ in range(n_init_grow):
+                    g, _ = mutate_graph_physics_guided(
+                        g, generation=1, max_generations=n_generations,
+                        z_in_re=14.0, z_in_im=8.0,
+                        harmonic_trap_needed=(i % 2 == 0)
+                    )
+            tune_individual_lamarckian(g, evaluator.sp_simulator, run_id=f"init_tune_{i}")
+            ind = DualFidelityIndividual(graph=g)
+            ind.evaluate(evaluator, run_id=f"init_{i}")
+            population.append(ind)
 
-    # 初始化 checkpoint: 记录 gen_0 基线, 便于与后续代对比 (起步即落盘, 中途可查)
-    _write_checkpoint(results_dir, ckpt_dir, best_ind, executor, gen=0,
-                      pop_info={"gen_time_sec": None, "done_gens": 0, "progress": 0.00})
+        # 初次 ε-快速非支配排序与拥挤距离计算
+        fronts = NSGA2Selector.fast_non_dominated_sort(population, epsilon=NSGA2Selector.EPSILON_DEFAULT)
+        for front in fronts:
+            NSGA2Selector.calculate_crowding_distance(front)
+
+        # 寻找初始最优个体 (Front 0 中 ε-可行且 PAE 最高者，若不可行则 CV 最小者)
+        feasible_f0 = [ind for ind in fronts[0] if ind.constraint_violation <= NSGA2Selector.EPSILON_DEFAULT]
+        if feasible_f0:
+            feasible_f0.sort(key=lambda x: x.f1)
+            best_ind = copy.deepcopy(feasible_f0[0])
+        else:
+            population.sort(key=lambda x: (x.constraint_violation, x.fitness))
+            best_ind = copy.deepcopy(population[0])
+
+        best_pae_init = getattr(best_ind.result, 'pae_weighted', best_ind.result.pae_at_33)
+        best_pout_init = getattr(best_ind.result, 'pout_min', best_ind.result.pout_at_33)
+        hb_status_init = f"PAE={best_pae_init:.2f}% | Pout={best_pout_init:.2f}dBm" if best_ind.result.fidelity_level == "FULL_HB" else f"S11={best_ind.result.mean_s11_band:.2f}dB"
+        print(f"  初始化完成! Front 0 个体数={len(fronts[0])} | 当前最优: [{best_ind.result.fidelity_level}] | TL数={best_ind.graph.get_component_count()} | {hb_status_init} | CV={best_ind.constraint_violation:.3f}")
+
+        # 初始化 checkpoint: 记录 gen_0 基线, 便于与后续代对比 (起步即落盘, 中途可查)
+        _write_checkpoint(results_dir, ckpt_dir, best_ind, executor, gen=0,
+                          pop_info={"gen_time_sec": None, "done_gens": 0, "progress": 0.00})
 
     # 2. 世代演化循环 (双层模因架构: 外层 NSGA-II 帕累托非支配前沿 + 内层拉马克局域微调)
     print("\n[Step 2/3] 开始双层模因多目标演化循环 (NSGA-II 帕累托前沿 + 拉马克物理微调)...")
-    history = []
 
-    for gen in range(1, n_generations + 1):
+    for gen in range(start_gen, n_generations + 1):
         gen_start = time.time()
+
+        # 断点续训 (版本十一 #20): 检测优雅停止请求 (STOP_REQUEST 文件), 本代不跑直接保存退出
+        if _stop_requested(ckpt_dir):
+            print(f"  [Gen {gen:02d}] 检测到 STOP_REQUEST 停止请求, 保存断点快照后优雅退出。")
+            _save_resume_state(ckpt_dir, population, best_ind, gen - 1)
+            return best_ind
         offspring_pop: List[DualFidelityIndividual] = []
 
         # 生成 pop_size 个子代个体
@@ -396,6 +480,9 @@ def run_dual_fidelity_evolution(
                           pop_info={"gen_time_sec": round(gen_time, 1),
                                     "done_gens": gen,
                                     "progress": round(gen / n_generations, 4)})
+
+        # 断点续训 (版本十一 #20): 每代落盘完整种群快照, 支持中途停机后 --resume 续跑
+        _save_resume_state(ckpt_dir, population, best_ind, gen)
 
     # 收尾 checkpoint: 标志着演化已全部完成
     _write_checkpoint(results_dir, ckpt_dir, best_ind, executor, gen=n_generations,
@@ -546,12 +633,19 @@ def _write_evolution_report(best_ind: DualFidelityIndividual, history: list, tot
 
 
 if __name__ == '__main__':
+    _ap = argparse.ArgumentParser(description="双保真度 S+HB 闭环驱动演化 (版本十一)")
+    _ap.add_argument("--resume", action="store_true",
+                     help="从断点快照 resume_state.pkl 续跑 (配合 #20 断点续训)")
+    _ap.add_argument("--gen", type=int, default=None, help="覆盖演化代数 (默认取 config.N_GENERATIONS)")
+    _ap.add_argument("--pop", type=int, default=None, help="覆盖种群规模 (默认取 config.POP_SIZE)")
+    _args = _ap.parse_args()
     try:
         run_dual_fidelity_evolution(
-            pop_size=getattr(config, 'POP_SIZE', 20),
-            n_generations=getattr(config, 'N_GENERATIONS', 30),
+            pop_size=_args.pop if _args.pop else getattr(config, 'POP_SIZE', 20),
+            n_generations=_args.gen if _args.gen else getattr(config, 'N_GENERATIONS', 30),
             elite_count=getattr(config, 'ELITE_COUNT', 3),
-            mutation_rate=getattr(config, 'MUTATION_RATE', 0.85)
+            mutation_rate=getattr(config, 'MUTATION_RATE', 0.85),
+            resume=_args.resume
         )
     except Exception as _e:
         import traceback as _tb
