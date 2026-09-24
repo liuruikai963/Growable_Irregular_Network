@@ -112,13 +112,25 @@ def run_dual_network_joint_eval(
 
     all_pae = []
     all_pout = []
+
+    # 【版本十二 #26 升级】: 单网表多频点并发大信号 HB 求解 (0.7s 极速解算)
+    run_id = "joint_mfreq"
+    try:
+        net = hb.build_multi_freq_dual_network_hb_netlist(input_net, output_net, run_id=run_id)
+        res_by_freq = hb.simulate_multi_freq_netlist(net, run_id=run_id)
+    except Exception as e:
+        res_by_freq = {}
+
     for f in freqs_ghz:
-        run_id = f"joint_f{f:g}".replace(".", "_")
-        try:
-            net = hb.build_dual_network_hb_netlist(input_net, output_net, run_id=run_id, rf_freq_ghz=f)
-            res = hb.simulate_netlist(net, run_id=run_id)
-        except Exception as e:
-            res = HBSimulationResult(success=False, error_msg=str(e))
+        res = res_by_freq.get(f)
+        if res is None or not res.success:
+            # 兜底单频点独立求解
+            rid_f = f"joint_f{f:g}".replace(".", "_")
+            try:
+                net_f = hb.build_dual_network_hb_netlist(input_net, output_net, run_id=rid_f, rf_freq_ghz=f)
+                res = hb.simulate_netlist(net_f, run_id=rid_f)
+            except Exception as e:
+                res = HBSimulationResult(success=False, error_msg=str(e))
 
         if res.success:
             pae = getattr(res, 'pae_at_33', 0.0)

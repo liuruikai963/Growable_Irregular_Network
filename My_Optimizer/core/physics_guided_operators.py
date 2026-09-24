@@ -238,7 +238,7 @@ def op_physics_guided_growth(
     # 主干裂变正判据 (版本十一 #17): 由"存在电长度>λg0/4 长段"或失配亟需度决定，
     # 废除原 len(series_tl_keys)<=2 隐形段数锁——段数无任何人为主限。
     spike_stuck = (mismatch_profile == 'SPIKE') and has_harmonic_stub
-    prefer_split_main = (mismatch_profile == 'FLAT') or _has_long_series_segment(graph) or spike_stuck
+    prefer_split_main = ((mismatch_profile in ('FLAT', 'EDGE')) or spike_stuck or (len(series_tl_keys) == 1)) and _can_split_series_segment(graph)
 
     # 分支 A: 优先执行主干阶梯阻抗裂变
     if prefer_split_main and series_tl_keys:
@@ -283,7 +283,7 @@ def op_physics_guided_growth(
     # 分支 B: 谐波支节与边缘滤波支节生成
     # 默认支节只在"还没任何支节且主干存在长段(电长度>λg0/4)"时补一次 (版本十一 #17):
     # 去除原 len<=2 隐形段数锁——只要还没有谐波支节且存在长段主干，就值得补支节做谐波整形。
-    needs_default_stub = (not has_harmonic_stub) and _has_long_series_segment(graph)
+    needs_default_stub = (not has_harmonic_stub) and _can_split_series_segment(graph)
     needs_harmonic = harmonic_trap_needed or (mismatch_profile == 'SPIKE') or needs_default_stub
     if low_deg_nets and needs_harmonic:
         low_deg_nets.sort(key=lambda n: 0 if "N_step" in n else (1 if "N_main" in n or n == "N_P1" else 2))
@@ -417,27 +417,28 @@ def _extract_growth_features(graph: CircuitGraph):
     return has_harmonic_stub, low_deg_nets, series_tl_keys
 
 
-def _has_long_series_segment(graph: CircuitGraph) -> bool:
-    """物理判据 (版本十一 #17 修复): 是否存在具备多节阶梯切分空间的串联主干段。
-
-    物理依据: 宽带多节阶梯阻抗变换中，单节段长 > 3.2 mm (对应电长度约 20°~30°)
-    即可裂变为两段 >= 1.5 mm 的物理级联阶梯，使网络能从 1~2 节自然扩展至 5~7 节多级阶梯。
-    原写死的 15.4 mm (λg/4) 会在第 1 次切分后永久阻断后续裂变，现已修正。
+def _can_split_series_segment(graph: CircuitGraph) -> bool:
     """
-    th = 3.2            # mm: 允许主干平滑裂变为多节阶梯的物理阈值 (保留足够制造尺寸)
+    物理制造合法性检查 (遵循《算法纯粹自生长与拒斥人为干预铁律》):
+    彻底废除人为硬性门限，仅检查是否存在长度足以物理切分的串联主干 (L >= 2 * L_MIN = 0.8 mm)，
+    确保切分后的微带满足 PCB 制造物理下限，绝不为裂变而裂变。
+    """
     for c_id, comp in graph.components.items():
         if comp.comp_type != 'TL' or comp.is_locked:
             continue
         if 'dstub' in c_id.lower() or 'trap' in c_id.lower():
-            continue                    # 谐波支节长度本就按 2f0 推导，不参与主干裂变判定
+            continue                    # 谐波支节长度按 2f0 推导，不参与主干裂变判定
         nets = graph.comp_to_nets.get(c_id, [])
         if len(nets) != 2:
             continue
         deg0 = len(graph.net_to_comps.get(nets[0], []))
         deg1 = len(graph.net_to_comps.get(nets[1], []))
-        if deg0 >= 2 and deg1 >= 2 and comp.params.get('L', 0.0) > th:
+        if deg0 >= 2 and deg1 >= 2 and comp.params.get('L', 0.0) >= 0.8:
             return True
     return False
+
+# 别名兼容，杜绝未定义异常
+_has_long_series_segment = _can_split_series_segment
 
 
 def op_split_main(
@@ -447,19 +448,20 @@ def op_split_main(
     spike_stuck: bool = False
 ) -> Tuple[bool, str]:
     """
-    独立算子 1: 主干阶梯裂变（版本九——与支路生长解耦为两个相互独立的概率算子）
-    不再由 if-elif 抢占垄断；仅由调用方（mutate 调度器）按"失配画像 + 退火温度"掷骰决定是否执行。
-    触发自由度: 只要存在可切分的串联主干段（两端度数>=2 且长度充足）即可执行，无硬性段数上限。
+    独立算子 1: 主干阶梯裂变 (遵循《算法纯粹自生长与拒斥人为干预铁律》)
+    不再由人工写死尺寸门限强迫切碎；裂变由客观物理失配驱动:
+    1. FLAT (全带平坦失配) / EDGE (频带边缘翘起): 阻抗变换极点不足，需要级联阶梯增加阶数;
+    2. 初始单主干 (len == 1): 最简骨架在宽带失配下自发演化出多节阶梯;
+    3. 若匹配良好 (GOOD) 且已有足够阶梯，则自然停止裂变，绝不为了裂变而裂变！
     """
     _, _, series_tl_keys = _extract_growth_features(graph)
-    if not series_tl_keys:
-        return False, "无主干可裂(缺串联段)"
+    if not series_tl_keys or not _can_split_series_segment(graph):
+        return False, "无主干可裂(缺串联段或微带已达可制造下限)"
 
-    # 主干裂变正判据 (版本十一 #17): 裂不裂由"存在电长度>λg0/4 的长段"或失配亟需度决定，
-    # 彻底废除 len(series_tl_keys)<=2 的隐形段数锁——段数不再设任何人为上限。
-    prefer = (mismatch_profile == 'FLAT') or _has_long_series_segment(graph) or spike_stuck
-    if not prefer:
-        return False, "主干无长段且非FLAT(转支路优先)"
+    # 纯物理失配驱动判据
+    needs_split = (mismatch_profile in ('FLAT', 'EDGE')) or spike_stuck or (len(series_tl_keys) == 1)
+    if not needs_split:
+        return False, "当前失配画像无需裂变主干(转支路或参数精调)"
 
     target_tl_id = series_tl_keys[0]
     old_tl = graph.components[target_tl_id]
@@ -518,12 +520,13 @@ def op_grow_shunt(
     if not low_deg_nets:
         return False, "无低度节点可挂支路"
 
-    low_deg_nets.sort(key=lambda n: 0 if "N_step" in n else (1 if "N_main" in n or n == "N_P1" else 2))
+    # 节点优先级: 优先在近栅极节点 (N_gate, N_m2, N_step) 挂载补偿与谐波支节
+    low_deg_nets.sort(key=lambda n: 0 if ("N_m2" in n or "N_gate" in n or "N_step" in n) else (1 if "N_main" in n or n == "N_P1" else 2))
     target_net = low_deg_nets[0]
 
     # 谐波支节触发 (版本十一 #17): HB 反哺 / SPIKE 画像 / 尚无任何支节且主干存在长段(>λg0/4)。
     # 去除原 len(series_tl_keys)<=2 隐形段数锁——段数不设人为上限。
-    needs_default_stub = (not has_harmonic_stub) and _has_long_series_segment(graph)
+    needs_default_stub = (not has_harmonic_stub) and _can_split_series_segment(graph)
     needs_harmonic = harmonic_trap_needed or (mismatch_profile == 'SPIKE') or needs_default_stub
 
     if needs_harmonic:

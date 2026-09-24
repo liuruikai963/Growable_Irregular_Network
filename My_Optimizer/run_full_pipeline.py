@@ -85,12 +85,45 @@ def _run_script(stage: dict, extra_args: list):
     print(f"{datetime.now().strftime('%H:%M:%S')} <<< 阶段{stage['n']} 完成", flush=True)
 
 
+def _render_all_pipeline_structures():
+    """自动化流水线收官: 一键自动渲染输出三端口与输入二端口出版级拓扑与物理版图"""
+    print("\n" + "=" * 78)
+    print("  [电路结构自动可视化] 正在生成最新出版级原理图与物理版图 (View a/b)...")
+    print("=" * 78)
+    try:
+        core_dir = os.path.join(CURRENT_DIR, "core")
+        if core_dir not in sys.path:
+            sys.path.insert(0, core_dir)
+        from circuit_schematic_renderer import CircuitSchematicRenderer
+        renderer = CircuitSchematicRenderer(dpi=300)
+
+        # 1. 渲染输出三端口
+        out_net = os.path.join(CURRENT_DIR, "results", "proposed_dual_fidelity", "best_3port_circuit.net")
+        if os.path.exists(out_net):
+            out_png = os.path.join(CURRENT_DIR, "results", "proposed_dual_fidelity", "最优输出三端口电路结构图.png")
+            renderer.render_from_file(out_net, out_png)
+            print(f"  * [输出三端口] 结构图已生成: {out_png}")
+
+        # 2. 渲染输入二端口
+        in_net = os.path.join(CURRENT_DIR, "results", "input_network", "best_input_network.net")
+        if os.path.exists(in_net):
+            in_png = os.path.join(CURRENT_DIR, "results", "input_network", "最优输入二端口电路结构图.png")
+            renderer.render_from_file(in_net, in_png)
+            print(f"  * [输入二端口] 结构图已生成: {in_png}")
+
+        print("  [电路结构自动可视化] 双网原理图与物理版图一体化图纸更新完毕。")
+    except Exception as e:
+        print(f"  [警告] 自动渲染流水线结构图遇到轻微异常: {e}")
+
+
 def main():
     ap = argparse.ArgumentParser(description="My_Optimizer 三阶段一键流水线 (#13)")
     ap.add_argument("--stage", type=int, default=None,
                     help="只跑指定阶段 (1=输出演化, 2=输入演化, 3=双网合体评估)")
     ap.add_argument("--force-stage", type=int, default=None,
                     help="强制重跑指定阶段 (无视已完成标记)")
+    ap.add_argument("--force-all", action="store_true",
+                    help="强制从头完整重跑全部三阶段 (1->2->3，无视旧产物)")
     ap.add_argument("--resume", action="store_true",
                     help="演化阶段传入 --resume (从断点续跑, 默认仅对未完成阶段自动续跑)")
     args = ap.parse_args()
@@ -113,15 +146,18 @@ def main():
         seq = list(STAGES)
 
     for stage in seq:
-        forced = (args.force_stage == stage["n"])
+        forced = (args.force_stage == stage["n"]) or args.force_all
         already = stage["done"]()
         if already and not forced:
-            print(f"[阶段{stage['n']}] 已完成产物在场, 复用跳过。 (用 --force-stage {stage['n']} 强制重跑)")
+            print(f"[阶段{stage['n']}] 已完成产物在场, 复用跳过。 (用 --force-stage {stage['n']} 或 --force-all 强制重跑)")
             continue
         extra = []
         if args.resume and stage["n"] in (1, 2):
             extra.append("--resume")
         _run_script(stage, extra)
+
+    # 流水线执行完毕后自动触发双网结构图渲染
+    _render_all_pipeline_structures()
 
     print("\n" + "=" * 78)
     print("  三阶段流水线执行完毕。")

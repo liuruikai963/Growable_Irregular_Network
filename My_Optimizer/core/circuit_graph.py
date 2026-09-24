@@ -401,7 +401,9 @@ def create_initial_skeleton() -> CircuitGraph:
 
 def create_3port_skeleton() -> CircuitGraph:
     """
-    创建创新点二核心：Drain–RF–VDD 三端口初始一体化骨架
+    创建创新点二核心：Drain–RF–VDD 三端口最简初始一体化骨架
+    遵循《算法纯粹自生长与拒斥人为干预铁律》:
+    初始骨架必须为最简 1 根单主干物理骨架，绝不预制多节阶梯阻抗变换器！
     
     物理拓扑结构:
       Port 1 (P_Drain): 芯片漏极连接点 (N_drain_net)
@@ -411,8 +413,8 @@ def create_3port_skeleton() -> CircuitGraph:
       内置器件:
         - C_Block: 15.0 pF 隔直电容 (串联在 N_main_rf 与 N_rf_out 之间, 锁定)
         - C_Bypass: 15.0 pF 射频旁路电容 (并联在 N_vdd_in 与 N_GND 之间, 锁定)
-        - TL_main: 主 RF 微带线 (连接 N_drain_net 与 N_main_rf)
-        - TL_bias: 偏置高阻微带线 (连接 N_drain_net 与 N_vdd_in, W=0.6mm, L=15mm)
+        - TL_main: 单根最简主 RF 微带线 (连接 N_drain_net 与 N_main_rf, 供算法自主裂变)
+        - TL_bias: 偏置高阻微带线 (连接 N_drain_net 与 N_vdd_in, W=0.9mm, L=16mm)
     """
     g = CircuitGraph("3Port_Drain_RF_VDD_Skeleton")
 
@@ -430,9 +432,9 @@ def create_3port_skeleton() -> CircuitGraph:
     g.add_component(c_block)
     g.add_component(c_bypass)
 
-    # 3. 初始主路与偏置传输线 (最简单微带主干起步，L=16.0mm 对应 2.8GHz 约四分之一导波长)
-    tl_main = ComponentNode(node_id="TL_main", comp_type="TL", params={"W": 2.20, "L": 16.0})
-    tl_bias = ComponentNode(node_id="TL_bias", comp_type="TL", params={"W": 0.60, "L": 15.0})
+    # 3. 最简单主干与偏置微带 (体现从零自主演化生长，严禁人工预制多节阶梯初值)
+    tl_main = ComponentNode(node_id="TL_main", comp_type="TL", params={"W": 2.83, "L": 11.5})
+    tl_bias = ComponentNode(node_id="TL_bias", comp_type="TL", params={"W": 0.90, "L": 16.0})
     g.add_component(tl_main)
     g.add_component(tl_bias)
 
@@ -449,19 +451,15 @@ def create_3port_skeleton() -> CircuitGraph:
     g.add_net(n_gnd)
 
     # 5. 拓扑连线
-    # Drain 节点 (Tee Junction: 连芯片漏极、主微带线、偏置微带线)
     g.connect("P_Drain", "N_drain_net")
     g.connect("TL_main", "N_drain_net")
     g.connect("TL_bias", "N_drain_net")
 
-    # 主 RF 路径: TL_main -> N_main_rf -> C_Block -> N_rf_out -> P_RF_Out
     g.connect("TL_main", "N_main_rf")
     g.connect("C_Block", "N_main_rf")
     g.connect("C_Block", "N_rf_out")
     g.connect("P_RF_Out", "N_rf_out")
 
-    # VDD 偏置路径: TL_bias -> N_vdd_in -> P_VDD
-    # 同时 C_Bypass 旁路接地: N_vdd_in -> C_Bypass -> N_GND
     g.connect("TL_bias", "N_vdd_in")
     g.connect("P_VDD", "N_vdd_in")
     g.connect("C_Bypass", "N_vdd_in")
@@ -475,69 +473,48 @@ def create_3port_skeleton() -> CircuitGraph:
 def create_input_skeleton() -> CircuitGraph:
     """
     版本十一 #8-B: 输入匹配网络二端口初始骨架 (Source–Gate + 栅偏置 λ/4 支路联合演化)
+    遵循《算法纯粹自生长与拒斥人为干预铁律》:
+    初始骨架必须为最简 1 根单主干物理骨架，绝不预制多节阶梯阻抗变换器！
 
     物理拓扑:
-      Port 1 (P_Drain): 50Ω 射频源口 (N_source)  —— 复用 netlist 生成器的 P_Drain→N_P1 映射
-      Port 2 (P_RF_Out): 栅口 (N_gate)           —— 复用 P_RF_Out→N_P2 映射, 接 CGH40010F 栅极路径
+      Port 1 (P_Drain): 50Ω 射频源口 (N_source)
+      Port 2 (P_RF_Out): 栅口 (N_gate)
       内置器件:
-        - TL_main1 / TL_main2 / TL_main3: 三节阶梯主匹配微带 (源→栅逐级级联, 宽带阻抗变换)。
-          初值取自 2026-09-23 MVP 实证最优 M3_long 几何 (W/L 0.65/9.5·0.50/8.5·0.38/7.5),
-          该组在真实双网三频点 HB 下将高边欠驱动系统性修复 (minPAE 40.52→48.08%),
-          消除"单节 λ/4 窄带匹配导致高边崩塌"的起步死区; 各节 W/L 仍交由拉马克精调与
-          物理算子裂变/调谐自由演化, 非锁定模板。
-        - TL_bias: 栅偏置 λ/4 高阻线 (连接 N_gate 与地, 谐波终端角色——将 VGS 交流短路到 2f₀,
-                   随网络演化其接入节点/长度, 复用输出偏置的"供电-匹配"对称口径)
-
-    栅极偏置 VGS: 电压标量直接叠加于栅节点 (N_gate)，因栅极电流≈0 不占用端口、不流经网络供电。
-    二端口退化: 无 P_VDD → generate_sparam_netlist 自动仅出 P1/P2，S11 源反射 / S21 源→栅。
+        - TL_main: 单根最简主匹配微带 (连接源与栅, 供算法自主裂变与阶梯生长)
+        - TL_bias: 栅偏置 λ/4 高阻线 (连接 N_gate 与交流地, 供算法自主演化谐波终端)
     """
-    g = CircuitGraph("2Port_Source_Gate_MultiSec_Skeleton")
+    g = CircuitGraph("2Port_Source_Gate_Minimal_Skeleton")
 
-    # 1. 端口定义 (P_Drain=源, P_RF_Out=栅; 复用 netlist 的 P1/P2 映射)
+    # 1. 端口定义
     p_src = ComponentNode(node_id="P_Drain", comp_type="Port", params={"Z0": 50.0}, is_locked=True)
-    p_gate = ComponentNode(node_id="P_RF_Out", comp_type="Port", params={"Z0": 200.0}, is_locked=True)
+    p_gate = ComponentNode(node_id="P_RF_Out", comp_type="Port", params={"Z0": 50.0}, is_locked=True)
     g.add_component(p_src)
     g.add_component(p_gate)
 
-    # 2. 三节阶梯主匹配 (低阻降阶阶梯: 50Ω -> 30Ω -> 18Ω -> 真实栅口 ~2.8Ω) + 栅偏置 λ/4 高阻线
-    #    物理依据: 真实 CGH40010F 栅极看入复阻抗约为 2.78 + 8.20j Ω，由 50Ω 源向低阻栅极变换需渐进加宽微带
-    tl_main1 = ComponentNode(node_id="TL_main1", comp_type="TL", params={"W": 1.66, "L": 5.0})
-    tl_main2 = ComponentNode(node_id="TL_main2", comp_type="TL", params={"W": 3.50, "L": 4.5})
-    tl_main3 = ComponentNode(node_id="TL_main3", comp_type="TL", params={"W": 6.00, "L": 4.0})
+    # 2. 最简单主干微带与偏置微带 (严禁人工预制多节阶梯初值)
+    tl_main = ComponentNode(node_id="TL_main", comp_type="TL", params={"W": 1.66, "L": 10.0})
     tl_bias = ComponentNode(node_id="TL_bias", comp_type="TL", params={"W": 0.60, "L": 15.4})
-    g.add_component(tl_main1)
-    g.add_component(tl_main2)
-    g.add_component(tl_main3)
+    g.add_component(tl_main)
     g.add_component(tl_bias)
 
-    # 4. 网络连接点
+    # 3. 网络连接点
     n_source = NetNode("N_source")
-    n_m1 = NetNode("N_m1")
-    n_m2 = NetNode("N_m2")
     n_gate = NetNode("N_gate")
-    n_gnd = NetNode("N_GND", is_ground=True)   # 栅偏置 λ/4 线远端交流接地 (VGS 电压源内阻≈0 = 交流短路)
+    n_gnd = NetNode("N_GND", is_ground=True)
     g.add_net(n_source)
-    g.add_net(n_m1)
-    g.add_net(n_m2)
     g.add_net(n_gate)
     g.add_net(n_gnd)
 
-    # 5. 拓扑连线
-    # 源口 -> TL_main1 -> TL_main2 -> TL_main3 -> 栅口 (三节宽带阶梯);
-    # 栅偏置 TL_bias 从 N_gate 分出接地 (λ/4 在 2f₀ 呈短路=谐波终端)
+    # 4. 拓扑连线
     g.connect("P_Drain", "N_source")
-    g.connect("TL_main1", "N_source")
-    g.connect("TL_main1", "N_m1")
-    g.connect("TL_main2", "N_m1")
-    g.connect("TL_main2", "N_m2")
-    g.connect("TL_main3", "N_m2")
-    g.connect("TL_main3", "N_gate")
+    g.connect("TL_main", "N_source")
+    g.connect("TL_main", "N_gate")
     g.connect("P_RF_Out", "N_gate")
     g.connect("TL_bias", "N_gate")
     g.connect("TL_bias", "N_GND")
 
-    g._comp_counter = 6
-    g._net_counter = 5
+    g._comp_counter = 2
+    g._net_counter = 3
     return g
 
 

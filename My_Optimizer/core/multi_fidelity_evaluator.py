@@ -74,15 +74,32 @@ class MultiFidelityResult:
     constraint_violation: float = 999.0  # CV (0.0 为完全可行)
 
 
+def is_graph_geometrically_valid(graph: CircuitGraph) -> Tuple[bool, str]:
+    """版本十二 #29: 前置拓扑几何死区 0 耗时瞬杀 (纯 Python 内存级合法性瞬杀)"""
+    total_len = 0.0
+    for c_id, comp in graph.components.items():
+        if comp.comp_type == 'TL':
+            w = comp.params.get('W', 0.0)
+            l = comp.params.get('L', 0.0)
+            if w < 0.20 or w > 12.0:
+                return False, f"微带宽度异常: W={w:.2f}mm 超出 [0.2, 12.0]"
+            if l < 0.20 or l > 35.0:
+                return False, f"微带长度异常: L={l:.2f}mm 超出 [0.2, 35.0]"
+            total_len += l
+    if total_len > 80.0:
+        return False, f"微带总长超标: {total_len:.1f}mm > 80mm"
+    return True, "几何合法"
+
+
 class MultiFidelityEvaluator:
     """
-    双保真度级联评估器
+    双保真度级联评估器 (版本十二 #26/27/29 极速演化升级)
     """
     def __init__(
         self,
         enable_hb: bool = True,
-        s11_gate_db: float = -9.5,       # S11 门禁阈值 (收紧至物理合理的 -9.5 dB，有效拦截劣质个体，杜绝HB泛滥)
-        s21_gate_db: float = -2.0,       # S21 门禁阈值 (保证通带透射效率)
+        s11_gate_db: float = -9.5,       # S11 门禁阈值
+        s21_gate_db: float = -2.0,       # S21 门禁阈值
         r_dc_gate_ohm: float = 0.30,     # 直流电阻门禁阈值
         pae_target: float = 75.0,        # 目标 PAE (%)
         pout_min_dbm: float = 40.8,      # 饱和输出功率达标线 (dBm, 12W 真实额定达标线)
@@ -94,10 +111,9 @@ class MultiFidelityEvaluator:
         self.r_dc_gate_ohm = r_dc_gate_ohm
         self.pae_target = pae_target
         self.pout_min_dbm = pout_min_dbm
-        self._eval_cache: dict = {}      # 评估结果哈希缓存，命中时 0 耗时返回，大幅加速演化
-        
+        self._eval_cache: dict = {}      # 评估结果哈希缓存
+
         # 初始化底层仿真器 (1.8 ~ 3.6 GHz 超宽带)
-        # Port 1 设定为芯片漏极最佳基波实部阻抗 14.0 Ohm，消除由于 50 Ohm 终接带来的虚假反射
         self.sp_simulator = ADSSimulator(
             f_start_ghz=1.6,
             f_stop_ghz=4.2,
@@ -116,11 +132,7 @@ class MultiFidelityEvaluator:
         )
         
         if self.enable_hb:
-            # 配置高速单点/核心点 HB 仿真 (中心频点 2.7 GHz, Pin = 33.0 dBm 额定饱和点，Order=5)
             self.hb_simulator = ADSHBSimulator(
-                rf_freq_ghz=2.7,
-                vds=28.0,
-                vgs=-2.7,
                 pin_start=33.0,
                 pin_stop=33.0,
                 pin_step=1.0,
@@ -140,41 +152,63 @@ class MultiFidelityEvaluator:
             parts.append(f"{c_id}({c.comp_type}|{nets}|{p_str})")
         return ";".join(parts)
 
-    def evaluate(self, graph: CircuitGraph, run_id: str = "mf_eval") -> MultiFidelityResult:
+    def evaluate(self, graph: CircuitGraph, run_id: str = "mf_eval", generation: int = 1, max_gen: int = 25) -> MultiFidelityResult:
         """
         执行双保真度级联评估流程:
-        [缓存命中快速直出] -> [图拓扑不变量初检] -> [Stage 1: S参数门禁] -> [Stage 2: HB非线性精评]
+        [缓存命中快速直出] -> [前置几何合法性瞬杀] -> [图拓扑不变量初检] -> [Stage 1: S参数门禁] -> [Stage 2: 三频点合并HB求解]
         """
         # 0. 拓扑与参数特征缓存命中检查 (零仿真耗时秒级直出)
         sig = self._get_graph_signature(graph)
         if sig in self._eval_cache:
             return copy.deepcopy(self._eval_cache[sig])
-        # 1. 图拓扑不变量零开销检查
-        inv_valid, inv_msg, inv_metrics = graph.check_topological_invariants()
-        tl_count = sum(1 for c in graph.components.values() if c.comp_type == 'TL')
-        if not inv_valid:
-            return MultiFidelityResult(
+
+        # 0.1 版本十二 #29: 前置拓扑几何死区 0 耗时瞬杀 (纯 Python 内存级)
+        geo_valid, geo_msg = is_graph_geometrically_valid(graph)
+        if not geo_valid:
+            res_geo = MultiFidelityResult(
                 success=False,
                 fidelity_level="GATEKEEPER_FAILED",
                 fitness=999.0,
                 f1=0.0,
                 f2=0.0,
+                f3=0.0,
+                constraint_violation=800.0,
+                error_msg=f"前置几何死区瞬杀: {geo_msg}"
+            )
+            self._eval_cache[sig] = copy.deepcopy(res_geo)
+            return res_geo
+
+        # 1. 图拓扑不变量零开销检查
+        inv_valid, inv_msg, inv_metrics = graph.check_topological_invariants()
+        if not inv_valid:
+            res_inv = MultiFidelityResult(
+                success=False,
+                fidelity_level="GATEKEEPER_FAILED",
+                fitness=999.0,
+                f1=0.0,
+                f2=0.0,
+                f3=0.0,
                 constraint_violation=500.0,
                 error_msg=f"违背拓扑不变量: {inv_msg}"
             )
+            self._eval_cache[sig] = copy.deepcopy(res_inv)
+            return res_inv
 
         # 2. Stage 1: 小信号 S 参数超轻量门禁 (<0.02s)
         sp_res = self.sp_simulator.simulate(graph, run_id=f"sp_{run_id}")
         if not sp_res.success:
-            return MultiFidelityResult(
+            res_sp_fail = MultiFidelityResult(
                 success=False,
                 fidelity_level="GATEKEEPER_FAILED",
                 fitness=900.0,
                 f1=0.0,
                 f2=0.0,
+                f3=0.0,
                 constraint_violation=400.0,
                 error_msg=f"S参数仿真失败: {sp_res.error_msg}"
             )
+            self._eval_cache[sig] = copy.deepcopy(res_sp_fail)
+            return res_sp_fail
 
         # 提取中心频点阻抗 Zin = 50 * (1 + S11) / (1 - S11)
         z_re, z_im = 50.0, 0.0
@@ -190,10 +224,12 @@ class MultiFidelityEvaluator:
         # 提取直流电阻
         r_dc = inv_metrics.get("R_dc_Ohm", 0.0)
 
-        # 判断是否通过 Stage 1 门禁 (版本十一 #14: 门禁改为"带内最差频点"判定，
-        # 用 max_s11_band 替换 mean_s11_band，拦截"单点好全带差"的假匹配个体，杜绝 HB 泛滥)
+        # 版本十二 #27: 自适应动态退火爬坡门禁 (早期放宽至 -5dB，晚期收紧至 -10.5dB)
+        gen_ratio = min(1.0, max(0.0, generation / max_gen))
+        current_s11_gate = -5.0 + (-5.5) * gen_ratio
+
         gate_passed = (
-            sp_res.max_s11_band <= self.s11_gate_db and
+            sp_res.max_s11_band <= current_s11_gate and
             sp_res.mean_s21_band >= self.s21_gate_db and
             r_dc <= self.r_dc_gate_ohm
         )
@@ -201,8 +237,8 @@ class MultiFidelityEvaluator:
         if not gate_passed or not self.enable_hb:
             # 未通过门禁或未开启 HB：直接按 S 参数适应度结算，拦截进入大信号
             penalty = 0.0
-            if sp_res.max_s11_band > self.s11_gate_db:
-                penalty += (sp_res.max_s11_band - self.s11_gate_db) * 2.0
+            if sp_res.max_s11_band > current_s11_gate:
+                penalty += (sp_res.max_s11_band - current_s11_gate) * 2.0
             if sp_res.mean_s21_band < self.s21_gate_db:
                 penalty += (self.s21_gate_db - sp_res.mean_s21_band) * 15.0
 
@@ -213,6 +249,7 @@ class MultiFidelityEvaluator:
                 fitness=round(fit_val, 4),
                 f1=0.0,
                 f2=0.0,
+                f3=0.0,
                 constraint_violation=round(50.0 + penalty, 4),
                 sp_result=sp_res,
                 mean_s11_band=sp_res.mean_s11_band,
@@ -226,23 +263,28 @@ class MultiFidelityEvaluator:
             self._eval_cache[sig] = copy.deepcopy(sp_only_res)
             return sp_only_res
 
-        # 3. Stage 2: 大信号 HB 非线性真值深度评估 (1.8/2.7/3.6 GHz 三频点联合加权)
-        # 通过门禁的精英个体，生成网表送入 ADS HB
+        # 3. Stage 2: 版本十二 #26 ADS 三频点单网表合并大信号 HB 并发解算 (1.8/2.7/3.6 GHz)
         sp_netlist = self.translator.generate_sparam_netlist(graph)
         netlist_file = os.path.join(self.sp_simulator.work_dir, f"candidate_{run_id}.net")
         with open(netlist_file, "w", encoding="utf-8") as f:
             f.write(sp_netlist)
 
-        # 核心中心频点 2.7 GHz 优先评估 (权重 0.50)
         try:
-            hb_net_27 = self.hb_simulator.build_hb_netlist_for_netlist_file(netlist_file, run_id=f"hb27_{run_id}", rf_freq_ghz=2.7)
-            hb_res_27 = self.hb_simulator.simulate_netlist(hb_net_27, run_id=f"hb27_{run_id}")
+            hb_net_mf = self.hb_simulator.build_multi_freq_hb_netlist_for_netlist_file(
+                netlist_file, run_id=f"hbmf_{run_id}", pin_dbm=33.0, freq_start_ghz=1.8, freq_stop_ghz=3.6, freq_step_ghz=0.9
+            )
+            mf_res = self.hb_simulator.simulate_multi_freq_netlist(hb_net_mf, run_id=f"hbmf_{run_id}", pin_dbm=33.0)
+            hb_res_18 = mf_res.get(1.8) or HBSimulationResult(success=False)
+            hb_res_27 = mf_res.get(2.7) or HBSimulationResult(success=False)
+            hb_res_36 = mf_res.get(3.6) or HBSimulationResult(success=False)
         except Exception as e:
             hb_res_27 = HBSimulationResult(success=False, error_msg=str(e))
+            hb_res_18 = HBSimulationResult(success=False)
+            hb_res_36 = HBSimulationResult(success=False)
 
         if not hb_res_27.success:
             # HB 偶然未收敛时，使用 S 参数适应度加适度惩罚兜底
-            return MultiFidelityResult(
+            res_hb_fail = MultiFidelityResult(
                 success=True,
                 fidelity_level="SPARAM_ONLY",
                 fitness=sp_res.fitness + 10.0,
@@ -250,47 +292,31 @@ class MultiFidelityEvaluator:
                 mean_s11_band=sp_res.mean_s11_band,
                 mean_s21_band=sp_res.mean_s21_band,
                 mean_s31_band=sp_res.mean_s31_band,
-                r_dc=sp_res.r_dc,
+                r_dc=r_dc,
                 z_in_re=z_re,
                 z_in_im=z_im,
-                error_msg=f"HB 2.7GHz未收敛兜底: {hb_res_27.error_msg}"
+                error_msg=f"HB未收敛兜底: {hb_res_27.error_msg}"
             )
+            self._eval_cache[sig] = copy.deepcopy(res_hb_fail)
+            return res_hb_fail
 
+        pae_18 = hb_res_18.pae_at_33 if hb_res_18.success else 0.0
         pae_27 = hb_res_27.pae_at_33
+        pae_36 = hb_res_36.pae_at_33 if hb_res_36.success else 0.0
+
+        pout_18 = hb_res_18.pout_at_33 if hb_res_18.success else -99.0
         pout_27 = hb_res_27.pout_at_33
+        pout_36 = hb_res_36.pout_at_33 if hb_res_36.success else -99.0
+
+        pdc_18 = hb_res_18.pdc_at_33 if hb_res_18.success else 0.0
         pdc_27 = hb_res_27.pdc_at_33
+        pdc_36 = hb_res_36.pdc_at_33 if hb_res_36.success else 0.0
 
-        # 早阻断快速过滤：若中心频点 PAE < 46% 或 Pout < 39.5 dBm，拦截高低频求解避免浪费算力
-        if pae_27 < 46.0 or pout_27 < 39.5:
-            pae_18, pout_18, pdc_18 = pae_27, pout_27, pdc_27
-            pae_36, pout_36, pdc_36 = pae_27, pout_27, pdc_27
-            pae_weighted = pae_27
-            pout_min = pout_27
-            pdc_weighted = pdc_27
-        else:
-            # 扩展评估低频边界 1.8 GHz 与高频边界 3.6 GHz (各权重 0.25)
-            try:
-                hb_net_18 = self.hb_simulator.build_hb_netlist_for_netlist_file(netlist_file, run_id=f"hb18_{run_id}", rf_freq_ghz=1.8)
-                hb_res_18 = self.hb_simulator.simulate_netlist(hb_net_18, run_id=f"hb18_{run_id}")
-                pae_18 = hb_res_18.pae_at_33 if hb_res_18.success else pae_27 * 0.85
-                pout_18 = hb_res_18.pout_at_33 if hb_res_18.success else pout_27 - 0.5
-                pdc_18 = hb_res_18.pdc_at_33 if hb_res_18.success else pdc_27
-            except Exception:
-                pae_18, pout_18, pdc_18 = pae_27 * 0.85, pout_27 - 0.5, pdc_27
+        # 三频点联合加权指标 (1.8 GHz: 0.25, 2.7 GHz: 0.50, 3.6 GHz: 0.25)
+        pae_weighted = 0.25 * pae_18 + 0.50 * pae_27 + 0.25 * pae_36
+        pout_min = min(pout_18, pout_27, pout_36)
+        pdc_weighted = 0.25 * pdc_18 + 0.50 * pdc_27 + 0.25 * pdc_36
 
-            try:
-                hb_net_36 = self.hb_simulator.build_hb_netlist_for_netlist_file(netlist_file, run_id=f"hb36_{run_id}", rf_freq_ghz=3.6)
-                hb_res_36 = self.hb_simulator.simulate_netlist(hb_net_36, run_id=f"hb36_{run_id}")
-                pae_36 = hb_res_36.pae_at_33 if hb_res_36.success else pae_27 * 0.85
-                pout_36 = hb_res_36.pout_at_33 if hb_res_36.success else pout_27 - 0.5
-                pdc_36 = hb_res_36.pdc_at_33 if hb_res_36.success else pdc_27
-            except Exception:
-                pae_36, pout_36, pdc_36 = pae_27 * 0.85, pout_27 - 0.5, pdc_27
-
-            # 三频点联合加权指标 (1.8 GHz: 0.25, 2.7 GHz: 0.50, 3.6 GHz: 0.25)
-            pae_weighted = 0.25 * pae_18 + 0.50 * pae_27 + 0.25 * pae_36
-            pout_min = min(pout_18, pout_27, pout_36)
-            pdc_weighted = 0.25 * pdc_18 + 0.50 * pdc_27 + 0.25 * pdc_36
 
         # 4. 计算 NSGA-II 纯客观物理多目标向量与约束违背量
         #    版本十-A: 真正立起"带内全频点一致性"为第三目标轴 f3 (最低频点 PAE),

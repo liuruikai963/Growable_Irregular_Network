@@ -23,7 +23,7 @@ import os
 import sys
 import copy
 from dataclasses import dataclass, field
-from typing import Optional, List
+from typing import Optional, List, Tuple
 
 from ads_simulator import ADSSimulator, SimulationResult
 from circuit_graph import CircuitGraph
@@ -55,25 +55,38 @@ class InputNetworkResult:
     error_msg: str = ""
 
 
+def is_input_graph_geometrically_valid(graph: CircuitGraph) -> Tuple[bool, str]:
+    """版本十二 #29: 输入网络前置几何死区 0 耗时瞬杀"""
+    total_len = 0.0
+    for c_id, comp in graph.components.items():
+        if comp.comp_type == 'TL':
+            w = comp.params.get('W', 0.0)
+            l = comp.params.get('L', 0.0)
+            if w < 0.20 or w > 12.0:
+                return False, f"微带宽度异常: W={w:.2f}mm"
+            if l < 0.20 or l > 35.0:
+                return False, f"微带长度异常: L={l:.2f}mm"
+            total_len += l
+    if total_len > 75.0:
+        return False, f"输入微带总长超标: {total_len:.1f}mm > 75mm"
+    return True, "几何合法"
+
+
 class InputNetworkEvaluator:
     """
-    输入匹配网络 S 参数评估器 (输出三端口主演化完成后的输入侧专项演化)
+    输入匹配网络 S 参数评估器 (版本十二 #22/23/29 升级)
     """
     def __init__(
         self,
-        s11_gate_db: float = -10.0,
-        s21_gate_db: float = -1.5,
-        gate_z_ohm: float = 200.0,
+        s11_gate_db: float = -12.0,
+        s21_gate_db: float = -0.5,
+        gate_z_ohm: complex = complex(2.785, 8.195),
         clean_temp: bool = True
     ):
         self.s11_gate_db = s11_gate_db
         self.s21_gate_db = s21_gate_db
         self._eval_cache: dict = {}
 
-        # ADSSimulator: 复用二端口/三端口自动判定的 S 参数机器
-        # P1 源口 50Ω, P2 栅口为 CGH40010F 栅极小信号输入阻抗。
-        # 默认用 ~200Ω 高阻近似; 版本十一阶段二增强: 可传复数 gate_z_ohm
-        # (如从真实输出网络+管芯偏置下提取的栅极看入复阻抗), ADS 端口支持 Z=complex(re, im)。
         self.sp_simulator = ADSSimulator(
             f_start_ghz=1.6,
             f_stop_ghz=4.2,
@@ -84,8 +97,17 @@ class InputNetworkEvaluator:
             clean_temp=clean_temp
         )
 
-    def evaluate(self, graph: CircuitGraph, run_id: str = "input_eval") -> InputNetworkResult:
+    def evaluate(self, graph: CircuitGraph, run_id: str = "input_eval", generation: int = 1, max_gen: int = 20) -> InputNetworkResult:
         """评估输入网络（纯 S 参数）"""
+        geo_valid, geo_msg = is_input_graph_geometrically_valid(graph)
+        if not geo_valid:
+            return InputNetworkResult(
+                success=False,
+                fitness=999.0,
+                constraint_violation=500.0,
+                error_msg=f"前置几何死区瞬杀: {geo_msg}"
+            )
+
         try:
             sp = self.sp_simulator.simulate(graph, run_id=run_id)
         except Exception as e:
@@ -111,19 +133,22 @@ class InputNetworkEvaluator:
         # 3. f3: 驱动摆幅最差频点损失 (minimize: 抬升全带最弱频点透射，根治边缘欠驱动)
         f3 = -min_s21 if min_s21 > -50.0 else 30.0
 
-        # 5. CV 约束: 源反射门禁 / S21 插损门禁 / 稳定性
+        # 5. 动态退火 CV 约束: 门禁动态爬坡
+        gen_ratio = min(1.0, max(0.0, generation / max_gen))
+        current_s11_gate = -6.0 + (-6.0) * gen_ratio
+
         cv = 0.0
-        if mean_s11 > getattr(self, 's11_gate_db', -10.0):
-            cv += (mean_s11 - getattr(self, 's11_gate_db', -10.0)) * 0.5   # 反射不达标
-        if mean_s21 < getattr(self, 's21_gate_db', -1.5):
-            cv += (getattr(self, 's21_gate_db', -1.5) - mean_s21) * 0.5     # 插损过大
+        if mean_s11 > current_s11_gate:
+            cv += (mean_s11 - current_s11_gate) * 0.5
+        if mean_s21 < self.s21_gate_db:
+            cv += (self.s21_gate_db - mean_s21) * 0.8
         k_min = getattr(sp, 'k_min_band', 1.0)
-        cv += max(0.0, -k_min) * 1.0                                        # 不稳定
+        cv += max(0.0, -k_min) * 1.0
 
         # 失配画像 (驱动输入生长路由器: FLAT/EDGE/SPIKE/GOOD)
         profile = classify_mismatch_profile(sp.s11_complex, target_band=(1.8, 3.6))
 
-        fitness = f1 + cv * 4.0   # 综合适应度 (越小越好), 与输出侧同量纲表达
+        fitness = f1 + cv * 4.0
 
         return InputNetworkResult(
             success=True,
@@ -138,4 +163,5 @@ class InputNetworkEvaluator:
             mean_s21_band=mean_s21,
             s21_flatness=s21_flatness,
             k_min_band=k_min,
+            error_msg=""
         )
