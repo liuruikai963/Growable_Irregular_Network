@@ -24,23 +24,30 @@ class NSGA2Selector:
 
     EPSILON_DEFAULT = 0.50
 
+    @classmethod
+    def get_adaptive_epsilon(cls, population: List) -> float:
+        """
+        自适应动态 ε-水平 (Adaptive Epsilon Level, Takahama & Sakai IEEE TEVC):
+        避免因物理目标极严导致所有个体 CV 均 > 0.5，退化为单一最小化 CV 从而扼杀 Pareto 前沿多样性。
+        动态容差窗口覆盖最低 CV 往上 0.85 容差范围内的候选解，让多段/带支节高潜幼苗公平进入多目标比拼。
+        """
+        all_cvs = [getattr(p, 'constraint_violation', 0.0) for p in population if hasattr(p, 'constraint_violation')]
+        min_cv = min(all_cvs) if all_cvs else 0.0
+        return max(cls.EPSILON_DEFAULT, min_cv + 0.85)
+
     @staticmethod
-    def constrained_dominates(p, q, epsilon: float = EPSILON_DEFAULT) -> bool:
+    def constrained_dominates(p, q, epsilon: float = None) -> bool:
         """
         判定个体 p 是否 ε-约束支配个体 q (p <_c q)
         """
+        eps = epsilon if epsilon is not None else NSGA2Selector.EPSILON_DEFAULT
         p_cv = getattr(p, 'constraint_violation', 0.0)
         q_cv = getattr(q, 'constraint_violation', 0.0)
 
-        p_feas = (p_cv <= epsilon)
-        q_feas = (q_cv <= epsilon)
+        p_feas = (p_cv <= eps)
+        q_feas = (q_cv <= eps)
 
         # 情况 1: 两者均在 ε 容差之内 -> 纯多目标帕累托支配比较
-        # (版本十一 深入挖掘锁死根因: 把谐波整形"从约束升级为正式第4目标轴")
-        # 多段微带网络的真实物理优势——漏极 2f0/3f0 谐波终端整形——此前只作为 CV 约束,
-        # 只负责"杀掉谐波差的", 不负责"让谐波好的多段结构赢", 导致多段子在纯三维性能轴上
-        # 被单精英支配淘汰、种群锁死。现将其设为正式目标 f4 (最小化谐波偏离度),
-        # 给多段结构一个它真能赢的物理维度, 让结构复杂度自然涌现而非硬性规定段数。
         if p_feas and q_feas:
             p_f1, p_f2, p_f3, p_f4 = getattr(p, 'f1', 0.0), getattr(p, 'f2', 0.0), getattr(p, 'f3', 0.0), getattr(p, 'f4', 0.0)
             q_f1, q_f2, q_f3, q_f4 = getattr(q, 'f1', 0.0), getattr(q, 'f2', 0.0), getattr(q, 'f3', 0.0), getattr(q, 'f4', 0.0)
@@ -62,20 +69,21 @@ class NSGA2Selector:
         # 情况 4: 两者均严重超标 -> 违背量更小者支配
         return p_cv < q_cv - 1e-6
 
-    @staticmethod
-    def fast_non_dominated_sort(population: List, epsilon: float = EPSILON_DEFAULT) -> List[List]:
+    @classmethod
+    def fast_non_dominated_sort(cls, population: List, epsilon: float = None) -> List[List]:
         """
-        Deb 快速非支配排序算法 (支持 ε-约束支配):
+        Deb 快速非支配排序算法 (支持自适应 ε-约束支配):
         将种群分层为 Front 0 (最优前沿), Front 1, Front 2, ...
         """
+        eff_eps = epsilon if epsilon is not None else cls.get_adaptive_epsilon(population)
         fronts: List[List] = [[]]
         for p in population:
             p.domination_count = 0
             p.dominated_solutions = []
             for q in population:
-                if NSGA2Selector.constrained_dominates(p, q, epsilon=epsilon):
+                if cls.constrained_dominates(p, q, epsilon=eff_eps):
                     p.dominated_solutions.append(q)
-                elif NSGA2Selector.constrained_dominates(q, p, epsilon=epsilon):
+                elif cls.constrained_dominates(q, p, epsilon=eff_eps):
                     p.domination_count += 1
             if p.domination_count == 0:
                 p.pareto_rank = 0
@@ -176,9 +184,9 @@ class NSGA2Selector:
             return 0
         return sum(1 for c in getattr(g, 'components', {}).values() if getattr(c, 'comp_type', '') == 'TL')
 
-    @staticmethod
+    @classmethod
     def environment_selection_with_structural_niche(
-        combined_pop: List, target_size: int, epsilon: float = EPSILON_DEFAULT
+        cls, combined_pop: List, target_size: int, epsilon: float = None
     ) -> Tuple[List, List[List]]:
         """
         结构自适应小生境环境选择 (版本十一 锁死深挖修复):

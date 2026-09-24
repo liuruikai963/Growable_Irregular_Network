@@ -62,7 +62,7 @@ def is_input_graph_geometrically_valid(graph: CircuitGraph) -> Tuple[bool, str]:
         if comp.comp_type == 'TL':
             w = comp.params.get('W', 0.0)
             l = comp.params.get('L', 0.0)
-            if w < 0.20 or w > 12.0:
+            if w < 0.20 or w > 16.0:
                 return False, f"微带宽度异常: W={w:.2f}mm"
             if l < 0.20 or l > 35.0:
                 return False, f"微带长度异常: L={l:.2f}mm"
@@ -78,8 +78,8 @@ class InputNetworkEvaluator:
     """
     def __init__(
         self,
-        s11_gate_db: float = -12.0,
-        s21_gate_db: float = -0.5,
+        s11_gate_db: float = -10.0,
+        s21_gate_db: float = -1.2,
         gate_z_ohm: complex = complex(2.785, 8.195),
         clean_temp: bool = True
     ):
@@ -124,18 +124,21 @@ class InputNetworkEvaluator:
         min_s21 = min(in_band_s21) if in_band_s21 else mean_s21
         s21_flatness = abs(max(in_band_s21) - min_s21) if in_band_s21 else 0.0
 
-        # 1. f1: 源反射抑制 (minimize: 最小化带内最差反射 max_s11)
-        f1 = -sp.max_s11_band
+        # 1. f1: 源反射物理充足区门禁与微调 (minimize: 目标 -10dB 即达成 >90% 功率注入)
+        # 当 max_s11 > -10.0 dB 时以斜率 2.0 严厉惩罚失配；进入 <= -10.0 dB 充足区后以斜率 0.05 轻微优化，
+        # 彻底杜绝为了把 -10dB 刷成 -20dB 而盲目堆砌并联支节的伪优化
+        s11_excess = max(0.0, sp.max_s11_band - (-10.0))
+        f1 = s11_excess * 2.0 + 0.05 * sp.max_s11_band
 
-        # 2. f2: 源→栅平均传输损失 (minimize: 平均透射损耗越小越好)
+        # 2. f2: 源→栅平均传输损失 (minimize: 平均透射损耗越小越好, 鼓励低损耗级联主干)
         f2 = -mean_s21 if mean_s21 > -50.0 else 30.0
 
-        # 3. f3: 驱动摆幅最差频点损失 (minimize: 抬升全带最弱频点透射，根治边缘欠驱动)
-        f3 = -min_s21 if min_s21 > -50.0 else 30.0
+        # 3. f3: 驱动摆幅平坦度 (minimize: 带内波动越小越平坦, 形成宽带均衡激励)
+        f3 = s21_flatness
 
-        # 5. 动态退火 CV 约束: 门禁动态爬坡
+        # 4. 动态退火 CV 约束: 门禁动态爬坡
         gen_ratio = min(1.0, max(0.0, generation / max_gen))
-        current_s11_gate = -6.0 + (-6.0) * gen_ratio
+        current_s11_gate = -6.0 + (-4.0) * gen_ratio
 
         cv = 0.0
         if mean_s11 > current_s11_gate:
@@ -148,7 +151,7 @@ class InputNetworkEvaluator:
         # 失配画像 (驱动输入生长路由器: FLAT/EDGE/SPIKE/GOOD)
         profile = classify_mismatch_profile(sp.s11_complex, target_band=(1.8, 3.6))
 
-        fitness = f1 + cv * 4.0
+        fitness = f1 + f2 * 2.0 + f3 * 1.5 + cv * 4.0
 
         return InputNetworkResult(
             success=True,

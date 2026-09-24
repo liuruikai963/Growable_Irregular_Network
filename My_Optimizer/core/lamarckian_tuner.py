@@ -49,14 +49,16 @@ class LamarckianTuner:
         target_comps = []
         is_symmetric_pair = False
 
-        # 优先寻找谐波陷阱支节
-        has_top = "TL_dstub_top" in graph.components
-        has_bot = "TL_dstub_bot" in graph.components
-        if has_top and has_bot:
-            target_comps = ["TL_dstub_top", "TL_dstub_bot"]
+        # 优先寻找谐波陷阱支节 (支持带后缀编号的通用匹配)
+        top_ids = [c for c in graph.components if "dstub_top" in c.lower()]
+        bot_ids = [c for c in graph.components if "dstub_bot" in c.lower()]
+        trap_ids = [c for c in graph.components if "trap" in c.lower()]
+
+        if top_ids and bot_ids:
+            target_comps = [top_ids[-1], bot_ids[-1]]
             is_symmetric_pair = True
-        elif "TL_trap" in graph.components:
-            target_comps = ["TL_trap"]
+        elif trap_ids:
+            target_comps = [trap_ids[-1]]
         else:
             # 若无谐波陷阱，寻找最近添加的或非锁定的微带线
             unlocked_tls = [
@@ -105,7 +107,7 @@ class LamarckianTuner:
         for dw in TUNING_W_STEPS:
             if dw == 0.0:
                 continue
-            cand_w = round(max(0.4, min(8.0, orig_w + dw)), 3)
+            cand_w = round(max(0.4, min(15.0, orig_w + dw)), 3)
             candidates.append((cand_w, orig_l))
 
         # 限制最大测试次数，保证微调在 0.05-0.08 秒内瞬时完成

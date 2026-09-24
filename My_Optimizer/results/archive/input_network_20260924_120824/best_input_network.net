@@ -1,0 +1,28 @@
+; ===========================================================
+; ADS Netlist generated from CircuitGraph: 2Port_Source_Gate_Minimal_Skeleton
+; Automated Broadband PA Design via Circuit-Graph Evolution
+; ===========================================================
+
+; --- 1. 微带基板定义 (MSUB) ---
+model MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm
+
+; --- 2. 端口定义 (Port) ---
+Port:P1 N_P1 0 Num=1 Z=50.0000
+Port:P2 N_P2 0 Num=2 Z=50.0000
+
+; --- 3. 微带与电容元件 (MLIN, C) ---
+MLIN:TL_main N_P1 net_N_step_9 W=0.676 mm L=1.465 mm Subst="MSub1"
+MLIN:TL_bias N_P2 0 W=0.559 mm L=17.940 mm Subst="MSub1"
+MLIN:TL_ser_3 net_N_step_4 net_N_step_8 W=3.185 mm L=2.420 mm Subst="MSub1"
+MLIN:TL_ser_4 net_N_step_5 net_N_step_12 W=2.092 mm L=1.288 mm Subst="MSub1"
+MLIN:TL_dstub_top_5 net_N_step_4 net_N_open_top_6 W=0.925 mm L=9.743 mm Subst="MSub1"
+MLIN:TL_dstub_bot_6 net_N_step_4 net_N_open_bot_7 W=0.692 mm L=6.752 mm Subst="MSub1"
+MLIN:TL_ser_7 net_N_step_8 N_P2 W=2.707 mm L=0.823 mm Subst="MSub1"
+MLIN:TL_ser_8 net_N_step_9 net_N_step_5 W=1.190 mm L=1.201 mm Subst="MSub1"
+MLIN:TL_trap_9 net_N_step_5 net_N_open_10 W=1.539 mm L=6.500 mm Subst="MSub1"
+MLIN:TL_trap_10 net_N_step_8 net_N_open_11 W=3.545 mm L=8.000 mm Subst="MSub1"
+MLIN:TL_ser_11 net_N_step_12 net_N_step_4 W=1.382 mm L=7.260 mm Subst="MSub1"
+
+; --- 4. 仿真控制器 (S_Param) ---
+SweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz
+S_Param:SP1 SweepPlan="Plan1"

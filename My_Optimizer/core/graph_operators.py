@@ -16,8 +16,8 @@ if sys.stdout:
         pass
 
 
-# 微带线物理与可制造性约束 (唯一保留的硬约束)
-W_MIN, W_MAX = 0.3, 10.0   # 微带线宽度 W 范围 (mm)
+# 微带线物理与可制造性约束 (放宽至 15.0 mm 对齐导师 EFJ3 强力降阻)
+W_MIN, W_MAX = 0.3, 15.0   # 微带线宽度 W 范围 (mm)
 L_MIN, L_MAX = 0.3, 20.0   # 微带线长度 L 范围 (mm)
 MAX_NET_DEGREE = 4         # 最大接头度数 (Cross 十字交叉)
 

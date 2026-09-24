@@ -342,6 +342,59 @@ class CircuitGraph:
 
         return set()
 
+    def get_rf_main_path_components(self) -> set:
+        """
+        获取从射频输入/漏极端口(P1/Drain)到射频输出端口(P2/RF_Out)的主射频微带通路上的元件 ID 集合
+        """
+        p1_id, p2_id = None, None
+        for c_id, comp in self.components.items():
+            if comp.comp_type == 'Port':
+                if c_id in ('P_Drain', 'P1', 'Port_Drain', 'Port_In'):
+                    p1_id = c_id
+                elif c_id in ('P_RF_Out', 'P2', 'Port_RF_Out', 'Port_Out'):
+                    p2_id = c_id
+        if not p1_id or not p2_id:
+            return set()
+
+        net_start = self.comp_to_nets[p1_id][0]
+        net_end = self.comp_to_nets[p2_id][0]
+
+        from collections import deque
+        queue = deque([(net_start, set())])
+        visited_nets = {net_start}
+
+        while queue:
+            curr_net, comps = queue.popleft()
+            if curr_net == net_end:
+                return comps
+
+            for comp_id in self.net_to_comps.get(curr_net, []):
+                comp = self.components[comp_id]
+                # 射频通路允许穿透 TL 微带线和 C 隔直电容 (直流通路才阻断电容)
+                if comp.comp_type in ('TL', 'C') and 'trap' not in comp_id.lower() and 'dstub' not in comp_id.lower():
+                    nets = self.comp_to_nets[comp_id]
+                    if len(nets) == 2:
+                        other_net = nets[1] if nets[0] == curr_net else nets[0]
+                        if other_net not in visited_nets:
+                            visited_nets.add(other_net)
+                            new_comps = set(comps)
+                            new_comps.add(comp_id)
+                            queue.append((other_net, new_comps))
+
+        return set()
+
+    def get_rf_main_path_nets(self) -> set:
+        """
+        获取射频主干通路上的所有节点 ID 集合 (用于物理导向变异优先在主通路调谐)
+        """
+        main_comps = self.get_rf_main_path_components()
+        main_nets = set()
+        for c_id in main_comps:
+            for n_id in self.comp_to_nets.get(c_id, []):
+                if not self.nets[n_id].is_ground:
+                    main_nets.add(n_id)
+        return main_nets
+
     def clone(self) -> 'CircuitGraph':
         """深拷贝当前电路图"""
         return copy.deepcopy(self)

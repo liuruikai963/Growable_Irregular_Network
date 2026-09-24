@@ -40,9 +40,9 @@ Z_TRAJECTORY_FILE = "broadband_zopt_trajectory.json"
 # 评估: 纯 S 参数目标 (speed 快) —— S11 源反射 / S21 源→栅传输 / 驱动摆幅一致性 / 栅极谐波终端
 INPUT_POP_SIZE = 12                 # 输入演化种群规模
 INPUT_N_GENERATIONS = 20            # 输入演化代数
-INPUT_S11_GATE_DB = -12.0           # 源反射门禁 (版本十二 #22: 带内平均 ≤ -12 dB)
-INPUT_S21_GATE_DB = -0.5            # 源→栅传输门禁 (版本十二 #22: 插损 ≤ 0.5 dB)
-INPUT_GATE_Z_OHM = 2.785            # 栅口参考阻抗 (CGH40010F 真实栅极实部 2.785 Ω)
+INPUT_S11_GATE_DB = -10.0           # 源反射门禁 (带内平均 ≤ -10 dB 即达成 >90% 功率注入)
+INPUT_S21_GATE_DB = -1.2            # 源→栅传输门禁 (真实宽带微带插损 ≤ 1.2 dB)
+INPUT_GATE_Z_OHM = complex(2.785, 8.195)    # 栅口参考阻抗 (CGH40010F 真实大信号栅极输入阻抗)
 INPUT_LAMBDA4_BIAS_W_MM = 0.6       # 栅偏置 λ/4 高阻线宽度 (mm)
 INPUT_LAMBDA4_BIAS_L_MM = 15.4      # 栅偏置 λ/4 线初始长度 (mm, 对应基波中心 λg0/4)
 

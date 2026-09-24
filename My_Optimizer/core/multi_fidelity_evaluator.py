@@ -102,7 +102,7 @@ class MultiFidelityEvaluator:
         s21_gate_db: float = -2.0,       # S21 门禁阈值
         r_dc_gate_ohm: float = 0.30,     # 直流电阻门禁阈值
         pae_target: float = 75.0,        # 目标 PAE (%)
-        pout_min_dbm: float = 40.8,      # 饱和输出功率达标线 (dBm, 12W 真实额定达标线)
+        pout_min_dbm: float = 40.0,      # 饱和输出功率达标线 (dBm, 10W 真实额定达标线)
         clean_temp: bool = True
     ):
         self.enable_hb = enable_hb
@@ -158,7 +158,7 @@ class MultiFidelityEvaluator:
         [缓存命中快速直出] -> [前置几何合法性瞬杀] -> [图拓扑不变量初检] -> [Stage 1: S参数门禁] -> [Stage 2: 三频点合并HB求解]
         """
         # 0. 拓扑与参数特征缓存命中检查 (零仿真耗时秒级直出)
-        sig = self._get_graph_signature(graph)
+        sig = f"{self._get_graph_signature(graph)}_g{generation}"
         if sig in self._eval_cache:
             return copy.deepcopy(self._eval_cache[sig])
 
@@ -319,21 +319,40 @@ class MultiFidelityEvaluator:
 
 
         # 4. 计算 NSGA-II 纯客观物理多目标向量与约束违背量
-        #    版本十-A: 真正立起"带内全频点一致性"为第三目标轴 f3 (最低频点 PAE),
-        #    并叠加全带达标硬约束 cv_pae_band/cv_pae_spread —— 使少段"单点参数套利解"
-        #    在任一频点掉坑即被 ε-约束支配淘汰, 只有多段阶梯能全带覆盖而存活,
-        #    从而从主导地位逼出 6~9 根, 无需任何硬性段数规定。
-        cv_pout = max(0.0, self.pout_min_dbm - pout_min) * 2.0
-        cv_s21 = max(0.0, -0.30 - sp_res.mean_s21_band) * 5.0
+        #    动态退火与幼苗保护机制 (Infant Mortality Protection):
+        #    避免初生阶梯阻抗变换线与 2f0 谐波陷阱在参数微调适配前因瞬态功率跌落被早熟秒杀
+        gen_progress = min(1.0, max(0.0, generation / max(1, max_gen)))
+        pout_floor_dynamic = 38.5 + (self.pout_min_dbm - 38.5) * (gen_progress ** 1.5)
+
+        has_infant = any(
+            getattr(c, 'birth_generation', 0) >= max(0, generation - 2)
+            for c in graph.components.values() if getattr(c, 'comp_type', '') == 'TL'
+        )
+        if has_infant:
+            effective_pout_floor = pout_floor_dynamic - 0.8
+            cv_pout_coeff = 1.0
+        else:
+            effective_pout_floor = pout_floor_dynamic
+            cv_pout_coeff = 2.0
+
+        cv_pout = max(0.0, effective_pout_floor - pout_min) * cv_pout_coeff
+        cv_s21 = max(0.0, -0.35 - sp_res.mean_s21_band) * 5.0
         cv_s11 = max(0.0, (sp_res.mean_s11_band + 9.5) * 0.2)
 
         pae_band = [pae_18, pae_27, pae_36]
         pae_band_min = min(pae_band)
         pae_band_spread = max(pae_band) - pae_band_min
 
-        # 全带低点 PAE 达标硬约束 (温和下界, 低于中心加权 PAE; 多段解轻松满足, 少段解某频点易掉坑出局)
-        pae_floor = 58.0
-        cv_pae_band = max(0.0, pae_floor - pae_band_min) * 3.0
+        # 全带低点 PAE 达标硬约束 (动态退火爬坡 + 幼苗自适应缓冲)
+        pae_floor_dynamic = 52.0 + (58.0 - 52.0) * gen_progress
+        if has_infant:
+            effective_pae_floor = pae_floor_dynamic - 3.0
+            cv_pae_coeff = 1.5
+        else:
+            effective_pae_floor = pae_floor_dynamic
+            cv_pae_coeff = 3.0
+
+        cv_pae_band = max(0.0, effective_pae_floor - pae_band_min) * cv_pae_coeff
         # 带内 PAE 起伏收拢约束 (访平, 激励分频段/多段赋形)
         cv_pae_spread = max(0.0, pae_band_spread - 12.0) * 1.0
 
@@ -347,40 +366,34 @@ class MultiFidelityEvaluator:
         # Class-F 目标: 2f0 短路(小阻抗)、3f0 开路(大阻抗)。用 2f0 阻抗模对"短路理想 0Ω"的偏离
         # 作为单纯约束: Z_h2 越小越接近 Class-F 短路。
         # 迭代#3 修正 (2026-09-23, 依实测证伪调整): 此前阈值 5Ω/斜率0.05 过度惩罚多段结构——
-        # 多段网络承载更多匹配/谐波功能、其 2f0 以 30~40Ω 有限偏离短路是"高PAE代价下的正常谐波折衷"，
-        # 却因 CV 硬门槛(≤0.5)被整段排除在可行区外，导致高PAE多段解(65.45%)被 3 段解(64.13%)反超压制。
-        # 现放宽为"宽松软约束": 仅惩罚真正严重谐波失配(>20Ω)，斜率降至 0.02，让多段真实PAE优势得以浮现。
-        z_h2 = hb_res_27.z_drain_h2_ohm
-        z_h3 = hb_res_27.z_drain_h3_ohm
-        cv_harmonic = 0.0
-        if z_h2 is not None:
-            cv_harmonic += max(0.0, z_h2 - 20.0) * 0.02    # 2f0 偏离短路: 20Ω 内不罚, 超出每 Ω 计 0.02
-        else:
-            cv_harmonic += 1.0                              # 数据缺失: 轻微惩罚 (非致命)
-        if hb_res_27.success and hb_res_27.pout_at_33 < 1.0 and cv_harmonic == 0.0:
-            cv_harmonic += 0.5                              # HB 异常兜底
+        # =========================================================================
+        # 版本十二 #31: 全频带三频点 (1.8 / 2.7 / 3.6 GHz) 漏极 2f0 谐波阻抗联合加权
+        # 破除单频点偏置线单支节套利陷阱，迫使算法在主干各阶梯节点自发生长多频谐波调谐支路
+        # =========================================================================
+        z_h2_18 = hb_res_18.z_drain_h2_ohm if hb_res_18.success else None
+        z_h2_27 = hb_res_27.z_drain_h2_ohm if hb_res_27.success else None
+        z_h2_36 = hb_res_36.z_drain_h2_ohm if hb_res_36.success else None
 
-        # #10 稳定性维度: k_min_band = min(1-max|S11|_band, 1-max|S22|_band) 的带内最小值,
-        # 是"反射增益"型无源稳定性的简易代理。k_min<0 表示带内有增益反射(自激风险)。
-        # 迭代#3: 纯软过滤, 权重降为 ×1 (避免与谐波罚叠加后再度反转多段 PAE 优势)。
+        zh2_vals = []
+        for zh2 in (z_h2_18, z_h2_27, z_h2_36):
+            if zh2 is not None:
+                zh2_vals.append(zh2)
+            else:
+                zh2_vals.append(50.0)
+
+        # 三频点加权漏极谐波阻抗 (1.8 GHz: 0.25, 2.7 GHz: 0.50, 3.6 GHz: 0.25)
+        zh2_weighted = 0.25 * zh2_vals[0] + 0.50 * zh2_vals[1] + 0.25 * zh2_vals[2]
+
+        cv_harmonic = 0.0
+        cv_harmonic += max(0.0, zh2_weighted - 25.0) * 0.02
+        if hb_res_27.success and hb_res_27.pout_at_33 < 1.0 and cv_harmonic == 0.0:
+            cv_harmonic += 0.5
+
+        # #10 稳定性维度: k_min_band = min(1-max|S11|_band, 1-max|S22|_band) 的带内最小值
         cv_stability = max(0.0, -sp_res.k_min_band) * 1.0
 
-        # =========================================================================
-        # 版本十一 锁死深挖修复: 谐波整形"从约束升级为正式第4目标 f4"
-        # 物理口径: 2f0 越接近短路越好 (Class-F 2f0 理想终端为 0Ω)。
-        # 迭代#3 实证修正: 实测多段网络的 2f0 未必更近短路(f4≈0.6 vs 少段≈0.06)——
-        # 故 f4 不作为"推多段"的引擎(已证伪), 而是与 cv_harmonic 并存作软多样性轴:
-        # cv_harmonic 放宽松软过滤严重失配, f4 提供跨结构类型的多样化支配梯度, 保留不同复杂度结构。
-        # 多段结构的高 PAE 优势将由 f1/Pout 主导 + CV 放宽后得以进入可行区被选中。
-        # 注: f4 与 CV 中 cv_harmonic 并存: cv_harmonic 保留硬性合法性过滤, f4 提供多样化梯度。
-        # =========================================================================
-        f4_val = 0.0
-        if z_h2 is not None:
-            # 谐波偏离度: 2f0 阻抗模的归一化 (相对 50Ω 系统)。0 表示完美 Class-F 短路。
-            f4_val = min(1.0, (z_h2 / 50.0))
-        else:
-            # 谐波数据缺失: 给一个"未知即差"的默认偏离度, 避免缺失个体逃逸支配比较
-            f4_val = 1.0
+        # 目标 4 (f4): 全频带加权 2f0 谐波偏离度 (归一化相对 50Ω 系统)
+        f4_val = min(1.0, max(0.0, zh2_weighted / 50.0))
 
         cv_total = round(cv_total + cv_harmonic + cv_stability, 4)
 

@@ -44,6 +44,7 @@ from lamarckian_tuner import tune_individual_lamarckian
 from ads_translator import ADSNetlistTranslator
 from ads_hb_simulator import ADSHBSimulator, HBSimulationResult
 from extract_gate_input_z import load_gate_z_anchor
+from plotter import clean_results_directory
 import config
 
 if sys.stdout:
@@ -73,8 +74,8 @@ class InputIndividual:
         self.real_min_pae: float = 0.0
         self.real_pae_evaluated: bool = False
 
-    def evaluate(self, evaluator: InputNetworkEvaluator, run_id: str) -> float:
-        self.result = evaluator.evaluate(self.graph, run_id=run_id)
+    def evaluate(self, evaluator: InputNetworkEvaluator, run_id: str, generation: int = 1, max_gen: int = 20) -> float:
+        self.result = evaluator.evaluate(self.graph, run_id=run_id, generation=generation, max_gen=max_gen)
         if self.result.success:
             self.fitness = self.result.fitness
             self.f1 = self.result.f1
@@ -84,7 +85,7 @@ class InputIndividual:
             self.mismatch_profile = self.result.mismatch_profile
         else:
             self.fitness = 999.0
-            self.f1 = 0.0
+            self.f1 = 50.0
             self.f2 = 30.0
             self.f3 = 30.0
             self.constraint_violation = 500.0
@@ -356,7 +357,9 @@ def run_input_evolution(
         start_gen = resume_gen + 1
         print(f"  [续训] 从第 {resume_gen} 代恢复输入种群(规模 {len(population)})，继续至 {n_generations} 代。")
     else:
-        # 全新输入演化
+        # 全新输入演化: 先归档清理旧结果目录
+        clean_results_directory(results_dir)
+        os.makedirs(os.path.join(results_dir, "checkpoints"), exist_ok=True)
         population: List[InputIndividual] = []
         for i in range(pop_size):
             g = create_input_skeleton()
@@ -365,12 +368,13 @@ def run_input_evolution(
                 for _ in range(n_init):
                     g, _ = mutate_graph_physics_guided(
                         g, generation=1, max_generations=n_generations,
-                        z_in_re=50.0, z_in_im=0.0, harmonic_trap_needed=(i % 3 == 0))
+                        z_in_re=50.0, z_in_im=0.0, harmonic_trap_needed=False)
             tune_individual_lamarckian(g, evaluator.sp_simulator, run_id=f"in_init_tune_{i}")
             population.append(InputIndividual(graph=g))
-            population[-1].evaluate(evaluator, run_id=f"in_init_{i}")
+            population[-1].evaluate(evaluator, run_id=f"in_init_{i}", generation=0, max_gen=n_generations)
 
-        fronts = NSGA2Selector.fast_non_dominated_sort(population)
+        eff_eps = NSGA2Selector.get_adaptive_epsilon(population)
+        fronts = NSGA2Selector.fast_non_dominated_sort(population, epsilon=eff_eps)
         for front in fronts:
             NSGA2Selector.calculate_crowding_distance(front)
         k_hb = getattr(config, 'INPUT_HB_ELITE_K', 3)
@@ -400,22 +404,23 @@ def run_input_evolution(
                 g_child, op_msg = mutate_graph_physics_guided(
                     g_child, generation=gen, max_generations=n_generations,
                     z_in_re=50.0, z_in_im=0.0,
-                    harmonic_trap_needed=(gen % 3 == 0),
+                    harmonic_trap_needed=False,
                     mismatch_profile=parent.mismatch_profile)
             if op_msg != "保持原样":
                 tune_individual_lamarckian(g_child, evaluator.sp_simulator, run_id=f"in_g{gen}_{len(offspring)}")
             child = InputIndividual(graph=g_child)
-            child.evaluate(evaluator, run_id=f"in_g{gen}_{len(offspring)}")
+            child.evaluate(evaluator, run_id=f"in_g{gen}_{len(offspring)}", generation=gen, max_gen=n_generations)
             offspring.append(child)
 
         combined = population + offspring
+        eff_eps = NSGA2Selector.get_adaptive_epsilon(combined)
         population, fronts = NSGA2Selector.environmental_selection(
-            combined, target_size=pop_size, epsilon=NSGA2Selector.EPSILON_DEFAULT)
+            combined, target_size=pop_size, epsilon=eff_eps)
 
         k_hb = getattr(config, 'INPUT_HB_ELITE_K', 3)
         cb = _select_best_with_real_pae(fronts[0], population, k_hb)
-        if best_ind.constraint_violation > NSGA2Selector.EPSILON_DEFAULT or \
-           (cb.constraint_violation <= NSGA2Selector.EPSILON_DEFAULT and
+        if best_ind.constraint_violation > eff_eps or \
+           (cb.constraint_violation <= eff_eps and
             (best_ind.real_pae_evaluated is False or
              (cb.real_avg_pae, cb.real_min_pae) > (best_ind.real_avg_pae, best_ind.real_min_pae))):
             best_ind = cb

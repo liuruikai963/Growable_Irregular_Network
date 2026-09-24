@@ -21,25 +21,19 @@ if sys.stdout:
     except Exception:
         pass
 
-# 微带线物理约束
-W_MIN, W_MAX = 0.3, 10.0      # 微带线宽度 W 范围 (mm)
+# 微带线物理约束 (放宽至 15.0 mm 对齐导师 EFJ3 14.74mm 强力降阻实测)
+W_MIN, W_MAX = 0.3, 15.0      # 微带线宽度 W 范围 (mm)
 L_MIN, L_MAX = 0.5, 25.0      # 微带线长度 L 范围 (mm)
 MAX_NET_DEGREE = 4            # 最大节点度数 (Cross 十字交叉)
 
 # 2.0 ~ 3.6 GHz 超宽带导波长参考 (Rogers 4350B, Er=3.66, H=0.762mm)
-# 谐波陷阱长度区间由带宽两端基频的 2f0 四分之一导波长推导 (λ ∝ 1/f)，端值全物理、无魔法系数:
-#   中心 2.8 GHz -> 2f0=5.6 GHz -> λ_g2/4 ≈ 7.7 mm
-#   下界 = 中心 2f0 的 λ_g2/4 × (5.6/7.2) = 6.0 mm  (带内高频边缘 3.6GHz 的 2f0=7.2GHz 对应)
-#   上界 = 中心 2f0 的 λ_g2/4 × (5.6/3.6) = 12.0 mm (带内低频边缘 1.8GHz 的 2f0=3.6GHz 对应)
+# 谐波陷阱长度紧密锚定在 2f0 四分之一导波长谐振黄金区 (6.0 ~ 9.0 mm)，避免过长支节在基频引入过重容抗
 F_2F0_CENTER = 2.8 * 2.0          # 中心基频 2.8 GHz 的二次谐波 5.6 GHz
 F_2F0_HIGH_EDGE = 3.6 * 2.0       # 带内高频边缘 3.6 GHz 基频的二次谐波 7.2 GHz
 F_2F0_LOW_EDGE = 1.8 * 2.0        # 带内低频边缘 1.8 GHz 基频的二次谐波 3.6 GHz
 LAMBDA_G0_QUARTER = 15.4          # 基波中心 λ_g0/4
 LAMBDA_G2_QUARTER = 7.7           # 中心 2f0 的 λ_g2/4 (2f0=5.6 GHz)
-HARMONIC_L_RANGE = (
-    round(LAMBDA_G2_QUARTER * F_2F0_CENTER / F_2F0_HIGH_EDGE, 1),
-    round(LAMBDA_G2_QUARTER * F_2F0_CENTER / F_2F0_LOW_EDGE, 1)
-)
+HARMONIC_L_RANGE = (6.0, 9.0)     # 精确覆盖 5.4~7.2 GHz 谐振反射区 (mm)
 
 import json
 import os
@@ -233,60 +227,36 @@ def op_physics_guided_growth(
     # 【核心路由机制】基于带内失配光谱画像严格分流 (绝不写死串行 if-elif 抢占垄断):
     # 1. FLAT (全带平坦失配): 级联阻抗变换阶数不足 -> 坚决优先裂变主干阶梯！
     # 2. SPIKE (单点谐振尖峰/谐波泄漏): 局部波形畸变 -> 坚决优先出 λ/4 谐波短路陷阱！
-    # 3. EDGE (边缘翘起/带宽受限): 边界自由度不足 -> 优先加对称双支节或裂主干！
     # =========================================================================
-    # 主干裂变正判据 (版本十一 #17): 由"存在电长度>λg0/4 长段"或失配亟需度决定，
-    # 废除原 len(series_tl_keys)<=2 隐形段数锁——段数无任何人为主限。
-    spike_stuck = (mismatch_profile == 'SPIKE') and has_harmonic_stub
-    prefer_split_main = ((mismatch_profile in ('FLAT', 'EDGE')) or spike_stuck or (len(series_tl_keys) == 1)) and _can_split_series_segment(graph)
-
-    # 分支 A: 优先执行主干阶梯阻抗裂变
-    if prefer_split_main and series_tl_keys:
-        target_tl_id = series_tl_keys[0]
-        old_tl = graph.components[target_tl_id]
-        nets = graph.comp_to_nets.get(target_tl_id, [])
-        net_a, net_b = nets[0], nets[1]
-
-        old_l = old_tl.params.get('L', 5.0)
-        old_w = old_tl.params.get('W', 1.66)
-
-        split_ratio = random.uniform(0.40, 0.60)
-        l1 = max(0.3, round(old_l * split_ratio, 3))
-        l2 = max(0.3, round(old_l - l1, 3))
-        old_tl.params['L'] = l1
-
-        w_step_ratio = random.uniform(1.15, 1.45)
-        if random.random() < 0.5:
-            w1 = min(W_MAX, round(old_w * w_step_ratio, 3))
-            w2 = max(W_MIN, round(old_w / w_step_ratio, 3))
-        else:
-            w1 = max(W_MIN, round(old_w / w_step_ratio, 3))
-            w2 = min(W_MAX, round(old_w * w_step_ratio, 3))
-
-        old_tl.params['W'] = w1
-
-        mid_net_id = graph.new_net_id("N_step")
-        mid_net = NetNode(mid_net_id)
-        graph.add_net(mid_net)
-
-        new_tl_id = graph.new_comp_id("TL_ser")
-        new_tl = ComponentNode(new_tl_id, "TL", params={"W": w2, "L": l2}, birth_generation=generation)
-        graph.add_component(new_tl)
-
-        graph.disconnect(target_tl_id, net_b)
-        graph.connect(target_tl_id, mid_net_id)
-        graph.connect(new_tl_id, mid_net_id)
-        graph.connect(new_tl_id, net_b)
-
-        return True, f"主干阶梯裂变[级联阶梯 W1={w1:.2f}mm/L1={l1:.2f}mm + W2={w2:.2f}mm/L2={l2:.2f}mm @{mid_net_id} Gen={generation}]"
-
-    # 分支 B: 谐波支节与边缘滤波支节生成
-    # 默认支节只在"还没任何支节且主干存在长段(电长度>λg0/4)"时补一次 (版本十一 #17):
-    # 去除原 len<=2 隐形段数锁——只要还没有谐波支节且存在长段主干，就值得补支节做谐波整形。
+    # 【核心路由机制】严格遵循微波物理时序与失配画像分流:
+    # 1. 骨架起步期 (len(series_tl_keys) == 1): 主干仅有1根线, 无内部行波反射节点
+    #    -> 必须先裂变一次 (分支 A), 涌现出内部节点 N_step_main。
+    # 2. 谐波整形期 (len(series_tl_keys) >= 2 且 needs_harmonic):
+    #    -> 绝不被基础失配画像抢占! 优先在内部节点 N_step_main 挂载 2f0 谐波短路陷阱 (分支 B)!
+    # 3. 宽带展宽与匹配期 (已有谐波支节, 或全带平坦失配 FLAT/EDGE):
+    #    -> 继续裂变主干阶梯 (分支 A), 加宽低阻微带 (可达 15mm), 压制基波失配。
+    # =========================================================================
     needs_default_stub = (not has_harmonic_stub) and _can_split_series_segment(graph)
     needs_harmonic = harmonic_trap_needed or (mismatch_profile == 'SPIKE') or needs_default_stub
-    if low_deg_nets and needs_harmonic:
-        low_deg_nets.sort(key=lambda n: 0 if "N_step" in n else (1 if "N_main" in n or n == "N_P1" else 2))
+    prefer_harmonic_first = needs_harmonic and (len(series_tl_keys) >= 2) and (not has_harmonic_stub or harmonic_trap_needed)
+
+    # 优先分支 B: 谐波支节与边缘滤波支节生成 (挂载在内部射频行波节点上)
+    if prefer_harmonic_first and low_deg_nets:
+        main_nets = graph.get_rf_main_path_nets() if hasattr(graph, 'get_rf_main_path_nets') else set()
+        def _net_rank(n):
+            if n in main_nets and ("N_step" in n or "step" in n):
+                return 0
+            elif "N_step_main" in n:
+                return 0
+            elif n in main_nets or "N_main" in n or n in ("N_drain_net", "N_P1"):
+                return 1
+            elif "N_step" in n:
+                return 2
+            elif "N_step_bias" in n:
+                return 3
+            else:
+                return 4
+        low_deg_nets.sort(key=_net_rank)
         target_net = low_deg_nets[0]
 
         use_single = (mismatch_profile == 'SPIKE')
@@ -322,6 +292,64 @@ def op_physics_guided_growth(
 
             return True, f"MCROSS对称双支节[2f0平衡谐波陷阱 W={stub_w:.2f}mm L={stub_l:.2f}mm @{target_net} Gen={generation}]"
 
+    # 分支 A: 执行主干阶梯阻抗裂变
+    spike_stuck = (mismatch_profile == 'SPIKE') and has_harmonic_stub
+    prefer_split_main = ((mismatch_profile in ('FLAT', 'EDGE')) or spike_stuck or (len(series_tl_keys) == 1)) and _can_split_series_segment(graph)
+    if prefer_split_main and series_tl_keys:
+        target_tl_id = series_tl_keys[0]
+        old_tl = graph.components[target_tl_id]
+        nets = graph.comp_to_nets.get(target_tl_id, [])
+        net_a, net_b = nets[0], nets[1]
+
+        old_l = old_tl.params.get('L', 5.0)
+        old_w = old_tl.params.get('W', 1.66)
+
+        split_ratio = random.uniform(0.40, 0.60)
+        l1 = max(0.3, round(old_l * split_ratio, 3))
+        l2 = max(0.3, round(old_l - l1, 3))
+        old_tl.params['L'] = l1
+
+        # 区分射频主干与偏置通路节点
+        main_comps = graph.get_rf_main_path_components() if hasattr(graph, 'get_rf_main_path_components') else set()
+        is_main_path = target_tl_id in main_comps or ('bias' not in target_tl_id.lower())
+
+        # 阻抗阶梯比率: 低阻抗变换允许向宽线大幅演进 (低阻变换物理规律)
+        if is_main_path and (z_in_re < 25.0 or old_w > 3.0):
+            w_step_ratio = random.uniform(1.25, 2.20)
+            if random.random() < 0.65:
+                w1 = min(W_MAX, round(old_w * w_step_ratio, 3))
+                w2 = max(W_MIN, round(old_w * 0.9, 3))
+            else:
+                w1 = max(W_MIN, round(old_w / w_step_ratio, 3))
+                w2 = min(W_MAX, round(old_w * w_step_ratio, 3))
+        else:
+            w_step_ratio = random.uniform(1.15, 1.55)
+            if random.random() < 0.5:
+                w1 = min(W_MAX, round(old_w * w_step_ratio, 3))
+                w2 = max(W_MIN, round(old_w / w_step_ratio, 3))
+            else:
+                w1 = max(W_MIN, round(old_w / w_step_ratio, 3))
+                w2 = min(W_MAX, round(old_w * w_step_ratio, 3))
+
+        old_tl.params['W'] = w1
+
+        prefix = "N_step_main" if is_main_path else "N_step_bias"
+        mid_net_id = graph.new_net_id(prefix)
+        mid_net = NetNode(mid_net_id)
+        graph.add_net(mid_net)
+
+        new_tl_id = graph.new_comp_id("TL_ser")
+        new_tl = ComponentNode(new_tl_id, "TL", params={"W": w2, "L": l2}, birth_generation=generation)
+        graph.add_component(new_tl)
+
+        graph.disconnect(target_tl_id, net_b)
+        graph.connect(target_tl_id, mid_net_id)
+        graph.connect(new_tl_id, mid_net_id)
+        graph.connect(new_tl_id, net_b)
+
+        path_tag = "射频主干" if is_main_path else "偏置通路"
+        return True, f"{path_tag}阶梯裂变[级联阶梯 W1={w1:.2f}mm/L1={l1:.2f}mm + W2={w2:.2f}mm/L2={l2:.2f}mm @{mid_net_id} Gen={generation}]"
+
     # 分支 C: 兜底裂变主干 (若分支 B 未命中且主干可裂)
     if series_tl_keys:
         target_tl_id = series_tl_keys[0]
@@ -347,7 +375,10 @@ def op_physics_guided_growth(
 
         old_tl.params['W'] = w1
 
-        mid_net_id = graph.new_net_id("N_step")
+        main_comps = graph.get_rf_main_path_components() if hasattr(graph, 'get_rf_main_path_components') else set()
+        is_main_path = target_tl_id in main_comps or ('bias' not in target_tl_id.lower())
+        prefix = "N_step_main" if is_main_path else "N_step_bias"
+        mid_net_id = graph.new_net_id(prefix)
         mid_net = NetNode(mid_net_id)
         graph.add_net(mid_net)
 

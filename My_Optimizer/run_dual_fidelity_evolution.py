@@ -65,8 +65,8 @@ class DualFidelityIndividual:
         self.domination_count: int = 0
         self.dominated_solutions: List = []
 
-    def evaluate(self, evaluator: MultiFidelityEvaluator, run_id: str) -> float:
-        self.result = evaluator.evaluate(self.graph, run_id=run_id)
+    def evaluate(self, evaluator: MultiFidelityEvaluator, run_id: str, generation: int = 1, max_gen: int = 25) -> float:
+        self.result = evaluator.evaluate(self.graph, run_id=run_id, generation=generation, max_gen=max_gen)
         if self.result.success:
             self.fitness = self.result.fitness
             self.f1 = getattr(self.result, 'f1', -self.result.pae_at_33)
@@ -307,7 +307,7 @@ def run_dual_fidelity_evolution(
         s21_gate_db=-2.5,
         r_dc_gate_ohm=0.30,
         pae_target=75.0,
-        pout_min_dbm=40.8,
+        pout_min_dbm=40.0,
         clean_temp=True
     )
 
@@ -340,16 +340,17 @@ def run_dual_fidelity_evolution(
                     )
             tune_individual_lamarckian(g, evaluator.sp_simulator, run_id=f"init_tune_{i}")
             ind = DualFidelityIndividual(graph=g)
-            ind.evaluate(evaluator, run_id=f"init_{i}")
+            ind.evaluate(evaluator, run_id=f"init_{i}", generation=0, max_gen=n_generations)
             population.append(ind)
 
-        # 初次 ε-快速非支配排序与拥挤距离计算
-        fronts = NSGA2Selector.fast_non_dominated_sort(population, epsilon=NSGA2Selector.EPSILON_DEFAULT)
+        # 初次 ε-快速非支配排序与拥挤距离计算 (自适应 ε 容差)
+        eff_eps = NSGA2Selector.get_adaptive_epsilon(population)
+        fronts = NSGA2Selector.fast_non_dominated_sort(population, epsilon=eff_eps)
         for front in fronts:
             NSGA2Selector.calculate_crowding_distance(front)
 
         # 寻找初始最优个体 (Front 0 中 ε-可行且 PAE 最高者，若不可行则 CV 最小者)
-        feasible_f0 = [ind for ind in fronts[0] if ind.constraint_violation <= NSGA2Selector.EPSILON_DEFAULT]
+        feasible_f0 = [ind for ind in fronts[0] if ind.constraint_violation <= eff_eps]
         if feasible_f0:
             feasible_f0.sort(key=lambda x: x.f1)
             best_ind = copy.deepcopy(feasible_f0[0])
@@ -416,21 +417,22 @@ def run_dual_fidelity_evolution(
                 tune_individual_lamarckian(offspring_g, evaluator.sp_simulator, run_id=f"g{gen}_{len(offspring_pop)}")
 
             offspring = DualFidelityIndividual(graph=offspring_g)
-            offspring.evaluate(evaluator, run_id=f"g{gen}_{len(offspring_pop)}")
+            offspring.evaluate(evaluator, run_id=f"g{gen}_{len(offspring_pop)}", generation=gen, max_gen=n_generations)
             offspring_pop.append(offspring)
 
-        # NSGA-II (mu + lambda) 环境选择: 组合父代 (N) 与子代 (N) 共 2N 个体
+        # NSGA-II (mu + lambda) 环境选择: 组合父代 (N) 与子代 (N) 共 2N 个体 (自适应动态 ε 容差)
         combined_pop = population + offspring_pop
+        eff_eps = NSGA2Selector.get_adaptive_epsilon(combined_pop)
         population, fronts = NSGA2Selector.environmental_selection(
-            combined_pop, target_size=pop_size, epsilon=NSGA2Selector.EPSILON_DEFAULT
+            combined_pop, target_size=pop_size, epsilon=eff_eps
         )
 
         # 更新全局最优个体 (在 Front 0 中寻找 ε-可行且 PAE 最高者)
-        feasible_f0 = [ind for ind in fronts[0] if ind.constraint_violation <= NSGA2Selector.EPSILON_DEFAULT]
+        feasible_f0 = [ind for ind in fronts[0] if ind.constraint_violation <= eff_eps]
         if feasible_f0:
             feasible_f0.sort(key=lambda x: x.f1)
             curr_best = feasible_f0[0]
-            if (best_ind.constraint_violation > NSGA2Selector.EPSILON_DEFAULT) or (curr_best.f1 < best_ind.f1):
+            if (best_ind.constraint_violation > eff_eps) or (curr_best.f1 < best_ind.f1):
                 best_ind = copy.deepcopy(curr_best)
         else:
             population.sort(key=lambda x: (x.constraint_violation, x.fitness))
