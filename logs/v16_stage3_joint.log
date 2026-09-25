@@ -1,0 +1,33 @@
+﻿================================================================================
+  阶段三: 双网合体真实大信号 HB 联合评估
+  真实输入网表 : D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\input_network\best_input_network.net
+  真实输出网表 : D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\proposed_dual_fidelity\best_3port_circuit.net
+  5 黄金频点联合: (1.8, 2.25, 2.7, 3.15, 3.6) GHz | 额定 Pin = 30 dBm
+================================================================================
+================================================================================
+  My_Optimizer — 双网合体真实大信号 HB 联合评估报告 (阶段三)
+================================================================================
+生成时间: 2026-09-25 19:06:30 (GMT+8)
+项目负责人: 柳锐凯
+真实输入网表: D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\input_network\best_input_network.net
+真实输出网表: D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\proposed_dual_fidelity\best_3port_circuit.net
+管芯模型    : Cree CGH40010F (栅偏置 VGS=-2.7V, 漏极供电 VDS=28V)
+评估口径    : 5 黄金频点 (1.8, 2.25, 2.7, 3.15, 3.6) GHz, 额定饱和工作点 Pin = 30 dBm
+
+  频点(GHz) |   PAE(%)   |  Pout(dBm) |  Pdc(W)  | 增益(dB)  | 收敛
+  -----------+------------+------------+----------+-----------+------
+       1.80    |    54.38    |    42.50   |  32.39 |   12.50  | OK
+       2.25    |    53.68    |    42.50   |  32.73 |   12.50  | OK
+       2.70    |    61.57    |    43.05   |  32.10 |   13.05  | OK
+       3.15    |    62.99    |    42.61   |  27.46 |   12.61  | OK
+       3.60    |    60.88    |    40.56   |  18.28 |   10.56  | OK
+
+  [汇总] 带内最低 PAE = 53.68% | 平均 PAE = 58.70%
+  [汇总] 带内最低 Pout = 40.56 dBm | 平均 Pout = 42.24 dBm
+
+================================================================================
+报告生成时间戳: 2026-09-25 19:06:30 (GMT+8)
+================================================================================
+
+联合评估报告已保存至: D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\dual_network_joint\joint_eval_report.txt
+机器可读汇总已保存至: D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\dual_network_joint\joint_eval_summary.json

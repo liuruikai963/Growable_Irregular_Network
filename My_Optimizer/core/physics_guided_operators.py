@@ -33,7 +33,9 @@ F_2F0_HIGH_EDGE = 3.6 * 2.0       # 带内高频边缘 3.6 GHz 基频的二次�
 F_2F0_LOW_EDGE = 1.8 * 2.0        # 带内低频边缘 1.8 GHz 基频的二次谐波 3.6 GHz
 LAMBDA_G0_QUARTER = 15.4          # 基波中心 λ_g0/4
 LAMBDA_G2_QUARTER = 7.7           # 中心 2f0 的 λ_g2/4 (2f0=5.6 GHz)
-HARMONIC_L_RANGE = (6.0, 9.0)     # 精确覆盖 5.4~7.2 GHz 谐振反射区 (mm)
+# 版本十六 #50二期 (2026-09-25): 扩展至低频端覆盖 1.8GHz 基频的 2f0=3.6GHz (λ/4≈13.6mm)。
+# 旧值 6.0~9.0mm 仅能谐振 5.3~8GHz, 物理上够不到低频二次谐波 -> 低频 Pdc 压不下的死穴。
+HARMONIC_L_RANGE = (9.0, 14.5)    # 覆盖 3.6~5.8 GHz 二次谐波 λ/4 谐振区 (mm)
 
 import json
 import os
@@ -563,6 +565,29 @@ def op_split_main(
     return True, f"主干阶梯裂变[{tag}](W_core={w_core:.2f}/L={l_core:.2f} + W_sys={w_sys:.2f}/L={l_sys:.2f} @{mid_net_id} Gen{generation})"
 
 
+def _add_foster_series_inductance(graph: CircuitGraph, net_id: str, generation: int) -> str:
+    """
+    Foster 共生补偿 (版本十六 #50 形态B 配套):
+    并联开路支节在基波呈容性位抗, 此处同步在挂载节点所在的相邻串联主干微带上收窄线宽,
+    等效引入等量串联感抗, 抵消支节的基波容抗, 避免破坏基波匹配。返回补偿描述; 无可用串联段返回空串。
+    """
+    for c_id in graph.net_to_comps.get(net_id, []):
+        comp = graph.components.get(c_id)
+        if not (comp and comp.comp_type == 'TL'):
+            continue
+        if comp.is_locked:
+            continue
+        if len(graph.comp_to_nets.get(c_id, [])) != 2:
+            continue  # 仅挑串联段 (degree 2), 不碰开路支节本身
+        old_w = comp.params.get('W', 1.66)
+        # 版本十六 #50二期: Foster 补偿力度 0.78 -> 0.60, 更强抵消长支节基波容抗, 提升形态B胜出空间
+        if old_w > W_MIN * 1.6:
+            comp.params['W'] = round(max(W_MIN, old_w * 0.60), 3)
+            comp.birth_generation = generation
+            return f"+Foster串联感抗(主干{c_id}收窄W→{comp.params['W']:.2f})"
+    return ""
+
+
 def op_grow_shunt(
     graph: CircuitGraph,
     generation: int = 1,
@@ -570,11 +595,17 @@ def op_grow_shunt(
     z_in_re: float = 14.0,
     z_in_im: float = 8.0,
     harmonic_trap_needed: bool = False,
-    mismatch_profile: str = 'FLAT'
+    mismatch_profile: str = 'FLAT',
+    bias_dual_stage: bool = False,
+    z_drain_h2_ohm: Optional[float] = None,
+    form: str = 'A'
 ) -> Tuple[bool, str]:
     """
     独立算子 2: 支路/谐波/感抗补偿生长（版本九——与主干裂变解耦为两个独立概率算子）
     覆盖原分支 B(谐波/双支节)、策略3(感抗补偿)、策略4(兜底谐波陷阱)。
+    【版本十六 #50】谐波支节引入 形态竞争 (form='A' 加宽低Q / 'B' Foster共生),
+    且严格遵循 诊断驱动先后: 独立谐波支节仅当 偏置双节低Q已就位(bias_dual_stage)
+    且 |Z_drain(2f0)| 仍 > 5Ω 时才触发, 否则优先交回偏置双节压Q短路 2f0。
     """
     r_target, x_target = get_target_impedance(freq_ghz)
     has_harmonic_stub, low_deg_nets, series_tl_keys = _extract_growth_features(graph)
@@ -599,44 +630,45 @@ def op_grow_shunt(
     target_net = low_deg_nets[0]
 
     # 谐波支节触发 (版本十一 #17): HB 反哺 / SPIKE 画像 / 尚无任何支节且主干存在长段(>λg0/4)。
-    # 去除原 len(series_tl_keys)<=2 隐形段数锁——段数不设人为上限。
+    # 【版本十六 #50 诊断驱动严格先后】独立谐波支节仅当 偏置双节低Q已就位 且 |Z_drain(2f0)| 仍 > 5Ω 才触发;
+    # 否则交回偏置双节压Q优先, 避免在偏置双节尚未压Q时过早长出冗余独立支节(元件冗余 + 基波寄生容抗)。
     needs_default_stub = (not has_harmonic_stub) and _can_split_series_segment(graph)
     needs_harmonic = harmonic_trap_needed or (mismatch_profile == 'SPIKE') or needs_default_stub
 
     if needs_harmonic:
-        use_single = (mismatch_profile == 'SPIKE') or harmonic_trap_needed and not has_harmonic_stub
-        if use_single:
-            # 物理校准: 2f0 谐波陷阱中心四分之一导波长理论值 L = 8.2 mm (2f0 = 5.4 GHz)
-            single_w = round(random.uniform(1.6, 2.4), 3)
-            single_l = round(random.uniform(7.8, 8.6), 3)
-            trap_id = graph.new_comp_id("TL_trap")
-            trap_tl = ComponentNode(trap_id, "TL", params={"W": single_w, "L": single_l}, birth_generation=generation)
-            graph.add_component(trap_tl)
-            open_net_id = graph.new_net_id("N_trap_open")
-            graph.add_net(NetNode(open_net_id))
-            graph.connect(trap_id, target_net)
-            graph.connect(trap_id, open_net_id)
-            return True, f"谐波陷阱(W={single_w:.2f}/L={single_l:.2f} @{target_net} Gen{generation})"
+        if not bias_dual_stage:
+            return False, "偏置双节低Q优先：先由偏置双节压Q短路2f0，再评估独立支节"
+        if z_drain_h2_ohm is not None and z_drain_h2_ohm <= 5.0:
+            return False, f"|Z_drain(2f0)|={z_drain_h2_ohm:.1f}Ω≤5Ω 2f0已短路，无需独立支节"
 
-        else:
-            stub_w = round(random.uniform(0.9, 2.0), 3)
-            stub_l = round(random.uniform(HARMONIC_L_RANGE[0], HARMONIC_L_RANGE[1]), 3)
-            top_tl_id = graph.new_comp_id("TL_dstub_top")
-            top_tl = ComponentNode(top_tl_id, "TL", params={"W": stub_w, "L": stub_l}, birth_generation=generation)
-            graph.add_component(top_tl)
-            top_open_id = graph.new_net_id("N_open_top")
-            graph.add_net(NetNode(top_open_id))
-            graph.connect(top_tl_id, target_net)
-            graph.connect(top_tl_id, top_open_id)
+        if form == 'A':
+            # 形态A: 加宽低Q开路支节 —— 宽线大幅压 Q, 把 2f0 虚短路带宽从窄带展宽至 3.6~7.2 GHz,
+            # 长度偏置向低频 1.8GHz 的 2f0=3.6GHz 端 (超宽带优先攻坚最低频 2f0 短路这道最短板)。
+            # #50二期: 长度从 (6.0,7.5) 扩展到 (9.0,14.0), 补上"够不到低频2f0"的实现死穴。
+            form_w = round(random.uniform(3.5, 6.0), 3)
+            form_l = round(random.uniform(9.0, 14.0), 3)
+            new_id = graph.new_comp_id("TL_trap_lowQ")
+            graph.add_component(ComponentNode(new_id, "TL", params={"W": form_w, "L": form_l}, birth_generation=generation))
+            open_n = graph.new_net_id("N_open_lowQ")
+            graph.add_net(NetNode(open_n))
+            graph.connect(new_id, target_net)
+            graph.connect(new_id, open_n)
+            return True, f"谐波形态A加宽低Q支节(W={form_w:.2f}/L={form_l:.2f} @{target_net} Gen{generation})"
 
-            bot_tl_id = graph.new_comp_id("TL_dstub_bot")
-            bot_tl = ComponentNode(bot_tl_id, "TL", params={"W": stub_w, "L": stub_l}, birth_generation=generation)
-            graph.add_component(bot_tl)
-            bot_open_id = graph.new_net_id("N_open_bot")
-            graph.add_net(NetNode(bot_open_id))
-            graph.connect(bot_tl_id, target_net)
-            graph.connect(bot_tl_id, bot_open_id)
-            return True, f"MCROSS对称双支节(W={stub_w:.2f}/L={stub_l:.2f} @{target_net} Gen{generation})"
+        # 形态B: Foster 共生 —— 开路谐波支节 + 同步在相邻串联主干引入等量串联感抗,
+        # 抵消并联支节在基波引入的容性位抗, 保住基波匹配不被破坏。
+        # #50二期: 长度从 (7.8,8.6) 扩展到 (9.0,13.0) 覆盖低频2f0, 配合加强的Foster(0.60)补偿基波容抗。
+        stub_w = round(random.uniform(1.6, 2.4), 3)
+        stub_l = round(random.uniform(9.0, 13.0), 3)
+        f_id = graph.new_comp_id("TL_trap_foster")
+        graph.add_component(ComponentNode(f_id, "TL", params={"W": stub_w, "L": stub_l}, birth_generation=generation))
+        f_open = graph.new_net_id("N_open_foster")
+        graph.add_net(NetNode(f_open))
+        graph.connect(f_id, target_net)
+        graph.connect(f_id, f_open)
+
+        foster_msg = _add_foster_series_inductance(graph, target_net, generation)
+        return True, f"谐波形态B Foster共生支节(W={stub_w:.2f}/L={stub_l:.2f}{foster_msg} @{target_net} Gen{generation})"
 
     # 感抗过大 -> 生长低阻抗并联微带电容 (宽微带、中短长度)
     if z_in_im > (x_target + 4.0):

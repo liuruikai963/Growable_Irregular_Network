@@ -5,9 +5,9 @@ run_full_pipeline.py —— 三阶段一键流水线总入口 (版本十一 #13)
 口径: 先输出匹配 → 再输入匹配 → 最后双网合体真实大信号联合评估。整条链路环环相扣,
 可一键跑完, 也可单独跑某一阶段, 支持断点续跑复用既有产物。
 
-阶段一 (输出):  run_dual_fidelity_evolution.py
-  输出三端口(漏极–射频–VDD)主演化, 使用理想自适应 LC 输入, 产出 best_3port_circuit.net。
-阶段二 (输入):  run_input_evolution.py
+阶段一 (输出):  run_directed_graph_growth.py
+  输出三端口(漏极–射频–VDD)物理失配定向自生长 (束搜索规划), 产出 best_3port_circuit.net。
+阶段二 (输入):  run_directed_input_growth.py
   冻结真实输出网络基础上, 演化真实输入二端口(源–栅 + 栅偏置 λ/4), 产出 best_input_network.net。
 阶段三 (合体):  run_dual_network_joint_eval.py
   真实输入 + 管芯 + 真实输出同时在场, 三频点大信号 HB 联合评估, 得到最终真实口径 PAE/Pout。

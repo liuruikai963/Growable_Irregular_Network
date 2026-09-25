@@ -383,8 +383,10 @@ class MultiFidelityEvaluator:
         zh2_weighted = (0.25 * zh2_vals[0] + 0.50 * zh2_vals[1] + 0.25 * zh2_vals[2])
 
         cv_harmonic = 0.0
-        cv_harmonic += max(0.0, zh2_weighted - 25.0) * 0.02
-        if hb_res_27.success and hb_res_27.pout_at_33 < 1.0 and cv_harmonic == 0.0:
+        # 版本十六 #50二期: CV 层谐波约束从 25Ω 收紧到 10Ω 触发, 与 merit g2(4Ω) 形成双层兜底,
+        # 防止只靠 merit软惩罚而谐波泄漏长期不被判违约。
+        cv_harmonic += max(0.0, zh2_weighted - 10.0) / 10.0 * 0.3
+        if hb_res_27.success and hb_res_27.pout_at_33 < 1.0 and cv_harmonic <= 0.0:
             cv_harmonic += 0.5
 
         # 稳定性维度: k_min_band 的带内最小值

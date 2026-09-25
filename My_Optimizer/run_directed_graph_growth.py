@@ -21,7 +21,7 @@ CORE_DIR = os.path.join(CURRENT_DIR, "core")
 if CORE_DIR not in sys.path:
     sys.path.insert(0, CORE_DIR)
 
-from circuit_graph import CircuitGraph, create_3port_skeleton
+from circuit_graph import CircuitGraph, ComponentNode, NetNode, create_3port_skeleton
 from multi_fidelity_evaluator import MultiFidelityEvaluator, MultiFidelityResult
 from lamarckian_tuner import tune_individual_lamarckian
 from physics_guided_operators import (
@@ -58,8 +58,13 @@ def calc_lagrangian_merit(res: MultiFidelityResult, f4_val: float, tl_count: int
     pout_min = getattr(res, 'pout_min', getattr(res, 'pout_at_33', 35.0))
     g1 = max(0.0, 40.5 - pout_min) / 1.0
 
-    # 约束 2: 二次谐波偏离度 (f4 越接近 0 越短路，对标 0.25)
-    g2 = max(0.0, f4_val - 0.25) / 0.25
+    # 约束 2: 二次谐波偏离度 —— 频域电压比口径 (版本十六 #50③)
+    # |V_drain(2f0)|/|V_drain(f0)| ∝ |Z_drain(2f0)|(谐波电流近似恒定, 基波摆幅被驱动钉住),
+    # 故以 f4 = |Z_drain(2f0)|/50 反推阻抗模, 零偏置硬目标 < 4Ω 短路二次谐波电压、错开漏极 V/I 波形。
+    zh2 = f4_val * 50.0
+    # 版本十六 #50三期 (2026-09-25): 归一化目标收紧到 4Ω (/6 -> /4), 配合 penalty 系数翻倍,
+    # 把"压2f0"从"不合算"翻转为"必须", 扭转二期"形态A/B理性拒绝长容性支节"的价值根因。
+    g2 = max(0.0, zh2 - 4.0) / 4.0
 
     # 约束 3: 漏极电源高频隔离 (对标 -25 dB, 5.0 dB 为 1 个单位)
     s31 = getattr(res, 'mean_s31_band', -30.0)
@@ -79,36 +84,138 @@ def calc_lagrangian_merit(res: MultiFidelityResult, f4_val: float, tl_count: int
     size_penalty = 0.20 * max(0, tl_count - 8)
 
     # 连续弹性惩罚 (无量纲拉格朗日乘子)
-    penalty = 2.0 * g1 + 0.5 * (g1 ** 2) + 2.0 * g2 + 0.5 * (g2 ** 2) + 1.0 * g3 + 2.5 * g4 + 0.5 * (g4 ** 2) + size_penalty
+    penalty = 2.0 * g1 + 0.5 * (g1 ** 2) + 4.0 * g2 + 2.0 * (g2 ** 2) + 1.0 * g3 + 2.5 * g4 + 0.5 * (g4 ** 2) + size_penalty
     return merit - penalty
+
+
+def _find_bias_tls(graph: CircuitGraph) -> List[str]:
+    """返回网络内所有偏置微带 ID (含双节化后 TL_bias1/TL_bias2)。"""
+    ids = []
+    for c_id, comp in graph.components.items():
+        if comp.comp_type == 'TL' and any(k in c_id.lower() for k in ('bias', 'vdd', 'choke')):
+            ids.append(c_id)
+    return ids
+
+
+def op_split_bias_dual_stage(graph: CircuitGraph, generation: int = 1) -> Tuple[bool, str]:
+    """
+    版本十六 MVP #50①/#47: 偏置支路双节阶梯低 Q 化 (Bias Dual-Stage Low-Q Split)
+    把单根均匀高阻偏置线 (仅一个 TL_bias) 裂变为双节:
+      近管芯高阻 λ/4 扼流段 (TL_bias1, 窄 / 长)   +   近去耦加宽低阻段 (TL_bias2, 宽 / 短)
+    物理机制: 双节阶梯通过加宽低阻段大幅降低谐振回路 Q, 把二次谐波虚拟短路带宽从窄带
+             (单根均匀高阻线的高 Q) 展宽至 3.6~7.2 GHz, 攻克低频 1.8~2.7 GHz 短路不彻底的发热死穴。
+    仅当偏置仍是单根 (尚未双节) 时执行; 若已双节则改为对两节做低 Q 协同调谐。
+    不变量: VDD→Drain 仍为纯金属 TL 全连通 (仅插入一个中间节点), 直流供电不受影响;
+            带 'bias' 命名的两节均受 get_protected_components 绝对免死保护, 不会误剪。
+    """
+    bias_ids = _find_bias_tls(graph)
+    if not bias_ids:
+        return False, "无偏置微带可拆"
+
+    # 已存在多节偏置(双节已形成) -> 退化为对全节低 Q 协同调谐
+    if len(bias_ids) > 1:
+        return op_tune_bias_choke_multi(graph, bias_ids, generation)
+
+    bias_tl_id = bias_ids[0]
+    comp = graph.components[bias_tl_id]
+    nets = graph.comp_to_nets.get(bias_tl_id, [])
+    if len(nets) != 2:
+        return False, "偏置串联段端口异常"
+
+    old_w = comp.params.get('W', 0.60)
+    old_l = comp.params.get('L', 16.0)
+    if old_l < 12.0:
+        return False, "偏置线过短不宜双节化"
+
+    # 判定近管芯端 (Drain) 与近去耦端 (VDD): 节点名含 Drain 或到 Pension 距离更近
+    is_input = ('N_gate' in graph.nets or 'N_source' in graph.nets or 'P_VDD' not in graph.components)
+    anchor = 'N_drain_net' if 'N_drain_net' in graph.nets else (
+        'N_P1' if 'N_P1' in graph.nets else ('N_drain' if 'N_drain' in graph.nets else 'N_gate'))
+    dist = {anchor: 0}
+    q = [anchor]
+    while q:
+        cur = q.pop(0)
+        d = dist[cur]
+        for c_id in graph.net_to_comps.get(cur, []):
+            for nxt in graph.comp_to_nets.get(c_id, []):
+                if nxt not in dist:
+                    dist[nxt] = d + 1
+                    q.append(nxt)
+    d0 = dist.get(nets[0], 999)
+    d1 = dist.get(nets[1], 999)
+    net_core = nets[0] if d0 <= d1 else nets[1]
+    net_sys = nets[1] if d0 <= d1 else nets[0]
+
+    # 双节划分: 近管芯 ≈60% 长度保持高阻窄段(扼流), 近去耦 ≈40% 长度加宽低阻段(压 Q)
+    l_core = round(min(18.0, max(8.0, old_l * 0.60)), 3)
+    l_sys = round(max(2.0, min(10.0, old_l - l_core)), 3)
+    w_core = round(max(0.4, min(1.2, old_w)), 3)          # 高阻扼流段维持窄
+    w_sys = round(max(2.5, min(9.0, old_w * 4.0)), 3)      # 加宽低阻段, 大幅压 Q
+
+    comp.params['W'] = w_core
+    comp.params['L'] = l_core
+    comp.birth_generation = generation
+
+    mid_net_id = graph.new_net_id("N_bias_mid")
+    mid_net = NetNode(mid_net_id)
+    graph.add_net(mid_net)
+
+    new_tl_id = graph.new_comp_id("TL_bias_lowQ")
+    new_tl = ComponentNode(new_tl_id, "TL", params={"W": w_sys, "L": l_sys}, birth_generation=generation)
+    graph.add_component(new_tl)
+
+    # 重连: net_core --- [原 TL_bias(高阻扼流)] --- mid --- [TL_bias_lowQ(加宽低阻)] --- net_sys
+    graph.disconnect(bias_tl_id, net_sys)
+    graph.connect(bias_tl_id, mid_net_id)
+    graph.connect(new_tl_id, mid_net_id)
+    graph.connect(new_tl_id, net_sys)
+
+    return True, f"偏置双节低Q化(bias1高阻W={w_core:.2f}/L={l_core:.2f} + bias2低阻W={w_sys:.2f}/L={l_sys:.2f} @{mid_net_id} Gen{generation})"
+
+
+def op_tune_bias_choke_multi(graph: CircuitGraph, bias_ids: List[str], generation: int = 1) -> Tuple[bool, str]:
+    """多节偏置协同低 Q 调谐: 对已双节的偏置线同步调长度与宽度, 保宽低阻段保持低阻大宽度。"""
+    changed = False
+    for c_id in bias_ids:
+        comp = graph.components.get(c_id)
+        if not comp or comp.comp_type != 'TL':
+            continue
+        old_w = comp.params.get('W', 0.6)
+        old_l = comp.params.get('L', 15.0)
+        # 高阻段 (窄线) 调谐长度扫谐振点; 低阻段 (宽线) 保持宽, 微调长度展宽虚短路带宽
+        is_highz = old_w <= 1.2
+        new_l = round(max(6.0, min(19.0, old_l + random.uniform(-2.0, 2.0))), 3)
+        if is_highz:
+            new_w = round(max(0.4, min(1.2, old_w + random.uniform(-0.1, 0.1))), 3)
+        else:
+            new_w = round(max(2.5, min(9.0, old_w + random.uniform(-0.5, 0.5))), 3)
+        comp.params['L'] = new_l
+        comp.params['W'] = new_w
+        comp.birth_generation = generation
+        changed = True
+    if not changed:
+        return False, "无偏置微带可协同调谐"
+    return True, f"多节偏置低Q协同调谐(共{len(bias_ids)}节 Gen{generation})"
 
 
 def op_tune_bias_choke(graph: CircuitGraph, generation: int = 1) -> Tuple[bool, str]:
     """
     偏置微带协同谐波调谐算子 (Bias Choke Harmonic Co-Tuning):
     调谐 TL_bias 微带尺寸，使其在基波呈现高阻扼流，在二次谐波 (3.6~7.2 GHz) 呈现虚短路
+    [版本十六 #50]: 若偏置仍为单根, 优先尝试双节阶梯低 Q 化; 否则多节协同低 Q 调谐
     """
-    bias_tl_id = None
-    for c_id, comp in graph.components.items():
-        if comp.comp_type == 'TL' and any(k in c_id.lower() for k in ('bias', 'vdd', 'choke')):
-            bias_tl_id = c_id
-            break
-
-    if not bias_tl_id:
+    bias_ids = _find_bias_tls(graph)
+    if not bias_ids:
         return False, "无偏置微带可调"
 
-    comp = graph.components[bias_tl_id]
-    old_l = comp.params.get('L', 15.4)
-    old_w = comp.params.get('W', 0.6)
+    # 单根偏置 -> 直接尝试双节低 Q 化 (版本十六 MVP 核心)
+    if len(bias_ids) == 1:
+        ok, msg = op_split_bias_dual_stage(graph, generation)
+        if ok:
+            return ok, msg
 
-    # 在 [10.0, 18.0] mm 范围内探索谐波虚短路共振点，线宽维持高阻 [0.4, 1.2] mm
-    new_l = round(max(9.0, min(19.0, old_l + random.uniform(-2.5, 2.5))), 3)
-    new_w = round(max(0.4, min(1.2, old_w + random.uniform(-0.15, 0.15))), 3)
-
-    comp.params['L'] = new_l
-    comp.params['W'] = new_w
-    comp.birth_generation = generation
-    return True, f"偏置协同调谐(W={new_w:.2f}/L={new_l:.2f} Gen{generation})"
+    # 已双节或多节 -> 多节协同低 Q 调谐
+    return op_tune_bias_choke_multi(graph, bias_ids, generation)
 
 
 class BeamCandidate:
@@ -190,18 +297,23 @@ def run_directed_graph_growth(
                     if ok_split:
                         candidate_pool.append(BeamCandidate(g_split, origin_action=f"主干阶梯裂变(变体{trial_idx+1}): {msg_split}"))
 
-            # === 候选算子 B: 支路/谐波/感抗补偿生长 ===
-            for trial_idx in range(2):
+            # === 候选算子 B: 支路/谐波/感抗补偿生长 (版本十六 #50 形态A/B HB 竞争 ===
+            zh2_drain = getattr(parent.result, 'f4', 0.5) * 50.0      # |Z_drain(2f0)| (Ω)
+            bias_dual = len(_find_bias_tls(parent.graph)) >= 2        # 偏置是否已双节低Q化
+            for form_label in ('A', 'B'):
                 g_shunt = parent.graph.clone()
                 ok_shunt, msg_shunt = op_grow_shunt(
                     g_shunt, generation=step, freq_ghz=2.7,
                     z_in_re=getattr(parent.result, 'z_in_re', 14.0),
                     z_in_im=getattr(parent.result, 'z_in_im', 8.0),
-                    harmonic_trap_needed=harm_needed or (trial_idx == 0),
-                    mismatch_profile='SPIKE' if trial_idx == 0 else mismatch
+                    harmonic_trap_needed=harm_needed,
+                    mismatch_profile=mismatch,
+                    bias_dual_stage=bias_dual,
+                    z_drain_h2_ohm=zh2_drain,
+                    form=form_label
                 )
                 if ok_shunt:
-                    candidate_pool.append(BeamCandidate(g_shunt, origin_action=f"支节生长(变体{trial_idx+1}): {msg_shunt}"))
+                    candidate_pool.append(BeamCandidate(g_shunt, origin_action=f"谐波支节形态{form_label}: {msg_shunt}"))
 
             # === 候选算子 C: 偏置微带协同谐波调谐 ===
             for trial_idx in range(2):
