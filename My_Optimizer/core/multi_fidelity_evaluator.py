@@ -49,6 +49,10 @@ class MultiFidelityResult:
     pae_at_33: float = 0.0
     pout_at_33: float = 0.0
     pdc_at_33: float = 0.0
+    pdc_18: float = 0.0
+    pdc_27: float = 0.0
+    pdc_36: float = 0.0
+    pdc_max: float = 0.0
     pae_18: float = 0.0
     pae_225: float = 0.0
     pae_27: float = 0.0
@@ -426,6 +430,10 @@ class MultiFidelityEvaluator:
             pae_at_33=pae_weighted,
             pout_at_33=pout_min,
             pdc_at_33=pdc_weighted,
+            pdc_18=pdc_18,
+            pdc_27=pdc_27,
+            pdc_36=pdc_36,
+            pdc_max=max(pdc_18, pdc_27, pdc_36),
             pae_18=pae_18,
             pae_225=pae_225,
             pae_27=pae_27,

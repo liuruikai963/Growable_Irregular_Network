@@ -54,9 +54,10 @@ def calc_input_merit(res: InputNetworkResult, tl_count: int = 4) -> float:
     # 反射目标期望 S11 <= -10 dB
     refl_score = s11_mean + 1.2 * max(0.0, s11_max - (-10.0))
 
-    # 2. 传输插损惩罚 (S21 越接近 0 dB 越好)
+    # 2. 传输插损惩罚 (版本十五修改点 #46 升级: 目标 S21 >= -0.8 dB, 提高透射率至 83% 以上)
     s21_mean = res.mean_s21_band
     trans_loss = abs(s21_mean)  # 越小越好
+    trans_hinge = 4.0 * max(0.0, -0.80 - s21_mean)  # 劣于 -0.80 dB 强力弹性惩罚
 
     # 3. 平坦度惩罚
     flatness = res.s21_flatness
@@ -77,7 +78,7 @@ def calc_input_merit(res: InputNetworkResult, tl_count: int = 4) -> float:
     size_penalty = 0.20 * max(0, tl_count - 5)
 
     # 综合分: 越负越优秀
-    merit = refl_score + 3.0 * trans_loss + 2.0 * flatness + 5.0 * cv + high_edge_loss + size_penalty
+    merit = refl_score + 3.0 * trans_loss + trans_hinge + 2.0 * flatness + 5.0 * cv + high_edge_loss + size_penalty
     return merit
 
 

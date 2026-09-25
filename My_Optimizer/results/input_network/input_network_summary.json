@@ -1,10 +1,10 @@
 {
-  "timestamp": "2026-09-25 11:56:44",
+  "timestamp": "2026-09-25 15:13:07",
   "tl_count": 6,
-  "mean_s11_band": -9.997632926493173,
-  "mean_s21_band": -1.4140959756815703,
-  "s21_flatness": 3.780094030529337,
-  "constraint_violation": 0.6512767805452563,
-  "merit": 5.264067452544686,
-  "action_history": "参数局域精调"
+  "mean_s11_band": -10.088024724513078,
+  "mean_s21_band": -1.2805402695550918,
+  "s21_flatness": 3.5137519723646102,
+  "constraint_violation": 0.5444322156440735,
+  "merit": 5.6254221853221535,
+  "action_history": "主干裂变: 主干阶梯裂变[输入源-栅](W_core=3.66/L=3.93 + W_sys=2.54/L=3.04 @N_step_7 Gen6)"
 }
