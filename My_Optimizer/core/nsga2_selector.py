@@ -66,8 +66,45 @@ class NSGA2Selector:
         if not p_feas and q_feas:
             return False
 
-        # 情况 4: 两者均严重超标 -> 违背量更小者支配
-        return p_cv < q_cv - 1e-6
+        # 情况 4 (版本十五重构: 彻底切除 CV 硬支配毒瘤):
+        # 两者均在发育期(未完全达标)时，废除"纯比谁的 CV 小"的自杀式淘汰法则！
+        # 改用无量纲增广拉格朗日综合物理潜能分 (Augmented Lagrangian Physical Merit):
+        # 综合权衡: 全带平坦效率 (基准分) - 功率/谐波/隔离无量纲违背连续扣分
+        def _calc_lagrangian_merit(ind) -> float:
+            res = getattr(ind, 'result', None)
+            if not res:
+                return -999.0
+            pae_w = getattr(res, 'pae_weighted', getattr(res, 'pae_at_33', 0.0))
+            pae_min = min(
+                getattr(res, 'pae_18', pae_w),
+                getattr(res, 'pae_225', pae_w),
+                getattr(res, 'pae_27', pae_w),
+                getattr(res, 'pae_315', pae_w),
+                getattr(res, 'pae_36', pae_w)
+            )
+            # 正面价值: 5频点平均 PAE - 1.5 * 带内起伏凹陷
+            merit = pae_w - 1.5 * max(0.0, pae_w - pae_min)
+
+            # 约束 1: 输出功率违背 (对标 40.0 dBm, 容差尺度 1.0 dBm)
+            pout_min = getattr(res, 'pout_min', getattr(res, 'pout_at_33', 35.0))
+            g1 = max(0.0, 40.0 - pout_min) / 1.0
+
+            # 约束 2: 二次谐波偏离度 (f4 越接近 0 越短路，对标 0.3)
+            f4 = getattr(ind, 'f4', 0.5)
+            g2 = max(0.0, f4 - 0.3) / 0.3
+
+            # 约束 3: 漏极电源高频隔离 (对标 -25 dB, 容差尺度 5.0 dB)
+            s31 = getattr(res, 'mean_s31_band', -30.0)
+            g3 = max(0.0, s31 - (-25.0)) / 5.0
+
+            # 增广拉格朗日弹性扣分 (带内平坦优秀的多段幼苗即使功率差 1dBm 也绝不被秒杀)
+            penalty = 2.0 * g1 + 0.5 * (g1 ** 2) + 4.0 * g2 + 1.0 * (g2 ** 2) + 1.0 * g3
+            return merit - penalty
+
+        # 增广拉格朗日综合价值高者胜出支配
+        merit_p = _calc_lagrangian_merit(p)
+        merit_q = _calc_lagrangian_merit(q)
+        return merit_p > merit_q + 1e-4
 
     @classmethod
     def fast_non_dominated_sort(cls, population: List, epsilon: float = None) -> List[List]:

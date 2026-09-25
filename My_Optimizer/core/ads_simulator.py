@@ -45,6 +45,8 @@ class SimulationResult:
     max_s11_band: float = 0.0       # 目标带内最大反射 S11 (dB，越小越好) —— #14 门禁最差点判定用
     mean_s21_band: float = 0.0      # 目标带内平均插损 S21 (dB，越接近 0 越好)
     mean_s31_band: float = 0.0      # 目标带内直流端口隔离度 S31 (dB，越小越好)
+    max_s31_band: float = 0.0       # 目标带内最大直流端口泄漏 S31 (dB，越小越好)
+    s21_flatness_band: float = 0.0  # 目标带内 S21 起伏峰峰值 (dB, max-min)
     complexity_penalty: float = 0.0 # 复杂度惩罚
     fitness: float = 999.0          # 综合适应度得分 (越小越优)
 
@@ -240,6 +242,8 @@ class ADSSimulator:
         max_s11 = max(in_band_s11) if in_band_s11 else 0.0
         mean_s21 = sum(in_band_s21) / len(in_band_s21) if in_band_s21 else -99.0
         mean_s31 = sum(in_band_s31) / len(in_band_s31) if in_band_s31 else -99.0
+        max_s31 = max(in_band_s31) if in_band_s31 else -99.0
+        s21_flatness = (max(in_band_s21) - min(in_band_s21)) if in_band_s21 else 0.0
 
         # 版本十一 #10 稳定性近似判据 (轻量 Rollett-K 前置):
         # 无源网络在稳定工作点必须 |S11|<1 与 |S22|<1。任一频点 |S|>=1 表示该端口输出功率输入
@@ -313,6 +317,8 @@ class ADSSimulator:
             max_s11_band=max_s11,
             mean_s21_band=mean_s21,
             mean_s31_band=mean_s31,
+            max_s31_band=max_s31,
+            s21_flatness_band=s21_flatness,
             fitness=total_fitness,
             k_min_band=k_min_band
         )

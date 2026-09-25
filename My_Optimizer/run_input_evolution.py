@@ -150,7 +150,7 @@ def _get_real_hb_sim() -> Optional[ADSHBSimulator]:
         from ads_hb_simulator import ADSHBSimulator
         _REAL_HB_SIM = ADSHBSimulator(
             rf_freq_ghz=2.7, vds=28.0, vgs=-2.7,
-            pin_start=33.0, pin_stop=33.0, pin_step=1.0, hb_order=5, clean_temp=True)
+            pin_start=30.0, pin_stop=30.0, pin_step=1.0, hb_order=5, clean_temp=True)
     return _REAL_HB_SIM
 
 
@@ -163,8 +163,8 @@ def _graph_to_input_net(graph, path) -> str:
 
 
 def eval_real_dual_pae(ind: InputIndividual, run_id: str) -> None:
-    """对单个输入个体做真实双网三频点大信号 HB, 写回 ind.real_avg_pae/min_pae。
-    【版本十二 #26 升级】: 采用单网表多频点并发求解器，将 3 次独立仿真压缩为 1 次，单次解算仅耗时 ~0.6s！"""
+    """对单个输入个体做真实双网 5 黄金频点大信号 HB, 写回 ind.real_avg_pae/min_pae。
+    【版本十四 #32/34 升级】: 采用单网表 5 频点并发求解器 (Pin=30.0 dBm)"""
     if ind.real_pae_evaluated or not os.path.exists(OUTPUT_NET_FROZEN):
         return
     try:
@@ -172,19 +172,19 @@ def eval_real_dual_pae(ind: InputIndividual, run_id: str) -> None:
         tmp = os.path.join(CURRENT_DIR, "results", "input_network", "checkpoints", f"_mvp_probe_{run_id}.net")
         _graph_to_input_net(ind.graph, tmp)
         rid = f"realhb_{run_id}".replace(".", "_")
-        net = sim.build_multi_freq_dual_network_hb_netlist(tmp, OUTPUT_NET_FROZEN, run_id=rid)
-        res_by_freq = sim.simulate_multi_freq_netlist(net, run_id=rid)
+        net = sim.build_multi_freq_dual_network_hb_netlist(tmp, OUTPUT_NET_FROZEN, run_id=rid, pin_dbm=30.0)
+        res_by_freq = sim.simulate_multi_freq_netlist(net, run_id=rid, pin_dbm=30.0)
         
         pae_list = []
-        for f in [1.8, 2.7, 3.6]:
+        for f in [1.8, 2.25, 2.7, 3.15, 3.6]:
             if f in res_by_freq and res_by_freq[f].success:
                 pae_list.append(float(getattr(res_by_freq[f], 'pae_at_33', 0.0)))
         
-        if len(pae_list) == 3:
-            ind.real_avg_pae = sum(pae_list) / 3.0
+        if len(pae_list) >= 4:
+            ind.real_avg_pae = sum(pae_list) / len(pae_list)
             ind.real_min_pae = min(pae_list)
         elif pae_list:
-            ind.real_avg_pae = sum(pae_list) / 3.0
+            ind.real_avg_pae = sum(pae_list) / len(pae_list)
             ind.real_min_pae = 0.0
         else:
             ind.real_avg_pae = 0.0
@@ -267,7 +267,7 @@ def _inject_diversity(population, gen, n_generations, evaluator) -> int:
                        key=lambda i: (population[i].constraint_violation, population[i].fitness))[:n_rep]
     for i in worst_idx:
         g = create_random_input_seed(tl_sections=random.randint(min_sec, max_sec))
-        tune_individual_lamarckian(g, evaluator.sp_simulator, run_id=f"in_inject_{gen}_{i}")
+        tune_individual_lamarckian(g, evaluator.sp_simulator, run_id=f"in_inject_{gen}_{i}", fast_mode=True)
         new_ind = InputIndividual(graph=g)
         new_ind.evaluate(evaluator, run_id=f"in_inject_{gen}_{i}")
         population[i] = new_ind
@@ -320,7 +320,7 @@ def _write_snapshot(results_dir, best_ind, gen, saved_state):
 
 def run_input_evolution(
     pop_size: int = getattr(config, 'INPUT_POP_SIZE', 12),
-    n_generations: int = getattr(config, 'INPUT_N_GENERATIONS', 20),
+    n_generations: int = getattr(config, 'INPUT_N_GENERATIONS', 15),
     elite_count: int = getattr(config, 'ELITE_COUNT', 3),
     mutation_rate: float = getattr(config, 'MUTATION_RATE', 0.85),
     resume: bool = False,
@@ -369,7 +369,7 @@ def run_input_evolution(
                     g, _ = mutate_graph_physics_guided(
                         g, generation=1, max_generations=n_generations,
                         z_in_re=50.0, z_in_im=0.0, harmonic_trap_needed=False)
-            tune_individual_lamarckian(g, evaluator.sp_simulator, run_id=f"in_init_tune_{i}")
+            tune_individual_lamarckian(g, evaluator.sp_simulator, run_id=f"in_init_tune_{i}", fast_mode=True)
             population.append(InputIndividual(graph=g))
             population[-1].evaluate(evaluator, run_id=f"in_init_{i}", generation=0, max_gen=n_generations)
 
@@ -407,10 +407,12 @@ def run_input_evolution(
                     harmonic_trap_needed=False,
                     mismatch_profile=parent.mismatch_profile)
             if op_msg != "保持原样":
-                tune_individual_lamarckian(g_child, evaluator.sp_simulator, run_id=f"in_g{gen}_{len(offspring)}")
+                tune_individual_lamarckian(g_child, evaluator.sp_simulator, run_id=f"in_g{gen}_{len(offspring)}", fast_mode=True)
             child = InputIndividual(graph=g_child)
             child.evaluate(evaluator, run_id=f"in_g{gen}_{len(offspring)}", generation=gen, max_gen=n_generations)
             offspring.append(child)
+            print(".", end="", flush=True)
+        print(" ", end="", flush=True)
 
         combined = population + offspring
         eff_eps = NSGA2Selector.get_adaptive_epsilon(combined)

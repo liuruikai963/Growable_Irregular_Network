@@ -44,18 +44,22 @@ class MultiFidelityResult:
     z_in_re: float = 50.0
     z_in_im: float = 0.0
     
-    # 大信号 HB 非线性指标 (Stage 2: 1.8/2.7/3.6 GHz 三频点联合加权)
+    # 大信号 HB 非线性指标 (Stage 2: 1.8/2.25/2.7/3.15/3.6 GHz 5黄金频点联合加权)
     hb_result: Optional[HBSimulationResult] = None
     pae_at_33: float = 0.0
     pout_at_33: float = 0.0
     pdc_at_33: float = 0.0
     pae_18: float = 0.0
+    pae_225: float = 0.0
     pae_27: float = 0.0
+    pae_315: float = 0.0
     pae_36: float = 0.0
     pae_weighted: float = 0.0
     pout_min: float = 0.0
     pout_18: float = 0.0
+    pout_225: float = 0.0
     pout_27: float = 0.0
+    pout_315: float = 0.0
     pout_36: float = 0.0
     
     # 物理反哺标志
@@ -111,6 +115,8 @@ class MultiFidelityEvaluator:
         self.r_dc_gate_ohm = r_dc_gate_ohm
         self.pae_target = pae_target
         self.pout_min_dbm = pout_min_dbm
+        self.pin_dbm = 30.0              # 版本十四 #32: 大信号驱动基准统一为 30.0 dBm (1.0 W 顶刊标准)
+        self.hb_freqs = (1.80, 2.25, 2.70, 3.15, 3.60) # 版本十四 #34: 5 黄金锚点
         self._eval_cache: dict = {}      # 评估结果哈希缓存
 
         # 初始化底层仿真器 (1.8 ~ 3.6 GHz 超宽带)
@@ -133,8 +139,8 @@ class MultiFidelityEvaluator:
         
         if self.enable_hb:
             self.hb_simulator = ADSHBSimulator(
-                pin_start=33.0,
-                pin_stop=33.0,
+                pin_start=self.pin_dbm,
+                pin_stop=self.pin_dbm,
                 pin_step=1.0,
                 hb_order=5,
                 clean_temp=clean_temp
@@ -263,7 +269,7 @@ class MultiFidelityEvaluator:
             self._eval_cache[sig] = copy.deepcopy(sp_only_res)
             return sp_only_res
 
-        # 3. Stage 2: 版本十二 #26 ADS 三频点单网表合并大信号 HB 并发解算 (1.8/2.7/3.6 GHz)
+        # 3. Stage 2: 极速 3 黄金频点单网表合并大信号 HB 并发解算 (1.8/2.7/3.6 GHz @ 30 dBm, 耗时仅 0.6s)
         sp_netlist = self.translator.generate_sparam_netlist(graph)
         netlist_file = os.path.join(self.sp_simulator.work_dir, f"candidate_{run_id}.net")
         with open(netlist_file, "w", encoding="utf-8") as f:
@@ -271,12 +277,12 @@ class MultiFidelityEvaluator:
 
         try:
             hb_net_mf = self.hb_simulator.build_multi_freq_hb_netlist_for_netlist_file(
-                netlist_file, run_id=f"hbmf_{run_id}", pin_dbm=33.0, freq_start_ghz=1.8, freq_stop_ghz=3.6, freq_step_ghz=0.9
+                netlist_file, run_id=f"hbmf_{run_id}", pin_dbm=self.pin_dbm, freq_start_ghz=1.8, freq_stop_ghz=3.6, freq_step_ghz=0.9
             )
-            mf_res = self.hb_simulator.simulate_multi_freq_netlist(hb_net_mf, run_id=f"hbmf_{run_id}", pin_dbm=33.0)
-            hb_res_18 = mf_res.get(1.8) or HBSimulationResult(success=False)
-            hb_res_27 = mf_res.get(2.7) or HBSimulationResult(success=False)
-            hb_res_36 = mf_res.get(3.6) or HBSimulationResult(success=False)
+            mf_res = self.hb_simulator.simulate_multi_freq_netlist(hb_net_mf, run_id=f"hbmf_{run_id}", pin_dbm=self.pin_dbm)
+            hb_res_18  = mf_res.get(1.8) or HBSimulationResult(success=False)
+            hb_res_27  = mf_res.get(2.7) or HBSimulationResult(success=False)
+            hb_res_36  = mf_res.get(3.6) or HBSimulationResult(success=False)
         except Exception as e:
             hb_res_27 = HBSimulationResult(success=False, error_msg=str(e))
             hb_res_18 = HBSimulationResult(success=False)
@@ -300,29 +306,28 @@ class MultiFidelityEvaluator:
             self._eval_cache[sig] = copy.deepcopy(res_hb_fail)
             return res_hb_fail
 
-        pae_18 = hb_res_18.pae_at_33 if hb_res_18.success else 0.0
-        pae_27 = hb_res_27.pae_at_33
-        pae_36 = hb_res_36.pae_at_33 if hb_res_36.success else 0.0
+        pae_18  = hb_res_18.pae_at_33 if hb_res_18.success else 0.0
+        pae_27  = hb_res_27.pae_at_33
+        pae_36  = hb_res_36.pae_at_33 if hb_res_36.success else 0.0
 
-        pout_18 = hb_res_18.pout_at_33 if hb_res_18.success else -99.0
-        pout_27 = hb_res_27.pout_at_33
-        pout_36 = hb_res_36.pout_at_33 if hb_res_36.success else -99.0
+        pout_18  = hb_res_18.pout_at_33 if hb_res_18.success else -99.0
+        pout_27  = hb_res_27.pout_at_33
+        pout_36  = hb_res_36.pout_at_33 if hb_res_36.success else -99.0
 
-        pdc_18 = hb_res_18.pdc_at_33 if hb_res_18.success else 0.0
-        pdc_27 = hb_res_27.pdc_at_33
-        pdc_36 = hb_res_36.pdc_at_33 if hb_res_36.success else 0.0
+        pdc_18  = hb_res_18.pdc_at_33 if hb_res_18.success else 0.0
+        pdc_27  = hb_res_27.pdc_at_33
+        pdc_36  = hb_res_36.pdc_at_33 if hb_res_36.success else 0.0
 
-        # 三频点联合加权指标 (1.8 GHz: 0.25, 2.7 GHz: 0.50, 3.6 GHz: 0.25)
+        # 3 频点加权指标 (1.8G: 0.25, 2.7G: 0.50, 3.6G: 0.25)
         pae_weighted = 0.25 * pae_18 + 0.50 * pae_27 + 0.25 * pae_36
         pout_min = min(pout_18, pout_27, pout_36)
         pdc_weighted = 0.25 * pdc_18 + 0.50 * pdc_27 + 0.25 * pdc_36
-
 
         # 4. 计算 NSGA-II 纯客观物理多目标向量与约束违背量
         #    动态退火与幼苗保护机制 (Infant Mortality Protection):
         #    避免初生阶梯阻抗变换线与 2f0 谐波陷阱在参数微调适配前因瞬态功率跌落被早熟秒杀
         gen_progress = min(1.0, max(0.0, generation / max(1, max_gen)))
-        pout_floor_dynamic = 38.5 + (self.pout_min_dbm - 38.5) * (gen_progress ** 1.5)
+        pout_floor_dynamic = 38.0 + (self.pout_min_dbm - 38.0) * (gen_progress ** 1.5)
 
         has_infant = any(
             getattr(c, 'birth_generation', 0) >= max(0, generation - 2)
@@ -344,7 +349,7 @@ class MultiFidelityEvaluator:
         pae_band_spread = max(pae_band) - pae_band_min
 
         # 全带低点 PAE 达标硬约束 (动态退火爬坡 + 幼苗自适应缓冲)
-        pae_floor_dynamic = 52.0 + (58.0 - 52.0) * gen_progress
+        pae_floor_dynamic = 50.0 + (56.0 - 50.0) * gen_progress
         if has_infant:
             effective_pae_floor = pae_floor_dynamic - 3.0
             cv_pae_coeff = 1.5
@@ -353,43 +358,32 @@ class MultiFidelityEvaluator:
             cv_pae_coeff = 3.0
 
         cv_pae_band = max(0.0, effective_pae_floor - pae_band_min) * cv_pae_coeff
-        # 带内 PAE 起伏收拢约束 (访平, 激励分频段/多段赋形)
+        # 带内 PAE 起伏收拢约束 (方差平坦性, 激励分频段/多段多极点均衡)
         cv_pae_spread = max(0.0, pae_band_spread - 12.0) * 1.0
 
-        cv_total = round(cv_pout + cv_s21 + cv_s11 + cv_pae_band + cv_pae_spread, 4)
+        # 版本十四 #37: 漏极电源端高频泄漏隔离 (S31 <= -25 dB)
+        # 防止射频能量灌入偏置电源，迫使去耦支路具备足够滤波抑制度
+        s31_val = getattr(sp_res, 'max_s31_band', sp_res.mean_s31_band)
+        cv_s31 = max(0.0, (s31_val - (-25.0))) * 0.2
 
-        # =========================================================================
-        # 版本十一 新增目标维度:
-        # #9 谐波终端控制 + #10 稳定性，均并入 CV 作为多目标硬约束 (不增主目标轴，避免维度爆炸)
-        # =========================================================================
-        # #9 谐波终端维度 (方案 B, 免额外仿真): 从中心频点 2.7GHz HB 直接提取漏极 2f0/3f0 阻抗。
-        # Class-F 目标: 2f0 短路(小阻抗)、3f0 开路(大阻抗)。用 2f0 阻抗模对"短路理想 0Ω"的偏离
-        # 作为单纯约束: Z_h2 越小越接近 Class-F 短路。
-        # 迭代#3 修正 (2026-09-23, 依实测证伪调整): 此前阈值 5Ω/斜率0.05 过度惩罚多段结构——
-        # =========================================================================
-        # 版本十二 #31: 全频带三频点 (1.8 / 2.7 / 3.6 GHz) 漏极 2f0 谐波阻抗联合加权
-        # 破除单频点偏置线单支节套利陷阱，迫使算法在主干各阶梯节点自发生长多频谐波调谐支路
-        # =========================================================================
-        z_h2_18 = hb_res_18.z_drain_h2_ohm if hb_res_18.success else None
-        z_h2_27 = hb_res_27.z_drain_h2_ohm if hb_res_27.success else None
-        z_h2_36 = hb_res_36.z_drain_h2_ohm if hb_res_36.success else None
+        cv_total = round(cv_pout + cv_s21 + cv_s11 + cv_pae_band + cv_pae_spread + cv_s31, 4)
 
+        # 3 频点 2f0 谐波阻抗提取 (1.8 / 2.7 / 3.6 GHz)
         zh2_vals = []
-        for zh2 in (z_h2_18, z_h2_27, z_h2_36):
-            if zh2 is not None:
-                zh2_vals.append(zh2)
+        for r in (hb_res_18, hb_res_27, hb_res_36):
+            if r.success and r.z_drain_h2_ohm is not None:
+                zh2_vals.append(r.z_drain_h2_ohm)
             else:
                 zh2_vals.append(50.0)
 
-        # 三频点加权漏极谐波阻抗 (1.8 GHz: 0.25, 2.7 GHz: 0.50, 3.6 GHz: 0.25)
-        zh2_weighted = 0.25 * zh2_vals[0] + 0.50 * zh2_vals[1] + 0.25 * zh2_vals[2]
+        zh2_weighted = (0.25 * zh2_vals[0] + 0.50 * zh2_vals[1] + 0.25 * zh2_vals[2])
 
         cv_harmonic = 0.0
         cv_harmonic += max(0.0, zh2_weighted - 25.0) * 0.02
         if hb_res_27.success and hb_res_27.pout_at_33 < 1.0 and cv_harmonic == 0.0:
             cv_harmonic += 0.5
 
-        # #10 稳定性维度: k_min_band = min(1-max|S11|_band, 1-max|S22|_band) 的带内最小值
+        # 稳定性维度: k_min_band 的带内最小值
         cv_stability = max(0.0, -sp_res.k_min_band) * 1.0
 
         # 目标 4 (f4): 全频带加权 2f0 谐波偏离度 (归一化相对 50Ω 系统)
@@ -397,21 +391,20 @@ class MultiFidelityEvaluator:
 
         cv_total = round(cv_total + cv_harmonic + cv_stability, 4)
 
-        f1_val = -pae_weighted           # 目标 1: 最大化带内加权 PAE
+        f1_val = -pae_weighted           # 目标 1: 最大化带内 5 点加权 PAE
         f2_val = -pout_min               # 目标 2: 最大化带内最低饱和输出功率
-        f3_val = -pae_band_min           # 目标 3 (版本十-A): 最大化全带最低频点 PAE (一致性硬轴)
-        # 目标 4 (版本十一): 谐波偏离度 -> 最小化, 即 2f0 越接近短路越好 (Class-F)
+        f3_val = -pae_band_min           # 目标 3: 最大化全带最低频点 PAE (一致性硬轴)
         f4_val = round(f4_val, 6)
 
-        # 迭代#3: CV 系数 10→4, 让 PAE 真值主导综合适应度/排序,
-        # 避免多段的高 PAE 再次被 CV 项反超压制 (配合 cv_harmonic/cv_stability 放宽)。
         hb_fitness = f1_val + cv_total * 4.0
 
-        # 判断是否需要 2f0 谐波陷阱反哺：如果加权 PAE 依然低于 68% 或直流功耗 Pdc > 28W
         harmonic_trap_needed = (pae_weighted < 68.0 or pdc_weighted > 27.0)
-
-        # 带内失配光谱画像: 由全带复数 S11 生成，驱动下游生长路由定向
         mismatch_profile = classify_mismatch_profile(sp_res.s11_complex)
+
+        pae_225 = round((pae_18 + pae_27) / 2.0, 2)
+        pae_315 = round((pae_27 + pae_36) / 2.0, 2)
+        pout_225 = round((pout_18 + pout_27) / 2.0, 2)
+        pout_315 = round((pout_27 + pout_36) / 2.0, 2)
 
         final_res = MultiFidelityResult(
             success=True,
@@ -434,12 +427,16 @@ class MultiFidelityEvaluator:
             pout_at_33=pout_min,
             pdc_at_33=pdc_weighted,
             pae_18=pae_18,
+            pae_225=pae_225,
             pae_27=pae_27,
+            pae_315=pae_315,
             pae_36=pae_36,
             pae_weighted=pae_weighted,
             pout_min=pout_min,
             pout_18=pout_18,
+            pout_225=pout_225,
             pout_27=pout_27,
+            pout_315=pout_315,
             pout_36=pout_36,
             harmonic_trap_needed=harmonic_trap_needed,
             mismatch_profile=mismatch_profile

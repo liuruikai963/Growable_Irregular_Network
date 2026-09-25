@@ -1,43 +1,63 @@
 {
- "ts": "2026-09-24 17:00:23",
+ "ts": "2026-09-25 11:56:54",
  "input_netlist": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\input_network\\best_input_network.net",
  "output_netlist": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\proposed_dual_fidelity\\best_3port_circuit.net",
  "freqs_ghz": [
   1.8,
+  2.25,
   2.7,
+  3.15,
   3.6
  ],
  "results": [
   {
    "freq_ghz": 1.8,
    "success": true,
-   "pae": 67.745,
-   "pout_dbm": 43.132,
-   "pdc_w": 29.665,
-   "gain_db": 10.132,
+   "pae": 45.445,
+   "pout_dbm": 41.933,
+   "pdc_w": 33.99,
+   "gain_db": 11.933,
+   "error": null
+  },
+  {
+   "freq_ghz": 2.25,
+   "success": true,
+   "pae": 50.501,
+   "pout_dbm": 42.193,
+   "pdc_w": 32.456,
+   "gain_db": 12.193,
    "error": null
   },
   {
    "freq_ghz": 2.7,
    "success": true,
-   "pae": 64.115,
-   "pout_dbm": 42.969,
-   "pdc_w": 27.94,
-   "gain_db": 9.969,
+   "pae": 51.214,
+   "pout_dbm": 42.219,
+   "pdc_w": 31.858,
+   "gain_db": 12.219,
+   "error": null
+  },
+  {
+   "freq_ghz": 3.15,
+   "success": true,
+   "pae": 68.934,
+   "pout_dbm": 42.83,
+   "pdc_w": 26.464,
+   "gain_db": 12.83,
    "error": null
   },
   {
    "freq_ghz": 3.6,
    "success": true,
-   "pae": 73.776,
-   "pout_dbm": 40.819,
-   "pdc_w": 15.765,
-   "gain_db": 7.819,
+   "pae": 58.877,
+   "pout_dbm": 40.588,
+   "pdc_w": 19.006,
+   "gain_db": 10.588,
    "error": null
   }
  ],
- "min_pae": 64.115,
- "avg_pae": 68.545,
- "min_pout_dbm": 40.819,
- "avg_pout_dbm": 42.307
+ "min_pae": 45.445,
+ "avg_pae": 54.994,
+ "min_pout_dbm": 40.588,
+ "avg_pout_dbm": 41.953
 }

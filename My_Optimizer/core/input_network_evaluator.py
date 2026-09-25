@@ -56,14 +56,14 @@ class InputNetworkResult:
 
 
 def is_input_graph_geometrically_valid(graph: CircuitGraph) -> Tuple[bool, str]:
-    """版本十二 #29: 输入网络前置几何死区 0 耗时瞬杀"""
+    """版本十四 #35: 输入网络单微带宽度安全限 W <= 9.0 mm (杜绝高频横向高阶模畸变)"""
     total_len = 0.0
     for c_id, comp in graph.components.items():
         if comp.comp_type == 'TL':
             w = comp.params.get('W', 0.0)
             l = comp.params.get('L', 0.0)
-            if w < 0.20 or w > 16.0:
-                return False, f"微带宽度异常: W={w:.2f}mm"
+            if w < 0.20 or w > 9.0:
+                return False, f"微带宽度异常: W={w:.2f}mm 超出 [0.2, 9.0]"
             if l < 0.20 or l > 35.0:
                 return False, f"微带长度异常: L={l:.2f}mm"
             total_len += l
@@ -136,6 +136,14 @@ class InputNetworkEvaluator:
         # 3. f3: 驱动摆幅平坦度 (minimize: 带内波动越小越平坦, 形成宽带均衡激励)
         f3 = s21_flatness
 
+        # 版本十四 #34: 3.6 GHz 高频端反射针对性补偿 (防止高频端管芯失配滚降)
+        s11_36 = -10.0
+        for f, db in zip(sp.freqs_ghz, sp.s11_db):
+            if abs(f - 3.6) < 0.06:
+                s11_36 = db
+                break
+        f_high_comp = max(0.0, s11_36 - (-9.0)) * 1.5
+
         # 4. 动态退火 CV 约束: 门禁动态爬坡
         gen_ratio = min(1.0, max(0.0, generation / max_gen))
         current_s11_gate = -6.0 + (-4.0) * gen_ratio
@@ -151,7 +159,7 @@ class InputNetworkEvaluator:
         # 失配画像 (驱动输入生长路由器: FLAT/EDGE/SPIKE/GOOD)
         profile = classify_mismatch_profile(sp.s11_complex, target_band=(1.8, 3.6))
 
-        fitness = f1 + f2 * 2.0 + f3 * 1.5 + cv * 4.0
+        fitness = f1 + f2 * 2.0 + f3 * 1.5 + f_high_comp + cv * 4.0
 
         return InputNetworkResult(
             success=True,

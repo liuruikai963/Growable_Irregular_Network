@@ -427,12 +427,30 @@ def run_dual_fidelity_evolution(
             combined_pop, target_size=pop_size, epsilon=eff_eps
         )
 
-        # 更新全局最优个体 (在 Front 0 中寻找 ε-可行且 PAE 最高者)
+        # 更新全局最优个体 (版本十四 #34: 纯客观物理综合评分选优，激励全带平坦与谐波控制)
         feasible_f0 = [ind for ind in fronts[0] if ind.constraint_violation <= eff_eps]
+        
+        def _calc_phys_score(ind: DualFidelityIndividual) -> float:
+            """
+            纯物理综合评分 (数值越大越好):
+            Score = PAE_weighted - 1.5 * (PAE_weighted - PAE_min) + 10.0 * (1.0 - ind.f4)
+            兼顾: 1. 全带 5 频点平均效率; 2. 最差点凹坑平坦度惩罚; 3. 2f0 谐波纯度 Class-F 奖励
+            """
+            pae_w = getattr(ind.result, 'pae_weighted', ind.result.pae_at_33)
+            pae_min = min(
+                getattr(ind.result, 'pae_18', pae_w),
+                getattr(ind.result, 'pae_225', pae_w),
+                getattr(ind.result, 'pae_27', pae_w),
+                getattr(ind.result, 'pae_315', pae_w),
+                getattr(ind.result, 'pae_36', pae_w)
+            )
+            h2_bonus = 10.0 * (1.0 - getattr(ind, 'f4', 0.5))
+            return pae_w - 1.5 * max(0.0, pae_w - pae_min) + h2_bonus
+
         if feasible_f0:
-            feasible_f0.sort(key=lambda x: x.f1)
+            feasible_f0.sort(key=lambda x: _calc_phys_score(x), reverse=True)
             curr_best = feasible_f0[0]
-            if (best_ind.constraint_violation > eff_eps) or (curr_best.f1 < best_ind.f1):
+            if (best_ind.constraint_violation > eff_eps) or (_calc_phys_score(curr_best) > _calc_phys_score(best_ind)):
                 best_ind = copy.deepcopy(curr_best)
         else:
             population.sort(key=lambda x: (x.constraint_violation, x.fitness))

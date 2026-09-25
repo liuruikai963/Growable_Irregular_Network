@@ -7,18 +7,19 @@
 model MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm
 
 ; --- 2. 端口定义 (Port) ---
-Port:P1 N_P1 0 Num=1 Z=50.0000
+Port:P1 N_P1 0 Num=1 Z=14.0000
 Port:P2 N_P2 0 Num=2 Z=50.0000
 Port:P3 N_P3 0 Num=3 Z=50.0
 
 ; --- 3. 微带与电容元件 (MLIN, C) ---
 C:C_Block net_N_main_rf N_P2 C=15.000 pF
 C:C_Bypass N_P3 0 C=15.000 pF
-MLIN:TL_main N_P1 net_N_step_7 W=2.349 mm L=6.772 mm Subst="MSub1"
-MLIN:TL_bias N_P1 net_N_step_6 W=0.868 mm L=7.079 mm Subst="MSub1"
-MLIN:TL_ser_3 net_N_step_6 N_P3 W=0.841 mm L=4.774 mm Subst="MSub1"
-MLIN:TL_ser_4 net_N_step_7 net_N_main_rf W=5.438 mm L=4.202 mm Subst="MSub1"
+MLIN:TL_main N_P1 net_N_step_7 W=5.383 mm L=5.434 mm Subst="MSub1"
+MLIN:TL_bias N_P1 N_P3 W=0.900 mm L=16.000 mm Subst="MSub1"
+MLIN:TL_ser_3 net_N_step_6 net_N_step_8 W=3.639 mm L=5.065 mm Subst="MSub1"
+MLIN:TL_ser_4 net_N_step_7 net_N_step_6 W=4.478 mm L=4.822 mm Subst="MSub1"
+MLIN:TL_ser_5 net_N_step_8 net_N_main_rf W=2.502 mm L=4.179 mm Subst="MSub1"
 
 ; --- 4. 仿真控制器 (S_Param) ---
-SweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz
+SweepPlan:Plan1 Start=1.6 GHz Stop=4.2 GHz Step=0.05 GHz
 S_Param:SP1 SweepPlan="Plan1"

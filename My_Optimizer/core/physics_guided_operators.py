@@ -127,9 +127,9 @@ def get_protected_components(graph: CircuitGraph) -> set:
     """
     protected = set()
     
-    # 锁定所有非微带元件 (隔直电容、去耦电容等)
+    # 锁定所有非微带元件、锁定元件以及所有偏置扼流线 (TL_bias / VDD 偏置线，禁止剪除直流通道)
     for c_id, comp in graph.components.items():
-        if comp.comp_type != 'TL' or comp.is_locked:
+        if comp.comp_type != 'TL' or comp.is_locked or 'bias' in c_id.lower():
             protected.add(c_id)
             
     # 提取 VDD (N_P3) 到 Drain (N_P1) 的直流通道 (绝对免死保护)
@@ -139,6 +139,7 @@ def get_protected_components(graph: CircuitGraph) -> set:
             protected.add(c_id)
             
     return protected
+
 
 
 def co_tune_adjacent_microstrips(graph: CircuitGraph, net_id: str):
@@ -430,19 +431,28 @@ def _extract_growth_features(graph: CircuitGraph):
         ('dstub' in c_id.lower() or 'trap' in c_id.lower() or 'top' in c_id.lower() or 'bot' in c_id.lower())
         for c_id in graph.components
     )
+    # 物理合法支路挂载节点: 必须是主射频通路上的节点，绝不能是开路端(open)或外接端口(P2/P3/gnd)
+    rf_main_comps = graph.get_rf_main_path_components()
+    main_nets = set()
+    for c_id in rf_main_comps:
+        for nid in graph.comp_to_nets.get(c_id, []):
+            if not nid.startswith('N_open') and 'open' not in nid.lower() and nid not in ('N_P2', 'N_P3', 'N_gnd'):
+                main_nets.add(nid)
     low_deg_nets = [
-        n_id for n_id, net in graph.nets.items()
-        if not net.is_ground and len(graph.net_to_comps.get(n_id, [])) <= 2
+        n_id for n_id in main_nets
+        if len(graph.net_to_comps.get(n_id, [])) <= 3
     ]
+    if not low_deg_nets and 'N_P1' in graph.nets:
+        low_deg_nets = ['N_P1']
+
     series_tl_keys = []
-    for c_id, comp in graph.components.items():
-        if comp.comp_type == 'TL' and not comp.is_locked and 'dstub' not in c_id.lower() and 'trap' not in c_id.lower():
-            nets = graph.comp_to_nets.get(c_id, [])
-            if len(nets) == 2:
-                deg0 = len(graph.net_to_comps.get(nets[0], []))
-                deg1 = len(graph.net_to_comps.get(nets[1], []))
-                if deg0 >= 2 and deg1 >= 2 and comp.params.get('L', 0.0) >= 0.8:
+    for c_id in rf_main_comps:
+        comp = graph.components.get(c_id)
+        if comp and comp.comp_type == 'TL' and not comp.is_locked:
+            if 'dstub' not in c_id.lower() and 'trap' not in c_id.lower() and 'bias' not in c_id.lower():
+                if comp.params.get('L', 0.0) >= 0.8:
                     series_tl_keys.append(c_id)
+
     # 长段优先裂变: 总是切分"当前最长"的串联段，段长自动均衡 → 生成多级均匀阶梯
     series_tl_keys.sort(key=lambda c_id: graph.components[c_id].params.get('L', 0.0), reverse=True)
     return has_harmonic_stub, low_deg_nets, series_tl_keys
@@ -451,21 +461,16 @@ def _extract_growth_features(graph: CircuitGraph):
 def _can_split_series_segment(graph: CircuitGraph) -> bool:
     """
     物理制造合法性检查 (遵循《算法纯粹自生长与拒斥人为干预铁律》):
-    彻底废除人为硬性门限，仅检查是否存在长度足以物理切分的串联主干 (L >= 2 * L_MIN = 0.8 mm)，
-    确保切分后的微带满足 PCB 制造物理下限，绝不为裂变而裂变。
+    基于主射频通路追踪，只要存在位于主射频通路上的非锁定微带且长度 >= 0.8 mm，即允许裂变。
+    确保切分后的微带满足 PCB 制造物理下限 (0.4 mm)，绝不为裂变而裂变。
     """
-    for c_id, comp in graph.components.items():
-        if comp.comp_type != 'TL' or comp.is_locked:
-            continue
-        if 'dstub' in c_id.lower() or 'trap' in c_id.lower():
-            continue                    # 谐波支节长度按 2f0 推导，不参与主干裂变判定
-        nets = graph.comp_to_nets.get(c_id, [])
-        if len(nets) != 2:
-            continue
-        deg0 = len(graph.net_to_comps.get(nets[0], []))
-        deg1 = len(graph.net_to_comps.get(nets[1], []))
-        if deg0 >= 2 and deg1 >= 2 and comp.params.get('L', 0.0) >= 0.8:
-            return True
+    rf_main_comps = graph.get_rf_main_path_components()
+    for c_id in rf_main_comps:
+        comp = graph.components.get(c_id)
+        if comp and comp.comp_type == 'TL' and not comp.is_locked:
+            if 'dstub' not in c_id.lower() and 'trap' not in c_id.lower() and 'bias' not in c_id.lower():
+                if comp.params.get('L', 0.0) >= 0.8:
+                    return True
     return False
 
 # 别名兼容，杜绝未定义异常
@@ -480,57 +485,82 @@ def op_split_main(
 ) -> Tuple[bool, str]:
     """
     独立算子 1: 主干阶梯裂变 (遵循《算法纯粹自生长与拒斥人为干预铁律》)
-    不再由人工写死尺寸门限强迫切碎；裂变由客观物理失配驱动:
-    1. FLAT (全带平坦失配) / EDGE (频带边缘翘起): 阻抗变换极点不足，需要级联阶梯增加阶数;
-    2. 初始单主干 (len == 1): 最简骨架在宽带失配下自发演化出多节阶梯;
-    3. 若匹配良好 (GOOD) 且已有足够阶梯，则自然停止裂变，绝不为了裂变而裂变！
+    严格保证沿 Drain->RF 信号流向实现单调阻抗阶梯过渡 (宽微带/低阻 -> 窄微带/50Ω).
     """
     _, _, series_tl_keys = _extract_growth_features(graph)
     if not series_tl_keys or not _can_split_series_segment(graph):
         return False, "无主干可裂(缺串联段或微带已达可制造下限)"
 
-    # 纯物理失配驱动判据
-    needs_split = (mismatch_profile in ('FLAT', 'EDGE')) or spike_stuck or (len(series_tl_keys) == 1)
-    if not needs_split:
-        return False, "当前失配画像无需裂变主干(转支路或参数精调)"
-
     target_tl_id = series_tl_keys[0]
     old_tl = graph.components[target_tl_id]
     nets = graph.comp_to_nets.get(target_tl_id, [])
-    net_a, net_b = nets[0], nets[1]
+    if len(nets) != 2:
+        return False, "串联段端口异常"
+    net_0, net_1 = nets[0], nets[1]
+
+    # 区分网络类型与晶体管低阻抗锚点节点 (物理阶梯单调阻抗渐变律)
+    # 输出网络: 管芯在 Drain 端 (N_P1 / N_drain_net), RF 负载在 N_P2 为 50Ω
+    # 输入网络: RF 激励源在 N_P1 (N_source) 为 50Ω, 管芯栅极在 N_P2 (N_gate) 为极低阻抗 (~2.8Ω)
+    is_input = ('N_gate' in graph.nets or 'N_source' in graph.nets or 'P_VDD' not in graph.components)
+    if is_input:
+        anchor_transistor = 'N_gate' if 'N_gate' in graph.nets else ('N_P2' if 'N_P2' in graph.nets else 'N_rf_out')
+        w_cap_limit = 9.0  # 规则 #35: 输入网络宽度安全限 W <= 9.0mm (杜绝高频横向模)
+    else:
+        anchor_transistor = 'N_drain_net' if 'N_drain_net' in graph.nets else ('N_P1' if 'N_P1' in graph.nets else 'N_drain')
+        w_cap_limit = W_MAX  # 输出网络放宽至 15.0mm (满足大功率强力降阻)
+
+    # 利用 BFS 拓扑距离判定哪端靠近管芯低阻抗端 (anchor_transistor)
+    dist = {anchor_transistor: 0}
+    q = [anchor_transistor]
+    while q:
+        cur = q.pop(0)
+        d = dist[cur]
+        for c_id in graph.net_to_comps.get(cur, []):
+            for nxt in graph.comp_to_nets.get(c_id, []):
+                if nxt not in dist:
+                    dist[nxt] = d + 1
+                    q.append(nxt)
+
+    d0 = dist.get(net_0, 999)
+    d1 = dist.get(net_1, 999)
+    if d0 <= d1:
+        net_core, net_sys = net_0, net_1
+    else:
+        net_core, net_sys = net_1, net_0
 
     old_l = old_tl.params.get('L', 5.0)
     old_w = old_tl.params.get('W', 1.66)
 
     split_ratio = random.uniform(0.40, 0.60)
-    l1 = max(0.3, round(old_l * split_ratio, 3))
-    l2 = max(0.3, round(old_l - l1, 3))
-    old_tl.params['L'] = l1
+    l_core = max(0.4, round(old_l * split_ratio, 3))
+    l_sys = max(0.4, round(old_l - l_core, 3))
 
-    w_step_ratio = random.uniform(1.15, 1.45)
-    if random.random() < 0.5:
-        w1 = min(W_MAX, round(old_w * w_step_ratio, 3))
-        w2 = max(W_MIN, round(old_w / w_step_ratio, 3))
-    else:
-        w1 = max(W_MIN, round(old_w / w_step_ratio, 3))
-        w2 = min(W_MAX, round(old_w * w_step_ratio, 3))
+    # 物理阶梯单调阻抗渐变律:
+    # 靠近管芯端阻抗极低 (微带更宽以变换阻抗)
+    # 靠近系统端口端阻抗为 50Ω (过渡至 50Ω 对应 1.66mm, 微带更窄)
+    w_core = min(w_cap_limit, max(1.8, round(old_w * random.uniform(1.05, 1.25), 3)))
+    w_sys = max(W_MIN, min(w_core - 0.2, round(old_w * random.uniform(0.75, 0.95), 3)))
 
-    old_tl.params['W'] = w1
+    old_tl.params['L'] = l_core
+    old_tl.params['W'] = w_core
+    old_tl.birth_generation = generation
 
     mid_net_id = graph.new_net_id("N_step")
     mid_net = NetNode(mid_net_id)
     graph.add_net(mid_net)
 
     new_tl_id = graph.new_comp_id("TL_ser")
-    new_tl = ComponentNode(new_tl_id, "TL", params={"W": w2, "L": l2}, birth_generation=generation)
+    new_tl = ComponentNode(new_tl_id, "TL", params={"W": w_sys, "L": l_sys}, birth_generation=generation)
     graph.add_component(new_tl)
 
-    graph.disconnect(target_tl_id, net_b)
+    # 拓扑重新连接: net_core --- [old_tl] --- mid_net_id --- [new_tl] --- net_sys
+    graph.disconnect(target_tl_id, net_sys)
     graph.connect(target_tl_id, mid_net_id)
     graph.connect(new_tl_id, mid_net_id)
-    graph.connect(new_tl_id, net_b)
+    graph.connect(new_tl_id, net_sys)
 
-    return True, f"主干阶梯裂变(W1={w1:.2f}/L1={l1:.2f} + W2={w2:.2f}/L2={l2:.2f} @{mid_net_id} Gen{generation})"
+    tag = "输入源-栅" if is_input else "输出漏极-RF"
+    return True, f"主干阶梯裂变[{tag}](W_core={w_core:.2f}/L={l_core:.2f} + W_sys={w_sys:.2f}/L={l_sys:.2f} @{mid_net_id} Gen{generation})"
 
 
 def op_grow_shunt(
@@ -551,8 +581,21 @@ def op_grow_shunt(
     if not low_deg_nets:
         return False, "无低度节点可挂支路"
 
-    # 节点优先级: 优先在近栅极节点 (N_gate, N_m2, N_step) 挂载补偿与谐波支节
-    low_deg_nets.sort(key=lambda n: 0 if ("N_m2" in n or "N_gate" in n or "N_step" in n) else (1 if "N_main" in n or n == "N_P1" else 2))
+    # 区分输入二端口与输出三端口节点优先级:
+    is_3port = any(c in graph.components for c in ('P_VDD', 'P3', 'Port_VDD'))
+    if is_3port:
+        # 输出网络: 谐波陷阱必须挂载在靠近漏极 Drain (N_P1) 的第一级内部行波节点上 (如 N_step_1)
+        def _out_net_rank(n):
+            if "N_step" in n or "step" in n:
+                return 0
+            elif "N_main" in n or n == "N_P1":
+                return 1
+            else:
+                return 2
+        low_deg_nets.sort(key=_out_net_rank)
+    else:
+        # 输入网络: 优先在近栅极节点 (N_gate, N_m2, N_step) 挂载补偿与谐波支节
+        low_deg_nets.sort(key=lambda n: 0 if ("N_m2" in n or "N_gate" in n or "N_step" in n) else (1 if "N_main" in n or n == "N_P1" else 2))
     target_net = low_deg_nets[0]
 
     # 谐波支节触发 (版本十一 #17): HB 反哺 / SPIKE 画像 / 尚无任何支节且主干存在长段(>λg0/4)。
@@ -563,8 +606,9 @@ def op_grow_shunt(
     if needs_harmonic:
         use_single = (mismatch_profile == 'SPIKE') or harmonic_trap_needed and not has_harmonic_stub
         if use_single:
-            single_w = round(random.uniform(1.2, 2.8), 3)
-            single_l = round(random.uniform(HARMONIC_L_RANGE[0], HARMONIC_L_RANGE[1]), 3)
+            # 物理校准: 2f0 谐波陷阱中心四分之一导波长理论值 L = 8.2 mm (2f0 = 5.4 GHz)
+            single_w = round(random.uniform(1.6, 2.4), 3)
+            single_l = round(random.uniform(7.8, 8.6), 3)
             trap_id = graph.new_comp_id("TL_trap")
             trap_tl = ComponentNode(trap_id, "TL", params={"W": single_w, "L": single_l}, birth_generation=generation)
             graph.add_component(trap_tl)
@@ -573,6 +617,7 @@ def op_grow_shunt(
             graph.connect(trap_id, target_net)
             graph.connect(trap_id, open_net_id)
             return True, f"谐波陷阱(W={single_w:.2f}/L={single_l:.2f} @{target_net} Gen{generation})"
+
         else:
             stub_w = round(random.uniform(0.9, 2.0), 3)
             stub_l = round(random.uniform(HARMONIC_L_RANGE[0], HARMONIC_L_RANGE[1]), 3)

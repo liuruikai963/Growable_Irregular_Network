@@ -1,5 +1,5 @@
 ; ===========================================================
-; ADS Netlist generated from CircuitGraph: RandomInput_3Sec_Seed
+; ADS Netlist generated from CircuitGraph: 2Port_Source_Gate_Minimal_Skeleton
 ; Automated Broadband PA Design via Circuit-Graph Evolution
 ; ===========================================================
 
@@ -11,11 +11,12 @@ Port:P1 N_P1 0 Num=1 Z=50.0000
 Port:P2 N_P2 0 Num=2 Z=50.0000
 
 ; --- 3. 微带与电容元件 (MLIN, C) ---
-MLIN:TL_main1 N_P1 net_N_m1 W=1.894 mm L=3.278 mm Subst="MSub1"
-MLIN:TL_main2 net_N_m1 net_N_m2 W=3.449 mm L=5.586 mm Subst="MSub1"
-MLIN:TL_main3 net_N_m2 net_N_step_6 W=4.488 mm L=3.289 mm Subst="MSub1"
-MLIN:TL_bias N_P2 0 W=0.877 mm L=16.015 mm Subst="MSub1"
-MLIN:TL_ser_7 net_N_step_6 N_P2 W=12.947 mm L=6.714 mm Subst="MSub1"
+MLIN:TL_main N_P2 net_N_step_7 W=4.876 mm L=4.945 mm Subst="MSub1"
+MLIN:TL_bias N_P2 0 W=0.600 mm L=15.400 mm Subst="MSub1"
+MLIN:TL_dstub_top_3 N_P2 net_N_open_top_4 W=2.028 mm L=9.200 mm Subst="MSub1"
+MLIN:TL_dstub_bot_4 N_P2 net_N_open_bot_5 W=2.028 mm L=9.200 mm Subst="MSub1"
+MLIN:TL_ser_5 net_N_step_6 N_P1 W=2.381 mm L=5.250 mm Subst="MSub1"
+MLIN:TL_ser_6 net_N_step_7 net_N_step_6 W=2.808 mm L=1.405 mm Subst="MSub1"
 
 ; --- 4. 仿真控制器 (S_Param) ---
 SweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz

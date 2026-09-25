@@ -48,10 +48,10 @@ def _pick_net_path(default: str, alt_name: str) -> str:
 def run_dual_network_joint_eval(
     input_net_path: Optional[str] = None,
     output_net_path: Optional[str] = None,
-    freqs_ghz: Tuple[float, float, float] = (1.8, 2.7, 3.6),
+    freqs_ghz: Tuple[float, ...] = (1.8, 2.25, 2.7, 3.15, 3.6),
     rf_freq_ghz: float = 2.7,
 ):
-    """执行双网合体三频点联合 HB 评估"""
+    """执行双网合体 5 黄金频点联合 HB 评估 (Pin=30.0 dBm)"""
     results_dir = os.path.join(CURRENT_DIR, "results", "dual_network_joint")
     os.makedirs(results_dir, exist_ok=True)
 
@@ -69,7 +69,7 @@ def run_dual_network_joint_eval(
     print("  阶段三: 双网合体真实大信号 HB 联合评估")
     print(f"  真实输入网表 : {input_net}")
     print(f"  真实输出网表 : {output_net}")
-    print(f"  三频点联合   : {freqs_ghz} GHz | 额定 Pin = 33 dBm")
+    print(f"  5 黄金频点联合: {freqs_ghz} GHz | 额定 Pin = 30 dBm")
     print("=" * 80)
 
     if not os.path.exists(input_net):
@@ -79,14 +79,14 @@ def run_dual_network_joint_eval(
         print(f"[FATAL] 找不到输出网表: {output_net}", flush=True)
         return None
 
-    # 2. 初始化 HB 仿真器 (中心频点 2.7 GHz, Pin=33 dBm 额定饱和点)
+    # 2. 初始化 HB 仿真器 (中心频点 2.7 GHz, Pin=30 dBm 额定饱和点)
     ensure_license()
     hb = ADSHBSimulator(
         rf_freq_ghz=rf_freq_ghz,
         vds=28.0,
         vgs=-2.7,
-        pin_start=33.0,
-        pin_stop=33.0,
+        pin_start=30.0,
+        pin_stop=30.0,
         pin_step=1.0,
         hb_order=5,
         clean_temp=True,
@@ -105,7 +105,7 @@ def run_dual_network_joint_eval(
     report_lines.append(f"真实输入网表: {input_net}")
     report_lines.append(f"真实输出网表: {output_net}")
     report_lines.append(f"管芯模型    : Cree CGH40010F (栅偏置 VGS=-2.7V, 漏极供电 VDS=28V)")
-    report_lines.append(f"评估口径    : 三频点 {freqs_ghz} GHz, 额定饱和工作点 Pin = 33 dBm")
+    report_lines.append(f"评估口径    : 5 黄金频点 {freqs_ghz} GHz, 额定饱和工作点 Pin = 30 dBm")
     report_lines.append("")
     report_lines.append("  频点(GHz) |   PAE(%)   |  Pout(dBm) |  Pdc(W)  | 增益(dB)  | 收敛")
     report_lines.append("  -----------+------------+------------+----------+-----------+------")
@@ -113,11 +113,11 @@ def run_dual_network_joint_eval(
     all_pae = []
     all_pout = []
 
-    # 【版本十二 #26 升级】: 单网表多频点并发大信号 HB 求解 (0.7s 极速解算)
+    # 【版本十四 #34 升级】: 单网表 5 频点并发大信号 HB 求解 (Pin=30.0 dBm)
     run_id = "joint_mfreq"
     try:
-        net = hb.build_multi_freq_dual_network_hb_netlist(input_net, output_net, run_id=run_id)
-        res_by_freq = hb.simulate_multi_freq_netlist(net, run_id=run_id)
+        net = hb.build_multi_freq_dual_network_hb_netlist(input_net, output_net, run_id=run_id, pin_dbm=30.0)
+        res_by_freq = hb.simulate_multi_freq_netlist(net, run_id=run_id, pin_dbm=30.0)
     except Exception as e:
         res_by_freq = {}
 
@@ -127,7 +127,7 @@ def run_dual_network_joint_eval(
             # 兜底单频点独立求解
             rid_f = f"joint_f{f:g}".replace(".", "_")
             try:
-                net_f = hb.build_dual_network_hb_netlist(input_net, output_net, run_id=rid_f, rf_freq_ghz=f)
+                net_f = hb.build_dual_network_hb_netlist(input_net, output_net, run_id=rid_f, rf_freq_ghz=f, pin_dbm=30.0)
                 res = hb.simulate_netlist(net_f, run_id=rid_f)
             except Exception as e:
                 res = HBSimulationResult(success=False, error_msg=str(e))
@@ -136,7 +136,7 @@ def run_dual_network_joint_eval(
             pae = getattr(res, 'pae_at_33', 0.0)
             pout = getattr(res, 'pout_at_33', 0.0)
             pdc = getattr(res, 'pdc_at_33', 0.0)
-            gain = getattr(res, 'gain_at_33', pout - 33.0)
+            gain = getattr(res, 'gain_at_33', pout - 30.0)
             ok = "OK"
             all_pae.append(pae)
             all_pout.append(pout)

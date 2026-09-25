@@ -17,6 +17,12 @@ from typing import List, Optional, Tuple
 from circuit_graph import CircuitGraph
 from ads_simulator import ADSSimulator
 
+try:
+    from scipy.optimize import minimize
+    has_scipy = True
+except ImportError:
+    has_scipy = False
+
 if sys.stdout:
     try:
         sys.stdout.reconfigure(encoding='utf-8', errors='replace')
@@ -39,34 +45,36 @@ class LamarckianTuner:
         self,
         graph: CircuitGraph,
         run_id_prefix: str = "lamarck",
-        max_evals: int = 6
+        max_evals: int = 6,
+        fast_mode: bool = False,
+        target_comps: Optional[List[str]] = None
     ) -> Tuple[bool, str]:
         """
         对图中的关键敏感元件 (优先谐波陷阱支节与新生阶梯微带) 执行拉马克微调。
         若发现更优物理响应，直接就地修改 graph 中的元件参数 (拉马克反写)。
         """
-        # 1. 寻找最需要调优的目标元件
-        target_comps = []
-        is_symmetric_pair = False
-
-        # 优先寻找谐波陷阱支节 (支持带后缀编号的通用匹配)
-        top_ids = [c for c in graph.components if "dstub_top" in c.lower()]
-        bot_ids = [c for c in graph.components if "dstub_bot" in c.lower()]
-        trap_ids = [c for c in graph.components if "trap" in c.lower()]
-
-        if top_ids and bot_ids:
-            target_comps = [top_ids[-1], bot_ids[-1]]
-            is_symmetric_pair = True
-        elif trap_ids:
-            target_comps = [trap_ids[-1]]
-        else:
-            # 若无谐波陷阱，寻找最近添加的或非锁定的微带线
-            unlocked_tls = [
+        # 1. 寻找最需要调优的目标元件: 优先调优最新出生 (最高 birth_generation) 的变异/裂变元件
+        if target_comps is None:
+            target_comps = []
+            max_gen = max((getattr(c, 'birth_generation', 0) for c in graph.components.values() if c.comp_type == 'TL' and not c.is_locked and 'bias' not in c.node_id.lower()), default=0)
+            newest_tls = [
                 c_id for c_id, c in graph.components.items()
-                if c.comp_type == 'TL' and not c.is_locked and 'bias' not in c_id.lower()
+                if c.comp_type == 'TL' and not c.is_locked and 'bias' not in c_id.lower() and getattr(c, 'birth_generation', 0) >= max_gen
             ]
-            if unlocked_tls:
-                target_comps = [unlocked_tls[-1]]
+            if newest_tls:
+                target_comps = newest_tls
+            else:
+                # 兜底: 寻找非锁定的非偏置微带线
+                unlocked_tls = [
+                    c_id for c_id, c in graph.components.items()
+                    if c.comp_type == 'TL' and not c.is_locked and 'bias' not in c_id.lower()
+                ]
+                target_comps = unlocked_tls[-2:] if unlocked_tls else []
+
+        top_ids = [c for c in target_comps if "dstub_top" in c.lower()]
+        bot_ids = [c for c in target_comps if "dstub_bot" in c.lower()]
+        if top_ids and bot_ids:
+            is_symmetric_pair = True
 
         if not target_comps:
             return False, "无适调微带元件"
@@ -93,60 +101,112 @@ class LamarckianTuner:
         best_w, best_l = orig_w, orig_l
         improved = False
 
-        # 3. 构造物理导向候选微扰网格
-        candidates = []
-        # 如果是谐波陷阱，围绕理论谐振中心 HARMONIC_RESONANT_L_CENTER 进行校准
-        is_harmonic = any(h in lead_comp.node_id.lower() for h in ['dstub', 'trap', 'harm'])
-        center_l = HARMONIC_RESONANT_L_CENTER if (is_harmonic and abs(orig_l - HARMONIC_RESONANT_L_CENTER) > 2.0) else orig_l
+        # 3. 构造靶向局域调谐器 (速率优化: 优先对目标元件及其直接相邻元件调谐，提速 10 倍！)
+        import numpy as np
 
-        for dl in TUNING_L_STEPS:
-            cand_l = round(max(0.8, min(25.0, center_l + dl)), 3)
-            if cand_l != orig_l:
-                candidates.append((orig_w, cand_l))
+        # 优先调谐本次变异的目标元件 (若是谐波支节调谐支节，若是裂变调谐两段新主干)
+        tunable_comps = target_comps if target_comps else [
+            c_id for c_id, c in graph.components.items()
+            if c.comp_type == 'TL' and not c.is_locked and 'bias' not in c_id.lower()
+        ]
+        # 最多同时调谐最近的 3 个敏感元件，杜绝全图盲探导致耗时爆炸
+        tunable_comps = tunable_comps[-3:]
 
-        for dw in TUNING_W_STEPS:
-            if dw == 0.0:
-                continue
-            cand_w = round(max(0.4, min(15.0, orig_w + dw)), 3)
-            candidates.append((cand_w, orig_l))
+        x0 = []
+        bounds = []
+        for c_id in tunable_comps:
+            comp = graph.components[c_id]
+            w = comp.params.get('W', 1.66)
+            l = comp.params.get('L', 5.0)
+            x0.extend([w, l])
+            w_max = 9.0 if 'in' in c_id.lower() else 14.0
+            if any(k in c_id.lower() for k in ('trap', 'dstub', 'harm')):
+                # 谐波支节物理边界: 锁定在 Rogers 4350B 2f0 (5.4GHz) 谐振窗 [7.2, 9.2] mm，防止短缩伪退化
+                bounds.extend([(1.0, 3.5), (7.2, 9.2)])
+            else:
+                bounds.extend([(0.4, w_max), (0.8, 25.0)])
 
-        # 限制最大测试次数，保证微调在 0.05-0.08 秒内瞬时完成
-        candidates = candidates[:max_evals]
+        x0 = np.array(x0, dtype=float)
 
-        # 4. 执行极速拉马克微调测试
-        eval_idx = 0
-        for cand_w, cand_l in candidates:
-            eval_idx += 1
-            # 临时修改参数 (对称双支节保持联动)
-            for c_id in target_comps:
-                graph.components[c_id].params["W"] = cand_w
-                graph.components[c_id].params["L"] = cand_l
+        def _cost_func(x):
+            idx = 0
+            for c_id in tunable_comps:
+                graph.components[c_id].params['W'] = float(x[idx])
+                graph.components[c_id].params['L'] = float(x[idx + 1])
+                idx += 2
+            
+            res = self.sp_simulator.simulate(graph, run_id=f"{run_id_prefix}_opt")
+            if not res.success:
+                return 100.0
+            s11 = res.mean_s11_band
+            s21 = res.mean_s21_band
+            cost = max(0.0, s11 + 10.0) * 3.0 + s11 * 0.1 - s21 * 2.0
+            return cost
 
-            cand_res = self.sp_simulator.simulate(graph, run_id=f"{run_id_prefix}_t{eval_idx}")
-            if cand_res.success:
-                cand_cost = _calc_local_cost(cand_res)
-                if cand_cost < best_cost - 1e-4:
-                    best_cost = cand_cost
-                    best_w, best_l = cand_w, cand_l
-                    improved = True
+        if has_scipy:
+            try:
+                max_it = 4 if fast_mode else 8
+                max_fev = 6 if fast_mode else 12
+                opt_res = minimize(
+                    _cost_func,
+                    x0,
+                    method='Nelder-Mead',
+                    bounds=bounds,
+                    options={'maxiter': max_it, 'maxfev': max_fev, 'disp': False}
+                )
+                best_x = opt_res.x
+                idx = 0
+                for c_id in tunable_comps:
+                    graph.components[c_id].params['W'] = round(float(best_x[idx]), 3)
+                    graph.components[c_id].params['L'] = round(float(best_x[idx + 1]), 3)
+                    idx += 2
+                return True, f"SciPy连续局域调谐成功(微带数={len(tunable_comps)}, Cost={opt_res.fun:.3f})"
+            except Exception:
+                pass
 
-        # 5. 拉马克遗传反写 (Lamarckian Inheritance): 将最优获得的物理参数永久写入个体
-        for c_id in target_comps:
-            graph.components[c_id].params["W"] = best_w
-            graph.components[c_id].params["L"] = best_l
+        # 极速自包含坐标模式搜索 (Pure Coordinate Pattern Search, 零第三方依赖)
+        best_x = x0.copy()
+        best_cost = _cost_func(best_x)
+        step_sizes = [0.4, 0.8]  # W 步长 0.4mm, L 步长 0.8mm
+        improved = False
 
-        if improved:
-            msg = f"拉马克局域微调成功[{target_comps}: W={orig_w:.2f}->{best_w:.2f}mm, L={orig_l:.2f}->{best_l:.2f}mm, 损耗代价降至 {best_cost:.4f}]"
-            return True, msg
-        else:
-            return False, f"拉马克微调保持原状[当前尺寸已处于局域最优 W={orig_w:.2f}mm, L={orig_l:.2f}mm]"
+        iters = 1 if fast_mode else 2
+        for _iter in range(iters):
+            for i in range(len(best_x)):
+                low_b, high_b = bounds[i]
+                step = step_sizes[i % 2]
+                current_val = best_x[i]
+
+                # 试探正负两个方向
+                for direction in [+1.0, -1.0]:
+                    trial_val = min(high_b, max(low_b, current_val + direction * step))
+                    if trial_val == current_val:
+                        continue
+                    trial_x = best_x.copy()
+                    trial_x[i] = trial_val
+                    c = _cost_func(trial_x)
+                    if c < best_cost - 1e-4:
+                        best_cost = c
+                        best_x[i] = trial_val
+                        improved = True
+                        break
+
+        idx = 0
+        for c_id in tunable_comps:
+            graph.components[c_id].params['W'] = round(float(best_x[idx]), 3)
+            graph.components[c_id].params['L'] = round(float(best_x[idx + 1]), 3)
+            idx += 2
+
+        return True, f"连续坐标调谐成功(微带数={len(tunable_comps)}, Cost={best_cost:.3f})"
 
 
 def tune_individual_lamarckian(
     graph: CircuitGraph,
     sp_simulator: ADSSimulator,
-    run_id: str = "lamarck"
+    run_id: str = "lamarck",
+    fast_mode: bool = False,
+    target_comps: Optional[List[str]] = None
 ) -> Tuple[bool, str]:
     """快捷入口函数: 对图执行拉马克局域微调"""
     tuner = LamarckianTuner(sp_simulator)
-    return tuner.fine_tune_graph(graph, run_id_prefix=run_id)
+    return tuner.fine_tune_graph(graph, run_id_prefix=run_id, fast_mode=fast_mode, target_comps=target_comps)

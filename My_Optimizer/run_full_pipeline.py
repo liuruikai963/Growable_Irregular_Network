@@ -44,15 +44,9 @@ def _stage1_done() -> bool:
 
 
 def _stage2_done() -> bool:
-    progress = os.path.join(CURRENT_DIR, "results", "input_network", "checkpoints", "in_progress.json")
+    summary = os.path.join(CURRENT_DIR, "results", "input_network", "input_network_summary.json")
     net = os.path.join(CURRENT_DIR, "results", "input_network", "best_input_network.net")
-    if not (os.path.exists(progress) and os.path.exists(net)):
-        return False
-    try:
-        with open(progress, "r", encoding="utf-8") as f:
-            return json.load(f).get("state") == "DONE"
-    except Exception:
-        return False
+    return os.path.exists(summary) and os.path.exists(net)
 
 
 def _stage3_done() -> bool:
@@ -62,13 +56,14 @@ def _stage3_done() -> bool:
 
 # 各阶段执行脚本与产物描述
 STAGES = [
-    {"n": 1, "name": "输出三端口主演化 (理想输入)", "script": "run_dual_fidelity_evolution.py",
+    {"n": 1, "name": "输出三端口定向图自适应生长 (束搜索规划)", "script": "run_directed_graph_growth.py",
      "done": _stage1_done, "force": "--force-stage 1"},
-    {"n": 2, "name": "输入二端口演化 (真实输出底座)", "script": "run_input_evolution.py",
+    {"n": 2, "name": "输入二端口确定性自生长 (极速连续收敛)", "script": "run_directed_input_growth.py",
      "done": _stage2_done, "force": "--force-stage 2"},
     {"n": 3, "name": "双网合体真实 HB 联合评估", "script": "run_dual_network_joint_eval.py",
      "done": _stage3_done, "force": "--force-stage 3"},
 ]
+
 
 
 def _run_script(stage: dict, extra_args: list):
@@ -159,6 +154,14 @@ def main():
     # 流水线执行完毕后自动触发双网结构图渲染
     _render_all_pipeline_structures()
 
+    # 自动刷新最新 IEEE Transactions 对标大表高清图片
+    try:
+        from generate_benchmark_table_image import generate_benchmark_table_image
+        table_path = generate_benchmark_table_image()
+        print(f"  [对标大表] 最新 IEEE 三线表已自动刷新: {table_path}")
+    except Exception as e:
+        print(f"  [警告] 自动生成对标大表跳过: {e}")
+
     print("\n" + "=" * 78)
     print("  三阶段流水线执行完毕。")
     joint_summary = os.path.join(CURRENT_DIR, "results", "dual_network_joint", "joint_eval_summary.json")
@@ -166,6 +169,7 @@ def main():
         print(f"  最终结果见: {joint_summary}")
         print(f"          与  results/dual_network_joint/joint_eval_report.txt")
     print("=" * 78, flush=True)
+
 
 
 if __name__ == '__main__':
