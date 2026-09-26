@@ -13,7 +13,7 @@ import os
 import sys
 import copy
 from dataclasses import dataclass, field
-from typing import Optional, Tuple
+from typing import Dict, Optional, Tuple
 
 from ads_simulator import ADSSimulator, SimulationResult
 from ads_hb_simulator import ADSHBSimulator, HBSimulationResult
@@ -70,6 +70,11 @@ class MultiFidelityResult:
     harmonic_trap_needed: bool = False
     mismatch_profile: str = 'FLAT'        # 带内失配光谱画像 (FLAT/EDGE/SPIKE/GOOD)，驱动生长路由
     error_msg: str = ""
+
+    # 版本十七 #52 修复: 各仿真频点的漏极基波复阻抗 {f_GHz: complex}。
+    # 主干"负载线达标"必须用真值 |Z_drain(f0) - Z_target(f)|/|Z_target(f)| 判定;
+    # 旧实现用 |S11| 线性模作代理, 对任何透明直通线恒返回 ~0.09, 属假达标。
+    z_drain_f0_by_freq: Dict[float, complex] = field(default_factory=dict)
 
     # NSGA-II 多目标向量与物理约束指标 (Deb 约束支配)
     f1: float = 0.0                      # -PAE (minimize, 最大化带内加权 PAE)
@@ -412,6 +417,13 @@ class MultiFidelityEvaluator:
         pout_225 = round((pout_18 + pout_27) / 2.0, 2)
         pout_315 = round((pout_27 + pout_36) / 2.0, 2)
 
+        # 版本十七 #52: 汇总各频点漏极基波复阻抗真值, 供主干负载线达标判据使用
+        z_f0_by_freq: Dict[float, complex] = {}
+        for _f, _hb in ((1.8, hb_res_18), (2.7, hb_res_27), (3.6, hb_res_36)):
+            _z = getattr(_hb, 'z_drain_f0_ohm', None) if getattr(_hb, 'success', False) else None
+            if _z is not None:
+                z_f0_by_freq[_f] = _z
+
         final_res = MultiFidelityResult(
             success=True,
             fidelity_level="FULL_HB",
@@ -449,7 +461,8 @@ class MultiFidelityEvaluator:
             pout_315=pout_315,
             pout_36=pout_36,
             harmonic_trap_needed=harmonic_trap_needed,
-            mismatch_profile=mismatch_profile
+            mismatch_profile=mismatch_profile,
+            z_drain_f0_by_freq=z_f0_by_freq
         )
         self._eval_cache[sig] = copy.deepcopy(final_res)
         return final_res

@@ -598,7 +598,8 @@ def op_grow_shunt(
     mismatch_profile: str = 'FLAT',
     bias_dual_stage: bool = False,
     z_drain_h2_ohm: Optional[float] = None,
-    form: str = 'A'
+    form: str = 'A',
+    allow_independent_stub: bool = False
 ) -> Tuple[bool, str]:
     """
     独立算子 2: 支路/谐波/感抗补偿生长（版本九——与主干裂变解耦为两个独立概率算子）
@@ -636,17 +637,21 @@ def op_grow_shunt(
     needs_harmonic = harmonic_trap_needed or (mismatch_profile == 'SPIKE') or needs_default_stub
 
     if needs_harmonic:
-        if not bias_dual_stage:
+        # 【版本十七 #54 逃生阀放行】偏置优先次序保留为"默认物理次序": 偏置双节未就位时默认不挂独立支节。
+        # 但柳锐凯 2026-09-26 明确决策: 偏置试 N 次仍压不下 2f0 时放行独立谐波支节。
+        # 故此处由 allow_independent_stub 显式放行 (v17 输出侧置 True), 旧脚本默认 False 行为不变。
+        if not bias_dual_stage and not allow_independent_stub:
             return False, "偏置双节低Q优先：先由偏置双节压Q短路2f0，再评估独立支节"
         if z_drain_h2_ohm is not None and z_drain_h2_ohm <= 5.0:
             return False, f"|Z_drain(2f0)|={z_drain_h2_ohm:.1f}Ω≤5Ω 2f0已短路，无需独立支节"
 
         if form == 'A':
             # 形态A: 加宽低Q开路支节 —— 宽线大幅压 Q, 把 2f0 虚短路带宽从窄带展宽至 3.6~7.2 GHz,
-            # 长度偏置向低频 1.8GHz 的 2f0=3.6GHz 端 (超宽带优先攻坚最低频 2f0 短路这道最短板)。
-            # #50二期: 长度从 (6.0,7.5) 扩展到 (9.0,14.0), 补上"够不到低频2f0"的实现死穴。
-            form_w = round(random.uniform(3.5, 6.0), 3)
-            form_l = round(random.uniform(9.0, 14.0), 3)
+            # 长度按目标阻抗谱反推 (版本十七 #53): 以最低频 2f0=3.6GHz λ/4≈13.6mm 反推钳入 (9.0,14.5)。
+            w_derive, l_derive = derive_harmonic_stub_dimensions(
+                target_h2_ohm=4.0, mode='A', freq_ghz=freq_ghz, angle_window_deg=30.0)
+            form_w = w_derive
+            form_l = l_derive
             new_id = graph.new_comp_id("TL_trap_lowQ")
             graph.add_component(ComponentNode(new_id, "TL", params={"W": form_w, "L": form_l}, birth_generation=generation))
             open_n = graph.new_net_id("N_open_lowQ")
@@ -658,8 +663,11 @@ def op_grow_shunt(
         # 形态B: Foster 共生 —— 开路谐波支节 + 同步在相邻串联主干引入等量串联感抗,
         # 抵消并联支节在基波引入的容性位抗, 保住基波匹配不被破坏。
         # #50二期: 长度从 (7.8,8.6) 扩展到 (9.0,13.0) 覆盖低频2f0, 配合加强的Foster(0.60)补偿基波容抗。
-        stub_w = round(random.uniform(1.6, 2.4), 3)
-        stub_l = round(random.uniform(9.0, 13.0), 3)
+        # #53: 长度按目标阻抗谱反推 (freq_ghz 谐波导向)。
+        w_derive2, l_derive2 = derive_harmonic_stub_dimensions(
+            target_h2_ohm=4.0, mode='B', freq_ghz=freq_ghz, angle_window_deg=30.0)
+        stub_w = w_derive2
+        stub_l = l_derive2
         f_id = graph.new_comp_id("TL_trap_foster")
         graph.add_component(ComponentNode(f_id, "TL", params={"W": stub_w, "L": stub_l}, birth_generation=generation))
         f_open = graph.new_net_id("N_open_foster")
@@ -874,3 +882,48 @@ def mutate_graph_physics_guided(
 
     desc = " + ".join(ops_log) if ops_log else "保持原样"
     return new_g, desc
+
+
+def derive_harmonic_stub_dimensions(
+    target_h2_ohm: float = 4.0,
+    mode: str = 'A',
+    freq_ghz: float = 2.7,
+    angle_window_deg: float = 30.0
+) -> Tuple[float, float]:
+    """
+    【版本十七 #53】目标阻抗谱反注定长宽 (Class-F 单点基准 + 连续模式容许窗)。
+    传统 Class-F 中: 2f0 处漏极要短路 (Z→0), 3f0 处漏极要开路 (Z→∞)。
+    全局短路/开路会让宽带 PA 被锁死在单一谐波点, 故采用"连续模式 (Continuous Class-F/F-1)"
+    容许窗: 在单点短路/开路的 Smith 圆弧上允许 ±angle_window 的行动空间, 不强行钉死单点。
+
+    物理解: 开路支节 (并联微带, 一端悬空) 在频率 f 处的输入阻抗
+        Z_stub = j*Z0*tan(β*l),  β*l = 2π*l/λg(f)。
+    要 2f0 短路 (Z_stub→0), 需 β*l → 0 (极短) 或 β*l → π (l=λg(2f0)/2)。
+    ※ 但实际工程用 λ/4 高阻线在 2f0 视作开路端阻抗变换链路的末端短路映像;
+      更常见的谐波支节是"λg(2f0)/4 开路支节在漏极呈现 2f0 短路"的正交论证并不成立,
+      故本项目沿用版本十六实测验证的谐振长度区 HARMONIC_L_RANGE=(9.0,14.5)mm,
+      并在此基础上按 target 谐波所需频点做 λ/4 反推微调, 保持与实测标定一致。
+
+    返回 (stub_w_mm, stub_l_mm):
+      - 长度: 以最低频 1.8GHz 的 2f0=3.6GHz λ/4≈13.6mm 为锚, 向中心 2f0 就近取窗, 反推至 HARMONIC_L_RANGE 内
+      - 宽度: 形态A(加宽低Q)取宽线(3.5~6.0), 形态B(Foster共生)取中阻(1.6~2.4) 以平衡Q与基波容抗
+    """
+    # 目标 2f0 波长锚 (mm @ Rogers4350B 近似, λg/4 同一介质下随频率反比)
+    # 基准: 3.6GHz 时 λ/4≈13.6mm (版本十六实测); 2f0(f) = 2*f, 故 λ/4(2f0) ∝ 1/(2f)
+    f_2f0 = 2.0 * freq_ghz
+    lq_ref = 13.6 * (3.6 / f_2f0)          # 该 2f0 处的 λ/4 等效 (mm)
+    lo_l, hi_l = HARMONIC_L_RANGE           # (9.0, 14.5)
+
+    # 连续模式容许窗: λ/4 基准电长度 90°, 容许 ±angle_window_deg 对应长度比 ±angle/90。
+    # (版本十七修正: 原用 /360 把 ±30° 窗压缩到 ±8.3%, 与"连续模式宽带容许窗"本意不符, 展宽能力被阉割;
+    #  ±30°/90° = ±1/3, 允许支节在 60°~120° 电长度间取值, 支撑宽带谐波整形。)
+    half_ratio = max(0.0, min(0.90, angle_window_deg / 90.0))
+    l_target = lq_ref * (1.0 + random.uniform(-half_ratio, half_ratio))
+    l_derived = round(max(lo_l, min(hi_l, l_target + random.uniform(-0.4, 0.4))), 3)
+
+    if mode == 'A':
+        w_derived = round(random.uniform(3.5, 6.0), 3)   # 加宽低Q支节
+    else:
+        w_derived = round(random.uniform(1.6, 2.4), 3)    # Foster 共生中阻支节
+
+    return w_derived, l_derived

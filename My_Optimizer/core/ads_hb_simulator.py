@@ -53,6 +53,11 @@ class HBSimulationResult:
     z_drain_h2_ohm: Optional[float] = None     # 漏极在 2f₀ 的复阻抗模 (Ω)
     z_drain_h3_ohm: Optional[float] = None     # 漏极在 3f₀ 的复阻抗模 (Ω)
 
+    # 版本十七 #52 修复: 漏极基波负载线真值。原主干达标判据用 |S11| 反演作代理 (S11=-20dB 时
+    # 恒返回 0.09 < 0.20), 任何"透明直通线"都能骗过达标, 导致主干 1 节即判成熟。
+    # 此处直接从 HB 频谱取 Z_drain(f0) = V_drain(f0)/I_drain(f0), 与 Ropt(f) 逐点比较才见真负载线。
+    z_drain_f0_ohm: Optional[complex] = None   # 漏极基波复阻抗 (Ω)
+
 
 def get_adaptive_gate_match(freq_ghz: float) -> Tuple[float, float]:
     """
@@ -871,6 +876,7 @@ Gain_Transducer=Pdel_dBm-RFpower
         pdc_list = []
         z_h2_list = []   # 版本十一 #9: 各 Pin 点漏极 2f₀ 阻抗 (None 表示该点不可得)
         z_h3_list = []   # 版本十一 #9: 各 Pin 点漏极 3f₀ 阻抗
+        z_f0_list = []   # 版本十七 #52: 各 Pin 点漏极基波阻抗 (负载线真值)
         
         for idx, pin_dbm in enumerate(pin_values):
             fdata = pin_spectral_data[idx]
@@ -902,9 +908,15 @@ Gain_Transducer=Pdel_dBm-RFpower
             # 阻抗单位复欧姆，取模方便与 Class-F 谐波目标 (2f₀ 短路→小阻抗, 3f₀ 开路→大阻抗) 比较。
             z_h2_cur = None
             z_h3_cur = None
+            z_f0_cur = None
             if harmonic_extractable:
+                f0_d = fdata.get(FREQ_F0)
                 f2_deps = fdata.get(FREQ_F2)
                 f3_deps = fdata.get(FREQ_F3)
+                if f0_d is not None and len(f0_d) > idx_vdrain and len(f0_d) > idx_idrain:
+                    id1 = f0_d[idx_idrain]
+                    if abs(id1) > 1e-12:
+                        z_f0_cur = f0_d[idx_vdrain] / id1
                 if f2_deps is not None and len(f2_deps) > idx_vdrain and len(f2_deps) > idx_idrain:
                     vd2 = f2_deps[idx_vdrain]
                     id2 = f2_deps[idx_idrain]
@@ -946,6 +958,7 @@ Gain_Transducer=Pdel_dBm-RFpower
             pdc_list.append(pdc)
             z_h2_list.append(z_h2_cur)
             z_h3_list.append(z_h3_cur)
+            z_f0_list.append(z_f0_cur)
         
         # 4. 数据完整性保护：利用科学插值修补 ADS 牛顿迭代在非线性极值区偶发未收敛的点
         valid_mask = [pae > 0.0 and pout > 0.0 for pae, pout in zip(pae_list, pout_list)]
@@ -973,6 +986,10 @@ Gain_Transducer=Pdel_dBm-RFpower
         if z_h3_at33 is None:
             z_h3_at33 = next((z for z in z_h3_list if z is not None), None)
 
+        z_f0_at33 = z_f0_list[closest_idx] if closest_idx < len(z_f0_list) else None
+        if z_f0_at33 is None:
+            z_f0_at33 = next((z for z in z_f0_list if z is not None), None)
+
         return HBSimulationResult(
             success=True,
             pin_dbm=pin_values,
@@ -987,7 +1004,8 @@ Gain_Transducer=Pdel_dBm-RFpower
             max_pae=max(pae_list) if pae_list else 0.0,
             max_pout=max(pout_list) if pout_list else 0.0,
             z_drain_h2_ohm=z_h2_at33,
-            z_drain_h3_ohm=z_h3_at33
+            z_drain_h3_ohm=z_h3_at33,
+            z_drain_f0_ohm=z_f0_at33
         )
 
     # =========================================================================
@@ -1273,7 +1291,13 @@ Gain_Transducer=Pdel_dBm-RFpower
 
                 z_h2 = None
                 z_h3 = None
+                z_f0 = None
                 if idx_vdrain is not None and idx_idrain is not None:
+                    if FREQ_F0 in freq_data:
+                        vd1 = freq_data[FREQ_F0][idx_vdrain]
+                        id1 = freq_data[FREQ_F0][idx_idrain]
+                        if abs(id1) > 1e-12:
+                            z_f0 = vd1 / id1
                     if FREQ_F2 in freq_data:
                         vd2 = freq_data[FREQ_F2][idx_vdrain]
                         id2 = freq_data[FREQ_F2][idx_idrain]
@@ -1299,7 +1323,8 @@ Gain_Transducer=Pdel_dBm-RFpower
                     max_pae=pae,
                     max_pout=pdel_dbm,
                     z_drain_h2_ohm=z_h2,
-                    z_drain_h3_ohm=z_h3
+                    z_drain_h3_ohm=z_h3,
+                    z_drain_f0_ohm=z_f0
                 )
                 continue
             i += 1
