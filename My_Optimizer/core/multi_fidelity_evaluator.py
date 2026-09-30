@@ -28,6 +28,21 @@ if sys.stdout:
         pass
 
 
+# 版本十九 #71: 谐波压制约束的频段门控 (显式规则, 取代散落常数)
+BAND_F_MAX_GHZ = 3.6     # 目标带上界 (= 2 * f_min, 2:1 倍频程)
+
+
+def h2_constraint_allowed(f0_ghz: float, f_max_ghz: float = BAND_F_MAX_GHZ) -> bool:
+    """
+    该基波频点是否允许对其 2f0 施加"压制/短路"约束。
+
+    规则: 仅当 2f0 落在基波带**之外** (2f0 > f_max) 才施加。撞入基波带者 (2f0 <= f_max,
+    本项目仅 1.8GHz: 2f0=3.6GHz=f_max) 让位基波 —— 同一无源网络在同一频率只能给出一个
+    Z(3.6GHz), 这是 Bode-Fano 硬极限, 不是可解问题。
+    """
+    return 2.0 * f0_ghz > f_max_ghz + 1e-9
+
+
 @dataclass
 class MultiFidelityResult:
     """双保真度综合评估结果"""
@@ -50,7 +65,9 @@ class MultiFidelityResult:
     pout_at_33: float = 0.0
     pdc_at_33: float = 0.0
     pdc_18: float = 0.0
+    pdc_225: float = 0.0
     pdc_27: float = 0.0
+    pdc_315: float = 0.0
     pdc_36: float = 0.0
     pdc_max: float = 0.0
     pae_18: float = 0.0
@@ -59,6 +76,7 @@ class MultiFidelityResult:
     pae_315: float = 0.0
     pae_36: float = 0.0
     pae_weighted: float = 0.0
+    pae_band_min: float = 0.0
     pout_min: float = 0.0
     pout_18: float = 0.0
     pout_225: float = 0.0
@@ -75,6 +93,18 @@ class MultiFidelityResult:
     # 主干"负载线达标"必须用真值 |Z_drain(f0) - Z_target(f)|/|Z_target(f)| 判定;
     # 旧实现用 |S11| 线性模作代理, 对任何透明直通线恒返回 ~0.09, 属假达标。
     z_drain_f0_by_freq: Dict[float, complex] = field(default_factory=dict)
+
+    # 版本十八 #67: 漏极 V/I 时域波形归一化重叠面积 (3 点加权 0.25/0.50/0.25)。
+    # 直接反映"波形整形是否真的发生", 替代已废的 Ropt 偏差生长引导信号。
+    waveform_overlap: float = 0.5
+
+    # 版本十八 #61: 带外 2f0 谐波抑制深度 (5.4 GHz 权重 0.60 + 7.2 GHz 权重 0.40)。
+    # 频段门控: 1.8 GHz 的 2f0=3.6 GHz 落在基波带边界, 让位基波 (权重 0), 不参与统计。
+    out_of_band_h2_ohm: float = 50.0
+
+    # 版本十九 #71: 撞入基波带的那个 2f0 (本项目为 1.8GHz 的 3.6GHz) 的观测量。
+    # 按 R2 降级为**电抗性软目标** (连续模式), 只记录不惩罚 —— 用于论文对照与趋势观察。
+    h2_at_fmax_soft_ohm: float = 50.0
 
     # NSGA-II 多目标向量与物理约束指标 (Deb 约束支配)
     f1: float = 0.0                      # -PAE (minimize, 最大化带内加权 PAE)
@@ -286,15 +316,19 @@ class MultiFidelityEvaluator:
 
         try:
             hb_net_mf = self.hb_simulator.build_multi_freq_hb_netlist_for_netlist_file(
-                netlist_file, run_id=f"hbmf_{run_id}", pin_dbm=self.pin_dbm, freq_start_ghz=1.8, freq_stop_ghz=3.6, freq_step_ghz=0.9
+                netlist_file, run_id=f"hbmf_{run_id}", pin_dbm=self.pin_dbm, freq_start_ghz=1.8, freq_stop_ghz=3.6, freq_step_ghz=0.45
             )
             mf_res = self.hb_simulator.simulate_multi_freq_netlist(hb_net_mf, run_id=f"hbmf_{run_id}", pin_dbm=self.pin_dbm)
             hb_res_18  = mf_res.get(1.8) or HBSimulationResult(success=False)
+            hb_res_225 = mf_res.get(2.25) or HBSimulationResult(success=False)
             hb_res_27  = mf_res.get(2.7) or HBSimulationResult(success=False)
+            hb_res_315 = mf_res.get(3.15) or HBSimulationResult(success=False)
             hb_res_36  = mf_res.get(3.6) or HBSimulationResult(success=False)
         except Exception as e:
             hb_res_27 = HBSimulationResult(success=False, error_msg=str(e))
             hb_res_18 = HBSimulationResult(success=False)
+            hb_res_225 = HBSimulationResult(success=False)
+            hb_res_315 = HBSimulationResult(success=False)
             hb_res_36 = HBSimulationResult(success=False)
 
         if not hb_res_27.success:
@@ -316,21 +350,27 @@ class MultiFidelityEvaluator:
             return res_hb_fail
 
         pae_18  = hb_res_18.pae_at_33 if hb_res_18.success else 0.0
+        pae_225 = hb_res_225.pae_at_33 if hb_res_225.success else 0.0
         pae_27  = hb_res_27.pae_at_33
+        pae_315 = hb_res_315.pae_at_33 if hb_res_315.success else 0.0
         pae_36  = hb_res_36.pae_at_33 if hb_res_36.success else 0.0
 
         pout_18  = hb_res_18.pout_at_33 if hb_res_18.success else -99.0
+        pout_225 = hb_res_225.pout_at_33 if hb_res_225.success else -99.0
         pout_27  = hb_res_27.pout_at_33
+        pout_315 = hb_res_315.pout_at_33 if hb_res_315.success else -99.0
         pout_36  = hb_res_36.pout_at_33 if hb_res_36.success else -99.0
 
         pdc_18  = hb_res_18.pdc_at_33 if hb_res_18.success else 0.0
+        pdc_225 = hb_res_225.pdc_at_33 if hb_res_225.success else 0.0
         pdc_27  = hb_res_27.pdc_at_33
+        pdc_315 = hb_res_315.pdc_at_33 if hb_res_315.success else 0.0
         pdc_36  = hb_res_36.pdc_at_33 if hb_res_36.success else 0.0
 
-        # 3 频点加权指标 (1.8G: 0.25, 2.7G: 0.50, 3.6G: 0.25)
-        pae_weighted = 0.25 * pae_18 + 0.50 * pae_27 + 0.25 * pae_36
-        pout_min = min(pout_18, pout_27, pout_36)
-        pdc_weighted = 0.25 * pdc_18 + 0.50 * pdc_27 + 0.25 * pdc_36
+        # 5 黄金频点真实加权指标 (1.8G:0.15, 2.25G:0.20, 2.7G:0.30, 3.15G:0.20, 3.6G:0.15)
+        pae_weighted = 0.15 * pae_18 + 0.20 * pae_225 + 0.30 * pae_27 + 0.20 * pae_315 + 0.15 * pae_36
+        pout_min = min(pout_18, pout_225, pout_27, pout_315, pout_36)
+        pdc_weighted = 0.15 * pdc_18 + 0.20 * pdc_225 + 0.30 * pdc_27 + 0.20 * pdc_315 + 0.15 * pdc_36
 
         # 4. 计算 NSGA-II 纯客观物理多目标向量与约束违背量
         #    动态退火与幼苗保护机制 (Infant Mortality Protection):
@@ -353,7 +393,7 @@ class MultiFidelityEvaluator:
         cv_s21 = max(0.0, -0.35 - sp_res.mean_s21_band) * 5.0
         cv_s11 = max(0.0, (sp_res.mean_s11_band + 9.5) * 0.2)
 
-        pae_band = [pae_18, pae_27, pae_36]
+        pae_band = [pae_18, pae_225, pae_27, pae_315, pae_36]
         pae_band_min = min(pae_band)
         pae_band_spread = max(pae_band) - pae_band_min
 
@@ -377,20 +417,60 @@ class MultiFidelityEvaluator:
 
         cv_total = round(cv_pout + cv_s21 + cv_s11 + cv_pae_band + cv_pae_spread + cv_s31, 4)
 
-        # 3 频点 2f0 谐波阻抗提取 (1.8 / 2.7 / 3.6 GHz)
+        # 5 频点 2f0 谐波阻抗提取 (1.8 / 2.25 / 2.7 / 3.15 / 3.6 GHz)
         zh2_vals = []
-        for r in (hb_res_18, hb_res_27, hb_res_36):
+        for r in (hb_res_18, hb_res_225, hb_res_27, hb_res_315, hb_res_36):
             if r.success and r.z_drain_h2_ohm is not None:
                 zh2_vals.append(r.z_drain_h2_ohm)
             else:
                 zh2_vals.append(50.0)
 
-        zh2_weighted = (0.25 * zh2_vals[0] + 0.50 * zh2_vals[1] + 0.25 * zh2_vals[2])
+        zh2_weighted = (0.15 * zh2_vals[0] + 0.20 * zh2_vals[1] + 0.30 * zh2_vals[2] + 0.20 * zh2_vals[3] + 0.15 * zh2_vals[4])
 
+        # 版本十八 #67: 漏极 V/I 波形重叠面积 (5 点真实加权 0.15/0.20/0.30/0.20/0.15; 缺失点按 0.5 中性兜底)
+        ov_vals = []
+        for r in (hb_res_18, hb_res_225, hb_res_27, hb_res_315, hb_res_36):
+            ov = getattr(r, 'waveform_overlap', None) if getattr(r, 'success', False) else None
+            ov_vals.append(ov if ov is not None else 0.5)
+        waveform_overlap = round(0.15 * ov_vals[0] + 0.20 * ov_vals[1] + 0.30 * ov_vals[2] + 0.20 * ov_vals[3] + 0.15 * ov_vals[4], 6)
+
+        # 版本十八 #61 + 版本十九 #71: 带外 2f0 抑制深度 (显式频段门控)
+        # 物理事实: 2:1 倍频程下 f_max = 2*f_min, 故 1.8GHz 的 2f0 = 3.6GHz = f_max,
+        # 与顶端基波**同频重合**。同一线性无源网络在同一节点同一频率只能给出一个 Z(3.6GHz),
+        # 不可能既"对 1.8G 的 2f0 短路"又"对 3.6G 的基波匹配" —— Bode-Fano 硬极限, 只能管理。
+        # 管理规则 (显式, 不再散落为常数):
+        #   R1 仅在 2f0 > f_max 时才施加谐波压制约束 (撞入基波带者让位基波, 权重 0);
+        #   R2 1.8GHz 的 2f0 由"硬短路目标"降级为**电抗性软目标** (连续模式 CCF/ECCF),
+        #      其 Z(3.6GHz) 仍被记录为观测量 h2_at_fmax_soft, 但**不参与惩罚**。
+        h2_at_54 = getattr(hb_res_27, 'z_drain_h2_ohm', None) if hb_res_27.success else None
+        h2_at_72 = getattr(hb_res_36, 'z_drain_h2_ohm', None) if hb_res_36.success else None
+        h2_at_fmax_soft = getattr(hb_res_18, 'z_drain_h2_ohm', None) if hb_res_18.success else None
+        h2_at_54 = h2_at_54 if h2_at_54 is not None else 50.0
+        h2_at_72 = h2_at_72 if h2_at_72 is not None else 50.0
+        gated = [(f0, z) for (f0, z) in ((2.7, h2_at_54), (3.6, h2_at_72)) if h2_constraint_allowed(f0)]
+        if gated:
+            wsum = sum(0.60 if f0 == 2.7 else 0.40 for f0, _ in gated)
+            out_of_band_h2 = round(sum((0.60 if f0 == 2.7 else 0.40) / wsum * z for f0, z in gated), 4)
+        else:
+            out_of_band_h2 = 50.0
+
+        # ============================================================
+        # 版本十九: 谐波约束从"单点短路硬档位"改为"分布压制达标 + 波形整形协同"。
+        # 人工经验: 低频 2f0 由偏置多节扼流器/主干低通分布压制(接受~10Ω, 非<4Ω),
+        # 不靠单根支节硬短路(那会崩基波负载线)。故:
+        #   1) 带外 2f0 目标放宽到 <10Ω (不再逼到 <4Ω 的死路档位);
+        #   2) 波形重叠作为独立协同判据: 谐波压制必须换来波形整形(重叠↓), 而非压崩基波;
+        #   3) 波形重叠恶化超过阈值即记违约, 防止"压谐波=牺牲基波"的伪优化。
+        # ============================================================
+        H2_VIABLE_OHM = 10.0          # 带外 2f0 分布压制达标线 (Ω)
+        WAVEFORM_VIABLE = 0.185       # 波形重叠上限 (超过即视为波形整形失败/基波被压崩)
         cv_harmonic = 0.0
-        # 版本十六 #50二期: CV 层谐波约束从 25Ω 收紧到 10Ω 触发, 与 merit g2(4Ω) 形成双层兜底,
-        # 防止只靠 merit软惩罚而谐波泄漏长期不被判违约。
-        cv_harmonic += max(0.0, zh2_weighted - 10.0) / 10.0 * 0.3
+        if out_of_band_h2 > H2_VIABLE_OHM:
+            # 达标线之上按残留深度稀疏惩罚 (从 20Ω 起每超 10Ω 记 0.15)
+            cv_harmonic += min(1.5, (out_of_band_h2 - H2_VIABLE_OHM) / 10.0) * 0.15
+        # 波形重叠协同违约: 重叠过大说明 v/i 同相度差 → 效率上限被结构锁死
+        if waveform_overlap > WAVEFORM_VIABLE:
+            cv_harmonic += (waveform_overlap - WAVEFORM_VIABLE) * 2.0
         if hb_res_27.success and hb_res_27.pout_at_33 < 1.0 and cv_harmonic <= 0.0:
             cv_harmonic += 0.5
 
@@ -412,14 +492,9 @@ class MultiFidelityEvaluator:
         harmonic_trap_needed = (pae_weighted < 68.0 or pdc_weighted > 27.0)
         mismatch_profile = classify_mismatch_profile(sp_res.s11_complex)
 
-        pae_225 = round((pae_18 + pae_27) / 2.0, 2)
-        pae_315 = round((pae_27 + pae_36) / 2.0, 2)
-        pout_225 = round((pout_18 + pout_27) / 2.0, 2)
-        pout_315 = round((pout_27 + pout_36) / 2.0, 2)
-
-        # 版本十七 #52: 汇总各频点漏极基波复阻抗真值, 供主干负载线达标判据使用
+        # 版本十七 #52 + 真实 5 黄金频点: 汇总各频点漏极基波复阻抗真值, 供主干负载线达标判据使用
         z_f0_by_freq: Dict[float, complex] = {}
-        for _f, _hb in ((1.8, hb_res_18), (2.7, hb_res_27), (3.6, hb_res_36)):
+        for _f, _hb in ((1.8, hb_res_18), (2.25, hb_res_225), (2.7, hb_res_27), (3.15, hb_res_315), (3.6, hb_res_36)):
             _z = getattr(_hb, 'z_drain_f0_ohm', None) if getattr(_hb, 'success', False) else None
             if _z is not None:
                 z_f0_by_freq[_f] = _z
@@ -445,15 +520,18 @@ class MultiFidelityEvaluator:
             pout_at_33=pout_min,
             pdc_at_33=pdc_weighted,
             pdc_18=pdc_18,
+            pdc_225=pdc_225,
             pdc_27=pdc_27,
+            pdc_315=pdc_315,
             pdc_36=pdc_36,
-            pdc_max=max(pdc_18, pdc_27, pdc_36),
+            pdc_max=max(pdc_18, pdc_225, pdc_27, pdc_315, pdc_36),
             pae_18=pae_18,
             pae_225=pae_225,
             pae_27=pae_27,
             pae_315=pae_315,
             pae_36=pae_36,
             pae_weighted=pae_weighted,
+            pae_band_min=pae_band_min,
             pout_min=pout_min,
             pout_18=pout_18,
             pout_225=pout_225,
@@ -462,7 +540,10 @@ class MultiFidelityEvaluator:
             pout_36=pout_36,
             harmonic_trap_needed=harmonic_trap_needed,
             mismatch_profile=mismatch_profile,
-            z_drain_f0_by_freq=z_f0_by_freq
+            z_drain_f0_by_freq=z_f0_by_freq,
+            waveform_overlap=waveform_overlap,
+            out_of_band_h2_ohm=out_of_band_h2,
+            h2_at_fmax_soft_ohm=round(h2_at_fmax_soft if h2_at_fmax_soft is not None else 50.0, 4)
         )
         self._eval_cache[sig] = copy.deepcopy(final_res)
         return final_res

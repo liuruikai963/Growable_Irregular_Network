@@ -15,10 +15,14 @@ from typing import Dict, List, Tuple
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 CORE_DIR = os.path.join(CURRENT_DIR, "core")
 RESULTS_DIR = os.path.join(CURRENT_DIR, "results")
+PROJECT_ROOT = os.path.dirname(CURRENT_DIR)
 if CORE_DIR not in sys.path:
     sys.path.insert(0, CORE_DIR)
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
 
 import config
+from common.target_signature import build_metadata
 from license_manager import ensure_license
 from ads_loadpull_simulator import ADSLoadPullSimulator, LoadPullPointResult
 
@@ -31,11 +35,12 @@ if sys.stdout:
 
 def scan_broadband_loadpull(freq_points: List[float] = None) -> List[Dict]:
     if freq_points is None:
-        freq_points = [2.0, 2.4, 2.8, 3.2, 3.6]
+        # 版本十九：覆盖完整工作带 1.8-3.6 GHz，含端点
+        freq_points = [1.8, 2.25, 2.7, 3.15, 3.6]
 
     print("=" * 80)
-    print("  Load_Pull_Engine -- 2.0 ~ 3.6 GHz Broadband Load-Pull Scan")
-    print(f"  Vds={config.VDS_VOLTAGE}V, Vgs={config.VGS_VOLTAGE}V, Pin=33dBm (CGH40010F)")
+    print("  Load_Pull_Engine -- 1.8 ~ 3.6 GHz Broadband Load-Pull Scan (v19)")
+    print(f"  Vds={config.VDS_VOLTAGE}V, Vgs={config.VGS_VOLTAGE}V, Pin={config.PIN_ANCHOR_POUT}dBm (CGH40010F)")
     print(f"  Frequencies: {freq_points} GHz ({len(freq_points)} points)")
     print("=" * 80)
 
@@ -43,10 +48,10 @@ def scan_broadband_loadpull(freq_points: List[float] = None) -> List[Dict]:
     simulator = ADSLoadPullSimulator()
     os.makedirs(RESULTS_DIR, exist_ok=True)
 
-    # 网格定义: R: 10 ~ 30 Ohm (步进 4), X: -4 ~ 20 Ohm (步进 4)
-    # 单频点 42 个聚焦阻抗点，多线程并发仅需约 8~10 秒/频点
-    r_vals = [10.0, 14.0, 18.0, 22.0, 26.0, 30.0]
-    x_vals = [-4.0, 0.0, 4.0, 8.0, 12.0, 16.0, 20.0]
+    # 版本十九：粗扫网格 R/X 步进 2Ω（后续可二次细化）
+    # R: 8~34Ω (14步), X: -12~22Ω (18步) → 每频点 252 点
+    r_vals = [8.0 + i*2.0 for i in range(14)]  # [8, 10, 12, ..., 32, 34]
+    x_vals = [-12.0 + i*2.0 for i in range(18)]  # [-12, -10, ..., 20, 22]
 
     trajectory_points = []
     total_start = time.time()
@@ -112,15 +117,32 @@ def scan_broadband_loadpull(freq_points: List[float] = None) -> List[Dict]:
     total_time = time.time() - total_start
     print(f"\n[All Frequencies Done] Total Time: {total_time:.1f}s")
 
+    # 版本十九 #74C：内嵌元数据签名（工况指纹），防止静默沿用旧目标
+    scan_metadata = build_metadata(
+        pin_dbm=config.PIN_DBM,
+        vds=config.VDS_VOLTAGE,
+        vgs=config.VGS_VOLTAGE,
+        device_model=config.DEVICE_MODEL,
+        freq_list=freq_points,
+        grid_step_ohm=2.0,
+        scan_time=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        generating_script="scan_broadband_loadpull.py",
+        band=config.TARGET_BAND,
+    )
+
     json_path = os.path.join(RESULTS_DIR, "broadband_zopt_trajectory.json")
+    output_data = {
+        "metadata": scan_metadata,
+        "trajectory": trajectory_points
+    }
     with open(json_path, "w", encoding="utf-8") as f:
-        json.dump(trajectory_points, f, indent=2, ensure_ascii=False)
+        json.dump(output_data, f, indent=2, ensure_ascii=False)
 
     my_opt_core = os.path.join(os.path.dirname(CURRENT_DIR), "My_Optimizer", "core")
     if os.path.exists(my_opt_core):
         dest_json = os.path.join(my_opt_core, "broadband_zopt_trajectory.json")
         with open(dest_json, "w", encoding="utf-8") as f:
-            json.dump(trajectory_points, f, indent=2, ensure_ascii=False)
+            json.dump(output_data, f, indent=2, ensure_ascii=False)
         print(f"✓ Injected into My_Optimizer/core: {dest_json}")
 
     print("\n" + "=" * 80)

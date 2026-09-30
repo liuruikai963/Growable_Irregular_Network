@@ -25,6 +25,9 @@ if sys.stdout:
     except Exception:
         pass
 
+# HB 谐波阶数 (netlist 中 MaxOrder=6 => 数据集含 DC + 1..5 次谐波, 共 6 个频点)
+HB_MAX_ORDER = 6
+
 
 @dataclass
 class HBSimulationResult:
@@ -57,6 +60,46 @@ class HBSimulationResult:
     # 恒返回 0.09 < 0.20), 任何"透明直通线"都能骗过达标, 导致主干 1 节即判成熟。
     # 此处直接从 HB 频谱取 Z_drain(f0) = V_drain(f0)/I_drain(f0), 与 Ropt(f) 逐点比较才见真负载线。
     z_drain_f0_ohm: Optional[complex] = None   # 漏极基波复阻抗 (Ω)
+
+    # 版本十八 #67: 漏极 V/I 时域波形归一化重叠面积 (波形整形的直接物理量, 替代 Ropt 代理)。
+    # 由 HB 频谱各次谐波相量重建 v_d(t)/i_d(t) 后数值积分得到, 见 reconstruct_waveform_overlap()。
+    waveform_overlap: Optional[float] = None
+
+
+def reconstruct_waveform_overlap(
+    v_phasors: List[complex],
+    i_phasors: List[complex],
+    n_samples: int = 512
+) -> Optional[float]:
+    """由漏极电压/电流谐波相量重建时域波形, 返回归一化重叠面积 (版本十八 #67)。
+
+        overlap = mean_t(|v_d(t)·i_d(t)|) / (max|v_d| · max|i_d|)
+
+    物理意义: 瞬时乘积 v_d(t)·i_d(t) 即管芯瞬时耗散功率密度。重叠面积越大 => v 与 i 越"同相" =>
+    直流耗散占比越高 => 效率越低。理想 Class-A 同相重叠大, Class-B/Class-F/连续模式趋于反相重叠小,
+    故该量对"波形整形是否真的发生"给出连续梯度, 比单点谐波阻抗阈值更能反映支节/偏置的真实价值。
+
+    ADS HB 的 V[k]/I[k] 为峰值相量 (与 0.5·Re(V·I*) 功率公式一致), 故
+        v(t) = Re(V[0]) + Σ_{k>=1} Re(V[k]·e^{jkωt}),   i(t) 同理。
+    某频点谐波相量缺失时返回 None (调用方按缺省宽容处理, 不判违约)。
+    """
+    if not v_phasors or not i_phasors:
+        return None
+    kmax = min(len(v_phasors), len(i_phasors))
+    if kmax < 2:
+        return None
+    t = np.linspace(0.0, 2.0 * math.pi, n_samples, endpoint=False)
+    v = np.full_like(t, float(np.real(v_phasors[0])))
+    i = np.full_like(t, float(np.real(i_phasors[0])))
+    for k in range(1, kmax):
+        e = np.exp(1j * k * t)
+        v += np.real(v_phasors[k] * e)
+        i += np.real(i_phasors[k] * e)
+    vmax = float(np.max(np.abs(v)))
+    imax = float(np.max(np.abs(i)))
+    if vmax < 1e-9 or imax < 1e-9:
+        return None
+    return float(np.mean(np.abs(v * i)) / (vmax * imax))
 
 
 def get_adaptive_gate_match(freq_ghz: float) -> Tuple[float, float]:
@@ -877,6 +920,7 @@ Gain_Transducer=Pdel_dBm-RFpower
         z_h2_list = []   # 版本十一 #9: 各 Pin 点漏极 2f₀ 阻抗 (None 表示该点不可得)
         z_h3_list = []   # 版本十一 #9: 各 Pin 点漏极 3f₀ 阻抗
         z_f0_list = []   # 版本十七 #52: 各 Pin 点漏极基波阻抗 (负载线真值)
+        ov_list = []     # 版本十八 #67: 各 Pin 点漏极 V/I 波形重叠面积
         
         for idx, pin_dbm in enumerate(pin_values):
             fdata = pin_spectral_data[idx]
@@ -886,6 +930,7 @@ Gain_Transducer=Pdel_dBm-RFpower
                 pae_list.append(0.0)
                 gain_list.append(0.0)
                 pdc_list.append(0.0)
+                ov_list.append(None)
                 continue
             
             dc_deps = fdata[FREQ_DC]
@@ -896,6 +941,7 @@ Gain_Transducer=Pdel_dBm-RFpower
                 pae_list.append(0.0)
                 gain_list.append(0.0)
                 pdc_list.append(0.0)
+                ov_list.append(None)
                 continue
             
             # 基波处的 V/I
@@ -927,6 +973,18 @@ Gain_Transducer=Pdel_dBm-RFpower
                     id3 = f3_deps[idx_idrain]
                     if abs(id3) > 1e-12:
                         z_h3_cur = abs(vd3 / id3)
+
+            # 版本十八 #67: 该 Pin 点的漏极 V/I 波形重叠面积 (DC + 1..5 次谐波)
+            ov_cur = None
+            if harmonic_extractable:
+                v_ph, i_ph = [], []
+                for k in range(0, HB_MAX_ORDER):
+                    fd = fdata.get(k)
+                    if fd is None or len(fd) <= max(idx_vdrain, idx_idrain):
+                        break
+                    v_ph.append(fd[idx_vdrain])
+                    i_ph.append(fd[idx_idrain])
+                ov_cur = reconstruct_waveform_overlap(v_ph, i_ph)
             
             # DC 处的 V/I
             vs_high_dc = dc_deps[idx_vs_high]
@@ -959,6 +1017,7 @@ Gain_Transducer=Pdel_dBm-RFpower
             z_h2_list.append(z_h2_cur)
             z_h3_list.append(z_h3_cur)
             z_f0_list.append(z_f0_cur)
+            ov_list.append(ov_cur)
         
         # 4. 数据完整性保护：利用科学插值修补 ADS 牛顿迭代在非线性极值区偶发未收敛的点
         valid_mask = [pae > 0.0 and pout > 0.0 for pae, pout in zip(pae_list, pout_list)]
@@ -990,6 +1049,10 @@ Gain_Transducer=Pdel_dBm-RFpower
         if z_f0_at33 is None:
             z_f0_at33 = next((z for z in z_f0_list if z is not None), None)
 
+        ov_at33 = ov_list[closest_idx] if closest_idx < len(ov_list) else None
+        if ov_at33 is None:
+            ov_at33 = next((o for o in ov_list if o is not None), None)
+
         return HBSimulationResult(
             success=True,
             pin_dbm=pin_values,
@@ -1005,7 +1068,8 @@ Gain_Transducer=Pdel_dBm-RFpower
             max_pout=max(pout_list) if pout_list else 0.0,
             z_drain_h2_ohm=z_h2_at33,
             z_drain_h3_ohm=z_h3_at33,
-            z_drain_f0_ohm=z_f0_at33
+            z_drain_f0_ohm=z_f0_at33,
+            waveform_overlap=ov_at33
         )
 
     # =========================================================================
@@ -1309,6 +1373,18 @@ Gain_Transducer=Pdel_dBm-RFpower
                         if abs(id3) > 1e-12:
                             z_h3 = abs(vd3 / id3)
 
+                # 版本十八 #67: 漏极 V/I 时域波形重叠面积 (DC + 1..5 次谐波, 对应 MaxOrder=6)
+                overlap = None
+                if idx_vdrain is not None and idx_idrain is not None:
+                    v_ph, i_ph = [], []
+                    for k in range(0, HB_MAX_ORDER):
+                        fd = freq_data.get(k)
+                        if fd is None or len(fd) <= max(idx_vdrain, idx_idrain):
+                            break
+                        v_ph.append(fd[idx_vdrain])
+                        i_ph.append(fd[idx_idrain])
+                    overlap = reconstruct_waveform_overlap(v_ph, i_ph)
+
                 results_by_freq[freq_ghz] = HBSimulationResult(
                     success=True,
                     pin_dbm=[pin_dbm],
@@ -1324,7 +1400,8 @@ Gain_Transducer=Pdel_dBm-RFpower
                     max_pout=pdel_dbm,
                     z_drain_h2_ohm=z_h2,
                     z_drain_h3_ohm=z_h3,
-                    z_drain_f0_ohm=z_f0
+                    z_drain_f0_ohm=z_f0,
+                    waveform_overlap=overlap
                 )
                 continue
             i += 1

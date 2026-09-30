@@ -118,13 +118,18 @@ class LamarckianTuner:
             comp = graph.components[c_id]
             w = comp.params.get('W', 1.66)
             l = comp.params.get('L', 5.0)
-            x0.extend([w, l])
             w_max = 9.0 if 'in' in c_id.lower() else 14.0
-            if any(k in c_id.lower() for k in ('trap', 'dstub', 'harm')):
-                # 谐波支节物理边界: 锁定在 Rogers 4350B 2f0 (5.4GHz) 谐振窗 [7.2, 9.2] mm，防止短缩伪退化
-                bounds.extend([(1.0, 3.5), (7.2, 9.2)])
+            if any(k in c_id.lower() for k in ('trap', 'dstub', 'harm', 'stub')):
+                # 谐波支节物理边界: 谐振长度在 1.8~3.6GHz 的 2f0=3.6~7.2GHz 等效 λ/4 区间。
+                # 版本十九: 放宽上限到 26mm (覆盖 3.6GHz 2f0 的 λ/4≈13.6mm 与 λ/2 短接支节),
+                # 且必须含短接 form, 不能让初值越界触发 scipy "Initial guess out of bounds" 导致整机 HB 被判 0%。
+                bounds.extend([(0.4, 3.5), (5.0, 26.0)])
             else:
                 bounds.extend([(0.4, w_max), (0.8, 25.0)])
+            # 初值一律 clamp 进 bounds: 防止现有 W/L 落在 bounds 外触发 minimize 报错 → HB 评估失败 0%
+            w = min(max(w, bounds[-2][0]), bounds[-2][1])
+            l = min(max(l, bounds[-1][0]), bounds[-1][1])
+            x0.extend([w, l])
 
         x0 = np.array(x0, dtype=float)
 

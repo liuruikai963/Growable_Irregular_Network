@@ -130,14 +130,24 @@ class CircuitSchematicRenderer:
         ports = {}
         for c in components:
             if c.comp_type == 'Port':
-                num = c.params.get('Num', 1)
+                num = c.params.get('Num', None)
+                if num is None:
+                    cid = c.comp_id.upper()
+                    if 'DRAIN' in cid or 'IN' in cid or 'P1' in cid:
+                        num = 1
+                    elif 'RF' in cid or 'OUT' in cid or 'P2' in cid:
+                        num = 2
+                    elif 'VDD' in cid or 'P3' in cid:
+                        num = 3
+                    else:
+                        num = len(ports) + 1
                 ports[f"P{num}"] = (c.nets[0], c.params.get('Z0', 50.0))
 
         p1_node = ports.get('P1', ('N_P1', 50.0))[0]
         p2_node = ports.get('P2', ('N_P2', 50.0))[0]
         p3_node = ports.get('P3', (None, 50.0))[0]
 
-        is_3port = (p3_node is not None) or any('n_p3' in n.lower() for c in components for n in c.nets)
+        is_3port = (p3_node is not None) or any('vdd' in n.lower() or 'p3' in n.lower() for c in components for n in c.nets)
         if is_3port and not p3_node:
             p3_node = 'N_P3'
 
@@ -234,7 +244,7 @@ class CircuitSchematicRenderer:
         components: List[CircuitComponentData],
         save_path: str,
         circuit_name: str = "Proposed_Dual_Fidelity_Network",
-        generation_info: str = "最新世代最优收敛个体 (Pin=33dBm, 1.8~3.6GHz 倍频程自适应)"
+        generation_info: str = "最新世代最优收敛个体"
     ) -> str:
         """
         核心渲染主函数: 绘制原理图 + 物理版图双视角一体化面板
@@ -275,10 +285,13 @@ class CircuitSchematicRenderer:
         """从网表文件一键渲染"""
         comps, name = self.parse_netlist_file(netlist_path)
         if generation_info is None:
+            # 严禁在此写死元件根数 / PAE 数值 / 版本号: 这类描述一旦写死必然随训练过期
+            # (旧实现曾残留 "8 根微带 | 加权PAE=61.45%" 之类过期标签)。调用方应显式传入
+            # 自适应生成的 generation_info; 未传时只给不含量化值的通用描述。
             if "best_3port" in netlist_path:
-                generation_info = "输出三端口最优个体 (8 根微带: 3 节主干 + 4 节偏置 + 1 陷阱 | 加权PAE=61.45%)"
+                generation_info = "输出三端口最优个体"
             elif "best_input" in netlist_path:
-                generation_info = "输入二端口最优个体 (11 根微带: 6 节主干 + 对称双支节 + 2 谐波支节 | 双网均值PAE=63.41%)"
+                generation_info = "输入二端口最优个体"
             elif "skeleton" in netlist_path:
                 generation_info = "演化初始极简单主干骨架种子 (Initial Minimal Single-Line Skeleton)"
             else:

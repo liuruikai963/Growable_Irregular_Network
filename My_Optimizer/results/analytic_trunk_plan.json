@@ -1,0 +1,79 @@
+{
+  "center_freq_ghz": 2.7,
+  "z_opt_at_center": {
+    "r": 13.5,
+    "x": 11.5
+  },
+  "gamma0": 0.5748,
+  "gamma_m": 0.2512,
+  "frac_bandwidth": 0.6667,
+  "band": [
+    1.8,
+    3.6
+  ],
+  "n_sections": 2,
+  "sections": [
+    {
+      "index": 1,
+      "z_target_ohm": 25.981,
+      "w_mm": 4.2379,
+      "eps_eff": 3.0938,
+      "length_init_mm": 15.7817,
+      "theta_at_fc_deg": 90.0
+    },
+    {
+      "index": 2,
+      "z_target_ohm": 13.5,
+      "w_mm": 9.3654,
+      "eps_eff": 3.2908,
+      "length_init_mm": 15.3018,
+      "theta_at_fc_deg": 90.0
+    }
+  ],
+  "reactance_cancel": {
+    "type": "series_C",
+    "value": 5.12576,
+    "unit": "pF",
+    "x_ohm": -11.5
+  },
+  "trunk_total_length_mm": 31.084,
+  "stub_decouple_positions": [
+    {
+      "freq_ghz": 1.8,
+      "decouple_d_mm": 23.1927,
+      "on_trunk": true,
+      "theta_at_trunk_end_deg": 120.0
+    },
+    {
+      "freq_ghz": 2.25,
+      "decouple_d_mm": 18.4581,
+      "on_trunk": true,
+      "theta_at_trunk_end_deg": 150.0
+    },
+    {
+      "freq_ghz": 2.7,
+      "decouple_d_mm": 15.3018,
+      "on_trunk": true,
+      "theta_at_trunk_end_deg": 180.0
+    },
+    {
+      "freq_ghz": 3.15,
+      "decouple_d_mm": 13.1158,
+      "on_trunk": true,
+      "theta_at_trunk_end_deg": 210.0
+    },
+    {
+      "freq_ghz": 3.6,
+      "decouple_d_mm": 11.4764,
+      "on_trunk": true,
+      "theta_at_trunk_end_deg": 240.0
+    }
+  ],
+  "w_single_mode_limit_mm": 10.882,
+  "w_manufacturing_min_mm": 0.3,
+  "caveats": [
+    "1 节目标线宽超过 #35 工程上限 9.0mm (最宽 9.37mm @Z=13.50Ω); 需以对称并联双支节等效分流, 或接受该节超出单模保守窗 (TE10 硬截止 21.76mm)",
+    "切比雪夫闭式假定端接为恒定实数, 而实测 R_opt 全带由 24.00Ω (1.8GHz) 变到 12.50Ω (3.6GHz), 比值达 1.92×; 故 N=2 只是**中心频点**的最少节数, 全带平坦所需的额外自由度须由生长/精调阶段与偏置低通阶梯承担 —— 本步给出的是起点不是终点",
+    "中心频点仅需 2 节 (与 v18 冠军谱系 L_pure 的 2 节主干一致); 多节涌现的物理驱动来自谐波整形与偏置低通, 而非基波匹配本身"
+  ]
+}

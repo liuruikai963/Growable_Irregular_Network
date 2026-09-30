@@ -1,0 +1,30 @@
+; ===========================================================================
+; Circuit: Optimal 2-Port Input Network
+; Version: v15 (版本十五)
+; Timestamp: 2026-09-25 15:13:07
+; Optimization: Autonomous Growth & Directed Synthesis
+; Substrate: Rogers RO4350B (H=0.762mm, Er=3.66, Mur=1.0)
+; ===========================================================================
+; ===========================================================
+; ADS Netlist generated from CircuitGraph: 2Port_Source_Gate_Minimal_Skeleton
+; Automated Broadband PA Design via Circuit-Graph Evolution
+; ===========================================================
+
+; --- 1. 微带基板定义 (MSUB) ---
+model MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm
+
+; --- 2. 端口定义 (Port) ---
+Port:P1 N_P1 0 Num=1 Z=50.0000
+Port:P2 N_P2 0 Num=2 Z=50.0000
+
+; --- 3. 微带与电容元件 (MLIN, C) ---
+MLIN:TL_main N_P2 net_N_step_7 W=4.063 mm L=4.732 mm Subst="MSub1"
+MLIN:TL_bias N_P2 0 W=0.600 mm L=15.400 mm Subst="MSub1"
+MLIN:TL_ser_3 net_N_step_4 N_P1 W=2.277 mm L=5.427 mm Subst="MSub1"
+MLIN:TL_dstub_top_4 N_P2 net_N_open_top_5 W=2.588 mm L=9.200 mm Subst="MSub1"
+MLIN:TL_dstub_bot_5 N_P2 net_N_open_bot_6 W=2.588 mm L=8.400 mm Subst="MSub1"
+MLIN:TL_ser_6 net_N_step_7 net_N_step_4 W=2.944 mm L=3.041 mm Subst="MSub1"
+
+; --- 4. 仿真控制器 (S_Param) ---
+SweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz
+S_Param:SP1 SweepPlan="Plan1"

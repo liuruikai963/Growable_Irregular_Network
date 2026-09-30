@@ -174,6 +174,19 @@ class CircuitGraph:
         """微带传输线数量 (用于复杂度惩罚计算)"""
         return sum(1 for c in self.components.values() if c.comp_type == 'TL')
 
+    def get_topology_signature(self, include_params: bool = True) -> str:
+        """生成电路拓扑结构与几何尺寸的唯一字符串签名 (用于个体查重与哈希去重)"""
+        parts = []
+        for c_id in sorted(self.components.keys()):
+            c = self.components[c_id]
+            nets = ",".join(sorted(self.comp_to_nets.get(c_id, [])))
+            if include_params:
+                p_str = ",".join(f"{k}:{round(v, 2)}" for k, v in sorted(c.params.items()) if isinstance(v, (int, float)))
+                parts.append(f"{c_id}({c.comp_type}|{nets}|{p_str})")
+            else:
+                parts.append(f"{c_id}({c.comp_type}|{nets})")
+        return ";".join(parts)
+
     def is_valid_bipartite(self) -> Tuple[bool, str]:
         """严格校验是否满足二部图物理规则"""
         ports = [c for c in self.components.values() if c.comp_type == 'Port']
