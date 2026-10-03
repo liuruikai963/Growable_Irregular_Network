@@ -1,0 +1,157 @@
+{
+  "metadata": {
+    "pin_dbm": 30.0,
+    "vds": 28.0,
+    "vgs": -2.7,
+    "device_model": "CGH40010F",
+    "freq_list": [
+      1.8,
+      2.25,
+      2.7,
+      3.15,
+      3.6
+    ],
+    "grid_step_ohm": 1.0,
+    "scan_time": "2026-09-27 21:22:33",
+    "generating_script": "scan_harmonic_loadpull.py",
+    "band": [
+      1.8,
+      3.6
+    ],
+    "signature": "48d699d2cb72b0de",
+    "fundamental_target_signature": "48d699d2cb72b0de",
+    "is_measured": true
+  },
+  "trajectory": [
+    {
+      "freq_ghz": 1.8,
+      "fundamental_z_opt": {
+        "r": 29.0,
+        "x": -3.0
+      },
+      "second_harmonic_z_opt_tuner": {
+        "r": 0.05,
+        "x": -17.0
+      },
+      "second_harmonic_z_opt": {
+        "r": 7.1,
+        "x": -12.45
+      },
+      "fundamental_z_at_2f0": {
+        "r": 29.0,
+        "x": -1.5
+      },
+      "pae_percent": 66.37,
+      "pout_dbm": 41.06,
+      "pdc_watts": 19.03,
+      "fundamental_shift": {
+        "dr": 5.0,
+        "dx": -5.0
+      }
+    },
+    {
+      "freq_ghz": 2.25,
+      "fundamental_z_opt": {
+        "r": 16.5,
+        "x": 17.5
+      },
+      "second_harmonic_z_opt_tuner": {
+        "r": 0.05,
+        "x": 25.0
+      },
+      "second_harmonic_z_opt": {
+        "r": 2.68,
+        "x": 15.31
+      },
+      "fundamental_z_at_2f0": {
+        "r": 16.5,
+        "x": 35.0
+      },
+      "pae_percent": 79.83,
+      "pout_dbm": 41.52,
+      "pdc_watts": 17.2,
+      "fundamental_shift": {
+        "dr": 0.0,
+        "dx": 2.5
+      }
+    },
+    {
+      "freq_ghz": 2.7,
+      "fundamental_z_opt": {
+        "r": 14.5,
+        "x": 14.0
+      },
+      "second_harmonic_z_opt_tuner": {
+        "r": 0.05,
+        "x": 12.0
+      },
+      "second_harmonic_z_opt": {
+        "r": 1.18,
+        "x": 8.81
+      },
+      "fundamental_z_at_2f0": {
+        "r": 14.5,
+        "x": 28.0
+      },
+      "pae_percent": 80.47,
+      "pout_dbm": 41.53,
+      "pdc_watts": 16.75,
+      "fundamental_shift": {
+        "dr": 1.0,
+        "dx": 2.5
+      }
+    },
+    {
+      "freq_ghz": 3.15,
+      "fundamental_z_opt": {
+        "r": 12.0,
+        "x": 9.5
+      },
+      "second_harmonic_z_opt_tuner": {
+        "r": 0.05,
+        "x": 2.0
+      },
+      "second_harmonic_z_opt": {
+        "r": 0.13,
+        "x": 1.85
+      },
+      "fundamental_z_at_2f0": {
+        "r": 12.0,
+        "x": 19.0
+      },
+      "pae_percent": 81.49,
+      "pout_dbm": 41.51,
+      "pdc_watts": 16.96,
+      "fundamental_shift": {
+        "dr": -0.5,
+        "dx": 2.0
+      }
+    },
+    {
+      "freq_ghz": 3.6,
+      "fundamental_z_opt": {
+        "r": 13.5,
+        "x": 4.5
+      },
+      "second_harmonic_z_opt_tuner": {
+        "r": 0.05,
+        "x": -1.0
+      },
+      "second_harmonic_z_opt": {
+        "r": 0.11,
+        "x": -1.03
+      },
+      "fundamental_z_at_2f0": {
+        "r": 13.5,
+        "x": 9.0
+      },
+      "pae_percent": 74.39,
+      "pout_dbm": 41.51,
+      "pdc_watts": 18.61,
+      "fundamental_shift": {
+        "dr": 1.0,
+        "dx": 1.5
+      }
+    }
+  ]
+}

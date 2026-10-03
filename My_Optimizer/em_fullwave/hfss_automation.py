@@ -21,8 +21,11 @@ import subprocess
 from typing import Dict, List, Tuple, Optional
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-if CURRENT_DIR not in sys.path:
-    sys.path.insert(0, CURRENT_DIR)
+OPT_DIR = os.path.dirname(CURRENT_DIR)
+CORE_DIR = os.path.join(OPT_DIR, "core")
+for _p in (CURRENT_DIR, CORE_DIR):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 from circuit_graph import CircuitGraph
 from cstl_contour import CSTLMacroMicroSynthesizer, CSTLSection

@@ -99,7 +99,8 @@ class ADSSimulator:
         self.env["PYTHONHOME"] = os.path.join(ads_root, "tools", "win32_64", "python")
         self.env["PYTHONPATH"] = os.path.join(ads_root, "tools", "win32_64", "python", "Lib")
         
-        self.env["LM_LICENSE_FILE"] = r"D:\study\scientific research\ADS\license.lic"
+        self.env["LM_LICENSE_FILE"] = r"27009@127.0.0.1;D:\study\scientific research\ADS\license.lic"
+        self.env["ADS_LICENSE_FILE"] = r"27009@127.0.0.1;D:\study\scientific research\ADS\license.lic"
         extra_paths = [
             os.path.join(ads_root, "bin"),
             os.path.join(ads_root, "lib", "win32_64"),
@@ -146,13 +147,13 @@ class ADSSimulator:
                 encoding='utf-8',
                 errors='replace'
             )
-            stdout, stderr = proc.communicate(timeout=10)
+            stdout, stderr = proc.communicate(timeout=35)
             if proc.returncode != 0:
                 err_msg = stderr.strip() if stderr else "未知求解错误"
                 return SimulationResult(success=False, error_msg=f"hpeesofsim 失败 (code {proc.returncode}): {err_msg}")
         except subprocess.TimeoutExpired:
             proc.kill()
-            return SimulationResult(success=False, error_msg="hpeesofsim 仿真超时 (10s)")
+            return SimulationResult(success=False, error_msg="hpeesofsim 仿真超时 (35s)")
         except Exception as e:
             return SimulationResult(success=False, error_msg=f"执行 hpeesofsim 异常: {e}")
 
@@ -326,16 +327,10 @@ class ADSSimulator:
 
 
 if __name__ == '__main__':
-    from circuit_graph import create_initial_skeleton
-    from graph_operators import mutate_graph
+    from circuit_graph import create_3port_skeleton
     
     print("=== 测试: ADSSimulator 端到端单次仿真 ===")
     sim = ADSSimulator()
-    skeleton = create_initial_skeleton()
+    skeleton = create_3port_skeleton()
     res0 = sim.simulate(skeleton, run_id="skeleton_eval")
     print(f"初始骨架仿真: success={res0.success}, fitness={res0.fitness:.4f}, mean_s11={res0.mean_s11_band:.2f} dB, max_s11={res0.max_s11_band:.2f} dB")
-    
-    print("=== 测试: 变异后图的自动仿真 ===")
-    mutated_g, desc = mutate_graph(skeleton)
-    res1 = sim.simulate(mutated_g, run_id="mutated_eval")
-    print(f"变异 ({desc}) 仿真: success={res1.success}, fitness={res1.fitness:.4f}, mean_s11={res1.mean_s11_band:.2f} dB, max_s11={res1.max_s11_band:.2f} dB")

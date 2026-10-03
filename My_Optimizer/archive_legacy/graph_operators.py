@@ -1,7 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-Graph Operators for Circuit Evolution (电路图进化算子: 生长、剪枝、变异)
-拓扑生长/剪枝与尺寸变异算子全集。规模与复杂度完全由 NSGA-II 多目标帕累托支配自主涌现。
+[DEPRECATED / 历史遗留废弃模块]
+Graph Operators for Circuit Evolution (早期无导向随机图进化算子)
+本模块为早期纯随机 GA 时代的变异/生长/剪枝算子集，已被完全废弃。
+当前生产流水线 100% 采用基于微波物理公式的物理导向确定性/束搜索生长算子 (core/physics_guided_operators.py)。
+本文件仅作为历史档案封存，严禁在任何生产或前向研发流水线中调用！
 """
 
 import random
@@ -99,7 +102,7 @@ def op_insert_stub(graph: CircuitGraph) -> bool:
 def op_split_insert_tl(graph: CircuitGraph) -> bool:
     """
     主干阶梯裂变算子 (Component Insertion: Series Stepped Split):
-    对应顶刊 Fig. 4(a) 与微波切比雪夫阶梯阻抗变换理论:
+    对应顶刊 Fig. 4(a) 与微波阶梯阻抗变换理论:
     1. 挑选主干/串联微带线 (两端均为多度数节点，排除开路支节)
     2. 在中间插入新阶梯接头 N_step，将原微带切分为两段级联阶梯微带
     3. 赋予两段微带差异化线宽 (Stepped Impedance)，分担大阻抗变换比

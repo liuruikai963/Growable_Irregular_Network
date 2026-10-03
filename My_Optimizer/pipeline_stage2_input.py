@@ -18,10 +18,10 @@ from typing import Dict, List, Optional, Tuple
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 CORE_DIR = os.path.join(CURRENT_DIR, "core")
 TOOLS_DIR = os.path.join(CURRENT_DIR, "tools")
-if CORE_DIR not in sys.path:
-    sys.path.insert(0, CORE_DIR)
-if TOOLS_DIR not in sys.path:
-    sys.path.insert(0, TOOLS_DIR)
+EM_DIR = os.path.join(CURRENT_DIR, "em_fullwave")
+for _p in (CORE_DIR, TOOLS_DIR, EM_DIR):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 from circuit_graph import CircuitGraph, create_input_skeleton
 from input_network_evaluator import InputNetworkEvaluator, InputNetworkResult, is_input_graph_geometrically_valid

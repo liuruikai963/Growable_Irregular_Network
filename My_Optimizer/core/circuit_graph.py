@@ -435,36 +435,6 @@ class CircuitGraph:
         return "\n".join(lines)
 
 
-def create_initial_skeleton() -> CircuitGraph:
-    """
-    创建顶刊 Fig. 3 中的初始二端口骨架 (Initial Graph Skeleton)
-    结构: Port1 ──► N_1 ──► TL_1 ──► N_2 ──► Port2
-    """
-    g = CircuitGraph("Initial_Skeleton")
-
-    p1 = ComponentNode(node_id="P1", comp_type="Port", params={"Z0": 50.0}, is_locked=True)
-    p2 = ComponentNode(node_id="P2", comp_type="Port", params={"Z0": 50.0}, is_locked=True)
-    g.add_component(p1)
-    g.add_component(p2)
-
-    tl_main = ComponentNode(node_id="TL_1", comp_type="TL", params={"W": 1.66, "L": 5.0})
-    g.add_component(tl_main)
-
-    n_in = NetNode("N_1")
-    n_out = NetNode("N_2")
-    g.add_net(n_in)
-    g.add_net(n_out)
-
-    g.connect("P1", "N_1")
-    g.connect("TL_1", "N_1")
-    g.connect("TL_1", "N_2")
-    g.connect("P2", "N_2")
-
-    g._comp_counter = 1
-    g._net_counter = 2
-    return g
-
-
 def create_3port_skeleton() -> CircuitGraph:
     """
     创建创新点二核心：Drain–RF–VDD 三端口最简初始一体化骨架
@@ -477,10 +447,10 @@ def create_3port_skeleton() -> CircuitGraph:
       Port 3 (P_VDD): 28V 稳压直流馈电端口 (N_vdd_in)
       
       内置器件:
-        - C_Block: 15.0 pF 隔直电容 (串联在 N_main_rf 与 N_rf_out 之间, 锁定)
-        - C_Bypass: 15.0 pF 射频旁路电容 (并联在 N_vdd_in 与 N_GND 之间, 锁定)
+        - C_Block: 隔直电容 (串联在 N_main_rf 与 N_rf_out 之间, 锁定)
+        - C_Bypass: 射频旁路电容 (并联在 N_vdd_in 与 N_GND 之间, 锁定)
         - TL_main: 单根最简主 RF 微带线 (连接 N_drain_net 与 N_main_rf, 供算法自主裂变)
-        - TL_bias: 偏置高阻微带线 (连接 N_drain_net 与 N_vdd_in, W=0.9mm, L=16mm)
+        - TL_bias: 偏置高阻微带线 (连接 N_drain_net 与 N_vdd_in)
     """
     g = CircuitGraph("3Port_Drain_RF_VDD_Skeleton")
 
@@ -492,15 +462,32 @@ def create_3port_skeleton() -> CircuitGraph:
     g.add_component(p_rf_out)
     g.add_component(p_vdd)
 
-    # 2. 集中参数电容
-    c_block = ComponentNode(node_id="C_Block", comp_type="C", params={"C": 15.0}, is_locked=True)
-    c_bypass = ComponentNode(node_id="C_Bypass", comp_type="C", params={"C": 15.0}, is_locked=True)
+    # 2. 集中参数电容与初始微带尺寸 (参数化驱动)
+    try:
+        import config
+        from microstrip import lambda_g_mm
+        c_block_val = getattr(config, "C_BLOCK_PF", 8.2)
+        c_bypass_val = getattr(config, "C_BYPASS_PF", 15.0)
+        band = getattr(config, "TARGET_BAND", (3.2, 4.3))
+        f_center = (band[0] + band[1]) / 2.0
+        # 主干单根初始骨架: 设定为约 35° 电长度 (~0.10 λg)
+        l_main = round(lambda_g_mm(f_center, 4.02) * 0.100, 2)
+        # 偏置初值: 约 45° 电长度 (~0.125 λg)
+        l_bias = round(lambda_g_mm(f_center, 0.90) * 0.125, 2)
+    except Exception:
+        c_block_val = 8.2
+        c_bypass_val = 15.0
+        l_main = 5.40
+        l_bias = 6.48
+
+    c_block = ComponentNode(node_id="C_Block", comp_type="C", params={"C": c_block_val}, is_locked=True)
+    c_bypass = ComponentNode(node_id="C_Bypass", comp_type="C", params={"C": c_bypass_val}, is_locked=True)
     g.add_component(c_block)
     g.add_component(c_bypass)
 
-    # 3. 最简单主干与偏置微带 (体现从零自主演化生长，严禁人工预制多节阶梯初值)
-    tl_main = ComponentNode(node_id="TL_main", comp_type="TL", params={"W": 2.83, "L": 11.5})
-    tl_bias = ComponentNode(node_id="TL_bias", comp_type="TL", params={"W": 0.90, "L": 16.0})
+    # 3. 最简单主干与偏置微带 (遵照铁律从最简单主干自主生长，波长根据中心频点自适应缩放)
+    tl_main = ComponentNode(node_id="TL_main", comp_type="TL", params={"W": 4.02, "L": l_main})
+    tl_bias = ComponentNode(node_id="TL_bias", comp_type="TL", params={"W": 0.90, "L": l_bias})
     g.add_component(tl_main)
     g.add_component(tl_bias)
 
@@ -647,121 +634,6 @@ def create_random_input_seed(tl_sections: int = 4) -> CircuitGraph:
     return g
 
 
-def create_chebyshev_seed(sections: int = 3, trap_type: str = "mcross") -> CircuitGraph:
-    """
-    版本六核心先验注入: 切比雪夫阶梯阻抗变换 + 谐波陷阱黄金初始种子网络
-    
-    参数:
-      sections: 主干阶梯节数 (3 或 4)
-      trap_type: "mcross" (MCROSS 对称双支节), "single" (单支节陷阱), "none" (纯阶梯)
-    规模:
-      3节 + single trap = 5 根微带
-      3节 + mcross trap = 6 根微带
-      4节 + mcross trap = 7 根微带
-    """
-    g = CircuitGraph(f"Chebyshev_{sections}Sec_{trap_type}_Seed")
-
-    # 1. 端口定义
-    p_drain = ComponentNode(node_id="P_Drain", comp_type="Port", params={"Z0": 50.0}, is_locked=True)
-    p_rf_out = ComponentNode(node_id="P_RF_Out", comp_type="Port", params={"Z0": 50.0}, is_locked=True)
-    p_vdd = ComponentNode(node_id="P_VDD", comp_type="Port", params={"Z0": 50.0}, is_locked=True)
-    g.add_component(p_drain)
-    g.add_component(p_rf_out)
-    g.add_component(p_vdd)
-
-    # 2. 集中参数电容 (满足 I_DC-Block 与 I_RF-Bypass)
-    c_block = ComponentNode(node_id="C_Block", comp_type="C", params={"C": 15.0}, is_locked=True)
-    c_bypass = ComponentNode(node_id="C_Bypass", comp_type="C", params={"C": 15.0}, is_locked=True)
-    g.add_component(c_block)
-    g.add_component(c_bypass)
-
-    # 3. 直流偏置微带线 (满足 I_DC-Pass)
-    tl_bias = ComponentNode(node_id="TL_bias", comp_type="TL", params={"W": 0.60, "L": 15.0})
-    g.add_component(tl_bias)
-
-    # 4. 网络节点
-    n_drain_net = NetNode("N_drain_net")
-    n_vdd_in = NetNode("N_vdd_in")
-    n_gnd = NetNode("N_GND", is_ground=True)
-    n_rf_out = NetNode("N_rf_out")
-    g.add_net(n_drain_net)
-    g.add_net(n_vdd_in)
-    g.add_net(n_gnd)
-    g.add_net(n_rf_out)
-
-    # 连接端口与偏置通道
-    g.connect("P_Drain", "N_drain_net")
-    g.connect("TL_bias", "N_drain_net")
-    g.connect("TL_bias", "N_vdd_in")
-    g.connect("P_VDD", "N_vdd_in")
-    g.connect("C_Bypass", "N_vdd_in")
-    g.connect("C_Bypass", "N_GND")
-
-    # 5. 主干切比雪夫阶梯阻抗段 (从 Drain 端的低阻渐变至 50 欧姆)
-    if sections == 4:
-        step_widths = [3.8, 2.8, 2.0, 1.66]
-        step_lengths = [3.8, 4.2, 4.2, 4.0]
-    else:
-        step_widths = [3.6, 2.4, 1.66]
-        step_lengths = [4.2, 4.5, 4.2]
-
-    curr_net = "N_drain_net"
-    step_net_ids = []
-    for s_idx in range(sections):
-        tl_id = f"TL_step_{s_idx+1}"
-        w_val = step_widths[s_idx]
-        l_val = step_lengths[s_idx]
-        tl_comp = ComponentNode(node_id=tl_id, comp_type="TL", params={"W": w_val, "L": l_val})
-        g.add_component(tl_comp)
-
-        next_net = f"N_step_{s_idx+1}" if s_idx < sections - 1 else "N_rf_pre_block"
-        g.add_net(NetNode(next_net))
-        g.connect(tl_id, curr_net)
-        g.connect(tl_id, next_net)
-        step_net_ids.append(next_net)
-        curr_net = next_net
-
-    # 隔直电容接入输出
-    g.connect("C_Block", "N_rf_pre_block")
-    g.connect("C_Block", "N_rf_out")
-    g.connect("P_RF_Out", "N_rf_out")
-
-    # 6. 谐波陷阱枝节挂载 (挂载在第 1 级阶梯节点 N_step_1 上)
-    trap_net = "N_step_1"
-    if trap_type == "single":
-        trap_w = 1.80
-        trap_l = 7.70
-        tl_trap = ComponentNode(node_id="TL_trap", comp_type="TL", params={"W": trap_w, "L": trap_l})
-        g.add_component(tl_trap)
-        n_trap_open = NetNode("N_trap_open")
-        g.add_net(n_trap_open)
-        g.connect("TL_trap", trap_net)
-        g.connect("TL_trap", "N_trap_open")
-    elif trap_type == "mcross":
-        stub_w = 1.20
-        stub_l = 7.70
-        tl_top = ComponentNode(node_id="TL_dstub_top", comp_type="TL", params={"W": stub_w, "L": stub_l})
-        tl_bot = ComponentNode(node_id="TL_dstub_bot", comp_type="TL", params={"W": stub_w, "L": stub_l})
-        g.add_component(tl_top)
-        g.add_component(tl_bot)
-        n_open_top = NetNode("N_open_top")
-        n_open_bot = NetNode("N_open_bot")
-        g.add_net(n_open_top)
-        g.add_net(n_open_bot)
-        g.connect("TL_dstub_top", trap_net)
-        g.connect("TL_dstub_top", "N_open_top")
-        g.connect("TL_dstub_bot", trap_net)
-        g.connect("TL_dstub_bot", "N_open_bot")
-
-    g._comp_counter = 10
-    g._net_counter = 10
-    return g
-
-
 if __name__ == '__main__':
     skeleton = create_3port_skeleton()
     print(skeleton.summary())
-    s5 = create_chebyshev_seed(sections=3, trap_type="single")
-    print(s5.summary())
-    s6 = create_chebyshev_seed(sections=3, trap_type="mcross")
-    print(s6.summary())

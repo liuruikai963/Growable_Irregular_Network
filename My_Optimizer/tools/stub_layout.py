@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 """
+[OFFLINE THEORETICAL CALCULATOR / 离线理论验算工具 - 未接入自生长流水线]
 #72 / #72B 谐波支节解析布点 + 由实测 Z_opt(2f0) 反推尺寸
+注意: 本模块仅作为离线理论验算与目标评估辅助工具存在，当前三大自生长流水线未接入本模块。
+谐波支节在线切开挂载完全由 core/physics_guided_operators.py 中的 op_insert_in_line_tap_and_stub 自主执行。
 
 定位: 把支节的"位置/长度/宽度"从**搜索量**降为**计算量**, 只在"根数"上保留
 逐根 HB 增量裁决 (#72)。位置由 λ/4@f0 解耦条件给出; 尺寸由 #74B 实测 Z_opt(2f0) 反推。

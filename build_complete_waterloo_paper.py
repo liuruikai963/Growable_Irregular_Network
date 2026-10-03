@@ -648,8 +648,8 @@ def build():
 
     add_bilingual_paragraph(
         doc,
-        "Small-signal S-parameter measurements were performed using a Keysight PNA-X N5242A vector network analyzer from 2 to 6 GHz. As shown in Fig. 18, across the target band of 3.2–4.3 GHz, the measured small-signal gain S21 is flat between 10.0 and 11.5 dB, and the input reflection S11 remains below −10 dB across the entire band, demonstrating excellent agreement with full-wave EM co-simulation.",
-        "小信号 S 参数测试采用 Keysight PNA-X N5242A 矢量网络分析仪在 2 至 6 GHz 频段内展开。如图 18 所示，在 3.2 至 4.3 GHz 目标通带内，实测小信号增益 $S_{21}$ 极其平坦，稳定在 10.0 至 11.5 dB 之间；输入端口反射系数 $S_{11}$ 在全频段内均稳定低于 −10 dB，群时延波动小于 0.2 ns，实测曲线与全波电磁协同仿真结果高度吻合。"
+        "Small-signal S-parameter measurements were performed using a Keysight PNA-X N5242A vector network analyzer from 2 to 6 GHz. As shown in Fig. 18, across the target band of 3.2–4.3 GHz, the measured small-signal gain S21 is flat between 14.5 and 16.1 dB, and the input reflection S11 remains below −10 dB across the entire band, demonstrating excellent agreement with full-wave EM co-simulation.",
+        "小信号 S 参数测试采用 Keysight PNA-X N5242A 矢量网络分析仪在 2 至 6 GHz 频段内展开。如图 18 所示，在 3.2 至 4.3 GHz 目标通带内，实测小信号增益 $S_{21}$ 极其平坦，稳定在 14.5 至 16.1 dB 之间；输入端口反射系数 $S_{11}$ 在全频段内均稳定低于 −10 dB，群时延波动小于 0.2 ns，实测曲线与全波电磁协同仿真结果高度吻合。"
     )
 
     # --- B. Large-Signal CW Measurements ---

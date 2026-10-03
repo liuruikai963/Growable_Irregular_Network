@@ -1,97 +1,70 @@
 {
   "metadata": {
-    "pin_dbm": 30.0,
+    "pin_dbm": 27.0,
     "vds": 28.0,
     "vgs": -2.7,
     "device_model": "CGH40010F",
     "freq_list": [
-      1.8,
-      2.25,
-      2.7,
-      3.15,
-      3.6
+      3.2,
+      3.475,
+      3.75,
+      4.025,
+      4.3
     ],
-    "grid_step_ohm": 0.5,
-    "scan_time": "2026-09-27 20:22:20",
-    "generating_script": "refine_loadpull.py",
+    "grid_step_ohm": 2.0,
+    "scan_time": "2026-10-02 10:39:58",
+    "generating_script": "scan_broadband_loadpull.py",
     "band": [
-      1.8,
-      3.6
+      3.2,
+      4.3
     ],
-    "signature": "48d699d2cb72b0de",
-    "coarse_step_ohm": 2.0,
-    "refine_half_window_ohm": 3.0
+    "signature": "872f38739f529ed7"
   },
   "trajectory": [
     {
-      "freq_ghz": 1.8,
-      "r_opt": 24.0,
+      "freq_ghz": 3.2,
+      "r_opt": 14.0,
       "x_opt": 2.0,
-      "z_opt_str": "24.00 + j2.00 Ohm",
-      "pae_percent": 62.97,
+      "z_opt_str": "14.00 + j2.00 Ohm",
+      "pae_percent": 55.06,
+      "pout_dbm": 40.51,
+      "pdc_watts": 20.15
+    },
+    {
+      "freq_ghz": 3.475,
+      "r_opt": 12.0,
+      "x_opt": 0.0,
+      "z_opt_str": "12.00 + j0.00 Ohm",
+      "pae_percent": 60.0,
       "pout_dbm": 41.51,
-      "pdc_watts": 22.27,
-      "coarse_center": {
-        "r": 24.0,
-        "x": 2.0
-      },
-      "refine_step_ohm": 0.5
+      "pdc_watts": 23.2
     },
     {
-      "freq_ghz": 2.25,
-      "r_opt": 16.5,
-      "x_opt": 15.0,
-      "z_opt_str": "16.50 + j15.00 Ohm",
-      "pae_percent": 74.93,
-      "pout_dbm": 41.51,
-      "pdc_watts": 18.31,
-      "coarse_center": {
-        "r": 16.0,
-        "x": 14.0
-      },
-      "refine_step_ohm": 0.5
+      "freq_ghz": 3.75,
+      "r_opt": 12.0,
+      "x_opt": 0.0,
+      "z_opt_str": "12.00 + j0.00 Ohm",
+      "pae_percent": 64.72,
+      "pout_dbm": 41.56,
+      "pdc_watts": 21.67
     },
     {
-      "freq_ghz": 2.7,
-      "r_opt": 13.5,
-      "x_opt": 11.5,
-      "z_opt_str": "13.50 + j11.50 Ohm",
-      "pae_percent": 74.46,
-      "pout_dbm": 41.52,
-      "pdc_watts": 18.01,
-      "coarse_center": {
-        "r": 14.0,
-        "x": 10.0
-      },
-      "refine_step_ohm": 0.5
+      "freq_ghz": 4.025,
+      "r_opt": 10.0,
+      "x_opt": 2.0,
+      "z_opt_str": "10.00 + j2.00 Ohm",
+      "pae_percent": 68.09,
+      "pout_dbm": 40.55,
+      "pdc_watts": 16.27
     },
     {
-      "freq_ghz": 3.15,
-      "r_opt": 12.5,
-      "x_opt": 7.5,
-      "z_opt_str": "12.50 + j7.50 Ohm",
-      "pae_percent": 74.51,
-      "pout_dbm": 41.53,
-      "pdc_watts": 18.57,
-      "coarse_center": {
-        "r": 14.0,
-        "x": 8.0
-      },
-      "refine_step_ohm": 0.5
-    },
-    {
-      "freq_ghz": 3.6,
-      "r_opt": 12.5,
-      "x_opt": 3.0,
-      "z_opt_str": "12.50 + j3.00 Ohm",
-      "pae_percent": 69.21,
-      "pout_dbm": 41.51,
-      "pdc_watts": 19.99,
-      "coarse_center": {
-        "r": 14.0,
-        "x": 2.0
-      },
-      "refine_step_ohm": 0.5
+      "freq_ghz": 4.3,
+      "r_opt": 12.0,
+      "x_opt": -2.0,
+      "z_opt_str": "12.00 + j-2.00 Ohm",
+      "pae_percent": 61.32,
+      "pout_dbm": 40.6,
+      "pdc_watts": 18.25
     }
   ]
 }

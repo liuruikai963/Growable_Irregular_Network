@@ -35,12 +35,21 @@ if sys.stdout:
 
 def scan_broadband_loadpull(freq_points: List[float] = None) -> List[Dict]:
     if freq_points is None:
-        # 版本十九：覆盖完整工作带 1.8-3.6 GHz，含端点
-        freq_points = [1.8, 2.25, 2.7, 3.15, 3.6]
+        # 遵照《任意宽频参数驱动泛化铁律》：由 config.TARGET_BAND 动态生成 5 个代表频点
+        band = getattr(config, "TARGET_BAND", (1.8, 3.6))
+        f_min, f_max = float(band[0]), float(band[1])
+        span = f_max - f_min
+        freq_points = [
+            round(f_min, 4),
+            round(f_min + 0.25 * span, 4),
+            round((f_min + f_max) / 2.0, 4),
+            round(f_min + 0.75 * span, 4),
+            round(f_max, 4),
+        ]
 
     print("=" * 80)
-    print("  Load_Pull_Engine -- 1.8 ~ 3.6 GHz Broadband Load-Pull Scan (v19)")
-    print(f"  Vds={config.VDS_VOLTAGE}V, Vgs={config.VGS_VOLTAGE}V, Pin={config.PIN_ANCHOR_POUT}dBm (CGH40010F)")
+    print(f"  Load_Pull_Engine -- {config.TARGET_BAND[0]:.2f} ~ {config.TARGET_BAND[1]:.2f} GHz Broadband Load-Pull Scan (v19)")
+    print(f"  Vds={config.VDS_VOLTAGE}V, Vgs={config.VGS_VOLTAGE}V, Pin={config.PIN_ANCHOR_POUT}dBm ({config.DEVICE_MODEL})")
     print(f"  Frequencies: {freq_points} GHz ({len(freq_points)} points)")
     print("=" * 80)
 
@@ -48,10 +57,10 @@ def scan_broadband_loadpull(freq_points: List[float] = None) -> List[Dict]:
     simulator = ADSLoadPullSimulator()
     os.makedirs(RESULTS_DIR, exist_ok=True)
 
-    # 版本十九：粗扫网格 R/X 步进 2Ω（后续可二次细化）
-    # R: 8~34Ω (14步), X: -12~22Ω (18步) → 每频点 252 点
-    r_vals = [8.0 + i*2.0 for i in range(14)]  # [8, 10, 12, ..., 32, 34]
-    x_vals = [-12.0 + i*2.0 for i in range(18)]  # [-12, -10, ..., 20, 22]
+    # 粗扫网格 R/X 步进 2Ω（覆盖 1.8~4.5 GHz 各频段高能区）
+    # R: 6~32Ω (14步), X: -10~22Ω (17步) → 每频点 238 点
+    r_vals = [6.0 + i*2.0 for i in range(14)]  # [6, 8, 10, ..., 30, 32]
+    x_vals = [-10.0 + i*2.0 for i in range(17)]  # [-10, -8, ..., 20, 22]
 
     trajectory_points = []
     total_start = time.time()

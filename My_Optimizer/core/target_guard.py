@@ -18,7 +18,7 @@ from typing import Any, Dict, List, Optional
 CORE_DIR = os.path.dirname(os.path.abspath(__file__))
 MY_OPT_DIR = os.path.dirname(CORE_DIR)
 PROJECT_ROOT = os.path.dirname(MY_OPT_DIR)
-LOAD_PULL_DIR = os.path.join(PROJECT_ROOT, "Load_Pull_Engine")
+LOAD_PULL_DIR = os.path.join(MY_OPT_DIR, "load_pull")
 
 if MY_OPT_DIR not in sys.path:
     sys.path.insert(0, MY_OPT_DIR)
@@ -32,8 +32,7 @@ TARGET_PATH = os.path.join(CORE_DIR, config.Z_TRAJECTORY_FILE)
 
 RESCAN_COMMANDS = (
     "cd \"%s\"" % LOAD_PULL_DIR,
-    "python scan_broadband_loadpull.py    # 粗扫 2 Ω (覆盖 1.8~3.6 GHz 全带)",
-    "python refine_loadpull.py            # 二次细化 0.5 Ω (满足 <=1 Ω 铁律)",
+    "python generic_loadpull.py    # 粗扫2Ω + 局部0.5Ω细化 (通用自适应引擎)",
 )
 
 _cached_trajectory: Optional[List[Dict[str, Any]]] = None
@@ -58,14 +57,13 @@ def check_target(path: Optional[str] = None):
 
 def _run_rescan() -> bool:
     print("=" * 78)
-    print("[目标守卫] 检测到目标文件与当前工况不符, 自动触发重扫 (粗扫 -> 0.5Ω 细化)")
+    print("[目标守卫] 检测到目标文件与当前工况不符, 自动触发重扫 (通用自适应 Load-Pull 引擎)")
     print("=" * 78)
     steps = [
-        ("scan_broadband_loadpull.py", 3600),
-        ("refine_loadpull.py", 3600),
+        ("generic_loadpull.py", 7200),
     ]
     if not os.path.isdir(LOAD_PULL_DIR):
-        print(f"[目标守卫] 找不到 Load_Pull_Engine 目录: {LOAD_PULL_DIR}")
+        print(f"[目标守卫] 找不到 load_pull 目录: {LOAD_PULL_DIR}")
         return False
     for script, timeout in steps:
         script_path = os.path.join(LOAD_PULL_DIR, script)

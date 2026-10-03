@@ -90,11 +90,14 @@ class LamarckianTuner:
 
         def _calc_local_cost(sp_res) -> float:
             """
-            局域微调损失函数: 兼顾 S21 低插损与高透射率驱动
+            局域微调损失函数: 兼顾 S21 极低插损、带内平坦度与 S31 偏置高隔离度。
+            避免盲目把 S11 压至 -40dB 纯实阻而破坏管芯所需的大信号非线性复阻抗！
             """
-            s21 = sp_res.mean_s21_band
-            s11 = sp_res.mean_s11_band
-            cost = (-s21) * 5.0 + max(0.0, s11 + 9.0) * 0.5
+            s21 = getattr(sp_res, "mean_s21_band", -0.5)
+            s31 = getattr(sp_res, "mean_s31_band", -20.0)
+            flat = getattr(sp_res, "s21_flatness_band", 0.2)
+            # S21 损耗惩罚 (主权值) + 平坦度惩罚 + 偏置隔离超标惩罚
+            cost = (-s21) * 8.0 + flat * 2.0 + max(0.0, s31 + 22.0) * 0.5
             return cost
 
         best_cost = _calc_local_cost(base_res)

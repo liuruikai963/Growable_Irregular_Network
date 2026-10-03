@@ -52,14 +52,16 @@ class LoadPullPointResult:
 def get_adaptive_gate_match(freq_ghz: float) -> Tuple[float, float]:
     """
     根据工作频率自适应计算 Cree CGH40010F 栅极激励匹配网络 (C_shunt, L_series)
-    消除高频端 LC 并联短路效应，确保 2.0-3.6 GHz 宽带内管芯均获得饱和激励驱动
+    消除高频端 LC 并联短路效应，确保 1.8-4.5 GHz 超宽带内管芯均获得饱和激励驱动
     """
     points = [
-        (2.0, 2.0, 0.05),
+        (1.8, 2.0, 0.05),
         (2.4, 7.5, 0.60),
         (2.8, 2.0, 0.60),
         (3.2, 4.5, 0.30),
-        (3.6, 4.5, 0.05),
+        (3.6, 3.0, 0.15),
+        (4.0, 2.0, 0.10),
+        (4.5, 1.5, 0.05),
     ]
     if freq_ghz <= points[0][0]:
         return points[0][1], points[0][2]
@@ -70,8 +72,8 @@ def get_adaptive_gate_match(freq_ghz: float) -> Tuple[float, float]:
         f2, c2, l2 = points[i+1]
         if f1 <= freq_ghz <= f2:
             ratio = (freq_ghz - f1) / (f2 - f1)
-            return round(c1 + ratio * (c2 - c1), 4), round(l1 + ratio * (l2 - l1), 4)
-    return 4.5, 0.2
+            return round(c1 + ratio * (c2 - c1), 3), round(l1 + ratio * (l2 - l1), 3)
+    return 2.0, 0.10
 
 
 class ADSLoadPullSimulator:

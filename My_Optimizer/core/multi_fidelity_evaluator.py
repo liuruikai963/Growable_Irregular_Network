@@ -20,6 +20,7 @@ from ads_hb_simulator import ADSHBSimulator, HBSimulationResult
 from circuit_graph import CircuitGraph
 from ads_translator import ADSNetlistTranslator
 from physics_guided_operators import classify_mismatch_profile
+import config
 
 if sys.stdout:
     try:
@@ -76,6 +77,7 @@ class MultiFidelityResult:
     pae_315: float = 0.0
     pae_36: float = 0.0
     pae_weighted: float = 0.0
+    pae_avg: float = 0.0
     pae_band_min: float = 0.0
     pout_min: float = 0.0
     pout_18: float = 0.0
@@ -145,7 +147,7 @@ class MultiFidelityEvaluator:
         s21_gate_db: float = -2.0,       # S21 门禁阈值
         r_dc_gate_ohm: float = 0.30,     # 直流电阻门禁阈值
         pae_target: float = 75.0,        # 目标 PAE (%)
-        pout_min_dbm: float = 40.0,      # 饱和输出功率达标线 (dBm, 10W 真实额定达标线)
+        pout_min_dbm: Optional[float] = None, # 饱和输出功率达标线 (dBm, 动态联动 POUT_MIN_FLOOR)
         clean_temp: bool = True
     ):
         self.enable_hb = enable_hb
@@ -153,25 +155,40 @@ class MultiFidelityEvaluator:
         self.s21_gate_db = s21_gate_db
         self.r_dc_gate_ohm = r_dc_gate_ohm
         self.pae_target = pae_target
-        self.pout_min_dbm = pout_min_dbm
-        self.pin_dbm = 30.0              # 版本十四 #32: 大信号驱动基准统一为 30.0 dBm (1.0 W 顶刊标准)
-        self.hb_freqs = (1.80, 2.25, 2.70, 3.15, 3.60) # 版本十四 #34: 5 黄金锚点
+        pout_floor_cfg = getattr(config, 'POUT_MIN_FLOOR', getattr(config, 'PIN_DBM', 27.0) + getattr(config, 'MIN_GAIN_REQUIRED_DB', 10.5))
+        self.pout_min_dbm = pout_min_dbm if pout_min_dbm is not None else pout_floor_cfg
+        self.pin_dbm = getattr(config, 'PIN_DBM', 27.0)
+        target_band = getattr(config, 'TARGET_BAND', (3.2, 4.3))
+        f_min, f_max = float(target_band[0]), float(target_band[1])
+        span = f_max - f_min
+        self.hb_freqs = (
+            round(f_min, 4),
+            round(f_min + 0.25 * span, 4),
+            round((f_min + f_max) / 2.0, 4),
+            round(f_min + 0.75 * span, 4),
+            round(f_max, 4),
+        )
+        self.f_center = (f_min + f_max) / 2.0
         self._eval_cache: dict = {}      # 评估结果哈希缓存
 
-        # 初始化底层仿真器 (1.8 ~ 3.6 GHz 超宽带)
+        f_start = getattr(config, 'F_START', round(f_min - 0.2 * span, 2))
+        f_stop = getattr(config, 'F_STOP', round(f_max + 0.2 * span, 2))
+        f_step = getattr(config, 'F_STEP', 0.05)
+
+        # 初始化底层仿真器 (动态频段参数驱动)
         self.sp_simulator = ADSSimulator(
-            f_start_ghz=1.6,
-            f_stop_ghz=4.2,
-            f_step_ghz=0.05,
-            target_band=(1.8, 3.6),
+            f_start_ghz=f_start,
+            f_stop_ghz=f_stop,
+            f_step_ghz=f_step,
+            target_band=target_band,
             z_port1=14.0,
             z_port2=50.0,
             clean_temp=clean_temp
         )
         self.translator = ADSNetlistTranslator(
-            f_start_ghz=1.6,
-            f_stop_ghz=4.2,
-            f_step_ghz=0.05,
+            f_start_ghz=f_start,
+            f_stop_ghz=f_stop,
+            f_step_ghz=f_step,
             z_port1=14.0,
             z_port2=50.0
         )
@@ -314,24 +331,32 @@ class MultiFidelityEvaluator:
         with open(netlist_file, "w", encoding="utf-8") as f:
             f.write(sp_netlist)
 
+        f_start_hb = self.hb_freqs[0]
+        f_stop_hb = self.hb_freqs[-1]
+        f_step_hb = round((f_stop_hb - f_start_hb) / (len(self.hb_freqs) - 1), 4)
+
         try:
             hb_net_mf = self.hb_simulator.build_multi_freq_hb_netlist_for_netlist_file(
-                netlist_file, run_id=f"hbmf_{run_id}", pin_dbm=self.pin_dbm, freq_start_ghz=1.8, freq_stop_ghz=3.6, freq_step_ghz=0.45
+                netlist_file, run_id=f"hbmf_{run_id}", pin_dbm=self.pin_dbm,
+                freq_start_ghz=f_start_hb, freq_stop_ghz=f_stop_hb, freq_step_ghz=f_step_hb
             )
-            mf_res = self.hb_simulator.simulate_multi_freq_netlist(hb_net_mf, run_id=f"hbmf_{run_id}", pin_dbm=self.pin_dbm)
-            hb_res_18  = mf_res.get(1.8) or HBSimulationResult(success=False)
-            hb_res_225 = mf_res.get(2.25) or HBSimulationResult(success=False)
-            hb_res_27  = mf_res.get(2.7) or HBSimulationResult(success=False)
-            hb_res_315 = mf_res.get(3.15) or HBSimulationResult(success=False)
-            hb_res_36  = mf_res.get(3.6) or HBSimulationResult(success=False)
+            mf_res = self.hb_simulator.simulate_multi_freq_netlist(
+                hb_net_mf, run_id=f"hbmf_{run_id}", pin_dbm=self.pin_dbm, freq_list=self.hb_freqs
+            )
+            hb_point_results = []
+            for f in self.hb_freqs:
+                matched = None
+                for k, v in mf_res.items():
+                    if abs(k - f) < 0.02:
+                        matched = v
+                        break
+                hb_point_results.append(matched if (matched and matched.success) else HBSimulationResult(success=False))
         except Exception as e:
-            hb_res_27 = HBSimulationResult(success=False, error_msg=str(e))
-            hb_res_18 = HBSimulationResult(success=False)
-            hb_res_225 = HBSimulationResult(success=False)
-            hb_res_315 = HBSimulationResult(success=False)
-            hb_res_36 = HBSimulationResult(success=False)
+            hb_point_results = [HBSimulationResult(success=False, error_msg=str(e))] * len(self.hb_freqs)
 
-        if not hb_res_27.success:
+        mid_idx = len(hb_point_results) // 2
+        center_res = hb_point_results[mid_idx]
+        if not center_res.success:
             # HB 偶然未收敛时，使用 S 参数适应度加适度惩罚兜底
             res_hb_fail = MultiFidelityResult(
                 success=True,
@@ -344,39 +369,46 @@ class MultiFidelityEvaluator:
                 r_dc=r_dc,
                 z_in_re=z_re,
                 z_in_im=z_im,
-                error_msg=f"HB未收敛兜底: {hb_res_27.error_msg}"
+                error_msg=f"HB未收敛兜底: {center_res.error_msg}"
             )
             self._eval_cache[sig] = copy.deepcopy(res_hb_fail)
             return res_hb_fail
 
-        pae_18  = hb_res_18.pae_at_33 if hb_res_18.success else 0.0
-        pae_225 = hb_res_225.pae_at_33 if hb_res_225.success else 0.0
-        pae_27  = hb_res_27.pae_at_33
-        pae_315 = hb_res_315.pae_at_33 if hb_res_315.success else 0.0
-        pae_36  = hb_res_36.pae_at_33 if hb_res_36.success else 0.0
+        paes = [r.pae_at_33 if r.success else 0.0 for r in hb_point_results]
+        pouts = [r.pout_at_33 if r.success else -99.0 for r in hb_point_results]
+        pdcs = [r.pdc_at_33 if r.success else 0.0 for r in hb_point_results]
 
-        pout_18  = hb_res_18.pout_at_33 if hb_res_18.success else -99.0
-        pout_225 = hb_res_225.pout_at_33 if hb_res_225.success else -99.0
-        pout_27  = hb_res_27.pout_at_33
-        pout_315 = hb_res_315.pout_at_33 if hb_res_315.success else -99.0
-        pout_36  = hb_res_36.pout_at_33 if hb_res_36.success else -99.0
+        pae_18 = paes[0] if len(paes) > 0 else 0.0
+        pae_225 = paes[1] if len(paes) > 1 else 0.0
+        pae_27 = paes[2] if len(paes) > 2 else 0.0
+        pae_315 = paes[3] if len(paes) > 3 else 0.0
+        pae_36 = paes[4] if len(paes) > 4 else 0.0
 
-        pdc_18  = hb_res_18.pdc_at_33 if hb_res_18.success else 0.0
-        pdc_225 = hb_res_225.pdc_at_33 if hb_res_225.success else 0.0
-        pdc_27  = hb_res_27.pdc_at_33
-        pdc_315 = hb_res_315.pdc_at_33 if hb_res_315.success else 0.0
-        pdc_36  = hb_res_36.pdc_at_33 if hb_res_36.success else 0.0
+        pout_18 = pouts[0] if len(pouts) > 0 else -99.0
+        pout_225 = pouts[1] if len(pouts) > 1 else -99.0
+        pout_27 = pouts[2] if len(pouts) > 2 else -99.0
+        pout_315 = pouts[3] if len(pouts) > 3 else -99.0
+        pout_36 = pouts[4] if len(pouts) > 4 else -99.0
 
-        # 5 黄金频点真实加权指标 (1.8G:0.15, 2.25G:0.20, 2.7G:0.30, 3.15G:0.20, 3.6G:0.15)
-        pae_weighted = 0.15 * pae_18 + 0.20 * pae_225 + 0.30 * pae_27 + 0.20 * pae_315 + 0.15 * pae_36
-        pout_min = min(pout_18, pout_225, pout_27, pout_315, pout_36)
-        pdc_weighted = 0.15 * pdc_18 + 0.20 * pdc_225 + 0.30 * pdc_27 + 0.20 * pdc_315 + 0.15 * pdc_36
+        pdc_18 = pdcs[0] if len(pdcs) > 0 else 0.0
+        pdc_225 = pdcs[1] if len(pdcs) > 1 else 0.0
+        pdc_27 = pdcs[2] if len(pdcs) > 2 else 0.0
+        pdc_315 = pdcs[3] if len(pdcs) > 3 else 0.0
+        pdc_36 = pdcs[4] if len(pdcs) > 4 else 0.0
+
+        # 5 频点加权与算术平均指标 (优化过程保持加权驱动，汇报统计提供客观平均)
+        weights = [0.15, 0.20, 0.30, 0.20, 0.15]
+        pae_weighted = sum(w * p for w, p in zip(weights, paes))
+        pae_avg = sum(paes) / len(paes) if paes else 0.0
+        pout_min = min(pouts)
+        pdc_weighted = sum(w * p for w, p in zip(weights, pdcs))
 
         # 4. 计算 NSGA-II 纯客观物理多目标向量与约束违背量
         #    动态退火与幼苗保护机制 (Infant Mortality Protection):
         #    避免初生阶梯阻抗变换线与 2f0 谐波陷阱在参数微调适配前因瞬态功率跌落被早熟秒杀
         gen_progress = min(1.0, max(0.0, generation / max(1, max_gen)))
-        pout_floor_dynamic = 38.0 + (self.pout_min_dbm - 38.0) * (gen_progress ** 1.5)
+        pout_base = self.pout_min_dbm - 2.5
+        pout_floor_dynamic = pout_base + 2.5 * (gen_progress ** 1.5)
 
         has_infant = any(
             getattr(c, 'birth_generation', 0) >= max(0, generation - 2)
@@ -393,12 +425,12 @@ class MultiFidelityEvaluator:
         cv_s21 = max(0.0, -0.35 - sp_res.mean_s21_band) * 5.0
         cv_s11 = max(0.0, (sp_res.mean_s11_band + 9.5) * 0.2)
 
-        pae_band = [pae_18, pae_225, pae_27, pae_315, pae_36]
+        pae_band = paes
         pae_band_min = min(pae_band)
         pae_band_spread = max(pae_band) - pae_band_min
 
-        # 全带低点 PAE 达标硬约束 (动态退火爬坡 + 幼苗自适应缓冲)
-        pae_floor_dynamic = 50.0 + (56.0 - 50.0) * gen_progress
+        # 全带低点 PAE 达标硬约束 (动态退火爬坡 + 幼苗自适应缓冲，底线 45.0%)
+        pae_floor_dynamic = 42.0 + (45.0 - 42.0) * gen_progress
         if has_infant:
             effective_pae_floor = pae_floor_dynamic - 3.0
             cv_pae_coeff = 1.5
@@ -407,8 +439,8 @@ class MultiFidelityEvaluator:
             cv_pae_coeff = 3.0
 
         cv_pae_band = max(0.0, effective_pae_floor - pae_band_min) * cv_pae_coeff
-        # 带内 PAE 起伏收拢约束 (方差平坦性, 激励分频段/多段多极点均衡)
-        cv_pae_spread = max(0.0, pae_band_spread - 12.0) * 1.0
+        # 带内 PAE 起伏收拢约束 (放宽至 20.0%, 拒绝削峰填谷伪平坦)
+        cv_pae_spread = max(0.0, pae_band_spread - 20.0) * 1.0
 
         # 版本十四 #37: 漏极电源端高频泄漏隔离 (S31 <= -25 dB)
         # 防止射频能量灌入偏置电源，迫使去耦支路具备足够滤波抑制度
@@ -417,42 +449,36 @@ class MultiFidelityEvaluator:
 
         cv_total = round(cv_pout + cv_s21 + cv_s11 + cv_pae_band + cv_pae_spread + cv_s31, 4)
 
-        # 5 频点 2f0 谐波阻抗提取 (1.8 / 2.25 / 2.7 / 3.15 / 3.6 GHz)
+        # 5 频点 2f0 谐波阻抗提取
         zh2_vals = []
-        for r in (hb_res_18, hb_res_225, hb_res_27, hb_res_315, hb_res_36):
+        for r in hb_point_results:
             if r.success and r.z_drain_h2_ohm is not None:
                 zh2_vals.append(r.z_drain_h2_ohm)
             else:
                 zh2_vals.append(50.0)
 
-        zh2_weighted = (0.15 * zh2_vals[0] + 0.20 * zh2_vals[1] + 0.30 * zh2_vals[2] + 0.20 * zh2_vals[3] + 0.15 * zh2_vals[4])
+        zh2_weighted = sum(w * z for w, z in zip(weights, zh2_vals))
 
-        # 版本十八 #67: 漏极 V/I 波形重叠面积 (5 点真实加权 0.15/0.20/0.30/0.20/0.15; 缺失点按 0.5 中性兜底)
+        # 漏极 V/I 波形重叠面积
         ov_vals = []
-        for r in (hb_res_18, hb_res_225, hb_res_27, hb_res_315, hb_res_36):
+        for r in hb_point_results:
             ov = getattr(r, 'waveform_overlap', None) if getattr(r, 'success', False) else None
             ov_vals.append(ov if ov is not None else 0.5)
-        waveform_overlap = round(0.15 * ov_vals[0] + 0.20 * ov_vals[1] + 0.30 * ov_vals[2] + 0.20 * ov_vals[3] + 0.15 * ov_vals[4], 6)
+        waveform_overlap = round(sum(w * ov for w, ov in zip(weights, ov_vals)), 6)
 
-        # 版本十八 #61 + 版本十九 #71: 带外 2f0 抑制深度 (显式频段门控)
-        # 物理事实: 2:1 倍频程下 f_max = 2*f_min, 故 1.8GHz 的 2f0 = 3.6GHz = f_max,
-        # 与顶端基波**同频重合**。同一线性无源网络在同一节点同一频率只能给出一个 Z(3.6GHz),
-        # 不可能既"对 1.8G 的 2f0 短路"又"对 3.6G 的基波匹配" —— Bode-Fano 硬极限, 只能管理。
-        # 管理规则 (显式, 不再散落为常数):
-        #   R1 仅在 2f0 > f_max 时才施加谐波压制约束 (撞入基波带者让位基波, 权重 0);
-        #   R2 1.8GHz 的 2f0 由"硬短路目标"降级为**电抗性软目标** (连续模式 CCF/ECCF),
-        #      其 Z(3.6GHz) 仍被记录为观测量 h2_at_fmax_soft, 但**不参与惩罚**。
-        h2_at_54 = getattr(hb_res_27, 'z_drain_h2_ohm', None) if hb_res_27.success else None
-        h2_at_72 = getattr(hb_res_36, 'z_drain_h2_ohm', None) if hb_res_36.success else None
-        h2_at_fmax_soft = getattr(hb_res_18, 'z_drain_h2_ohm', None) if hb_res_18.success else None
-        h2_at_54 = h2_at_54 if h2_at_54 is not None else 50.0
-        h2_at_72 = h2_at_72 if h2_at_72 is not None else 50.0
-        gated = [(f0, z) for (f0, z) in ((2.7, h2_at_54), (3.6, h2_at_72)) if h2_constraint_allowed(f0)]
-        if gated:
-            wsum = sum(0.60 if f0 == 2.7 else 0.40 for f0, _ in gated)
-            out_of_band_h2 = round(sum((0.60 if f0 == 2.7 else 0.40) / wsum * z for f0, z in gated), 4)
+        # 带外 2f0 抑制深度 (动态频段门控)
+        f_max_band = self.hb_freqs[-1]
+        out_of_band_pts = []
+        for f, r in zip(self.hb_freqs, hb_point_results):
+            if 2.0 * f > f_max_band:
+                zh2 = getattr(r, 'z_drain_h2_ohm', None) if r.success else None
+                out_of_band_pts.append(zh2 if zh2 is not None else 50.0)
+
+        if out_of_band_pts:
+            out_of_band_h2 = round(sum(out_of_band_pts) / len(out_of_band_pts), 4)
         else:
             out_of_band_h2 = 50.0
+        h2_at_fmax_soft = getattr(hb_point_results[0], 'z_drain_h2_ohm', 50.0) if hb_point_results[0].success else 50.0
 
         # ============================================================
         # 版本十九: 谐波约束从"单点短路硬档位"改为"分布压制达标 + 波形整形协同"。
@@ -471,7 +497,7 @@ class MultiFidelityEvaluator:
         # 波形重叠协同违约: 重叠过大说明 v/i 同相度差 → 效率上限被结构锁死
         if waveform_overlap > WAVEFORM_VIABLE:
             cv_harmonic += (waveform_overlap - WAVEFORM_VIABLE) * 2.0
-        if hb_res_27.success and hb_res_27.pout_at_33 < 1.0 and cv_harmonic <= 0.0:
+        if center_res.success and center_res.pout_at_33 < 1.0 and cv_harmonic <= 0.0:
             cv_harmonic += 0.5
 
         # 稳定性维度: k_min_band 的带内最小值
@@ -492,9 +518,9 @@ class MultiFidelityEvaluator:
         harmonic_trap_needed = (pae_weighted < 68.0 or pdc_weighted > 27.0)
         mismatch_profile = classify_mismatch_profile(sp_res.s11_complex)
 
-        # 版本十七 #52 + 真实 5 黄金频点: 汇总各频点漏极基波复阻抗真值, 供主干负载线达标判据使用
+        # 汇总各频点漏极基波复阻抗真值, 供主干负载线达标判据使用 (动态适配任意频段)
         z_f0_by_freq: Dict[float, complex] = {}
-        for _f, _hb in ((1.8, hb_res_18), (2.25, hb_res_225), (2.7, hb_res_27), (3.15, hb_res_315), (3.6, hb_res_36)):
+        for _f, _hb in zip(self.hb_freqs, hb_point_results):
             _z = getattr(_hb, 'z_drain_f0_ohm', None) if getattr(_hb, 'success', False) else None
             if _z is not None:
                 z_f0_by_freq[_f] = _z
@@ -509,7 +535,7 @@ class MultiFidelityEvaluator:
             f4=f4_val,
             constraint_violation=cv_total,
             sp_result=sp_res,
-            hb_result=hb_res_27,
+            hb_result=center_res,
             mean_s11_band=sp_res.mean_s11_band,
             mean_s21_band=sp_res.mean_s21_band,
             mean_s31_band=sp_res.mean_s31_band,
@@ -531,6 +557,7 @@ class MultiFidelityEvaluator:
             pae_315=pae_315,
             pae_36=pae_36,
             pae_weighted=pae_weighted,
+            pae_avg=round(pae_avg, 3),
             pae_band_min=pae_band_min,
             pout_min=pout_min,
             pout_18=pout_18,

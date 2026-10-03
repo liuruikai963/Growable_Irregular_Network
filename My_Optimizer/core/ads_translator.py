@@ -154,15 +154,10 @@ class ADSNetlistTranslator:
 
 
 if __name__ == '__main__':
-    from circuit_graph import create_initial_skeleton
-    from graph_operators import mutate_graph
+    from circuit_graph import create_3port_skeleton
 
-    print("=== 测试: 将变异电路图导出为 ADS 网表文本 ===")
-    g = create_initial_skeleton()
-    # 变异 2 次
-    g, _ = mutate_graph(g)
-    g, _ = mutate_graph(g)
-
+    print("=== 测试: 将 3 端口骨架电路图导出为 ADS 网表文本 ===")
+    g = create_3port_skeleton()
     translator = ADSNetlistTranslator()
     netlist_text = translator.generate_sparam_netlist(g)
     print(netlist_text)

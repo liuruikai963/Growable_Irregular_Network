@@ -25,3 +25,7 @@ work/
 My_Optimizer/results/**/checkpoints/
 My_Optimizer/results/backup_*/
 My_Optimizer/results/*_bak_*/
+My_Optimizer/results/*backup*/
+
+# 本地临时排查与分析脚本目录 (scratch)
+scratch/

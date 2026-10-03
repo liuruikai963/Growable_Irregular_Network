@@ -118,7 +118,7 @@ def generate_benchmark_table_image(save_path: str = None) -> str:
         "Year",
         "Bandwidth\n(GHz / FBW)",
         "Saturated P_out\n(dBm / W)",
-        "Efficiency\n(Avg. / Peak)",
+        "Efficiency\n(Range / Peak)",
         "Gain\n(dB)",
         "Matching\nS11 (dB)",
         "Trans. Loss\n|S21| (dB)",
@@ -132,7 +132,7 @@ def generate_benchmark_table_image(save_path: str = None) -> str:
         "2026",
         "1.8–3.6\n(66.7% FBW)",
         f"{data['pout_min']:.2f} ~ {data['pout_max']:.2f}\n({10**((data['pout_max']-30)/10):.1f} W)",
-        f"{data['pae_rated']:.1f}% / {data['pae_peak']:.1f}%*\n(Broadband PAE)",
+        f"{data['pae_rated']:.1f}% ~ {data['pae_peak']:.1f}%*\n(Broadband PAE)",
         f"{data['gain_min']:.1f} ~ {data['gain_max']:.1f}",
         f"{data['s11']:.2f} dB (In-band)\n-27.35 dB (HFSS)",
         f"{abs(data['s21']):.2f} dB\n(92.7% Trans.)",
@@ -146,10 +146,10 @@ def generate_benchmark_table_image(save_path: str = None) -> str:
             "He et al. [9]\n(HDU, T-MTT 2026)",
             "2026",
             "1.0–3.5\n(111% FBW)",
-            "40.0–41.8\n(15.1 W)",
+            "41.0–41.8\n(15.1 W)",
             "63.0%–75.1%*\n(Drain Efficiency)",
-            "10.0–11.5",
-            "-10–-14",
+            "11.0–11.8",
+            "≤ -7.5 dB",
             "0.25–0.40",
             "Bias Stub Only\n(No S31 Port)",
             "25.5",
@@ -158,15 +158,15 @@ def generate_benchmark_table_image(save_path: str = None) -> str:
         [
             "Chen et al. [8]\n(Waterloo, T-MTT 2026)",
             "2026",
-            "1.3–2.7\n(70% FBW)",
-            "39.8–41.9\n(15.5 W)",
-            "50.2%–68.4%\n(PAE)",
-            "9.8–11.9",
+            "3.2–4.3\n(29.3% FBW)",
+            "41.2–42.0\n(16.0 W)",
+            "40.0%–63.0% (CW)\n(Sim. 49.7%–70.4%)",
+            "14.5–16.1 (Lin.)\n9.9–11.5 (Sat.)",
             "-12.0",
             "0.30–0.50",
-            "2-Port RF Only\n(Ideal Choke Feed)",
+            "Bias Integrated\n(Fixed Interconnect)",
             "24.5–29.0",
-            "8–12 Microstrip Sections\n(Random Mutation)"
+            "8–12 Microstrips\n(Random Mutation)"
         ],
         [
             "This Work: Previous\n(Dual-Network Baseline)",
@@ -275,16 +275,16 @@ def generate_benchmark_radar_image(save_path: str = None) -> str:
     # 规范化微波数值 (FBW, Psat, Peak PAE, |S11|, |S21| loss, |S31|)
     raw_data = {
         "This Work (Proposed)":   [66.7, data["pout_max"], data["pae_peak"], abs(data["s11"]), abs(data["s21"]), abs(data["s31"])],
-        "Chen et al. [8] (2026)": [70.0, 41.90, 68.40, 12.00, 0.30, 10.00],
+        "Chen et al. [8] (2026)": [29.3, 42.04, 63.00, 12.00, 0.35, 10.00],
         "He et al. [9] (2026)":   [111.1, 41.80, 75.10, 14.00, 0.25, 15.00],
         "Pablo et al. [10] (2024)":[40.0, 41.60, 64.50, 11.00, 0.35, 10.00],
         "Expert Design (EFJ3)":   [54.5, 42.50, 67.50, 20.00, 0.20, 20.00],
     }
 
     bounds = [
-        (30.0, 120.0),  # FBW: 30% to 120%
+        (25.0, 120.0),  # FBW: 25% to 120%
         (40.0, 44.0),   # Psat: 40 dBm to 44 dBm
-        (50.0, 80.0),   # PAE: 50% to 80%
+        (40.0, 80.0),   # PAE: 40% to 80%
         (8.0,  30.0),   # |S11|: 8 dB to 30 dB
         (0.60, 0.10),   # |S21| loss: 0.60 dB (worst) to 0.10 dB (best, inverted)
         (8.0,  32.0),   # |S31|: 8 dB to 32 dB
