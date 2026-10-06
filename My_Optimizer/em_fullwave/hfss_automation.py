@@ -29,31 +29,32 @@ for _p in (CURRENT_DIR, CORE_DIR):
 
 from circuit_graph import CircuitGraph
 from cstl_contour import CSTLMacroMicroSynthesizer, CSTLSection
+import config
 
 
 class HFSSAutomation:
     """
-    Ansys HFSS 自动化建模与仿真调度器
+    Ansys HFSS 自动化建模与仿真调度器 (参数化通用驱动 · 拒斥硬编码)
     """
     def __init__(
         self,
-        hfss_exe: str = r"D:\study\scientific research\HFSS\AnsysEM21.1\Win64\ansysedt.exe",
+        hfss_exe: Optional[str] = None,
         work_dir: Optional[str] = None,
-        substrate_er: float = 3.66,
-        substrate_h_mm: float = 0.762,
-        copper_t_mm: float = 0.035,
-        loss_tan: float = 0.0037
+        substrate_er: Optional[float] = None,
+        substrate_h_mm: Optional[float] = None,
+        copper_t_mm: Optional[float] = None,
+        loss_tan: Optional[float] = None
     ):
-        self.hfss_exe = hfss_exe
+        self.hfss_exe = hfss_exe if hfss_exe else getattr(config, "EM_EXE_PATH", r"D:\study\scientific research\HFSS\AnsysEM21.1\Win64\ansysedt.exe")
         parent_dir = os.path.dirname(CURRENT_DIR)
         self.work_dir = work_dir if work_dir else os.path.join(parent_dir, "runs", "hfss_workspace")
         os.makedirs(self.work_dir, exist_ok=True)
         
-        self.sub_er = substrate_er
-        self.sub_h = substrate_h_mm
-        self.copper_t = copper_t_mm
-        self.loss_tan = loss_tan
-        self.cstl_synth = CSTLMacroMicroSynthesizer(m_order=2)
+        self.sub_er = substrate_er if substrate_er is not None else getattr(config, "EM_SUBSTRATE_ER", 3.66)
+        self.sub_h = substrate_h_mm if substrate_h_mm is not None else getattr(config, "EM_SUBSTRATE_H_MM", 0.762)
+        self.copper_t = copper_t_mm if copper_t_mm is not None else getattr(config, "EM_SUBSTRATE_T_MM", 0.035)
+        self.loss_tan = loss_tan if loss_tan is not None else getattr(config, "EM_SUBSTRATE_TAND", 0.0037)
+        self.cstl_synth = CSTLMacroMicroSynthesizer(m_order=getattr(config, "EM_CSTL_FOURIER_ORDER", 2))
 
     def extract_layout_elements(self, graph: CircuitGraph) -> List[Dict]:
         """
@@ -220,6 +221,7 @@ class HFSSAutomation:
                 ])
                 x_curr += l
 
+        main_copper = copper_obj_names[0] if copper_obj_names else "TL_0_main"
         if len(copper_obj_names) > 1:
             names_str = ','.join(copper_obj_names)
             vbs_lines.extend([
@@ -229,7 +231,6 @@ class HFSSAutomation:
                 "  Array(\"NAME:UniteParameters\", \"KeepOriginals:=\", false)"
             ])
 
-        main_copper = copper_obj_names[0]
         vbs_lines.extend([
             f"oModule.AssignPerfectE Array(\"NAME:PerfE_Trace\", \"Objects:=\", Array(\"{main_copper}\"), \"InfGroundPlane:=\", false)",
             "",
@@ -247,27 +248,40 @@ class HFSSAutomation:
             "  \"MaterialValue:=\", \"\"\"air\"\"\", _",
             "  \"SolveInside:=\", true)",
             "oModule.AssignRadiation Array(\"NAME:Rad_Air\", \"Objects:=\", Array(\"AirBox\"))",
-            "",
-            "' --- 6. 求解设置与超宽带快速扫频 ---",
-            "Set oAnalysis = oDesign.GetModule(\"AnalysisSetup\")",
-            "oAnalysis.InsertSetup \"HfssDriven\", Array(\"NAME:Setup1\", _",
-            "  \"Frequency:=\", \"2.8GHz\", _",
-            "  \"MaxDeltaS:=\", 0.02, _",
-            "  \"MaximumPasses:=\", 10)",
-            "",
-            "oAnalysis.InsertFrequencySweep \"Setup1\", Array(\"NAME:Sweep1\", _",
-            "  \"Type:=\", \"Interpolating\", _",
-            "  \"StartFreq:=\", \"2.0GHz\", _",
-            "  \"StopFreq:=\", \"3.6GHz\", _",
-            "  \"StepSize:=\", \"0.05GHz\")",
-            "",
-            "' --- 7. 执行全波电磁求解并导出 S3P ---",
-            "oDesign.Analyze \"Setup1\"",
-            "",
-            f"oDesign.ExportNetworkData \"Setup1:Sweep1\", Array(\"Setup1:Sweep1\"), 3, \"{s3p_output_path}\", Array(\"All\"), true, 50, \"S\", -1, 0, 15, true, true, false",
-            f"oProject.SaveAs \"{aedt_project_path}\", true",
-            "oDesktop.QuitApplication"
+            ""
         ])
+
+        # --- 6. 求解设置与超宽带快速扫频 (动态由 config.TARGET_BAND 派生 · 拒斥硬编码) ---
+        f_min, f_max = getattr(config, "TARGET_BAND", (3.2, 4.3))
+        f_center = (f_min + f_max) / 2.0
+        # 宽带扫频窗口: 边界向外拓宽 15% 保证插值精度
+        f_sweep_start = max(0.5, round(f_min * 0.85, 2))
+        f_sweep_stop = round(f_max * 1.20, 2)
+        f_step = getattr(config, "F_STEP", 0.05)
+        max_delta_s = getattr(config, "EM_MAX_DELTA_S", 0.02)
+        max_passes = getattr(config, "EM_MAX_PASSES", 12)
+
+        vbs_lines.extend([
+            "' --- 6. 求解设置与超宽带快速扫频 ---",
+                "Set oAnalysis = oDesign.GetModule(\"AnalysisSetup\")",
+                "oAnalysis.InsertSetup \"HfssDriven\", Array(\"NAME:Setup1\", _",
+                f"  \"Frequency:=\", \"{f_center:.2f}GHz\", _",
+                f"  \"MaxDeltaS:=\", {max_delta_s}, _",
+                f"  \"MaximumPasses:=\", {max_passes})",
+                "",
+                "oAnalysis.InsertFrequencySweep \"Setup1\", Array(\"NAME:Sweep1\", _",
+                "  \"Type:=\", \"Interpolating\", _",
+                f"  \"StartFreq:=\", \"{f_sweep_start:.2f}GHz\", _",
+                f"  \"StopFreq:=\", \"{f_sweep_stop:.2f}GHz\", _",
+                f"  \"StepSize:=\", \"{f_step:.3f}GHz\")",
+                "",
+                "' --- 7. 执行全波电磁求解并导出 S3P ---",
+                "oDesign.Analyze \"Setup1\"",
+                "",
+                f"oDesign.ExportNetworkData \"Setup1:Sweep1\", Array(\"Setup1:Sweep1\"), 3, \"{s3p_output_path}\", Array(\"All\"), true, 50, \"S\", -1, 0, 15, true, true, false",
+                f"oProject.SaveAs \"{aedt_project_path}\", true",
+                "oDesktop.QuitApplication"
+            ])
 
         with open(vbs_path, "w", encoding="utf-8") as f:
             f.write("\n".join(vbs_lines))

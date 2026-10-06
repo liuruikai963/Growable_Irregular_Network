@@ -462,11 +462,12 @@ def create_3port_skeleton() -> CircuitGraph:
     g.add_component(p_rf_out)
     g.add_component(p_vdd)
 
-    # 2. 集中参数电容与初始微带尺寸 (参数化驱动)
+    # 2. 集中参数电容与初始微带尺寸 (参数化驱动 · 修改点 #37 物料归一化)
     try:
         import config
         from microstrip import lambda_g_mm
-        c_block_val = getattr(config, "C_BLOCK_PF", 8.2)
+        cap_pn = getattr(config, "CAP_PART_NUMBER", "GRM1555C1H150GA01")
+        c_block_val = getattr(config, "C_BLOCK_PF", 15.0)
         c_bypass_val = getattr(config, "C_BYPASS_PF", 15.0)
         band = getattr(config, "TARGET_BAND", (3.2, 4.3))
         f_center = (band[0] + band[1]) / 2.0
@@ -475,13 +476,14 @@ def create_3port_skeleton() -> CircuitGraph:
         # 偏置初值: 约 45° 电长度 (~0.125 λg)
         l_bias = round(lambda_g_mm(f_center, 0.90) * 0.125, 2)
     except Exception:
-        c_block_val = 8.2
+        cap_pn = "GRM1555C1H150GA01"
+        c_block_val = 15.0
         c_bypass_val = 15.0
         l_main = 5.40
         l_bias = 6.48
 
-    c_block = ComponentNode(node_id="C_Block", comp_type="C", params={"C": c_block_val}, is_locked=True)
-    c_bypass = ComponentNode(node_id="C_Bypass", comp_type="C", params={"C": c_bypass_val}, is_locked=True)
+    c_block = ComponentNode(node_id="C_Block", comp_type="C", params={"C": c_block_val, "part_number": cap_pn, "package": "0402"}, is_locked=True)
+    c_bypass = ComponentNode(node_id="C_Bypass", comp_type="C", params={"C": c_bypass_val, "part_number": cap_pn, "package": "0402"}, is_locked=True)
     g.add_component(c_block)
     g.add_component(c_bypass)
 
@@ -523,115 +525,104 @@ def create_3port_skeleton() -> CircuitGraph:
     return g
 
 
-def create_input_skeleton() -> CircuitGraph:
+def create_3port_input_skeleton() -> CircuitGraph:
     """
-    版本十一 #8-B: 输入匹配网络二端口初始骨架 (Source–Gate + 栅偏置 λ/4 支路联合演化)
-    遵循《算法纯粹自生长与拒斥人为干预铁律》:
-    初始骨架必须为最简 1 根单主干物理骨架，绝不预制多节阶梯阻抗变换器！
-
-    物理拓扑:
-      Port 1 (P_Drain): 50Ω 射频源口 (N_source)
-      Port 2 (P_RF_Out): 栅口 (N_gate)
-      内置器件:
-        - TL_main: 单根最简主匹配微带 (连接源与栅, 供算法自主裂变与阶梯生长)
-        - TL_bias: 栅偏置 λ/4 高阻线 (连接 N_gate 与交流地, 供算法自主演化谐波终端)
+    版本二十一: 输入匹配网络三端口自生长初始骨架 (Source–Gate–Vgs)
+    严格遵循《算法纯粹自生长与拒斥人为干预铁律》:
+    初始骨架严格由最简 1 根单主干 + 1 根单偏置线起步 (2 根微带)，绝不预制多节阶梯阻抗变换器！
+    
+    外围定桩 (严格对标导师工程 EFJ3 黄金实战参数 · 修改点 #37 物料归一化 · 破局点二低热损稳定网络):
+      - C_Block_In = 15.0 pF (村田 GRM1555C1H150GA01 0402)
+      - R_Stab = 3.0 Ohm // C_Stab = 47.0 pF (低热损稳定对, 3.75GHz 容抗 0.9Ω, 热损仅 0.25Ω)
+      - C_Bypass_Gate = 15.0 pF (村田 GRM1555C1H150GA01 0402 偏置旁路)
+      
+    核心自生长微带:
+      - TL_main: 1 根单主干微带 (连接 net_src_rf 与 net_tee11, 供算法逐步顺延阶梯生长)
+      - TL_bias: 1 根偏置微带 (连接 net_tee11 与 net_P_VGS, 供算法深化为双阶低通扼流)
     """
-    g = CircuitGraph("2Port_Source_Gate_Minimal_Skeleton")
+    g = CircuitGraph("3Port_Source_Gate_VGS_Skeleton")
 
-    # 1. 端口定义
-    p_src = ComponentNode(node_id="P_Drain", comp_type="Port", params={"Z0": 50.0}, is_locked=True)
-    p_gate = ComponentNode(node_id="P_RF_Out", comp_type="Port", params={"Z0": 50.0}, is_locked=True)
+    # 1. 三端口定义 (标准化命名)
+    p_src = ComponentNode(node_id="P_Source", comp_type="Port", params={"Z0": 50.0}, is_locked=True)
+    p_gate = ComponentNode(node_id="P_Gate", comp_type="Port", params={"Z0": 50.0}, is_locked=True)
+    p_vgs = ComponentNode(node_id="P_VGS", comp_type="Port", params={"Z0": 50.0}, is_locked=True)
     g.add_component(p_src)
     g.add_component(p_gate)
+    g.add_component(p_vgs)
 
-    # 2. 最简单主干微带与偏置微带 (严禁人工预制多节阶梯初值)
+    # 2. 外围安全定桩元件 (锁定不可删除 · 参数化动态注入)
+    try:
+        import config
+        cap_pn = getattr(config, "CAP_PART_NUMBER", "GRM1555C1H150GA01")
+        c_block_in_val = getattr(config, "IN_C_BLOCK_PF", 15.0)
+        c_byp_gate_val = getattr(config, "IN_C_BYPASS_PF", 15.0)
+        c_stab_val = getattr(config, "IN_C_STAB_PF", 47.0)
+        r_stab_val = getattr(config, "IN_R_STAB_OHM", 3.0)
+    except Exception:
+        cap_pn = "GRM1555C1H150GA01"
+        c_block_in_val = 15.0
+        c_byp_gate_val = 15.0
+        c_stab_val = 47.0
+        r_stab_val = 3.0
+
+    c_block = ComponentNode(node_id="C_Block_In", comp_type="C", params={"C": c_block_in_val, "part_number": cap_pn, "package": "0402"}, is_locked=True)
+    c_bypass = ComponentNode(node_id="C_Bypass_Gate", comp_type="C", params={"C": c_byp_gate_val, "part_number": cap_pn, "package": "0402"}, is_locked=True)
+    r_stab = ComponentNode(node_id="R_Stab", comp_type="R", params={"R": r_stab_val, "package": "0402"}, is_locked=True)
+    c_stab = ComponentNode(node_id="C_Stab", comp_type="C", params={"C": c_stab_val, "package": "0402"}, is_locked=True)
+    g.add_component(c_block)
+    g.add_component(c_bypass)
+    g.add_component(r_stab)
+    g.add_component(c_stab)
+
+    # 3. 初始自生长微带 (严格 2 根微带起步, 拒斥预制阶梯初值)
     tl_main = ComponentNode(node_id="TL_main", comp_type="TL", params={"W": 1.66, "L": 10.0})
     tl_bias = ComponentNode(node_id="TL_bias", comp_type="TL", params={"W": 0.60, "L": 15.4})
     g.add_component(tl_main)
     g.add_component(tl_bias)
 
-    # 3. 网络连接点
-    n_source = NetNode("N_source")
-    n_gate = NetNode("N_gate")
-    n_gnd = NetNode("N_GND", is_ground=True)
-    g.add_net(n_source)
-    g.add_net(n_gate)
-    g.add_net(n_gnd)
+    # 4. 网络连接节点
+    net_src = NetNode("net_P_Source")
+    net_src_rf = NetNode("net_src_rf")
+    net_tee11 = NetNode("net_tee11")
+    net_gate = NetNode("net_P_Gate")
+    net_vgs = NetNode("net_P_VGS")
+    net_gnd = NetNode("N_GND", is_ground=True)
+    
+    for n in (net_src, net_src_rf, net_tee11, net_gate, net_vgs, net_gnd):
+        g.add_net(n)
 
-    # 4. 拓扑连线
-    g.connect("P_Drain", "N_source")
-    g.connect("TL_main", "N_source")
-    g.connect("TL_main", "N_gate")
-    g.connect("P_RF_Out", "N_gate")
-    g.connect("TL_bias", "N_gate")
-    g.connect("TL_bias", "N_GND")
+    # 5. 拓扑物理连线
+    # 源口 -> C_Block_In -> net_src_rf
+    g.connect("P_Source", "net_P_Source")
+    g.connect("C_Block_In", "net_P_Source")
+    g.connect("C_Block_In", "net_src_rf")
+
+    # 主干微带 TL_main: net_src_rf -> net_tee11
+    g.connect("TL_main", "net_src_rf")
+    g.connect("TL_main", "net_tee11")
+
+    # 偏置微带 TL_bias: net_tee11 -> net_P_VGS
+    g.connect("TL_bias", "net_tee11")
+    g.connect("TL_bias", "net_P_VGS")
+
+    # 偏置口与旁路电容: net_P_VGS -> P_VGS & C_Bypass -> 地
+    g.connect("P_VGS", "net_P_VGS")
+    g.connect("C_Bypass_Gate", "net_P_VGS")
+    g.connect("C_Bypass_Gate", "N_GND")
+
+    # 栅端稳定并联 RC 对: net_tee11 -> (R_Stab // C_Stab) -> net_P_Gate
+    g.connect("R_Stab", "net_tee11")
+    g.connect("R_Stab", "net_P_Gate")
+    g.connect("C_Stab", "net_tee11")
+    g.connect("C_Stab", "net_P_Gate")
+
+    # 栅口: net_P_Gate -> P_Gate
+    g.connect("P_Gate", "net_P_Gate")
 
     g._comp_counter = 2
-    g._net_counter = 3
+    g._net_counter = 6
     return g
 
-
-def create_random_input_seed(tl_sections: int = 4) -> CircuitGraph:
-    """
-    版本十一 #迭代02: 停滞注入 —— 随机多段输入初始种子 (用于精英锁死打破)
-    生成 N 节级联主匹配 + 栅偏置 λ/4 谐波终端，给随机化初始长度宽度。
-    
-    参数: tl_sections: 主匹配阶梯节数 (3-7，对应总 TL 数含偏置 = tl_sections+1)
-    返回: 随机初始化的输入二端口 CircuitGraph
-    """
-    import random
-    g = CircuitGraph(f"RandomInput_{tl_sections}Sec_Seed")
-
-    # 1. 端口定义 (源+栅口)
-    p_src = ComponentNode(node_id="P_Drain", comp_type="Port", params={"Z0": 50.0}, is_locked=True)
-    p_gate = ComponentNode(node_id="P_RF_Out", comp_type="Port", params={"Z0": 50.0}, is_locked=True)
-    g.add_component(p_src)
-    g.add_component(p_gate)
-
-    # 2. 主匹配: 从源端向栅端渐变加宽 (50Ω 源端 W~1.66mm -> 栅端低阻 W~4.0~6.5mm)
-    tl_list = []
-    for s_idx in range(tl_sections):
-        frac = s_idx / max(tl_sections - 1, 1)
-        w_base = 1.66 + 3.84 * frac   # 1.66 (50Ω) → 5.50 (~22Ω)
-        w = w_base + random.uniform(-0.35, 0.35)
-        w = max(min(w, 8.0), 0.8)     # 制造可行物理边界
-        l = random.uniform(3.0, 7.0)
-        tl = ComponentNode(node_id=f"TL_main{s_idx+1}", comp_type="TL", params={"W": round(w, 3), "L": round(l, 3)})
-        tl_list.append(tl)
-        g.add_component(tl)
-
-    # 3. 栅偏置 λ/4 谐波终端
-    w_b = 0.60 + random.uniform(-0.15, 0.15)
-    l_b = 15.4 + random.uniform(-2.5, 2.5)  # 中心 15.4mm ±2.5
-    tl_bias = ComponentNode(node_id="TL_bias", comp_type="TL", params={"W": round(w_b, 3), "L": round(l_b, 3)})
-    g.add_component(tl_bias)
-
-    # 4. 网络节点
-    n_source = NetNode("N_source")
-    g.add_net(n_source)
-    g.connect("P_Drain", "N_source")
-    prev_net = n_source
-    # 级联主匹配: 源 -> TL1 -> N1 -> TL2 -> N2 -> ... -> TLn -> N_gate
-    for s_idx, tl in enumerate(tl_list):
-        if s_idx == len(tl_list) - 1:
-            curr_net = NetNode("N_gate")
-        else:
-            curr_net = NetNode(f"N_m{s_idx+1}")
-        g.add_net(curr_net)
-        g.connect(tl.node_id, prev_net.net_id)
-        g.connect(tl.node_id, curr_net.net_id)
-        prev_net = curr_net
-
-    n_gnd = NetNode("N_GND", is_ground=True)
-    g.add_net(n_gnd)
-    g.connect("TL_bias", "N_gate")
-    g.connect("TL_bias", "N_GND")
-    g.connect("P_RF_Out", "N_gate")
-
-    # 计数器
-    g._comp_counter = 2 + len(tl_list) + 1  # 端口+TL+偏置
-    g._net_counter = 1 + len(tl_list) + 1  # 源 + 中间节点 + 地
-    return g
 
 
 if __name__ == '__main__':

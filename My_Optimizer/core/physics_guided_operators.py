@@ -52,6 +52,8 @@ MY_OPT_DIR = os.path.dirname(CORE_DIR)
 PROJECT_ROOT = os.path.dirname(MY_OPT_DIR)
 if CORE_DIR not in sys.path:
     sys.path.insert(0, CORE_DIR)
+if MY_OPT_DIR not in sys.path:
+    sys.path.insert(0, MY_OPT_DIR)
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
@@ -959,6 +961,192 @@ def op_mount_stepped_harmonic_stub(
     graph.components[tl_2].params['W'] = round(max(0.6, w_tl2 * 0.90), 3)
 
     return True, f"挂载阶梯阻抗SIS支节[根部W={w1}/L={l1}mm(Z1=65Ω) + 末端W={w2}/L={l2}mm(Z2=28Ω) @{tap_node}]"
+
+
+# ==============================================================================
+# 阶段二专用算子 (Stage 2 Input Network Autonomous Operators)
+# 严格遵循《算法纯粹自生长与拒斥人为干预铁律》+《0 枝节纯级联阶梯架构》
+# ==============================================================================
+
+def op_grow_gate_bias_lowpass_section(
+    graph: CircuitGraph,
+    generation: int = 1,
+    max_sections: int = 2
+) -> Tuple[bool, str]:
+    """
+    阶段二 Step 1: 栅极偏置线低通扼流阶梯深化算子。
+    将单根 TL_bias 裂变为双阶低通扼流微带 (高阻细线 + 低阻粗线),
+    形成极宽带射频扼流，带内 S31 <= -25.0 dB，随后锁定偏置支路。
+    """
+    bias_ids = [
+        c_id for c_id, comp in graph.components.items()
+        if comp.comp_type == 'TL' and any(k in c_id.lower() for k in ('bias', 'vgs'))
+    ]
+    if not bias_ids:
+        return False, "无栅偏置微带可裂变"
+    if len(bias_ids) >= max_sections:
+        return False, f"栅偏置微带已达 {max_sections} 节上限"
+
+    target_id = bias_ids[0]
+    comp = graph.components[target_id]
+    nets = graph.comp_to_nets.get(target_id, [])
+    if len(nets) != 2:
+        return False, "栅偏置微带端口连接异常"
+
+    net_near_tee = "net_tee11" if "net_tee11" in nets else nets[0]
+    net_near_vgs = "net_P_VGS" if "net_P_VGS" in nets else nets[1]
+
+    # 第 1 节: 靠近 Tee11 的高阻细线 (提供大串联电感扼流)
+    w_high = 0.45  # 高阻细微带 (~90Ω)
+    l_high = 7.50
+
+    # 第 2 节: 靠近 VGS 端口的低阻粗线 (并联低通分布电容)
+    w_low = 4.00   # 低阻粗微带 (~28Ω)
+    l_low = 4.00
+
+    comp.params['W'] = w_high
+    comp.params['L'] = l_high
+    comp.birth_generation = generation
+
+    mid_net_id = graph.new_net_id("net_bias_lp")
+    graph.add_net(NetNode(mid_net_id))
+
+    new_bias_id = graph.new_comp_id("TL_bias_lp")
+    new_comp = ComponentNode(new_bias_id, "TL", params={"W": w_low, "L": l_low}, birth_generation=generation)
+    graph.add_component(new_comp)
+
+    # 拓扑重连: net_near_tee -> TL_bias -> mid_net_id -> TL_bias_lp -> net_near_vgs
+    graph.disconnect(target_id, net_near_vgs)
+    graph.connect(target_id, mid_net_id)
+    graph.connect(new_bias_id, mid_net_id)
+    graph.connect(new_bias_id, net_near_vgs)
+
+    return True, f"栅偏置低通扼流阶梯深化[高阻W={w_high}/L={l_high}mm + 低阻W={w_low}/L={l_low}mm Gen{generation}]"
+
+
+def _get_ordered_gate_trunk_tls(graph: CircuitGraph) -> List[str]:
+    """
+    按从栅端 Tee11 到源端 net_src_rf 的拓扑顺序提取输入主干微带线 ID 列表。
+    """
+    start_net = "net_tee11"
+    end_net = "net_src_rf"
+    if start_net not in graph.nets or end_net not in graph.nets:
+        # 回退: 提取所有非偏置的主干微带
+        return [c_id for c_id, c in graph.components.items() if c.comp_type == 'TL' and 'bias' not in c_id.lower()]
+
+    ordered = []
+    curr_net = start_net
+    visited_nets = {start_net}
+    visited_tls = set()
+
+    while curr_net != end_net:
+        comps = graph.net_to_comps.get(curr_net, [])
+        next_tl = None
+        for cid in comps:
+            comp = graph.components[cid]
+            if comp.comp_type == 'TL' and 'bias' not in cid.lower() and cid not in visited_tls:
+                next_tl = cid
+                break
+        if not next_tl:
+            break
+        ordered.append(next_tl)
+        visited_tls.add(next_tl)
+        nets = graph.comp_to_nets.get(next_tl, [])
+        next_net = nets[1] if nets[0] == curr_net else nets[0]
+        if next_net in visited_nets:
+            break
+        visited_nets.add(next_net)
+        curr_net = next_net
+
+    return ordered
+
+
+def op_grow_gate_matching_cascade_step(
+    graph: CircuitGraph,
+    generation: int = 1,
+    target_n_sections: int = 5,
+    r_tee: Optional[float] = None,
+    r_source: float = 50.0
+) -> Tuple[bool, str]:
+    """
+    阶段二 Step 3: 输入主匹配纯串联级联阶梯自发生长算子 (0 根并联枝节！)。
+    物理机理:
+    1. 动态读取栅端实测靶标实部 r_tee (约 3.15Ω)；
+    2. 从 net_tee11 (低阻端) 向 net_src_rf (50Ω 源端) 纯串联顺延阶梯；
+    3. 全链单调等 Q 重标定: 所有 k 节微带由 r_tee 几何等比平缓单调爬升至 50Ω；
+    4. 绝不挂载任何高 Q 并联开短路枝节，彻底避免带内相位畸变与反射凹坑！
+    """
+    from microstrip import w_from_z0, lambda_g_mm
+    import config
+
+    f_c = (config.TARGET_BAND[0] + config.TARGET_BAND[1]) / 2.0
+
+    if r_tee is None:
+        try:
+            # 优先从实测生成的 broadband_gate_z_trajectory.json 读取实部
+            traj_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "broadband_gate_z_trajectory.json")
+            if os.path.exists(traj_path):
+                with open(traj_path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                pts = data.get("points", {})
+                re_vals = [p["z_in_tee"]["re"] for p in pts.values() if "z_in_tee" in p]
+                r_tee = float(sum(re_vals) / len(re_vals)) if re_vals else 3.15
+            else:
+                r_tee = 3.15
+        except Exception:
+            r_tee = 3.15
+
+    ordered_tls = _get_ordered_gate_trunk_tls(graph)
+    current_k = len(ordered_tls)
+    if current_k >= target_n_sections:
+        return False, f"输入主干段数已达到目标段数上限(k={current_k}>={target_n_sections})"
+
+    target_src_net = 'net_src_rf'
+    last_tl_id = ordered_tls[-1]
+
+    # 在 last_tl 与 net_src_rf 之间插入新阶梯微带
+    next_step = current_k + 1
+    mid_net_id = graph.new_net_id(f"net_step_in_{next_step}")
+    graph.add_net(NetNode(mid_net_id))
+
+    new_tl_id = graph.new_comp_id("TL_in_cascade")
+    new_tl = ComponentNode(new_tl_id, "TL", params={"W": 3.0, "L": 6.5}, birth_generation=generation)
+    graph.add_component(new_tl)
+
+    graph.disconnect(last_tl_id, target_src_net)
+    graph.connect(last_tl_id, mid_net_id)
+    graph.connect(new_tl_id, mid_net_id)
+    graph.connect(new_tl_id, target_src_net)
+
+    # 重新提取排序后的全链微带 (从 Tee11 往源端数)
+    ordered_tls = _get_ordered_gate_trunk_tls(graph)
+    k_total = len(ordered_tls)
+
+    # 全链动态等 Q 级数重标定: 从 r_tee (~3.15Ω) 平缓单调爬升至 50Ω
+    rescaled_info = []
+    for idx, tl_id in enumerate(ordered_tls):
+        i = idx + 1  # 1 到 k_total
+        # 等比爬升方程
+        z0_i = r_tee * ((r_source / r_tee) ** ((i - 0.5) / k_total))
+        z0_i = max(9.0, min(65.0, z0_i))  # 阻抗下限钳位在 9.0Ω (对应 W ~ 14.5mm，对标导师 EFJ3 14.74mm 极限)
+        try:
+            w_raw = w_from_z0(z0_i)
+            w_i = round(min(14.5, max(0.4, w_raw)), 3)
+        except Exception:
+            w_i = 3.5
+
+        # 导波长物理自适应闭式反解
+        lg_i = lambda_g_mm(max(0.5, f_c), w_i)
+        # 电长度过渡: 靠栅极约 35° 兼具感抗中和，靠源端约 45° 阶梯平缓变换
+        theta_frac = 0.095 + 0.030 * (float(i) / float(k_total))
+        l_i = round(lg_i * theta_frac, 3)
+
+        comp = graph.components[tl_id]
+        comp.params['W'] = w_i
+        comp.params['L'] = l_i
+        rescaled_info.append(f"阶{i}:{z0_i:.1f}Ω(W{w_i}L{l_i})")
+
+    return True, f"输入纯串联级联阶梯顺延[节{next_step}/{target_n_sections} 全链重标定: {'->'.join(rescaled_info)} Gen{generation}]"
 
 
 

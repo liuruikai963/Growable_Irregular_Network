@@ -60,17 +60,17 @@ class ADSNetlistTranslator:
         p_rf_out_net = None
         p_vdd_net = None
 
-        for c_id in ('P_Drain', 'P1', 'Port_Drain'):
+        for c_id in ('P_Drain', 'P1', 'Port_Drain', 'P_Source', 'P_Src', 'Port_Source'):
             if c_id in graph.comp_to_nets and graph.comp_to_nets[c_id]:
                 p_drain_net = graph.comp_to_nets[c_id][0]
                 break
 
-        for c_id in ('P_RF_Out', 'P2', 'Port_RF_Out'):
+        for c_id in ('P_RF_Out', 'P2', 'Port_RF_Out', 'P_Gate', 'Port_Gate'):
             if c_id in graph.comp_to_nets and graph.comp_to_nets[c_id]:
                 p_rf_out_net = graph.comp_to_nets[c_id][0]
                 break
 
-        for c_id in ('P_VDD', 'P3', 'Port_VDD'):
+        for c_id in ('P_VDD', 'P3', 'Port_VDD', 'P_VGS', 'Port_VGS', 'P_Vgs'):
             if c_id in graph.comp_to_nets and graph.comp_to_nets[c_id]:
                 p_vdd_net = graph.comp_to_nets[c_id][0]
                 break
@@ -100,7 +100,13 @@ class ADSNetlistTranslator:
                 n1_str = map_net(nets[0])
                 n2_str = map_net(nets[1])
                 c_val = comp.params.get('C', 15.0)
-                lines.append(f'C:{comp_id} {n1_str} {n2_str} C={c_val:.3f} pF')
+                pn = comp.params.get('part_number', 'GRM1555C1H150GA01')
+                lines.append(f'C:{comp_id} {n1_str} {n2_str} C={c_val:.3f} pF ; PartNumber="{pn}"')
+            elif comp.comp_type == 'R' and len(nets) == 2:
+                n1_str = map_net(nets[0])
+                n2_str = map_net(nets[1])
+                r_val = comp.params.get('R', 3.0)
+                lines.append(f'R:{comp_id} {n1_str} {n2_str} R={r_val:.3f} ; Package="0402"')
 
         return "\n".join(lines)
 
@@ -118,8 +124,8 @@ class ADSNetlistTranslator:
         else:
             p2_str = f'Port:P2 N_P2 0 Num=2 Z={self.z_port2.real:.4f}'
 
-        # 判断是否是三端口 (包含 P_VDD)
-        has_p3 = any(c_id in ('P_VDD', 'P3', 'Port_VDD') for c_id in graph.components)
+        # 判断是否是三端口 (包含 P_VDD 或 P_VGS)
+        has_p3 = any(c_id in ('P_VDD', 'P3', 'Port_VDD', 'P_VGS', 'Port_VGS', 'P_Vgs') for c_id in graph.components)
 
         lines = [
             f"; ===========================================================",

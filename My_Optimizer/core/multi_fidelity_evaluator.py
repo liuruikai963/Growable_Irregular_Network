@@ -13,7 +13,7 @@ import os
 import sys
 import copy
 from dataclasses import dataclass, field
-from typing import Dict, Optional, Tuple
+from typing import Dict, Optional, Tuple, List, Any
 
 from ads_simulator import ADSSimulator, SimulationResult
 from ads_hb_simulator import ADSHBSimulator, HBSimulationResult
@@ -29,19 +29,18 @@ if sys.stdout:
         pass
 
 
-# 版本十九 #71: 谐波压制约束的频段门控 (显式规则, 取代散落常数)
-BAND_F_MAX_GHZ = 3.6     # 目标带上界 (= 2 * f_min, 2:1 倍频程)
+# 动态频段门控: 谐波压制约束基于当前 config.TARGET_BAND 动态判定
+def _get_band_f_max() -> float:
+    return float(getattr(config, "TARGET_BAND", (3.2, 4.3))[1])
 
 
-def h2_constraint_allowed(f0_ghz: float, f_max_ghz: float = BAND_F_MAX_GHZ) -> bool:
+def h2_constraint_allowed(f0_ghz: float, f_max_ghz: Optional[float] = None) -> bool:
     """
     该基波频点是否允许对其 2f0 施加"压制/短路"约束。
-
-    规则: 仅当 2f0 落在基波带**之外** (2f0 > f_max) 才施加。撞入基波带者 (2f0 <= f_max,
-    本项目仅 1.8GHz: 2f0=3.6GHz=f_max) 让位基波 —— 同一无源网络在同一频率只能给出一个
-    Z(3.6GHz), 这是 Bode-Fano 硬极限, 不是可解问题。
+    规则: 仅当 2f0 落在基波带之外 (2f0 > f_max) 才施加。
     """
-    return 2.0 * f0_ghz > f_max_ghz + 1e-9
+    f_max = f_max_ghz if f_max_ghz is not None else _get_band_f_max()
+    return 2.0 * f0_ghz > f_max + 1e-9
 
 
 @dataclass
@@ -85,6 +84,10 @@ class MultiFidelityResult:
     pout_27: float = 0.0
     pout_315: float = 0.0
     pout_36: float = 0.0
+    pae_list: List[float] = field(default_factory=list)
+    pout_list: List[float] = field(default_factory=list)
+    pdc_list: List[float] = field(default_factory=list)
+    freq_list: List[float] = field(default_factory=list)
     
     # 物理反哺标志
     harmonic_trap_needed: bool = False
@@ -570,7 +573,11 @@ class MultiFidelityEvaluator:
             z_drain_f0_by_freq=z_f0_by_freq,
             waveform_overlap=waveform_overlap,
             out_of_band_h2_ohm=out_of_band_h2,
-            h2_at_fmax_soft_ohm=round(h2_at_fmax_soft if h2_at_fmax_soft is not None else 50.0, 4)
+            h2_at_fmax_soft_ohm=round(h2_at_fmax_soft if h2_at_fmax_soft is not None else 50.0, 4),
+            pae_list=paes,
+            pout_list=pouts,
+            pdc_list=pdcs,
+            freq_list=list(self.hb_freqs)
         )
         self._eval_cache[sig] = copy.deepcopy(final_res)
         return final_res

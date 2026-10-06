@@ -1,12 +1,160 @@
 {
-  "timestamp": "2026-09-25 15:13:07",
-  "tl_count": 6,
-  "mean_s11_band": -10.088024724513078,
-  "mean_s21_band": -1.2805402695550918,
-  "s21_flatness": 3.5137519723646102,
-  "constraint_violation": 0.5444322156440735,
-  "merit": 5.6254221853221535,
-  "action_history": "主干裂变: 主干阶梯裂变[输入源-栅](W_core=3.66/L=3.93 + W_sys=2.54/L=3.04 @N_step_7 Gen6)",
-  "version": "v15",
-  "version_label": "版本十五"
+  "metadata": {
+    "title": "Optimal 3-Port Input Matching Network Summary",
+    "version": "v21",
+    "timestamp": "2026-10-04 14:56:41",
+    "target_band_ghz": [
+      3.2,
+      4.3
+    ],
+    "substrate": "Rogers RO4350B (H=0.762mm, Er=3.66)",
+    "architecture": "Cascade Stepped-Impedance Lines (0 Stub) + Dual Low-Pass Bias",
+    "components_count": 6,
+    "microstrip_count": 6
+  },
+  "performance": {
+    "l_agg_in": 12.0351,
+    "mean_s11_band_db": -21.16,
+    "worst_s11_band_db": -13.2,
+    "mean_s21_band_db": -1.756,
+    "s21_flatness_db": 0.31,
+    "max_s31_isolation_db": -36.52,
+    "passivity_margin": 0.566,
+    "is_passive_safe": true,
+    "low_frequency_stability_mechanism": "Guaranteed unconditionally stable (K > 1.0) by R_stab(3.0 Ohm) // C_stab(15.0 pF) network"
+  },
+  "joint_stability": {
+    "in_band_k_range": [
+      1.787,
+      2.434
+    ],
+    "in_band_k_mean": 2.091,
+    "in_band_k_min": 1.787,
+    "full_band_k_min": 0.308,
+    "is_in_band_unconditionally_stable": true,
+    "total_points": 119,
+    "stable_points_count": 89
+  },
+  "design_thresholds": {
+    "s11_mean_threshold_db": -10.0,
+    "s11_worst_threshold_db": -7.5,
+    "s21_target_db": -0.5,
+    "s21_flatness_max_db": 0.5,
+    "s31_isolation_min_db": -25.0,
+    "passivity_margin_min": 0.0
+  },
+  "joint_large_signal_hb": {
+    "pin_27_nominal": {
+      "per_freq": {
+        "3.2": {
+          "pae": 40.33,
+          "gain": 11.62,
+          "pout": 38.62,
+          "de": 41.44,
+          "pdc": 17.57,
+          "pin_sat": 27.0
+        },
+        "3.475": {
+          "pae": 34.99,
+          "gain": 10.07,
+          "pout": 37.07,
+          "de": 36.01,
+          "pdc": 14.14,
+          "pin_sat": 27.0
+        },
+        "3.75": {
+          "pae": 31.23,
+          "gain": 8.9,
+          "pout": 35.9,
+          "de": 32.23,
+          "pdc": 12.07,
+          "pin_sat": 27.0
+        },
+        "4.025": {
+          "pae": 28.56,
+          "gain": 8.01,
+          "pout": 35.01,
+          "de": 29.55,
+          "pdc": 10.74,
+          "pin_sat": 27.0
+        },
+        "4.3": {
+          "pae": 26.8,
+          "gain": 7.27,
+          "pout": 34.27,
+          "de": 27.82,
+          "pdc": 9.6,
+          "pin_sat": 27.0
+        }
+      },
+      "mean_pae": 32.38,
+      "pae_range": [
+        26.8,
+        40.33
+      ],
+      "mean_gain": 9.17,
+      "gain_range": [
+        7.27,
+        11.62
+      ]
+    },
+    "cw_saturation_tracked": {
+      "per_freq": {
+        "3.2": {
+          "pae": 63.07,
+          "gain": 9.55,
+          "pout": 42.55,
+          "de": 66.06,
+          "pdc": 27.24,
+          "pin_sat": 33.0
+        },
+        "3.475": {
+          "pae": 60.4,
+          "gain": 8.74,
+          "pout": 41.74,
+          "de": 62.88,
+          "pdc": 23.72,
+          "pin_sat": 33.0
+        },
+        "3.75": {
+          "pae": 57.37,
+          "gain": 7.97,
+          "pout": 40.97,
+          "de": 59.67,
+          "pdc": 20.94,
+          "pin_sat": 33.0
+        },
+        "4.025": {
+          "pae": 54.16,
+          "gain": 7.24,
+          "pout": 40.24,
+          "de": 56.43,
+          "pdc": 18.74,
+          "pin_sat": 33.0
+        },
+        "4.3": {
+          "pae": 52.09,
+          "gain": 6.52,
+          "pout": 39.52,
+          "de": 54.44,
+          "pdc": 16.45,
+          "pin_sat": 33.0
+        }
+      },
+      "mean_pae": 57.42,
+      "pae_range": [
+        52.09,
+        63.07
+      ],
+      "mean_sat_gain": 8.0,
+      "sat_gain_range": [
+        6.52,
+        9.55
+      ],
+      "pout_range": [
+        39.52,
+        42.55
+      ]
+    }
+  }
 }

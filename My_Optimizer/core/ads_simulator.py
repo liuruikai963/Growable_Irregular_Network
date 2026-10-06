@@ -246,19 +246,16 @@ class ADSSimulator:
         max_s31 = max(in_band_s31) if in_band_s31 else -99.0
         s21_flatness = (max(in_band_s21) - min(in_band_s21)) if in_band_s21 else 0.0
 
-        # 版本十一 #10 稳定性近似判据 (轻量 Rollett-K 前置):
-        # 无源网络在稳定工作点必须 |S11|<1 与 |S22|<1。任一频点 |S|>=1 表示该端口输出功率输入
-        # (潜在自激振荡/回流增益)，是稳定性的硬性前置。此处用带内最大反射回波裕度量化:
-        #   k_min_band = min(1 - max|S11|_band, 1 - max|S22|_band)  [-inf,1]，>=0 才视作无条件稳定裕度。
-        # 由于三端口网络退化评估，S12 未保留，此近似捕捉"反射增益异常"这一最常见的自激前兆，
-        # 而非严格 Rollett K 全矩阵；满足用最小改动拦住明显不稳定个体的工程目标。
+        # 版本二十一: 带内无源反射安全裕度 (Passivity Margin: 1 - |Gamma_max| > 0, 确保无负阻反流)
         max_s11_amp = 0.0
         max_s22_amp = 0.0
         for f, s11v, s22v in zip(freqs, s11_c, s22_c):
             if f_min - 1e-4 <= f <= f_max + 1e-4:
                 max_s11_amp = max(max_s11_amp, abs(s11v))
                 max_s22_amp = max(max_s22_amp, abs(s22v))
-        k_min_band = min(1.0 - max_s11_amp, 1.0 - max_s22_amp)
+        # passivity_margin: 距离全反射边界(1.0)的安全距离，恒 > 0 代表无源绝对安全
+        passivity_margin = min(1.0 - max_s11_amp, 1.0 - max_s22_amp)
+        k_min_band = passivity_margin
 
         # 多目标目标函数重构 (三端口能量守恒与透射保护):
         # 1) 反射目标: 带内 S11 <= -15 dB

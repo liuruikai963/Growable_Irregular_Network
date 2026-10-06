@@ -54,6 +54,12 @@ def _stage3_done() -> bool:
     return os.path.exists(summary)
 
 
+def _stage4_done() -> bool:
+    summary = os.path.join(CURRENT_DIR, "results", "04_em_cstl_validation", "em_cstl_summary.json")
+    s3p = os.path.join(CURRENT_DIR, "results", "04_em_cstl_validation", "Proposed_CSTL_3Port.s3p")
+    return os.path.exists(summary) and os.path.exists(s3p)
+
+
 # 各阶段执行脚本与产物描述
 STAGES = [
     {
@@ -76,6 +82,13 @@ STAGES = [
         "script": "pipeline_stage3_joint.py",
         "done": _stage3_done,
         "force": "--force-stage 3"
+    },
+    {
+        "n": 4,
+        "name": "EM-CSTL 宏微协同转化 + HFSS 3D 全波与 ADS 大信号终极闭环",
+        "script": "pipeline_stage4_em_cstl.py",
+        "done": _stage4_done,
+        "force": "--force-stage 4"
     },
 ]
 
@@ -116,30 +129,46 @@ def _render_all_pipeline_structures():
             renderer.render_from_file(out_net, out_png)
             print(f"  * [输出三端口] 结构图已生成: {out_png}")
 
-        # 2. 渲染输入二端口
-        in_net = os.path.join(CURRENT_DIR, "results", "02_input_network", "best_input_network.net")
+        # 2. 渲染输入三端口
+        in_net = os.path.join(CURRENT_DIR, "results", "02_input_network", "best_input_circuit.net")
+        if not os.path.exists(in_net):
+            in_net = os.path.join(CURRENT_DIR, "results", "02_input_network", "best_input_network.net")
         if os.path.exists(in_net):
-            in_png = os.path.join(CURRENT_DIR, "results", "02_input_network", "best_input_2port_structure.png")
+            in_png = os.path.join(CURRENT_DIR, "results", "02_input_network", "best_input_3port_structure.png")
             renderer.render_from_file(in_net, in_png)
-            print(f"  * [输入二端口] 结构图已生成: {in_png}")
+            # 同步更新兼容镜像
+            legacy_png = os.path.join(CURRENT_DIR, "results", "02_input_network", "best_input_2port_structure.png")
+            renderer.render_from_file(in_net, legacy_png)
+            print(f"  * [输入三端口] 结构图已生成: {in_png}")
 
-        # 3. 刷新 IEEE 三线对标大表
-        from generate_benchmark_table_image import generate_benchmark_table_image
-        generate_benchmark_table_image()
+        # 3. 刷新 IEEE 三线对标大表与学术雷达图 (并自动同步到 paper_draft)
+        from generate_benchmark_table_image import generate_all_benchmark_figures
+        t_png, r_png = generate_all_benchmark_figures()
+        paper_fig_dirs = [
+            os.path.join(CURRENT_DIR, "..", "paper_draft", "figures"),
+            os.path.join(CURRENT_DIR, "..", "paper_draft", "zh", "figures"),
+            os.path.join(CURRENT_DIR, "..", "paper_draft", "en", "figures")
+        ]
+        for p_dir in paper_fig_dirs:
+            if os.path.exists(p_dir):
+                shutil.copyfile(t_png, os.path.join(p_dir, "fig9_benchmark_table.png"))
+                shutil.copyfile(r_png, os.path.join(p_dir, "Fig10_Radar_Benchmark.png"))
+        print(f"  * [权威对标大表] 已自动生成并同步至手稿: {t_png}")
+        print(f"  * [综合对标雷达图] 已自动生成并同步至手稿: {r_png}")
 
-        print("  [电路结构自动可视化] 双网原理图与物理版图一体化图纸更新完毕。")
+        print("  [电路结构自动可视化] 双网原理图、物理版图与全套学术对标图纸更新完毕。")
     except Exception as e:
         print(f"  [警告] 自动渲染流水线结构图遇到轻微异常: {e}")
 
 
 def main():
-    ap = argparse.ArgumentParser(description="My_Optimizer 三阶段一键流水线")
+    ap = argparse.ArgumentParser(description="My_Optimizer 四阶段一键全闭环流水线")
     ap.add_argument("--stage", type=int, default=None,
-                    help="只跑指定阶段 (1=输出演化, 2=输入演化, 3=双网合体评估)")
+                    help="只跑指定阶段 (1=输出演化, 2=输入演化, 3=双网合体评估, 4=EM-CSTL全波闭环)")
     ap.add_argument("--force-stage", type=int, default=None,
                     help="强制重跑指定阶段 (无视已完成标记)")
     ap.add_argument("--force-all", action="store_true",
-                    help="强制从头完整重跑全部三阶段 (1->2->3，无视旧产物)")
+                    help="强制从头完整重跑全部四阶段 (1->2->3->4，无视旧产物)")
     ap.add_argument("--skip-target-guard", action="store_true",
                     help="跳过目标真值前置校验 (仅调试用)")
     ap.add_argument("--version", default=None,
@@ -148,8 +177,8 @@ def main():
 
     banner = f"""
 {'='*78}
-  My_Optimizer — 三阶段一体化流水线 (自动化就地覆盖与全链路版本留痕)
-  ① 输出三端口联合演化 → ② 输入二端口自生长 → ③ 双网合体真实HB评估与对标大表刷新
+  My_Optimizer — 四阶段一体化流水线 (自动化就地覆盖与全链路版本留痕)
+  ① 输出三端口联合演化 → ② 输入二端口自生长 → ③ 双网合体真实HB终验 → ④ EM-CSTL全波闭环
   启动时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} (GMT+8)
 {'='*78}"""
     print(banner, flush=True)

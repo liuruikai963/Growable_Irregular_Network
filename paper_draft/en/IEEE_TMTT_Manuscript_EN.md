@@ -206,10 +206,10 @@ Three ablation configurations were evaluated under equal computational budgets:
 3. **Ablation C (Lamarckian Micro-Tuning Contribution)**: Disabling the inner 0.05-s local tuner. Fitness curves exhibit severe oscillations, and elite topologies are prematurely discarded, delaying convergence by over 3x.
 
 ### E. Benchmarking with State-of-the-Art Works
-Fig. 9 shows the standardized comparison table generated according to IEEE T-MTT publication criteria. The horizontal axis locks 11 quantitative metrics, while the vertical axis benchmarks six representative international baselines (Chen 2026, He 2026, Martinez 2024, Zhang 2025, advisor baseline, and This Work).
+Fig. 9 shows the standardized benchmarking table generated according to IEEE T-MTT publication criteria. The horizontal axis locks 9 quantitative metrics (dual-gain architecture), benchmarking representative state-of-the-art works (Pablo et al. [10], AI Pixel-Gen [11], Chen et al. [8], and This Work).
 
 ![Fig. 9: Standardized benchmarking table](figures/fig9_benchmark_table.png)  
-*Fig. 9. IEEE Transactions standard benchmarking table: 11 quantitative metrics compared across six state-of-the-art international methodologies.*
+*Fig. 9. IEEE Transactions standard benchmarking table: 9 quantitative metrics compared across state-of-the-art methodologies.*
 
 The quantitative comparison highlights three key advantages:
 1. **Simultaneous Ultra-Wideband and High Efficiency**: Across **1.8–3.6 GHz** (66.7% fractional bandwidth), this work delivers saturated output power of **$43.39\text{ dBm}$ (21.8 W)**, exceeding Chen et al. [8] (15.5 W) and He et al. [9] (15.1 W) by **>40%**, with peak PAE reaching **$70.89\%$** (2.5% above Chen et al. [8]), resolving the bandwidth-efficiency trade-off;

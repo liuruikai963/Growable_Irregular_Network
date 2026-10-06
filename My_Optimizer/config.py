@@ -30,8 +30,22 @@ F_STOP = 4.8              # 扫描终止频率 (GHz)
 F_STEP = 0.05             # 扫描步长 (GHz)
 TARGET_BAND = (3.2, 4.3)  # 目标带内范围 (3.2 GHz - 4.3 GHz, 5G NR n77 频段)
 
-C_BLOCK_PF = 8.2          # 隔直电容 (0402 高频微波电容)
-C_BYPASS_PF = 15.0        # 射频旁路接地电容 (C15, 0402 Murata)
+# ======================================================================
+# 全流程统一微波电容器件库 (村田 Murata 0402 官方高频器件契约 · 物料归一化 · 修改点 #37)
+# ======================================================================
+CAP_VENDOR = "Murata"
+CAP_PART_NUMBER = "GRM1555C1H150GA01"   # 村田 0402 15pF 50V C0G ±2% 射频电容
+CAP_VALUE_PF = 15.0                     # 全流程统一标称容值 (pF)
+
+# 阶段一输出三端口网络电容 (彻底切除 8.2pF，对齐导师 C13/C15)
+C_BLOCK_PF = 15.0                       # 输出串联隔直电容 (15pF 0402 C0G)
+C_BYPASS_PF = 15.0                      # 漏极偏置射频旁路接地电容 (15pF 0402 C0G)
+
+# 阶段二输入三端口网络电容 (对齐导师工程 EFJ3: 3Ω // 15pF)
+IN_C_BLOCK_PF = 15.0                    # 输入源端隔直电容 (15pF 0402 C0G)
+IN_C_BYPASS_PF = 15.0                   # 栅极偏置射频旁路接地电容 (15pF 0402 C0G)
+IN_C_STAB_PF = 15.0                     # 栅端稳定网络基准电容 (15pF 0402 C0G: 导师工程 C18 黄金参数)
+IN_R_STAB_OHM = 3.0                     # 栅端稳定吸收电阻 (3.0Ω 0402, 配合 15pF 实现全频带绝对稳定 K>1.0)
 
 # 宽带最佳负载阻抗轨迹文件 (由 Load_Pull_Engine 自动生成)
 Z_TRAJECTORY_FILE = "broadband_zopt_trajectory.json"
@@ -47,7 +61,7 @@ TARGET_GRID_STEP_MAX_OHM = 1.0      # 目标轨迹允许的最大网格步进 (�
 TARGET_GUARD_AUTORESCAN = True      # 签名不符时是否自动重扫 (False 则直接硬失败)
 
 # 大信号 HB 功率扫描与 Load-Pull 锚点 (单一事实源注入)
-PIN_START = 20.0                    # 扫描起始功率 (dBm)
+PIN_START = 24.0                    # 扫描起始功率 (dBm)
 PIN_STOP = 33.0                     # 扫描终止功率 (dBm)
 PIN_STEP = 1.0                      # 扫描步进 (dBm)
 PIN_ANCHOR_PAE = 27.0               # 典型效率评估点
@@ -58,37 +72,16 @@ MIN_GAIN_REQUIRED_DB = 10.5         # 最小增益硬门限 (dB): 工业底线 G
 POUT_MIN_FLOOR = PIN_DBM + MIN_GAIN_REQUIRED_DB  # 额定输出功率下限（dBm）：动态联动底线（27.0 + 10.5 = 37.5 dBm）
 
 # ======================================================================
-# 2.5 输入匹配网络演化参数 (版本十二 #22~#23) —— 源–栅二端口 + 栅偏置 λ/4 支路联合演化
+# 2.5 阶段二大信号 HB 仿真动态目标 (微波级联折减机制 · 破局点三)
 # ======================================================================
-# 输入网络: 源(50Ω, P1) —— 隔直C —— 主匹配微带 —— 栅口(P2, 接 CGH40010F 真实栅极阻抗 2.785+8.195j Ω)
-# 栅偏置: λ/4 高阻线 TL_bias 随网络演化 (谐波终端角色, 将 VGS 短路到 2f₀)
-# 评估: 纯 S 参数目标 (speed 快) —— S11 源反射 / S21 源→栅传输 / 驱动摆幅一致性 / 栅极谐波终端
-INPUT_POP_SIZE = 12                 # 输入演化种群规模
-INPUT_N_GENERATIONS = 20            # 输入演化代数
-INPUT_S11_GATE_DB = -10.0           # 源反射门禁 (带内平均 ≤ -10 dB 即达成 >90% 功率注入)
-INPUT_S21_GATE_DB = -1.2            # 源→栅传输门禁 (真实宽带微带插损 ≤ 1.2 dB)
-INPUT_GATE_Z_OHM = complex(2.785, 8.195)    # 栅口参考阻抗 (CGH40010F 真实大信号栅极输入阻抗)
-INPUT_LAMBDA4_BIAS_W_MM = 0.6       # 栅偏置 λ/4 高阻线宽度 (mm)
-INPUT_LAMBDA4_BIAS_L_MM = 15.4      # 栅偏置 λ/4 线初始长度 (mm, 对应基波中心 λg0/4)
-
-# 输入演化真实双网 PAE 择优 (版本十一 #8-B 增强, MVP 实证驱动)
-#   评估分层: 全种群走轻量 S 参数(低保真)快速演化; 每代仅对前沿可行精英做
-#   真实双网三频点大信号 HB(高保真), 用真实 PAE 决定谁进入 best —— 让"真实双网
-#   PAE"参与精英择优方向, 但锚定成本只投在前沿, 不以全种群拖慢训练。
-INPUT_HB_ELITE_K = 3               # 每代做真实双网 HB 的前沿精英数
-INPUT_REAL_HB_FREQS = (1.8, 2.7, 3.6)  # 真实双网验证三频点
-
-# 输入演化真实双网 PAE 择优强化 (版本十一 #迭代02: 打破精英锁死)
-#   三管齐下:
-#     ① 采样去偏: 真实PAE候选从"S参数top-K"扩为"段数分箱代表 + 全局top-K" -> 结构多样性个体也能被真实评估
-#     ② 冠军回灌: 真实PAE最优个体 deepcopy 回注种群、挤掉最差 -> 真实大信号性能直接作用于演化压力(非仅归档)
-#     ③ 停滞注入: 种群段数多样性坍缩 或 真实PAE连续多代无改善 -> 注入 3-7 段随机阶梯骨架强制再探索
-INPUT_STALL_REAL_GENS = 6          # 真实PAE连续无改善激活停滞注入的代数
-INPUT_INJECT_GAP = 4               # 两次注入之间最小代数间隔 (防止反复注入打碎爬坡)
-INPUT_INJECT_FRAC = 0.35           # 每次注入替换的最差个体比例
-INPUT_MIN_SECTIONS = 3             # 注入骨架主匹配最小节数
-INPUT_MAX_SECTIONS = 7             # 注入骨架主匹配最大节数
-INPUT_CHAMPION_BACKFILL = True     # 是否把 real-PAE 冠军 deepcopy 回注种群 (版本十一 #迭代02)
+IN_HB_GAIN_TARGET_DB = 13.5         # 整机加权增益目标 (dB, 考虑前级约 1dB 客观插损)
+IN_HB_GAIN_FLOOR_DB = 11.5          # 带内最恶劣频点增益底线 (dB)
+IN_HB_PAE_TARGET = 56.0             # 整机加权 PAE 目标 (%, 物理折减后健康合理区间)
+IN_HB_PAE_FLOOR = 48.0              # 带内最低点 PAE 底线 (%)
+IN_HB_GAIN_FLATNESS_MAX_DB = 1.0    # 带内增益起伏最大跨度 (dB)
+IN_HB_POUT_FLOOR_DBM = PIN_DBM + MIN_GAIN_REQUIRED_DB  # 功率底线动态联动 (27.0 + 10.5 = 37.5 dBm)
+IN_LAMBDA4_BIAS_W_MM = 0.6          # 栅偏置 λ/4 高阻线宽度 (mm)
+IN_LAMBDA4_BIAS_L_MM = 15.4         # 栅偏置 λ/4 线初始长度 (mm, 对应基波中心 λg0/4)
 
 # ======================================================================
 # 3. 进化算法规模设置
@@ -105,4 +98,69 @@ PASSIVE_IL_EST_DB = 0.35            # 微带匹配网络预估无源插入损耗
 TARGET_H2_MAX_OHM = 10.0            # 带外 2f0 谐波最大允许阻抗 (Ω, Class-F 近无损纯虚短路陷阱)
 TARGET_WAVEFORM_OVERLAP = 0.185     # 时域波形归一化重叠度达标线
 
+# ======================================================================
+# 5. 阶段二输入网络设计门限与基准约束 (参数化单一事实源注入 · 拒斥硬编码 · 版本二十一 #36)
+# ======================================================================
+IN_S11_MEAN_THRESHOLD_DB = -10.0       # 带内平均回波损耗底线 (dB, 对标 He 学长 -7.5dB)
+IN_S11_WORST_THRESHOLD_DB = -7.5       # 带内最恶劣频点反射底线 (dB)
+IN_S21_TARGET_DB = -0.50               # 理想输入微带主通路插损基准 (dB)
+IN_S21_FLATNESS_MAX_DB = 0.50          # 带内传输起伏平坦度门限 (dB)
+IN_S31_ISOLATION_MIN_DB = -25.0        # 栅偏置端口射频隔离度底线 (dB)
+IN_STABILITY_K_MIN = 1.0               # 低频绝对稳定门限
+IN_PASSIVE_IL_EST_DB = 1.75            # 包含 3Ω 稳定对与级联微带的整机输入插损基准 (dB)
 
+# 输入微带工艺与几何 DRC 边界 (mm)
+INPUT_TL_W_MIN_MM = 0.35               # 最小微带宽度 (PCB 加工物理下限)
+INPUT_TL_W_MAX_MM = 14.50              # 最大微带宽度 (对标导师 EFJ3 14.74mm 极限)
+INPUT_TL_L_MIN_MM = 0.50               # 最小微带长度
+INPUT_TL_L_MAX_MM = 35.00              # 最大单段微带长度
+INPUT_TOTAL_LEN_MAX_MM = 120.0         # 全网微带总长度物理上限
+
+# 综合损失归一化缩放因子与惩罚权重
+IN_SCALE_S11_MEAN = 8.0                # 平均 S11 归一化分母
+IN_SCALE_S11_WORST = 4.0               # 最劣 S11 归一化分母
+IN_SCALE_S21_TRANS = 0.30              # 传输插损归一化分母
+IN_SCALE_S21_FLAT = 0.40               # 平坦度归一化分母
+IN_SCALE_S31_ISO = 5.0                 # 隔离度归一化分母
+IN_WEIGHT_REFL_WORST = 2.0             # 最差反射点惩罚权重
+IN_WEIGHT_TRANS = 3.0                  # 传输插损惩罚权重
+IN_WEIGHT_FLAT = 2.0                   # 平坦度起伏惩罚权重
+IN_WEIGHT_ISO = 1.0                    # 偏置隔离惩罚权重
+IN_WEIGHT_STAB = 100.0                 # 绝对稳定性一票否决权重
+
+# ======================================================================
+# 6. 阶段三双网合体双轨微调对标设置 (参数化单一事实源注入 · 拒斥硬编码 · 版本二十一 #40)
+# ======================================================================
+CO_TUNE_TARGET_PAE = 65.0          # PAE 期望目标门限 (%)
+CO_TUNE_POUT_FLOOR_DBM = 39.50     # 10W 管芯最低饱和功率底线门禁 (dBm)
+CO_TUNE_MIN_GAIN_DB = 8.50         # 大信号深饱和增益安全底线 (dB)
+CO_TUNE_WEIGHT_GAIN = 0.50         # 双核目标函数中 Gain 权重系数
+CO_TUNE_TL_W_MIN_MM = 0.45         # 全网微带微调宽度下限 (PCB 可加工性)
+CO_TUNE_TL_W_MAX_MM = 14.50        # 全网微带微调宽度上限 (单模传输极限)
+CO_TUNE_TL_L_MIN_MM = 0.50         # 全网微带微调长度下限 (mm)
+CO_TUNE_TL_L_MAX_MM = 15.00        # 全网微带微调长度上限 (mm)
+CO_TUNE_CMAES_MAX_ITERS = 30       # CMA-ES 赛道最大迭代代数
+CO_TUNE_LAMARCK_ROUNDS = 6         # 物理拉马克微调最大轮次 (纯粗调架构定稿 6 轮)
+
+# ======================================================================
+# 7. 阶段四 CSTL 连续不规则微带微观转化与 HFSS 3D 全波验证设置 (参数驱动 · 拒斥硬编码)
+# ======================================================================
+# 基板物理参数 (单一事实源注入 · Rogers RO4350B)
+SUB_ER = 3.66                       # 介质相对介电常数
+SUB_H_MM = 0.762                    # 介质厚度 (mm)
+COPPER_T_MM = 0.035                 # 铜箔厚度 (mm)
+SUB_TAND = 0.0037                   # 介质损耗角正切
+COPPER_COND = 5.813e7               # 铜电导率 (S/m)
+
+# 扫频与网格剖分完全由当前 TARGET_BAND 动态派生，支持任意宽频工况
+EM_SUBSTRATE_NAME = "Rogers4350B"   # 高频板材类型
+EM_SUBSTRATE_ER = SUB_ER            # 介质相对介电常数 (3.66)
+EM_SUBSTRATE_H_MM = SUB_H_MM        # 介质厚度 (0.762 mm)
+EM_SUBSTRATE_T_MM = COPPER_T_MM     # 铜箔厚度 (0.035 mm)
+EM_SUBSTRATE_TAND = SUB_TAND        # 介质损耗角正切 (0.0037)
+EM_SUBSTRATE_MARGIN_MM = 10.0       # 板框外扩安全距离 (mm)
+EM_AIRBOX_HEIGHT_MM = 15.0          # 辐射吸收空气盒子净空高度 (mm)
+EM_MAX_DELTA_S = 0.02               # HFSS 自适应网格剖分收敛门限
+EM_MAX_PASSES = 12                  # 自适应网格最大迭代步数
+EM_CSTL_FOURIER_ORDER = 2           # CSTL 傅里叶平滑微观阶数 (m=2)
+EM_EXE_PATH = r"D:\study\scientific research\HFSS\AnsysEM21.1\Win64\ansysedt.exe"

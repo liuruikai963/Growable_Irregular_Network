@@ -59,12 +59,13 @@ OBJ_KEYS = ("f1", "f2", "f3", "f4", "f5")
 def _operating_point_text() -> str:
     """提取当前 config 的关键工作点描述，作为出图/网表元数据"""
     try:
-        return (f"Pin={getattr(config, 'PIN_DBM', 30.0):.1f}dBm, "
+        f_min, f_max = config.TARGET_BAND
+        return (f"Pin={getattr(config, 'PIN_DBM', 27.0):.1f}dBm, "
                 f"VDS={getattr(config, 'VDS_VOLTAGE', 28.0):.1f}V, "
                 f"VGS={getattr(config, 'VGS_VOLTAGE', -2.7):.1f}V, "
-                f"Band={config.TARGET_BAND[0]}-{config.TARGET_BAND[1]}GHz")
+                f"Band={f_min:.1f}-{f_max:.1f}GHz")
     except Exception:
-        return "Pin=30.0dBm, VDS=28.0V, VGS=-2.7V, Band=1.8-3.6GHz"
+        return "Pin=27.0dBm, VDS=28.0V, VGS=-2.7V, Band=3.2-4.3GHz"
 
 
 # 全局自适应设计目标字典
@@ -140,10 +141,13 @@ def compute_aggregate_loss(cand: "OutputCandidate") -> float:
     # 动态提取各频点 PAE 计算带内跨度 (Chen 公式 5: max - min)
     band_paes = []
     if res:
-        for attr in ("pae_18", "pae_225", "pae_27", "pae_315", "pae_36"):
-            v = getattr(res, attr, None)
-            if v is not None and v > 0:
-                band_paes.append(float(v))
+        if getattr(res, "pae_list", None):
+            band_paes = [float(v) for v in res.pae_list if v > 0]
+        else:
+            for attr in ("pae_18", "pae_225", "pae_27", "pae_315", "pae_36"):
+                v = getattr(res, attr, None)
+                if v is not None and v > 0:
+                    band_paes.append(float(v))
     if not band_paes:
         band_paes = [pae_w, pae_min]
     pae_spread = max(band_paes) - min(band_paes)
@@ -523,10 +527,11 @@ def run_output_evolution(
     point_details = []
     if best_res:
         pin = getattr(config, 'PIN_DBM', 27.0)
-        pae_list = [getattr(best_res, f'pae_{k}', 0.0) for k in ('18', '225', '27', '315', '36')]
-        pout_list = [getattr(best_res, f'pout_{k}', 0.0) for k in ('18', '225', '27', '315', '36')]
-        pdc_list = [getattr(best_res, f'pdc_{k}', 0.0) for k in ('18', '225', '27', '315', '36')]
-        for f, pae, pout, pdc in zip(evaluator.hb_freqs, pae_list, pout_list, pdc_list):
+        pae_list = best_res.pae_list if getattr(best_res, 'pae_list', None) else [getattr(best_res, f'pae_{k}', 0.0) for k in ('18', '225', '27', '315', '36')]
+        pout_list = best_res.pout_list if getattr(best_res, 'pout_list', None) else [getattr(best_res, f'pout_{k}', 0.0) for k in ('18', '225', '27', '315', '36')]
+        pdc_list = best_res.pdc_list if getattr(best_res, 'pdc_list', None) else [getattr(best_res, f'pdc_{k}', 0.0) for k in ('18', '225', '27', '315', '36')]
+        freq_list = getattr(best_res, 'freq_list', None) or evaluator.hb_freqs
+        for f, pae, pout, pdc in zip(freq_list, pae_list, pout_list, pdc_list):
             if pout > 0:
                 pout_w = 10 ** ((pout - 30.0) / 10.0)
                 de = (pout_w / pdc * 100.0) if pdc > 0 else 0.0
