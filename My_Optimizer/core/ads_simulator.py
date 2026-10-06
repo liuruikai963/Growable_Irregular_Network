@@ -233,7 +233,7 @@ class ADSSimulator:
         if not freqs:
             return SimulationResult(success=False, error_msg="未能从数据集中解析出频点数据")
 
-        # 5. 计算目标频带内 (2.3 - 2.5 GHz) 性能与多目标损失
+        # 5. 计算目标频带内性能与多目标损失
         f_min, f_max = self.target_band
         in_band_s11 = [db for f, db in zip(freqs, s11_db) if f_min - 1e-4 <= f <= f_max + 1e-4]
         in_band_s21 = [db for f, db in zip(freqs, s21_db) if f_min - 1e-4 <= f <= f_max + 1e-4]

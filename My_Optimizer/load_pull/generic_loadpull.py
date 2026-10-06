@@ -57,29 +57,25 @@ def select_best_impedance(
     p_out_min_floor: float = 40.0,
 ) -> LoadPullPointResult:
     """
-    双轨自适应功率–效率折中准则（纯粹基于管芯实测包络，无任何硬写频段数字）：
-
-    1. 动态功率门槛：由该频点管芯实测最大可达 Pout 动态反解。
-       threshold = clamp(P_max_actual - 0.5, p_out_min_floor, 40.5)
-       - P_max_actual 越高（管芯增益充裕区）→ 门槛贴近 40.5 dBm，充分保底功率；
-       - P_max_actual 较低（管芯边缘回落区）→ 门槛自动下沉至额定底线，释放给 PAE。
-
-    2. Pareto 加权适应度：F = PAE + α * (Pout - p_out_min_floor)
-       - Pout 已达门槛时 α=0.5，轻轻向 PAE 倾斜；
-       - Pout 尚未达门槛时 α=8.0，强激励补功率。
-
-    完全由管芯自身实测物理极值驱动，不写死任何频率区间。
+    IEEE 顶刊标准功率扫描饱和负载牵引 (Power-Swept Saturated Load-Pull) 提取准则:
+    1. 门槛约束: 优先保证在功率扫描范围内能够达到额定饱和输出功率 (max_pout >= p_out_min_floor，即 >=10W);
+    2. 目标寻优: 在达标个体中，提取能够释放出的晶体管真实最大饱和效率 max_pae (彻底消除固定 Pin 导致的低频过驱动假象);
+    3. 同步回填: 将该阻抗点在饱和峰值处的 pae 与 pout 赋予 anchor 字段作为黄金靶标。
     """
-    p_max_actual = max(r.pout_at_anchor_pout for r in valid_res)
-    threshold = max(p_out_min_floor, min(40.5, p_max_actual - 0.5))
-    qualified = [r for r in valid_res if r.pout_at_anchor_pout >= threshold]
+    qualified = [r for r in valid_res if getattr(r, 'max_pout', r.pout_at_anchor_pout) >= p_out_min_floor]
     candidates = qualified if qualified else valid_res
 
     def _score(r: LoadPullPointResult) -> float:
-        alpha = 0.5 if r.pout_at_anchor_pout >= threshold else 8.0
-        return r.pae_at_anchor_pout + alpha * (r.pout_at_anchor_pout - p_out_min_floor)
+        m_pae = getattr(r, 'max_pae', r.pae_at_anchor_pout)
+        m_pout = getattr(r, 'max_pout', r.pout_at_anchor_pout)
+        alpha = 0.5 if m_pout >= p_out_min_floor else 8.0
+        return m_pae + alpha * (m_pout - p_out_min_floor)
 
-    return max(candidates, key=_score)
+    best = max(candidates, key=_score)
+    # 将饱和扫描极值赋给 anchor 字段，供上层流水线读取
+    best.pae_at_anchor_pout = getattr(best, 'max_pae', best.pae_at_anchor_pout)
+    best.pout_at_anchor_pout = getattr(best, 'max_pout', best.pout_at_anchor_pout)
+    return best
 
 
 def run_generic_loadpull(

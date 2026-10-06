@@ -61,7 +61,7 @@ TARGET_GRID_STEP_MAX_OHM = 1.0      # 目标轨迹允许的最大网格步进 (�
 TARGET_GUARD_AUTORESCAN = True      # 签名不符时是否自动重扫 (False 则直接硬失败)
 
 # 大信号 HB 功率扫描与 Load-Pull 锚点 (单一事实源注入)
-PIN_START = 24.0                    # 扫描起始功率 (dBm)
+PIN_START = 25.0                    # 扫描起始功率 (dBm)
 PIN_STOP = 33.0                     # 扫描终止功率 (dBm)
 PIN_STEP = 1.0                      # 扫描步进 (dBm)
 PIN_ANCHOR_PAE = 27.0               # 典型效率评估点
@@ -131,6 +131,8 @@ IN_WEIGHT_STAB = 100.0                 # 绝对稳定性一票否决权重
 # ======================================================================
 # 6. 阶段三双网合体双轨微调对标设置 (参数化单一事实源注入 · 拒斥硬编码 · 版本二十一 #40)
 # ======================================================================
+CO_TUNE_METHOD = "cmaes"           # 阶段三默认微调算法: "cmaes" (默认推荐 · 顶刊 CMA-ES 连续协方差协同微调) | "lamarck" | "dual_track"
+CO_TUNE_ENABLE_LAMARCK = False     # 是否启用拉马克微调 (遵照决策默认禁用拉马克，全流程锁定 CMA-ES)
 CO_TUNE_TARGET_PAE = 65.0          # PAE 期望目标门限 (%)
 CO_TUNE_POUT_FLOOR_DBM = 39.50     # 10W 管芯最低饱和功率底线门禁 (dBm)
 CO_TUNE_MIN_GAIN_DB = 8.50         # 大信号深饱和增益安全底线 (dB)

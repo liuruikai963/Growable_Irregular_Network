@@ -18,6 +18,7 @@ import copy
 import time
 import json
 import subprocess
+import math
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -29,6 +30,7 @@ for p in (MY_OPT_DIR, CORE_DIR, TOOLS_DIR):
         sys.path.insert(0, p)
 
 import config
+from version_manager import resolve_version_and_timestamp, version_label
 from circuit_graph import CircuitGraph, create_3port_input_skeleton
 from input_network_evaluator import InputNetworkEvaluator, InputNetworkResult, is_input_graph_geometrically_valid
 from physics_guided_operators import (
@@ -64,7 +66,7 @@ def evaluate_joint_hb(
     work_dir = os.path.join(MY_OPT_DIR, "runs", "joint_hb_verify")
     os.makedirs(work_dir, exist_ok=True)
 
-    p_start = pin_start if pin_start is not None else getattr(config, 'PIN_START', 24.0)
+    p_start = pin_start if pin_start is not None else getattr(config, 'PIN_START', 25.0)
     p_stop = pin_stop if pin_stop is not None else getattr(config, 'PIN_STOP', 33.0)
     p_step = pin_step if pin_step is not None else getattr(config, 'PIN_STEP', 1.0)
 
@@ -420,7 +422,7 @@ def run_track_input_cascade(
     print("\n--> [Step 2] 栅端超低阻大电容吸收 (3 TL: 闭式解析首段微带加宽中和感抗)...")
     g_step2 = curr_graph.clone()
     if 'TL_main' in g_step2.components:
-        f_c = (config.TARGET_BAND[0] + config.TARGET_BAND[1]) / 2.0
+        f_c = math.sqrt(float(config.TARGET_BAND[0]) * float(config.TARGET_BAND[1]))
         w_absorb = getattr(config, 'INPUT_TL_W_MAX_MM', 14.50)
         lg_absorb = lambda_g_mm(max(0.5, f_c), w_absorb)
         l_absorb = round(lg_absorb * 0.085, 3)  # 约 30°~35° 电长度作为吸收电容
@@ -483,6 +485,8 @@ def run_track_input_cascade(
     # --------------------------------------------------------------------------
     out_dir = os.path.join(MY_OPT_DIR, "results", "02_input_network")
     os.makedirs(out_dir, exist_ok=True)
+    json_file_path = os.path.join(out_dir, "input_summary.json")
+    v_str, v_lbl, timestamp = resolve_version_and_timestamp(json_file_path, default_start_version="v22")
 
     # 1. 导出 ADS 网表
     translator = ADSNetlistTranslator(
@@ -498,8 +502,8 @@ def run_track_input_cascade(
     header_lines = [
         "; ===========================================================================",
         "; Circuit: Optimal 3-Port Input Matching Network",
-        "; Version: v21 (版本二十一 · 修改点 #36 参数化闭环)",
-        f"; Timestamp: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
+        f"; Version: {v_str} ({v_lbl} · 参数化闭环)",
+        f"; Timestamp: {timestamp}",
         "; Optimization: Autonomous Pure Cascade Stepped-Impedance Growth (0 Stub)",
         f"; Substrate: Rogers RO4350B (H=0.762mm, Er=3.66, Mur=1.0)",
         f"; Operating Band: {config.TARGET_BAND[0]} - {config.TARGET_BAND[1]} GHz (5G NR n77)",
@@ -569,8 +573,9 @@ def run_track_input_cascade(
     summary_data = {
         "metadata": {
             "title": "Optimal 3-Port Input Matching Network Summary",
-            "version": "v21",
-            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "version": v_str,
+            "version_label": v_lbl,
+            "timestamp": timestamp,
             "target_band_ghz": list(config.TARGET_BAND),
             "substrate": "Rogers RO4350B (H=0.762mm, Er=3.66)",
             "architecture": "Cascade Stepped-Impedance Lines (0 Stub) + Dual Low-Pass Bias",
@@ -623,7 +628,6 @@ def run_track_input_cascade(
             }
         }
     }
-    json_file_path = os.path.join(out_dir, "input_summary.json")
     with open(json_file_path, "w", encoding="utf-8") as f:
         json.dump(summary_data, f, indent=2, ensure_ascii=False)
 
@@ -631,7 +635,7 @@ def run_track_input_cascade(
     img_file_path = os.path.join(out_dir, "best_input_3port_structure.png")
     legacy_img_path = os.path.join(out_dir, "best_input_2port_structure.png")
     try:
-        from My_Optimizer.tools.circuit_schematic_renderer import CircuitSchematicRenderer
+        from circuit_schematic_renderer import CircuitSchematicRenderer
         renderer = CircuitSchematicRenderer(dpi=300)
         renderer.render_from_file(net_file_path, img_file_path)
         renderer.render_from_file(net_file_path, legacy_img_path)

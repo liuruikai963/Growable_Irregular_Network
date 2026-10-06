@@ -40,8 +40,8 @@ except Exception:
 F0_GHZ = (TARGET_BAND[0] + TARGET_BAND[1]) / 2.0           # 核心中心频率 (GHz)
 HB_ORDER = 5            # 谐波平衡计算阶数
 
-# 3. 输入功率扫描设置
-PIN_START = 20.0        # 扫描起始功率 (dBm)
+# 3. 输入功率扫描设置 (顶刊标准饱和功率扫描覆盖区间)
+PIN_START = 25.0        # 扫描起始功率 (dBm)
 PIN_STOP = 33.0         # 扫描终止功率 (dBm)
 PIN_STEP = 1.0          # 扫描步进 (dBm)
 

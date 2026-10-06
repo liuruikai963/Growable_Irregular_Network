@@ -7,8 +7,15 @@ Section II-A: Circuit Graph Representation
 """
 
 import copy
+import os
 import sys
 from typing import Dict, List, Optional, Set, Tuple
+
+CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+PARENT_DIR = os.path.dirname(CURRENT_DIR)
+for _p in (CURRENT_DIR, PARENT_DIR):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 if sys.stdout:
     try:
@@ -466,11 +473,12 @@ def create_3port_skeleton() -> CircuitGraph:
     try:
         import config
         from microstrip import lambda_g_mm
+        import math
         cap_pn = getattr(config, "CAP_PART_NUMBER", "GRM1555C1H150GA01")
-        c_block_val = getattr(config, "C_BLOCK_PF", 15.0)
-        c_bypass_val = getattr(config, "C_BYPASS_PF", 15.0)
+        c_block_val = float(getattr(config, "C_BLOCK_PF", 15.0))
+        c_bypass_val = float(getattr(config, "C_BYPASS_PF", 15.0))
         band = getattr(config, "TARGET_BAND", (3.2, 4.3))
-        f_center = (band[0] + band[1]) / 2.0
+        f_center = math.sqrt(float(band[0]) * float(band[1]))
         # 主干单根初始骨架: 设定为约 35° 电长度 (~0.10 λg)
         l_main = round(lambda_g_mm(f_center, 4.02) * 0.100, 2)
         # 偏置初值: 约 45° 电长度 (~0.125 λg)
@@ -479,8 +487,8 @@ def create_3port_skeleton() -> CircuitGraph:
         cap_pn = "GRM1555C1H150GA01"
         c_block_val = 15.0
         c_bypass_val = 15.0
-        l_main = 5.40
-        l_bias = 6.48
+        l_main = 4.20
+        l_bias = 5.20
 
     c_block = ComponentNode(node_id="C_Block", comp_type="C", params={"C": c_block_val, "part_number": cap_pn, "package": "0402"}, is_locked=True)
     c_bypass = ComponentNode(node_id="C_Bypass", comp_type="C", params={"C": c_bypass_val, "part_number": cap_pn, "package": "0402"}, is_locked=True)
@@ -553,17 +561,25 @@ def create_3port_input_skeleton() -> CircuitGraph:
     # 2. 外围安全定桩元件 (锁定不可删除 · 参数化动态注入)
     try:
         import config
+        from microstrip import lambda_g_mm
+        import math
         cap_pn = getattr(config, "CAP_PART_NUMBER", "GRM1555C1H150GA01")
-        c_block_in_val = getattr(config, "IN_C_BLOCK_PF", 15.0)
-        c_byp_gate_val = getattr(config, "IN_C_BYPASS_PF", 15.0)
-        c_stab_val = getattr(config, "IN_C_STAB_PF", 47.0)
-        r_stab_val = getattr(config, "IN_R_STAB_OHM", 3.0)
+        c_block_in_val = float(getattr(config, "IN_C_BLOCK_PF", 15.0))
+        c_byp_gate_val = float(getattr(config, "IN_C_BYPASS_PF", 15.0))
+        c_stab_val = float(getattr(config, "IN_C_STAB_PF", 15.0))
+        r_stab_val = float(getattr(config, "IN_R_STAB_OHM", 3.0))
+        band_in = getattr(config, "TARGET_BAND", (3.2, 4.3))
+        f_center_in = math.sqrt(float(band_in[0]) * float(band_in[1]))
+        l_main_in = round(lambda_g_mm(f_center_in, 1.66) * 0.100, 2)
+        l_bias_in = round(lambda_g_mm(f_center_in, 0.60) * 0.125, 2)
     except Exception:
         cap_pn = "GRM1555C1H150GA01"
         c_block_in_val = 15.0
         c_byp_gate_val = 15.0
-        c_stab_val = 47.0
+        c_stab_val = 15.0
         r_stab_val = 3.0
+        l_main_in = 4.20
+        l_bias_in = 5.60
 
     c_block = ComponentNode(node_id="C_Block_In", comp_type="C", params={"C": c_block_in_val, "part_number": cap_pn, "package": "0402"}, is_locked=True)
     c_bypass = ComponentNode(node_id="C_Bypass_Gate", comp_type="C", params={"C": c_byp_gate_val, "part_number": cap_pn, "package": "0402"}, is_locked=True)
@@ -575,8 +591,8 @@ def create_3port_input_skeleton() -> CircuitGraph:
     g.add_component(c_stab)
 
     # 3. 初始自生长微带 (严格 2 根微带起步, 拒斥预制阶梯初值)
-    tl_main = ComponentNode(node_id="TL_main", comp_type="TL", params={"W": 1.66, "L": 10.0})
-    tl_bias = ComponentNode(node_id="TL_bias", comp_type="TL", params={"W": 0.60, "L": 15.4})
+    tl_main = ComponentNode(node_id="TL_main", comp_type="TL", params={"W": 1.66, "L": l_main_in})
+    tl_bias = ComponentNode(node_id="TL_bias", comp_type="TL", params={"W": 0.60, "L": l_bias_in})
     g.add_component(tl_main)
     g.add_component(tl_bias)
 

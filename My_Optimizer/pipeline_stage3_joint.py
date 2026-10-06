@@ -193,7 +193,7 @@ def _eval_joint_circuit(
     with open(tmp_out, "w", encoding="utf-8") as f:
         f.write(out_text)
 
-    p_start = getattr(config, "PIN_START", 24.0)
+    p_start = getattr(config, "PIN_START", 25.0)
     p_stop = getattr(config, "PIN_STOP", 33.0)
     p_step = getattr(config, "PIN_STEP", 1.0)
 
@@ -591,9 +591,10 @@ def run_joint_eval(
     output_net_path: Optional[str] = None,
     out_dir: Optional[str] = None,
     freqs_ghz: Optional[Tuple[float, ...]] = None,
-    enable_dual_track: bool = True
+    enable_cotune: bool = True,
+    force_dual_track: bool = False
 ) -> Optional[Dict[str, Any]]:
-    """双网合体双轨微调巅峰对标与整机大信号终验全流程"""
+    """双网合体协同微调与整机大信号终验全流程 (默认锁定 CMA-ES 连续协同微调)"""
     if out_dir is None:
         out_dir = os.path.join(CURRENT_DIR, "results", "03_joint_evaluation")
     os.makedirs(out_dir, exist_ok=True)
@@ -609,14 +610,14 @@ def run_joint_eval(
     if freqs_ghz is None:
         freqs_ghz = _get_target_freqs()
 
-    p_start = getattr(config, "PIN_START", 24.0)
+    p_start = getattr(config, "PIN_START", 25.0)
     p_stop = getattr(config, "PIN_STOP", 33.0)
     p_step = getattr(config, "PIN_STEP", 1.0)
     vds = getattr(config, "VDS_VOLTAGE", 28.0)
     vgs = getattr(config, "VGS_VOLTAGE", -2.7)
 
     print("=" * 86)
-    print("  My_Optimizer —— 阶段三: 双网合体全动态双轨微调对标与整机终验")
+    print("  My_Optimizer —— 阶段三: 双网合体全动态微调与整机终验")
     print(f"  输入初始网表: {input_net}")
     print(f"  输出初始网表: {output_net}")
     print(f"  5 黄金频点联合: {freqs_ghz} GHz | CW 饱和追踪区间: [{p_start:.1f}, {p_stop:.1f}] dBm")
@@ -647,42 +648,67 @@ def run_joint_eval(
     track_a_res = {}
     track_b_res = {}
 
-    if enable_dual_track:
+    if not enable_cotune:
+        winner_track = "Baseline Direct Evaluation"
+    else:
         work_cotune = os.path.join(CURRENT_DIR, "runs", "dual_track_cotune")
         os.makedirs(work_cotune, exist_ok=True)
 
-        # 1. 运行赛道 A (Chen 顶刊原生 CMA-ES)
-        cma_max_iters = getattr(config, "CO_TUNE_CMAES_MAX_ITERS", 30)
-        track_a_res = run_track_a_cmaes(input_net, output_net, work_cotune, max_iters=cma_max_iters)
+        cotune_mode = getattr(config, "CO_TUNE_METHOD", "cmaes").lower()
+        enable_lamarck = getattr(config, "CO_TUNE_ENABLE_LAMARCK", False)
 
-        # 2. 运行赛道 B (本项目自研 物理拉马克 2D)
-        lam_max_rounds = getattr(config, "CO_TUNE_LAMARCK_ROUNDS", 6)
-        track_b_res = run_track_b_lamarck(input_net, output_net, work_cotune, max_rounds=lam_max_rounds)
+        # 判定是否执行双轨对标 (需显式开启 force_dual_track 且 enable_lamarck 为 True)
+        if force_dual_track and enable_lamarck:
+            print("\n" + "=" * 86)
+            print("  ★ [阶段三] 显式启动双轨对标: Track A (CMA-ES) vs Track B (拉马克 2D)")
+            print("=" * 86)
+            cma_max_iters = getattr(config, "CO_TUNE_CMAES_MAX_ITERS", 30)
+            track_a_res = run_track_a_cmaes(input_net, output_net, work_cotune, max_iters=cma_max_iters)
+            lam_max_rounds = getattr(config, "CO_TUNE_LAMARCK_ROUNDS", 6)
+            track_b_res = run_track_b_lamarck(input_net, output_net, work_cotune, max_rounds=lam_max_rounds)
 
-        # 3. 裁决最终优胜者 (以综合效用得分 Score 判定)
-        score_a = track_a_res.get("tuned_score", -999.0)
-        score_b = track_b_res.get("tuned_score", -999.0)
+            score_a = track_a_res.get("tuned_score", -999.0)
+            score_b = track_b_res.get("tuned_score", -999.0)
+            if score_b >= score_a:
+                winner_track = "Track B (Physics Lamarckian 2D)"
+                best_final_in = track_b_res["in_net"]
+                best_final_out = track_b_res["out_net"]
+                print(f"\n  ★ [对标裁决] 赛道 B (拉马克 2D, Score={score_b:.2f}) 战胜 赛道 A (CMA-ES, Score={score_a:.2f})！")
+            else:
+                winner_track = "Track A (Chen CMA-ES)"
+                best_final_in = track_a_res["in_net"]
+                best_final_out = track_a_res["out_net"]
+                print(f"\n  ★ [对标裁决] 赛道 A (CMA-ES, Score={score_a:.2f}) 战胜 赛道 B (拉马克 2D, Score={score_b:.2f})！")
 
-        if score_b >= score_a:
+        elif cotune_mode == "lamarck" and enable_lamarck:
+            print("\n" + "=" * 86)
+            print("  ★ [阶段三] 运行单一算法: Track B (物理拉马克 2D 坐标轮换)")
+            print("=" * 86)
+            lam_max_rounds = getattr(config, "CO_TUNE_LAMARCK_ROUNDS", 6)
+            track_b_res = run_track_b_lamarck(input_net, output_net, work_cotune, max_rounds=lam_max_rounds)
             winner_track = "Track B (Physics Lamarckian 2D)"
             best_final_in = track_b_res["in_net"]
             best_final_out = track_b_res["out_net"]
-            print(f"\n  ★ [对标裁决] 赛道 B (拉马克 2D, Score={score_b:.2f}) 战胜 赛道 A (CMA-ES, Score={score_a:.2f})！")
+
         else:
+            # 默认官方标准模式: 仅运行 CMA-ES 连续协方差协同微调 (遵照决策默认禁用拉马克)
+            print("\n" + "=" * 86)
+            print("  ★ [阶段三微调] 采用默认标准微调引擎: Track A (Chen 原生 CMA-ES 连续协方差协同微调)")
+            print("  ★ 说明: 物理拉马克 2D 已按项目决策停用，全流程默认锁定 CMA-ES 深化微调")
+            print("=" * 86)
+            cma_max_iters = getattr(config, "CO_TUNE_CMAES_MAX_ITERS", 30)
+            track_a_res = run_track_a_cmaes(input_net, output_net, work_cotune, max_iters=cma_max_iters)
             winner_track = "Track A (Chen CMA-ES)"
             best_final_in = track_a_res["in_net"]
             best_final_out = track_a_res["out_net"]
-            print(f"\n  ★ [对标裁决] 赛道 A (CMA-ES, Score={score_a:.2f}) 战胜 赛道 B (拉马克 2D, Score={score_b:.2f})！")
 
-        # 将优胜者保存为最终联合冠军网表
+        # 将微调优胜者保存为最终联合网表
         best_joint_in = os.path.join(out_dir, "best_joint_input_circuit.net")
         best_joint_out = os.path.join(out_dir, "best_joint_output_circuit.net")
         shutil.copy2(best_final_in, best_joint_in)
         shutil.copy2(best_final_out, best_joint_out)
         input_net = best_joint_in
         output_net = best_joint_out
-    else:
-        winner_track = "Baseline Direct Evaluation"
 
     # 4. 执行终极双网同口径全指标终验
     print("\n  [终验 1/2] 提取整机全频带小信号 S 参数与 Rollett K 稳定因子...", flush=True)
@@ -735,7 +761,7 @@ def run_joint_eval(
     report_lines.append(f"对标胜出方案: {winner_track}")
     report_lines.append("")
 
-    if enable_dual_track and track_a_res and track_b_res:
+    if track_a_res and track_b_res:
         report_lines.append("【双轨 A/B 巅峰对标大表】")
         report_lines.append(f"  {'考核维度与指标':<25} | {'赛道 A: Chen 原生 (CMA-ES)':<28} | {'赛道 B: 本项目自研 (拉马克 2D)':<28} | 优势胜出方")
         report_lines.append("  " + "-" * 25 + "-+-" + "-" * 28 + "-+-" + "-" * 28 + "-+-" + "-" * 15)
@@ -767,6 +793,17 @@ def run_joint_eval(
         score_a_str = f"{track_a_res.get('tuned_score', 0):.2f}"
         score_b_str = f"{track_b_res.get('tuned_score', 0):.2f}"
         report_lines.append(f"  {'双核综合效用 Score':<25} | {score_a_str:<28} | {score_b_str:<28} | {win_pae_m}")
+        report_lines.append("")
+    elif track_a_res:
+        report_lines.append("【阶段三: CMA-ES 协同微调收敛指标 (默认微调引擎)】")
+        report_lines.append(f"  微调方案                  : Track A (Chen 原生 CMA-ES 连续协方差协同微调)")
+        report_lines.append(f"  ADS 仿真总调用次数        : {track_a_res.get('sim_calls', 0)}")
+        report_lines.append(f"  端到端收敛耗时            : {track_a_res.get('elapsed_sec', 0):.1f} s")
+        report_lines.append(f"  微调前平均 PAE            : {track_a_res.get('base_pae_mean', 0):.2f} %")
+        report_lines.append(f"  微调后平均 PAE            : {track_a_res.get('tuned_pae_mean', 0):.2f} % (Δ = {track_a_res.get('delta_pae_mean', 0):+.2f} %)")
+        report_lines.append(f"  微调后最劣频点 PAE        : {track_a_res.get('tuned_pae_min', 0):.2f} %")
+        report_lines.append(f"  微调后最低饱和功率 Psat   : {track_a_res.get('tuned_pout_min', 0):.2f} dBm")
+        report_lines.append(f"  双核综合效用 Score        : {track_a_res.get('tuned_score', 0):.2f}")
         report_lines.append("")
 
     report_lines.append("【五黄金频点终验证实真值】")
@@ -860,11 +897,12 @@ def run_joint_eval(
 
 if __name__ == "__main__":
     import argparse
-    parser = argparse.ArgumentParser(description="双网合体全动态自适应双轨微调巅峰对标与整机终验")
+    parser = argparse.ArgumentParser(description="双网合体全动态自适应协同微调与整机终验 (默认锁定 CMA-ES)")
     parser.add_argument("--input-net", default=None, help="输入网表路径")
     parser.add_argument("--output-net", default=None, help="输出网表路径")
     parser.add_argument("--out-dir", default=None, help="输出目录")
     parser.add_argument("--no-cotune", action="store_true", help="禁用协同微调，仅做纯终验")
+    parser.add_argument("--dual-track", action="store_true", help="显式启用双轨对标 (CMA-ES vs 拉马克 2D)")
     parser.add_argument("--track-b-only", action="store_true", help="单独运行赛道 B (物理拉马克微调测试)")
     args = parser.parse_args()
 
@@ -882,5 +920,6 @@ if __name__ == "__main__":
             input_net_path=args.input_net,
             output_net_path=args.output_net,
             out_dir=args.out_dir,
-            enable_dual_track=not args.no_cotune
+            enable_cotune=not args.no_cotune,
+            force_dual_track=args.dual_track
         )

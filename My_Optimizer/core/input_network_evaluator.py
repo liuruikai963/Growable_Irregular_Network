@@ -198,8 +198,8 @@ class InputNetworkEvaluator:
                 gamma_match_db = 20.0 * math.log10(gamma_match)
                 in_band_gamma_match_db.append(gamma_match_db)
 
-                # 计划 2: 正斜率增益预加重目标 S21_target(f) = -1.0 + 0.8 * (f - 3.2) / (4.3 - 3.2)
-                # 3.2 GHz 目标 -1.0 dB (容许失配以平坦整机增益), 4.3 GHz 目标 -0.2 dB (冲刺极限以对冲管芯滚降)
+                # 广义正斜率增益预加重目标: S21_target(f) 从带内低端到高端单调爬升
+                # 低端容许适度失配以平坦整机增益，高端冲刺极限以对冲管芯非线性滚降
                 frac = (f - f_low) / max(0.1, (f_high - f_low))
                 s21_target_f = -1.0 + 0.8 * frac
                 # 若实际 S21 显著低于倾斜目标则惩罚

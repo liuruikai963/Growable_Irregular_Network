@@ -20,6 +20,7 @@ run_full_pipeline.py —— 三阶段一键闭环流水线总入口
 
 import os
 import sys
+import shutil
 import subprocess
 import argparse
 import json

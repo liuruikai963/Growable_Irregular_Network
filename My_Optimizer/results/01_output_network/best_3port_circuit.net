@@ -1,13 +1,13 @@
 ; ===========================================================================
 ; Circuit: Optimal 3-Port Output Matching Network
 ; Version: v20 (版本二十)
-; Timestamp: 2026-10-03 10:40:10
+; Timestamp: 2026-10-06 13:18:01
 ; Optimization: Autonomous Growth & Directed Synthesis
 ; Substrate: Rogers RO4350B (H=0.762mm, Er=3.66, Mur=1.0)
 ; Lineage: Det_sis_interleaved
-; Origin Action: SIS双维微调(root-0.3mm,pad-0.6mm)
+; Origin Action: 全网协同微调(trunk*1.00,root-0.2mm,pad-0.4mm)
 ; Architecture: Interleaved Stepped-Impedance Stub (SIS) Co-Evolution
-; PAE Weighted (%): 69.93
+; PAE Weighted (%): 70.86
 ; Operating Point: Pin=27.0dBm, VDS=28.0V, VGS=-2.7V, Band=3.2-4.3GHz
 ; ===========================================================================
 ; ===========================================================
@@ -24,16 +24,16 @@ Port:P2 N_P2 0 Num=2 Z=50.0000
 Port:P3 N_P3 0 Num=3 Z=50.0
 
 ; --- 3. 微带与电容元件 (MLIN, C) ---
-C:C_Block net_N_main_rf N_P2 C=8.200 pF
-C:C_Bypass N_P3 0 C=15.000 pF
-MLIN:TL_main N_P1 net_N_step_fwd_2_7 W=9.037 mm L=4.026 mm Subst="MSub1"
-MLIN:TL_bias N_P1 net_N_bias_lp_6 W=0.900 mm L=3.913 mm Subst="MSub1"
-MLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.095 mm L=2.137 mm Subst="MSub1"
-MLIN:TL_fwd_4 net_N_step_fwd_2_7 net_N_step_fwd_3_10 W=5.859 mm L=4.597 mm Subst="MSub1"
-MLIN:TL_sis_root_5 net_N_step_fwd_2_7 net_N_sis_mid_8 W=1.062 mm L=1.500 mm Subst="MSub1"
-MLIN:TL_sis_pad_6 net_N_sis_mid_8 net_N_open_sis_9 W=2.645 mm L=2.000 mm Subst="MSub1"
-MLIN:TL_fwd_7 net_N_step_fwd_3_10 net_N_step_fwd_4_11 W=4.086 mm L=6.001 mm Subst="MSub1"
-MLIN:TL_fwd_8 net_N_step_fwd_4_11 net_N_main_rf W=2.612 mm L=7.442 mm Subst="MSub1"
+C:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
+C:C_Bypass N_P3 0 C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
+MLIN:TL_main N_P1 net_N_pre_step_1_7 W=8.600 mm L=4.762 mm Subst="MSub1"
+MLIN:TL_bias N_P1 net_N_bias_lp_6 W=0.900 mm L=3.690 mm Subst="MSub1"
+MLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=3.520 mm L=2.430 mm Subst="MSub1"
+MLIN:TL_pre_2_4 net_N_pre_step_1_7 net_N_decouple_stub_mount W=5.786 mm L=6.155 mm Subst="MSub1"
+MLIN:TL_trunk_bridge_5 net_N_decouple_stub_mount net_N_step_fwd_4_10 W=3.819 mm L=5.077 mm Subst="MSub1"
+MLIN:TL_sis_root_6 net_N_decouple_stub_mount net_N_sis_mid_8 W=0.800 mm L=1.500 mm Subst="MSub1"
+MLIN:TL_sis_pad_7 net_N_sis_mid_8 net_N_open_sis_9 W=3.045 mm L=2.000 mm Subst="MSub1"
+MLIN:TL_fwd_8 net_N_step_fwd_4_10 net_N_main_rf W=3.042 mm L=8.303 mm Subst="MSub1"
 
 ; --- 4. 仿真控制器 (S_Param) ---
 SweepPlan:Plan1 Start=2.8 GHz Stop=4.8 GHz Step=0.05 GHz

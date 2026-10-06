@@ -12,6 +12,7 @@ Feedback: 提取漏极输入阻抗与非线性波形状态，反哺给创新点�
 import os
 import sys
 import copy
+import math
 from dataclasses import dataclass, field
 from typing import Dict, Optional, Tuple, List, Any
 
@@ -64,30 +65,17 @@ class MultiFidelityResult:
     pae_at_33: float = 0.0
     pout_at_33: float = 0.0
     pdc_at_33: float = 0.0
-    pdc_18: float = 0.0
-    pdc_225: float = 0.0
-    pdc_27: float = 0.0
-    pdc_315: float = 0.0
-    pdc_36: float = 0.0
     pdc_max: float = 0.0
-    pae_18: float = 0.0
-    pae_225: float = 0.0
-    pae_27: float = 0.0
-    pae_315: float = 0.0
-    pae_36: float = 0.0
     pae_weighted: float = 0.0
     pae_avg: float = 0.0
     pae_band_min: float = 0.0
     pout_min: float = 0.0
-    pout_18: float = 0.0
-    pout_225: float = 0.0
-    pout_27: float = 0.0
-    pout_315: float = 0.0
-    pout_36: float = 0.0
     pae_list: List[float] = field(default_factory=list)
     pout_list: List[float] = field(default_factory=list)
     pdc_list: List[float] = field(default_factory=list)
+    pin_selected_list: List[float] = field(default_factory=list)
     freq_list: List[float] = field(default_factory=list)
+    zh2_list: List[float] = field(default_factory=list)
     
     # 物理反哺标志
     harmonic_trap_needed: bool = False
@@ -171,7 +159,7 @@ class MultiFidelityEvaluator:
             round(f_min + 0.75 * span, 4),
             round(f_max, 4),
         )
-        self.f_center = (f_min + f_max) / 2.0
+        self.f_center = round(math.sqrt(f_min * f_max), 4)
         self._eval_cache: dict = {}      # 评估结果哈希缓存
 
         f_start = getattr(config, 'F_START', round(f_min - 0.2 * span, 2))
@@ -381,29 +369,11 @@ class MultiFidelityEvaluator:
         pouts = [r.pout_at_33 if r.success else -99.0 for r in hb_point_results]
         pdcs = [r.pdc_at_33 if r.success else 0.0 for r in hb_point_results]
 
-        pae_18 = paes[0] if len(paes) > 0 else 0.0
-        pae_225 = paes[1] if len(paes) > 1 else 0.0
-        pae_27 = paes[2] if len(paes) > 2 else 0.0
-        pae_315 = paes[3] if len(paes) > 3 else 0.0
-        pae_36 = paes[4] if len(paes) > 4 else 0.0
-
-        pout_18 = pouts[0] if len(pouts) > 0 else -99.0
-        pout_225 = pouts[1] if len(pouts) > 1 else -99.0
-        pout_27 = pouts[2] if len(pouts) > 2 else -99.0
-        pout_315 = pouts[3] if len(pouts) > 3 else -99.0
-        pout_36 = pouts[4] if len(pouts) > 4 else -99.0
-
-        pdc_18 = pdcs[0] if len(pdcs) > 0 else 0.0
-        pdc_225 = pdcs[1] if len(pdcs) > 1 else 0.0
-        pdc_27 = pdcs[2] if len(pdcs) > 2 else 0.0
-        pdc_315 = pdcs[3] if len(pdcs) > 3 else 0.0
-        pdc_36 = pdcs[4] if len(pdcs) > 4 else 0.0
-
         # 5 频点加权与算术平均指标 (优化过程保持加权驱动，汇报统计提供客观平均)
         weights = [0.15, 0.20, 0.30, 0.20, 0.15]
         pae_weighted = sum(w * p for w, p in zip(weights, paes))
         pae_avg = sum(paes) / len(paes) if paes else 0.0
-        pout_min = min(pouts)
+        pout_min = min(pouts) if pouts else -99.0
         pdc_weighted = sum(w * p for w, p in zip(weights, pdcs))
 
         # 4. 计算 NSGA-II 纯客观物理多目标向量与约束违背量
@@ -548,26 +518,11 @@ class MultiFidelityEvaluator:
             pae_at_33=pae_weighted,
             pout_at_33=pout_min,
             pdc_at_33=pdc_weighted,
-            pdc_18=pdc_18,
-            pdc_225=pdc_225,
-            pdc_27=pdc_27,
-            pdc_315=pdc_315,
-            pdc_36=pdc_36,
-            pdc_max=max(pdc_18, pdc_225, pdc_27, pdc_315, pdc_36),
-            pae_18=pae_18,
-            pae_225=pae_225,
-            pae_27=pae_27,
-            pae_315=pae_315,
-            pae_36=pae_36,
+            pdc_max=max(pdcs) if pdcs else 0.0,
             pae_weighted=pae_weighted,
             pae_avg=round(pae_avg, 3),
             pae_band_min=pae_band_min,
             pout_min=pout_min,
-            pout_18=pout_18,
-            pout_225=pout_225,
-            pout_27=pout_27,
-            pout_315=pout_315,
-            pout_36=pout_36,
             harmonic_trap_needed=harmonic_trap_needed,
             mismatch_profile=mismatch_profile,
             z_drain_f0_by_freq=z_f0_by_freq,
@@ -577,7 +532,9 @@ class MultiFidelityEvaluator:
             pae_list=paes,
             pout_list=pouts,
             pdc_list=pdcs,
-            freq_list=list(self.hb_freqs)
+            pin_selected_list=[getattr(r, 'selected_pin', 27.0) for r in hb_point_results],
+            freq_list=list(self.hb_freqs),
+            zh2_list=zh2_vals
         )
         self._eval_cache[sig] = copy.deepcopy(final_res)
         return final_res

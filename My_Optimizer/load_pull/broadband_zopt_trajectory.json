@@ -12,7 +12,7 @@
       4.3
     ],
     "grid_step_ohm": 0.5,
-    "scan_time": "2026-10-02 13:45:54",
+    "scan_time": "2026-10-06 12:06:27",
     "generating_script": "generic_loadpull.py",
     "band": [
       3.2,
@@ -23,48 +23,48 @@
   "trajectory": [
     {
       "freq_ghz": 3.2,
-      "r_opt": 13.5,
-      "x_opt": 7.5,
-      "z_opt_str": "13.50 + j7.50 Ohm",
-      "pae_percent": 62.23,
-      "pout_dbm": 40.01,
-      "pdc_watts": 15.9
+      "r_opt": 11.5,
+      "x_opt": 9.5,
+      "z_opt_str": "11.50 + j9.50 Ohm",
+      "pae_percent": 75.7,
+      "pout_dbm": 41.01,
+      "pdc_watts": 13.91
     },
     {
       "freq_ghz": 3.475,
-      "r_opt": 12.0,
-      "x_opt": 7.0,
-      "z_opt_str": "12.00 + j7.00 Ohm",
-      "pae_percent": 69.34,
-      "pout_dbm": 40.52,
-      "pdc_watts": 15.92
+      "r_opt": 11.0,
+      "x_opt": 5.5,
+      "z_opt_str": "11.00 + j5.50 Ohm",
+      "pae_percent": 74.6,
+      "pout_dbm": 41.69,
+      "pdc_watts": 16.94
     },
     {
       "freq_ghz": 3.75,
-      "r_opt": 10.0,
-      "x_opt": 5.0,
-      "z_opt_str": "10.00 + j5.00 Ohm",
-      "pae_percent": 70.71,
-      "pout_dbm": 40.51,
-      "pdc_watts": 15.52
+      "r_opt": 10.5,
+      "x_opt": 3.5,
+      "z_opt_str": "10.50 + j3.50 Ohm",
+      "pae_percent": 73.77,
+      "pout_dbm": 41.76,
+      "pdc_watts": 17.33
     },
     {
       "freq_ghz": 4.025,
       "r_opt": 10.5,
-      "x_opt": 2.5,
-      "z_opt_str": "10.50 + j2.50 Ohm",
-      "pae_percent": 68.51,
-      "pout_dbm": 40.52,
-      "pdc_watts": 16.03
+      "x_opt": 1.5,
+      "z_opt_str": "10.50 + j1.50 Ohm",
+      "pae_percent": 73.46,
+      "pout_dbm": 41.81,
+      "pdc_watts": 16.98
     },
     {
       "freq_ghz": 4.3,
-      "r_opt": 12.0,
-      "x_opt": 1.5,
-      "z_opt_str": "12.00 + j1.50 Ohm",
-      "pae_percent": 64.73,
-      "pout_dbm": 40.19,
-      "pdc_watts": 15.71
+      "r_opt": 10.5,
+      "x_opt": -1.0,
+      "z_opt_str": "10.50 + j-1.00 Ohm",
+      "pae_percent": 73.24,
+      "pout_dbm": 41.98,
+      "pdc_watts": 17.04
     }
   ]
 }

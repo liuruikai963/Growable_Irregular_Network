@@ -689,11 +689,11 @@ li {
 <p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>2.</b> <b>消融 B（CSTL 连续平滑贡献）</b>：保留演化算法但旁路 CSTL 轮廓柔化，采用传统离散阶梯微带拼接。全波仿真表明其主通路插损恶化至 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02212;</mo><mn>0.45</mn><mtext>&#x000A0;dB</mtext></mrow></math></span>，大信号峰值 PAE 下降约 3.5%，证实了 CSTL 连续平滑对抑制高频寄生损耗的工程增益；</p>
 <p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>3.</b> <b>消融 C（双层模因拉马克微调贡献）</b>：关闭内层极速参数微调器。演化曲线出现振荡，部分优良拓扑因微米级参数微偏未能充分释放性能，验证了拉马克局部微调对提升演化搜索鲁棒性的辅助作用。</p>
 <h3 class="ieee-h2">E. 权威国际前沿成果横向对标 (Benchmarking with State-of-the-Art Works)</h3>
-<p>图 9 给出了依据 IEEE Transactions on Microwave Theory and Techniques (T-MTT) 出版标准生成的横向对标大表高清图。表中横轴列 11 项核心量化指标，纵轴列国际权威流派与本工作的各版本方案（涵盖 He 等 2026、Chen 等 2026、This Work 上一版本与 This Work 最新版本）。</p>
+<p>图 9 给出了依据 IEEE Transactions on Microwave Theory and Techniques (T-MTT) 顶刊标准生成的官方综合对标大表（TABLE II）高清图。严格采用横向 9 列量化指标体系（含小信号增益与大信号饱和增益独立并列），纵向锁定 Pablo 等 [10]、AI 像素化组 [11]、Chen 等 [8] 与本课题最新成果展开同台严密对比。</p>
 
 <div class="fig-wide">
     <img src="figures/fig9_benchmark_table.png" alt="图 9: IEEE 顶刊标准横向对标大表" />
-    <div class="fig-caption"><b>图 9.</b> IEEE Transactions 期刊标准横向对标大表：覆盖工作频段、饱和功率、附加效率、增益、S参数匹配与元件规模等 11 项量化指标，与国内外权威学术流派全面横向对标。</div>
+    <div class="fig-caption"><b>图 9.</b> IEEE Transactions 期刊标准综合对标大表：覆盖晶体管型号、设计范式、工作频段[相对带宽]、饱和功率、峰值PAE、效率范围以及小信号/饱和双增益等 9 项权威指标。</div>
 </div>
 <p>从图 9 权威实测与全波数据对比中，可以归纳出本文提出的技术方案的核心技术亮点：</p>
 <p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>1.</b> <b>超宽带与高效率协同</b>：在 <b>1.8–3.6 GHz</b> 超宽频段（相对带宽 66.7%）内，本文实现了最低 <b><span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>41.31</mn><mtext>&#x000A0;dBm</mtext></mrow></math></span></b>（峰值 <b><span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>42.24</mn><mtext>&#x000A0;dBm</mtext></mrow></math></span></b>）的充沛饱和输出功率；带内峰值 PAE 达到 <b><span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>74.21</mn><mi>&#x00025;</mi></mrow></math></span></b>，全频带加权综合 PAE 达 <b><span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>69.27</mn><mi>&#x00025;</mi></mrow></math></span></b>，在宽频带范围内保持了优良的能效表现；</p>

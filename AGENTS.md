@@ -9,11 +9,12 @@
 不得直接修改用户的原始 ADS 导师工程或自有基准工程；自动化代码和派生文件写入本工作区。需要修改或复制外部工程时先明确目标并获得所需权限。
 
 ## 学术技能自主按需调用规范
-本机全局已部署三大核心科研技能组（`academic-pipeline`, `academic-paper-reviewer`, `academic-paper`, `deep-research`, `nature-academic-search`, `aris-auto-review-loop`, `aris-novelty-check`）。在日常交互中无需用户每次指令，应根据任务场景主动按需调用：
+本机全局与工作区已部署核心科研技能组（`academic-pipeline`, `academic-paper-reviewer`, `academic-paper`, `deep-research`, `nature-academic-search`, `aris-auto-review-loop`, `aris-novelty-check`, `humanizer-zh`, `humanizer`, `stop-academic-slop`）。在日常交互中无需用户每次指令，应根据任务场景主动按需调用：
 1. **阶段规划与方案设计**：自动应用 `academic-pipeline` 严密界定研究假设、输入输出约束与阶段里程碑；
 2. **实验自查与逻辑审查**：自动应用 `academic-paper-reviewer` 模拟 IEEE 审稿人视角，对基准数据、增量有效性和消融实验进行批判性挑刺；
 3. **仿真批量运行与质控**：自动应用 `aris-auto-review-loop` 规则，监督 ADS/HFSS 仿真的收敛性与截断误差，防止虚假优化与弱基准；
-4. **文献检索与引用核验**：自动应用 `nature-academic-search` 真实核查参考文献真实性与引文图谱。
+4. **文献检索与引用核验**：自动应用 `nature-academic-search` 真实核查参考文献真实性与引文图谱；
+5. **双语论文撰写与学术去 AI 化**：凡撰写、修改、润色学术论文正文、摘要与图表说明时，强制联动调用 `humanizer-zh`（中文脱水）、`humanizer`（英文脱水）与 `stop-academic-slop`（工科物理定锚），彻底消除中英文 AI 生成痕迹与空洞八股，确保工科物理表达硬核纯粹。
 
 ## 工作留痕与工作日志自动化铁律 (Work-Logger Iron Rule)
 项目负责人：**柳锐凯**。
@@ -80,6 +81,19 @@
    - 后续所有方法论推演、算法重构、图表更新与消融实验，统一且优先在中文版上迭代深耕，待中文版经导师与柳锐凯终极评审定稿后，方统一启动英文翻译（届时直接调用柳锐凯专用本地翻译软件：`D:\study\research\text\translate`）。
 3. **版本冻结铁律（不擅自修改）**：
    - 已经用户确认生成的 PDF 版本直接冻结归档，未经用户明确要求与指示，严禁自主篡改已生成的正文、结论与图表结构。
+4. **论文撰写去 AI 味道三技能联动铁律 (Three-Skill Anti-AI Writing Iron Rule)**：
+   - 凡用户（柳锐凯）要求**撰写、扩写、修改或润色论文（包括中英文正文、摘要、引言、机理与结论等任何学术文本）时，AI 助手必须强制联动调用以下三大去 AI 味专属技能**：
+     - **技能一：`humanizer-zh`（中文去 AI 八股与本土化脱水）**：
+       - **核心职责**：依照 31 个中文去 AI 病理检查点（A–F 类），专攻中文稿件。彻底消灭“进行+动词”（“进行优化”→“优化”）、长定语层叠的“的”、假对比（“不仅……更是……”）、宣传式假拔高（“彰显了……”、“标志着新时代”）、四字成语机械堆叠、“随着……的发展”式万能引言八股与套话收尾；严禁润色时编造数据，坚决保真作者科学立场与证据边界；
+     - **技能二：`humanizer`（英文原生去 AI 八股与自然语流调校）**：
+       - **核心职责**：依照 25 个英文模式规则（A–E 类），专攻英文稿件与英译终稿。彻底清洗 *delve into, tapestry, testament to, beacon, pivotal, crucial* 等 AI 高频指纹词，斩断虚假破折号悬念与生造连字符词，重塑地道英语句式节奏；
+     - **技能三：`stop-academic-slop`（IEEE 顶刊微波物理定锚与数据驱动最高优先级）**：
+       - **核心职责**：作为统摄性工科原则，将抽象形容词转化为射频微波真实物理动作（“压制二次/三次谐波”、“消除阶梯突变高阶模散射”、“吸收管芯寄生电容”）；强制以客观实测差值说话（dB、%、mm），全面剔除主观自夸词汇；
+       - **物理优先硬约束**：**微波工科学术严谨性拥有最高优先级，通用平滑不得破坏微波数学物理定义与必要被动语态**（如保留 *is derived from, is terminated with* 等）；
+   - **双语协同执行流水线**：
+     - **中文论文模式**：`stop-academic-slop`（物理定锚）+ `humanizer-zh`（中文脱水）；
+     - **英文论文模式**：`stop-academic-slop`（物理定锚）+ `humanizer`（英文脱水）；
+     - **双语全流程协同**：中文初稿深度脱水 $\to$ 专业翻译 $\to$ 英文原生去模版清洗 $\to$ IEEE Transactions 顶刊规范终验。确保成稿呈现资深微波学者严谨、苍劲、自然亲笔手写感。
 
 ## AI 独立求真与批判性思维硬性约束铁律 (Critical Thinking & Independent Reasoning Iron Rule)
 在日常研发、算法重构、实验分析、论文撰写与交互中，AI 助手必须无条件严格执行以下五项硬性规定：

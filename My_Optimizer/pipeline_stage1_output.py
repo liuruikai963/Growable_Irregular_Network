@@ -18,6 +18,7 @@ import sys
 import copy
 import time
 import json
+import math
 from datetime import datetime
 from typing import Dict, List, Optional, Tuple
 
@@ -34,6 +35,7 @@ from multi_fidelity_evaluator import MultiFidelityEvaluator, MultiFidelityResult
 from lamarckian_tuner import tune_individual_lamarckian
 from physics_guided_operators import (
     op_grow_bias_lowpass_section,
+    op_grow_decoupled_forward_q_contour,
     op_grow_forward_q_contour,
     op_mount_stepped_harmonic_stub,
 )
@@ -65,7 +67,8 @@ def _operating_point_text() -> str:
                 f"VGS={getattr(config, 'VGS_VOLTAGE', -2.7):.1f}V, "
                 f"Band={f_min:.1f}-{f_max:.1f}GHz")
     except Exception:
-        return "Pin=27.0dBm, VDS=28.0V, VGS=-2.7V, Band=3.2-4.3GHz"
+        band = getattr(config, 'TARGET_BAND', (3.2, 4.3))
+        return f"Pin=27.0dBm, VDS=28.0V, VGS=-2.7V, Band={band[0]:.1f}-{band[1]:.1f}GHz"
 
 
 # 全局自适应设计目标字典
@@ -79,7 +82,7 @@ def derive_adaptive_design_targets(traj: List[dict], target_band: Tuple[float, f
     彻底消除任何人为经验拍脑袋写死的常数。
     """
     f_min, f_max = target_band
-    f_center = (f_min + f_max) / 2.0
+    f_center = math.sqrt(float(f_min) * float(f_max))
     fbw = (f_max - f_min) / max(0.1, f_center)
 
     # 1. 提取各频点实测 Load-Pull 效率
@@ -139,17 +142,7 @@ def compute_aggregate_loss(cand: "OutputCandidate") -> float:
     pae_min = cand.pae_band_min
 
     # 动态提取各频点 PAE 计算带内跨度 (Chen 公式 5: max - min)
-    band_paes = []
-    if res:
-        if getattr(res, "pae_list", None):
-            band_paes = [float(v) for v in res.pae_list if v > 0]
-        else:
-            for attr in ("pae_18", "pae_225", "pae_27", "pae_315", "pae_36"):
-                v = getattr(res, attr, None)
-                if v is not None and v > 0:
-                    band_paes.append(float(v))
-    if not band_paes:
-        band_paes = [pae_w, pae_min]
+    band_paes = [float(v) for v in res.pae_list if v > 0] if (res and getattr(res, "pae_list", None)) else [pae_w, pae_min]
     pae_spread = max(band_paes) - min(band_paes)
 
     out_of_band_h2 = getattr(res, "out_of_band_h2_ohm", 50.0) if res else 50.0
@@ -164,11 +157,11 @@ def compute_aggregate_loss(cand: "OutputCandidate") -> float:
     h2_max = ADAPTIVE_DESIGN_TARGETS.get("h2_max_ohm", getattr(config, "TARGET_H2_MAX_OHM", 10.0))
     waveform_target = ADAPTIVE_DESIGN_TARGETS.get("waveform_overlap", getattr(config, "TARGET_WAVEFORM_OVERLAP", 0.185))
 
-    # L1: 效率损失 (由 Load-Pull 物理上限自动锚定)
-    loss_l1 = max(0.0, (pae_target - pae_w) / pae_target) + 1.2 * max(0.0, (pae_floor - pae_min) / pae_floor)
+    # L1: 效率损失 (由 Load-Pull 物理上限自动锚定，强化带内最差点保底权重，防止偏科)
+    loss_l1 = max(0.0, (pae_target - pae_w) / pae_target) + 2.0 * max(0.0, (pae_floor - pae_min) / pae_floor)
 
     # L2: 平坦度跨度损失 (Bode-Fano 增益带宽积联动) + 谐波抑制损失
-    loss_flat = max(0.0, (pae_spread - spread_allowed) / 10.0)
+    loss_flat = max(0.0, (pae_spread - spread_allowed) / 8.0)
     loss_h2 = max(0.0, (out_of_band_h2 - h2_max) / 40.0)
     loss_l2 = loss_flat + 1.0 * loss_h2
 
@@ -265,7 +258,9 @@ def run_track_sis_interleaved(
     """
     os.makedirs(track_dir, exist_ok=True)
     history: List[OutputCandidate] = []
-    f_center = (config.TARGET_BAND[0] + config.TARGET_BAND[1]) / 2.0
+    # 遵循《任意宽频参数驱动泛化铁律》：采用微波标准几何均值中心，天然向低频延展展开
+    band = getattr(config, "TARGET_BAND", (3.2, 4.3))
+    f_center = math.sqrt(band[0] * band[1])
 
     print("\n" + "=" * 84)
     print("  >>> 启动可生长输出网络: 阶梯阻抗单支节 SIS 阶段穿插共生自适应演化")
@@ -298,20 +293,20 @@ def run_track_sis_interleaved(
     print(f"  偏置深化完成: {msg_b} | S31={s31_val1:.2f}dB | L_agg={indiv_s1.aggregate_loss:.4f} | "
           f"PAE_w={indiv_s1.pae_weighted:.2f}% (最低 {indiv_s1.pae_band_min:.2f}%)")
 
-    # Step 2: 主干第一阶段等 Q 顺延 (3 -> 4 TL)
-    print("\n[Step 2] 主干第一阶段解析生长 (等 Q 顺延创生内部咬合节点)...")
+    # Step 2: 主干第一阶段黄金解耦面直达与自生长展开 (3 -> 3+N_pre TL)
+    print("\n[Step 2] 主干第一阶段解析自生长 (黄金解耦面 D_target=λg/4 直达展开与 N_decouple_stub_mount 节点创生)...")
     g2 = g1.clone()
-    ok_t1, msg_t1 = op_grow_forward_q_contour(g2, generation=2, target_n_sections=2, freq_ghz=f_center)
+    ok_t1, msg_t1 = op_grow_decoupled_forward_q_contour(g2, generation=2, freq_ghz=f_center)
     if not ok_t1:
-        raise RuntimeError(f"[门禁] 主干第一阶段顺延失败: {msg_t1}")
-    indiv_s2 = OutputCandidate(g2, origin_action=f"主干阶段1[{msg_t1}]", lineage="Det_sis_interleaved")
+        raise RuntimeError(f"[门禁] 黄金解耦主干自生长失败: {msg_t1}")
+    indiv_s2 = OutputCandidate(g2, origin_action=f"黄金解耦主干自生长[{msg_t1}]", lineage="Det_sis_interleaved")
     indiv_s2.evaluate(evaluator, run_id=f"{v_str}_s2", gen=2, do_tune=True)
     history.append(indiv_s2)
-    print(f"  主干顺延长出: {msg_t1} | 主干TL={indiv_s2.trunk_tl_count} 总TL={g2.get_component_count()} | "
+    print(f"  解耦主干自生长完成: {msg_t1} | 主干TL={indiv_s2.trunk_tl_count} 总TL={g2.get_component_count()} | "
           f"L_agg={indiv_s2.aggregate_loss:.4f} | PAE_w={indiv_s2.pae_weighted:.2f}% (最低 {indiv_s2.pae_band_min:.2f}%)")
 
-    # Step 3: 阶梯阻抗 SIS 支节免切线天然咬合挂载 (4 -> 6 TL)
-    print("\n[Step 3] 阶梯阻抗 SIS 支节免切线天然咬合挂载 (根高阻+末低阻级联宽带短路)...")
+    # Step 3: 阶梯阻抗 SIS 支节免切线咬合挂载与导纳吸收补偿 (+2 支节 TL)
+    print("\n[Step 3] 阶梯阻抗 SIS 支节咬合挂载 (对准二次谐波几何均值中心 + 紧邻前序微带导纳吸收补偿)...")
     g3 = g2.clone()
     ok_h, msg_h = op_mount_stepped_harmonic_stub(g3, generation=3, freq_ghz=f_center)
     if not ok_h:
@@ -323,7 +318,7 @@ def run_track_sis_interleaved(
     print(f"  SIS 支节挂载完成: {msg_h} | 带外2f0={h2_val3:.1f}Ω | 总TL={g3.get_component_count()} | "
           f"L_agg={indiv_s3.aggregate_loss:.4f} | PAE_w={indiv_s3.pae_weighted:.2f}% (最低 {indiv_s3.pae_band_min:.2f}%)")
 
-    # Step 4: 主干第二阶段解析深化 (失配驱动自适应闭环顺延，充分探索各阶梯拓扑)
+    # Step 4: 主干第二阶段解析深化 (失配驱动等 Q 自适应闭环顺延至 50Ω)
     print("\n[Step 4] 主干第二阶段解析深化 (失配驱动自适应闭环顺延)...")
     current_trunk = _count_trunk_tls(g3)
     best_cand_s4 = indiv_s3
@@ -355,31 +350,42 @@ def run_track_sis_interleaved(
     tune_target_ids = [c for c in g5.components if c.startswith('TL_') and 'bias' not in c.lower()]
     tune_individual_lamarckian(g5, evaluator.sp_simulator, run_id=f"tune_{v_str}_s5", fast_mode=False, target_comps=tune_target_ids)
 
-    # 针对 SIS 阶梯支节进行双维物理协同微调:
-    # 1. 根部细高阻线 TL_sis_root (基波电感隔离堤坝)
-    # 2. 末端宽低阻线 TL_sis_pad (二次谐波对地短路电容)
+    # 针对后级主干与 SIS 阶梯支节进行全维度物理协同微调:
+    # 1. 后级主干阶梯长度缩放因子 scale_trunk: 吸收全带反射，平抑全带 PAE 波动，消除低频反射损耗
+    # 2. 根部细高阻线 TL_sis_root (基波电感隔离堤坝)
+    # 3. 末端宽低阻线 TL_sis_pad (二次谐波对地短路电容)
     root_keys = [cid for cid in g5.components if 'sis_root' in cid.lower() and g5.components[cid].comp_type == 'TL']
     pad_keys = [cid for cid in g5.components if 'sis_pad' in cid.lower() and g5.components[cid].comp_type == 'TL']
+    post_trunk_ids = [
+        cid for cid in g5.components 
+        if cid.startswith('TL_') and any(k in cid.lower() for k in ('fwd', 'step', 'bridge')) 
+        and 'bias' not in cid.lower() and 'sis' not in cid.lower()
+    ]
     best_cand_s5 = None
     if pad_keys and root_keys:
         root_cid = root_keys[0]
         pad_cid = pad_keys[0]
         orig_l_root = g5.components[root_cid].params.get('L', 4.0)
         orig_l_pad = g5.components[pad_cid].params.get('L', 4.0)
-        # 双维协同微调网格: 消除只微调 pad 遗漏 root 的物理单边盲区
-        for d_root in [-0.3, 0.0, 0.3]:
-            for d_pad in [-0.6, -0.3, 0.0, 0.3, 0.6]:
-                trial_g = g5.clone()
-                trial_g.components[root_cid].params['L'] = round(max(1.5, orig_l_root + d_root), 3)
-                trial_g.components[pad_cid].params['L'] = round(max(2.0, orig_l_pad + d_pad), 3)
-                trial_c = OutputCandidate(
-                    trial_g,
-                    f"SIS双维微调(root{d_root:+.1f}mm,pad{d_pad:+.1f}mm)",
-                    lineage="Det_sis_interleaved"
-                )
-                trial_c.evaluate(evaluator, run_id=f"{v_str}_s5_r{d_root}_p{d_pad}", gen=5, do_tune=False)
-                if best_cand_s5 is None or trial_c.aggregate_loss < best_cand_s5.aggregate_loss:
-                    best_cand_s5 = trial_c
+        # 【全维协同微调网格】：后级主干等比缩放 × 支节双维微调
+        for s_trunk in ([0.95, 1.00, 1.05] if post_trunk_ids else [1.00]):
+            for d_root in [-0.2, 0.0, 0.2]:
+                for d_pad in [-0.4, 0.0, 0.4]:
+                    trial_g = g5.clone()
+                    if post_trunk_ids:
+                        for tid in post_trunk_ids:
+                            orig_lt = g5.components[tid].params.get('L', 5.0)
+                            trial_g.components[tid].params['L'] = round(max(1.0, orig_lt * s_trunk), 3)
+                    trial_g.components[root_cid].params['L'] = round(max(1.5, orig_l_root + d_root), 3)
+                    trial_g.components[pad_cid].params['L'] = round(max(2.0, orig_l_pad + d_pad), 3)
+                    trial_c = OutputCandidate(
+                        trial_g,
+                        f"全网协同微调(trunk*{s_trunk:.2f},root{d_root:+.1f}mm,pad{d_pad:+.1f}mm)",
+                        lineage="Det_sis_interleaved"
+                    )
+                    trial_c.evaluate(evaluator, run_id=f"{v_str}_s5_t{s_trunk:.2f}_r{d_root}_p{d_pad}", gen=5, do_tune=False)
+                    if best_cand_s5 is None or trial_c.aggregate_loss < best_cand_s5.aggregate_loss:
+                        best_cand_s5 = trial_c
     elif pad_keys:
         pad_cid = pad_keys[0]
         orig_l_pad = g5.components[pad_cid].params.get('L', 4.0)
@@ -526,26 +532,28 @@ def run_output_evolution(
 
     point_details = []
     if best_res:
-        pin = getattr(config, 'PIN_DBM', 27.0)
-        pae_list = best_res.pae_list if getattr(best_res, 'pae_list', None) else [getattr(best_res, f'pae_{k}', 0.0) for k in ('18', '225', '27', '315', '36')]
-        pout_list = best_res.pout_list if getattr(best_res, 'pout_list', None) else [getattr(best_res, f'pout_{k}', 0.0) for k in ('18', '225', '27', '315', '36')]
-        pdc_list = best_res.pdc_list if getattr(best_res, 'pdc_list', None) else [getattr(best_res, f'pdc_{k}', 0.0) for k in ('18', '225', '27', '315', '36')]
+        pin_def = getattr(config, 'PIN_DBM', 27.0)
+        pae_list = getattr(best_res, 'pae_list', []) or []
+        pout_list = getattr(best_res, 'pout_list', []) or []
+        pdc_list = getattr(best_res, 'pdc_list', []) or []
+        pin_list = getattr(best_res, 'pin_selected_list', None) or [pin_def] * len(pae_list)
         freq_list = getattr(best_res, 'freq_list', None) or evaluator.hb_freqs
-        for f, pae, pout, pdc in zip(freq_list, pae_list, pout_list, pdc_list):
+        zh2_list = getattr(best_res, 'zh2_list', None) or [getattr(best_res, 'out_of_band_h2_ohm', 10.0)] * len(pae_list)
+        for f, pae, pout, pdc, pin_val, zh2_val in zip(freq_list, pae_list, pout_list, pdc_list, pin_list, zh2_list):
             if pout > 0:
                 pout_w = 10 ** ((pout - 30.0) / 10.0)
                 de = (pout_w / pdc * 100.0) if pdc > 0 else 0.0
-                gain = pout - pin
-                zh2 = getattr(best_res, 'out_of_band_h2_ohm', 10.0)
+                gain = pout - pin_val
                 point_details.append({
                     "freq_ghz": round(f, 3),
+                    "pin_dbm": round(pin_val, 1),
                     "pae": round(pae, 2),
                     "de": round(de, 2),
                     "pout_dbm": round(pout, 2),
                     "pout_w": round(pout_w, 1),
                     "gain_db": round(gain, 2),
                     "pdc_w": round(pdc, 2),
-                    "zh2_ohm": round(zh2, 2)
+                    "zh2_ohm": round(zh2_val, 2)
                 })
     summary["point_details"] = point_details
 
@@ -553,10 +561,10 @@ def run_output_evolution(
     print(f"  [落盘] 指标摘要 (就地覆盖): {summary_file}")
     print("  " + json.dumps(summary, ensure_ascii=False, indent=2))
     if point_details:
-        print("\n  [五频点实测明细 (Pin=27dBm)]:")
+        print("\n  [五频点饱和选优实测明细 (CW 连续波功率扫描 [25, 33] dBm)]:")
         for pt in point_details:
             zh2_val = pt.get('zh2_ohm', 10.0)
-            print(f"    - {pt['freq_ghz']:.3f} GHz: PAE={pt['pae']:.2f}%, DE={pt['de']:.2f}%, Pout={pt['pout_dbm']:.2f} dBm ({pt['pout_w']:.1f}W), Gain={pt['gain_db']:.2f} dB, 2f0={zh2_val:.2f} Ω")
+            print(f"    - {pt['freq_ghz']:.3f} GHz: Pin={pt['pin_dbm']:.1f} dBm | PAE={pt['pae']:.2f}%, DE={pt['de']:.2f}%, Pout={pt['pout_dbm']:.2f} dBm ({pt['pout_w']:.1f}W), Gain={pt['gain_db']:.2f} dB, 2f0={zh2_val:.2f} Ω")
     print("=" * 84)
 
     # 自动化高保真出图 (就地覆盖)

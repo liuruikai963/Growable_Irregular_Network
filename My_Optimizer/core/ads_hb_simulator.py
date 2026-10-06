@@ -41,11 +41,12 @@ class HBSimulationResult:
     gain_db: List[float] = field(default_factory=list)
     pdc_w: List[float] = field(default_factory=list)
     
-    # 标称关键点 (Pin = 33 dBm) 指标
+    # 标称关键点 (Pin = 33 dBm 或 CW 饱和选优最佳点) 指标
     pout_at_33: float = 0.0
     pae_at_33: float = 0.0
     gain_at_33: float = 0.0
     pdc_at_33: float = 0.0
+    selected_pin: float = 27.0
     
     # 峰值指标
     max_pae: float = 0.0
@@ -129,7 +130,7 @@ class ADSHBSimulator:
         ads_root: str = r"D:\study\scientific research\ADS\ADS2020",
         cgh40_lib_path: str = r"D:/study/research/project/ADS/demo/F_wrk/CGH40_r6_converted/circuit/models/CGH40_r6.library",
         work_dir: Optional[str] = None,
-        rf_freq_ghz: float = 2.4,
+        rf_freq_ghz: Optional[float] = None,
         vds: float = 28.0,
         vgs: float = -2.7,
         pin_start: float = -10.0,
@@ -147,7 +148,15 @@ class ADSHBSimulator:
         self.sim_exe = os.path.join(ads_root, "bin", "hpeesofsim.exe")
         self.dsdump_exe = os.path.join(ads_root, "bin", "dsdump.exe")
         
-        self.rf_freq_ghz = rf_freq_ghz
+        if rf_freq_ghz is None:
+            try:
+                import config
+                tb = getattr(config, 'TARGET_BAND', (3.2, 4.3))
+                self.rf_freq_ghz = round(math.sqrt(float(tb[0]) * float(tb[1])), 4)
+            except Exception:
+                self.rf_freq_ghz = 3.71
+        else:
+            self.rf_freq_ghz = rf_freq_ghz
         self.vds = vds
         self.vgs = vgs
         self.pin_start = pin_start
@@ -1158,8 +1167,9 @@ Port:Term1 Vload 0 Num=2 Z=50 Ohm Noise=no
         if pin_window is not None:
             p_start, p_stop, p_step = pin_window
         else:
-            p_start = pin_dbm - 2.0
-            p_stop = pin_dbm + 2.0
+            # 严格与 Load-Pull 顶刊饱和扫描一致: [25.0, 33.0] dBm 逐 1 dB 连续波功率扫描追踪
+            p_start = 25.0
+            p_stop = 33.0
             p_step = 1.0
 
         netlist = f"""; ======================================================================
@@ -1451,6 +1461,7 @@ L:L_gate_choke N_gate_choke N_gate L=1.0 uH
                 pae_at_33=best_rec["pae"],
                 gain_at_33=best_rec["gain"],
                 pdc_at_33=best_rec["pdc"],
+                selected_pin=best_rec["pin"],
                 max_pae=best_rec["pae"],
                 max_pout=best_rec["pout"],
                 z_drain_h2_ohm=best_rec["z_h2"],
