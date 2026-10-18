@@ -93,22 +93,30 @@ class InputNetworkEvaluator:
         f_stop = getattr(config, 'F_STOP', 4.8)
         f_step = getattr(config, 'F_STEP', 0.05)
 
-        # 加载 broadband_gate_z_trajectory.json 5 频点复阻抗靶标
+        # 动态真值自适应: 通过 gate_target_guard 校验并确保栅极阻抗与当前工况 100% 吻合
         self.gate_traj_points = {}
-        traj_path = os.path.join(CORE_DIR, "broadband_gate_z_trajectory.json")
-        if not os.path.exists(traj_path):
-            traj_path = os.path.join(MY_OPT_DIR, "data", "broadband_gate_z_trajectory.json")
-        if os.path.exists(traj_path):
-            try:
-                with open(traj_path, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                pts = data.get("points", {})
-                for f_str, p in pts.items():
-                    f_val = float(f_str)
-                    if "z_in_tee" in p:
-                        self.gate_traj_points[f_val] = complex(p["z_in_tee"]["re"], p["z_in_tee"]["im"])
-            except Exception:
-                pass
+        try:
+            from gate_target_guard import extract_gate_z_trajectory
+            gate_data = extract_gate_z_trajectory(verbose=False)
+            pts = gate_data.get("points", {})
+            for f_str, p in pts.items():
+                f_val = float(f_str)
+                if "z_in_tee" in p:
+                    self.gate_traj_points[f_val] = complex(p["z_in_tee"]["re"], p["z_in_tee"]["im"])
+        except Exception as e:
+            # 容错回退
+            traj_path = os.path.join(CORE_DIR, "broadband_gate_z_trajectory.json")
+            if os.path.exists(traj_path):
+                try:
+                    with open(traj_path, "r", encoding="utf-8") as f:
+                        data = json.load(f)
+                    pts = data.get("points", {})
+                    for f_str, p in pts.items():
+                        f_val = float(f_str)
+                        if "z_in_tee" in p:
+                            self.gate_traj_points[f_val] = complex(p["z_in_tee"]["re"], p["z_in_tee"]["im"])
+                except Exception:
+                    pass
 
         z_gate_center = complex(3.15, 0.0)
         if self.gate_traj_points:

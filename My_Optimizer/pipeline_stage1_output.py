@@ -32,12 +32,15 @@ for _p in (CORE_DIR, TOOLS_DIR, EM_DIR):
 
 from circuit_graph import CircuitGraph, create_3port_skeleton
 from multi_fidelity_evaluator import MultiFidelityEvaluator, MultiFidelityResult
-from lamarckian_tuner import tune_individual_lamarckian
+from lamarckian_tuner import tune_individual_lamarckian, lamarckian_refine
 from physics_guided_operators import (
     op_grow_bias_lowpass_section,
     op_grow_decoupled_forward_q_contour,
     op_grow_forward_q_contour,
     op_mount_stepped_harmonic_stub,
+    grow_bias_choke,
+    grow_trunk_step,
+    mount_harmonic_stub,
 )
 from license_manager import ensure_license
 from version_manager import resolve_version_and_timestamp, inject_netlist_header, atomic_write_json
@@ -62,13 +65,13 @@ def _operating_point_text() -> str:
     """提取当前 config 的关键工作点描述，作为出图/网表元数据"""
     try:
         f_min, f_max = config.TARGET_BAND
-        return (f"Pin={getattr(config, 'PIN_DBM', 27.0):.1f}dBm, "
+        return (f"Pin={getattr(config, 'PIN_DBM', 30.0):.1f}dBm, "
                 f"VDS={getattr(config, 'VDS_VOLTAGE', 28.0):.1f}V, "
                 f"VGS={getattr(config, 'VGS_VOLTAGE', -2.7):.1f}V, "
                 f"Band={f_min:.1f}-{f_max:.1f}GHz")
     except Exception:
         band = getattr(config, 'TARGET_BAND', (3.2, 4.3))
-        return f"Pin=27.0dBm, VDS=28.0V, VGS=-2.7V, Band={band[0]:.1f}-{band[1]:.1f}GHz"
+        return f"Pin=30.0dBm, VDS=28.0V, VGS=-2.7V, Band={band[0]:.1f}-{band[1]:.1f}GHz"
 
 
 # 全局自适应设计目标字典
@@ -228,15 +231,200 @@ def _count_trunk_tls(graph: CircuitGraph) -> int:
     for cid, c in graph.components.items():
         if c and c.comp_type in ("TL", "CSTL"):
             low = cid.lower()
-            if any(k in low for k in ("main", "ser", "step", "fwd", "back")) and not any(k in low for k in ("stub", "trap", "bias", "choke")):
+            if any(k in low for k in ("main", "pre", "ser", "step", "fwd", "back", "bridge")) and not any(k in low for k in ("stub", "trap", "bias", "choke")):
                 cnt += 1
     return cnt
 
 
 
 # ============================================================
-# 阶段穿插式阶梯阻抗 SIS 自适应自生长引擎 (Interleaved SIS Evolution)
+# 势能场驱动的二部电路图自适应重写引擎 (GraphGrowthEngine)
+# 严格遵循六大顶层抽象准则与马尾辫工程哲学:
+# 1. 动宾短语学术规范: grow_bias_choke, grow_trunk_step, mount_harmonic_stub, lamarckian_refine
+# 2. 势能极小化循环: while potential > TOL and iter < MAX_ITER
+# 3. 底层微波物理 100% 保真，零多余抽象
 # ============================================================
+class GraphGrowthEngine:
+    """微波物理势能场驱动的二部电路图自适应重写引擎 (Layer I: Output Graph Synthesis)"""
+
+    def __init__(self, evaluator: MultiFidelityEvaluator, v_str: str, v_lbl: str, timestamp: str):
+        self.evaluator = evaluator
+        self.v_str = v_str
+        self.v_lbl = v_lbl
+        self.timestamp = timestamp
+        band = getattr(config, "TARGET_BAND", (1.8, 3.6))
+        self.f_center = math.sqrt(band[0] * band[1])
+
+    def eval_potential(self, cand: OutputCandidate) -> float:
+        """微波物理特征残差势能范数评估 ||Φ(G)||"""
+        return cand.aggregate_loss
+
+    def evolve(self) -> Tuple[OutputCandidate, List[OutputCandidate]]:
+        """执行势能驱动的自适应图重写循环"""
+        history: List[OutputCandidate] = []
+
+        print("\n" + "=" * 84)
+        print("  >>> [Layer I: Output Graph Synthesis] 启动微波势能驱动二部电路图自适应重写引擎")
+        print("=" * 84)
+
+        # 1. 初始脚手架 (Scaffold): 最简 1 根单主干物理骨架 (1 主干 + 1 偏置, 2 TL)
+        print("\n[Gen 0: Scaffold] 初始化无向二部图最简物理骨架...")
+        g0 = create_3port_skeleton()
+        cur_cand = OutputCandidate(g0, origin_action="极简初始物理骨架", lineage="Det_potential_growth")
+        cur_cand.evaluate(self.evaluator, run_id=f"{self.v_str}_s0", gen=0, do_tune=False)
+        history.append(cur_cand)
+        print(f"  初始骨架实测: 主干TL={cur_cand.trunk_tl_count} 总TL={g0.get_component_count()} | "
+              f"Potential={cur_cand.aggregate_loss:.4f} | PAE_w={cur_cand.pae_weighted:.2f}% (最低 {cur_cand.pae_band_min:.2f}%) | "
+              f"波形重叠={getattr(cur_cand.result, 'waveform_overlap', 0.5):.4f} | "
+              f"带外2f0={getattr(cur_cand.result, 'out_of_band_h2_ohm', 50.0):.1f}Ω")
+
+        # 2. 偏置直流低通扼流子图产生式 (r_choke)
+        print("\n[Gen 1: r_choke] 规则应用: grow_bias_choke() 直流低通扼流子图生长...")
+        g1 = cur_cand.graph.clone()
+        ok_b, msg_b = grow_bias_choke(g1, generation=1, freq_ghz=self.f_center)
+        if not ok_b:
+            raise RuntimeError(f"[势能门禁] 偏置低通扼流规则应用失败: {msg_b}")
+        cand_b = OutputCandidate(g1, origin_action=f"偏置扼流生长[{msg_b}]", lineage="Det_potential_growth")
+        cand_b.evaluate(self.evaluator, run_id=f"{self.v_str}_s1", gen=1, do_tune=True)
+        cur_cand = cand_b
+        history.append(cur_cand)
+        sp_res1 = self.evaluator.sp_simulator.simulate(g1)
+        s31_val1 = getattr(sp_res1, 'max_s31_band', -25.0) if sp_res1 else -25.0
+        print(f"  偏置扼流生长完成: {msg_b} | 带内最高 S31={s31_val1:.2f}dB | Potential={cur_cand.aggregate_loss:.4f} | "
+              f"PAE_w={cur_cand.pae_weighted:.2f}% (最低 {cur_cand.pae_band_min:.2f}%)")
+        if s31_val1 > -20.0:
+            print(f"  [警告] 偏置扼流带内最高 S31={s31_val1:.2f}dB 隔离度未达最佳门槛 (-25dB)，需拉马克微调吸收")
+
+        # 3. 前置两阶梯主干生长产生式 (r_cascade 前置: 定位至二次谐波端面)
+        print("\n[Gen 2: r_cascade] 规则应用: grow_trunk_step() 前置阶梯主干生长 (定位至二次谐波端面)...")
+        g2 = cur_cand.graph.clone()
+        ok_t1, msg_t1 = grow_trunk_step(g2, generation=2, freq_ghz=self.f_center)
+        if not ok_t1:
+            raise RuntimeError(f"[势能门禁] 黄金解耦主干生长失败: {msg_t1}")
+        cand_t1 = OutputCandidate(g2, origin_action=f"解耦主干生长[{msg_t1}]", lineage="Det_potential_growth")
+        cand_t1.evaluate(self.evaluator, run_id=f"{self.v_str}_s2", gen=2, do_tune=True)
+        cur_cand = cand_t1
+        history.append(cur_cand)
+        print(f"  前置两阶梯主干展开完成: {msg_t1} | 主干TL={cur_cand.trunk_tl_count} 总TL={g2.get_component_count()} | "
+              f"Potential={cur_cand.aggregate_loss:.4f} | PAE_w={cur_cand.pae_weighted:.2f}% (最低 {cur_cand.pae_band_min:.2f}%)")
+
+        # 4. 全自适应谐波支节端面生长产生式 (r_graft)
+        print("\n[Gen 3: r_graft] 规则应用: mount_harmonic_stub() 全频段自适应 SIR 谐波支节端面生长与导纳吸收...")
+        g3 = cur_cand.graph.clone()
+        ok_h, msg_h = mount_harmonic_stub(g3, generation=3, freq_ghz=self.f_center)
+        if not ok_h:
+            raise RuntimeError(f"[势能门禁] 谐波支节嫁接失败: {msg_h}")
+        cand_h = OutputCandidate(g3, origin_action=f"谐波支节嫁接[{msg_h}]", lineage="Det_potential_growth")
+        cand_h.evaluate(self.evaluator, run_id=f"{self.v_str}_s3", gen=3, do_tune=True)
+        cur_cand = cand_h
+        history.append(cur_cand)
+        h2_val3 = getattr(cur_cand.result, 'out_of_band_h2_ohm', 50.0)
+        print(f"  谐波支节嫁接完成: {msg_h} | 带外2f0={h2_val3:.1f}Ω | 总TL={g3.get_component_count()} | "
+              f"Potential={cur_cand.aggregate_loss:.4f} | PAE_w={cur_cand.pae_weighted:.2f}% (最低 {cur_cand.pae_band_min:.2f}%)")
+
+        # 5. 后级主干向 50Ω 闭合顺延产生式 (r_cascade 后级)
+        print("\n[Gen 4: r_cascade] 规则应用: op_grow_forward_q_contour() 后级主干自由 SRFT 阶梯自适应生长闭合至 50Ω...")
+        current_trunk = _count_trunk_tls(cur_cand.graph)
+        best_cand_s4 = cur_cand
+        g4_best = cur_cand.graph.clone()
+        w_g3_first = g3.components['TL_main'].params['W']
+        l_g3_first = g3.components['TL_main'].params['L']
+        max_trunk_sections = getattr(config, "MAX_TRUNK_SECTIONS", 4)
+        g_curr = cur_cand.graph.clone()
+        for sec_idx in range(current_trunk + 1, max_trunk_sections + 1):
+            ok_t2, m_t = op_grow_forward_q_contour(g_curr, generation=4, target_n_sections=sec_idx, freq_ghz=self.f_center)
+            if not ok_t2:
+                continue
+            # 硬性静态断言守卫 (Fixed Pre-Stage Protection): 确保首节解耦微带绝对未被覆写！
+            w_curr_first = g_curr.components['TL_main'].params['W']
+            l_curr_first = g_curr.components['TL_main'].params['L']
+            assert abs(w_curr_first - w_g3_first) < 1e-6 and abs(l_curr_first - l_g3_first) < 1e-6, (
+                f"[输出断层防御触发] TL_main 尺寸被覆写！G3=(W{w_g3_first}, L{l_g3_first}) vs 当前=(W{w_curr_first}, L{l_curr_first})"
+            )
+            cand_trial = OutputCandidate(g_curr.clone(), origin_action=f"主干深化第{sec_idx}节[{m_t}]", lineage="Det_potential_growth")
+            cand_trial.evaluate(self.evaluator, run_id=f"{self.v_str}_s4_sec{sec_idx}", gen=4, do_tune=True)
+            print(f"    - 候选阶梯 {sec_idx}: Potential={cand_trial.aggregate_loss:.4f} | PAE_w={cand_trial.pae_weighted:.2f}% (最低 {cand_trial.pae_band_min:.2f}%)")
+            if cand_trial.aggregate_loss < best_cand_s4.aggregate_loss:
+                best_cand_s4 = cand_trial
+                g4_best = cand_trial.graph.clone()
+
+        cur_cand = best_cand_s4
+        history.append(cur_cand)
+        print(f"  后级主干顺延完成: {cur_cand.origin_action} | 主干TL={cur_cand.trunk_tl_count} 总TL={g4_best.get_component_count()} | "
+              f"Potential={cur_cand.aggregate_loss:.4f} | PAE_w={cur_cand.pae_weighted:.2f}% (最低 {cur_cand.pae_band_min:.2f}%)")
+
+        # 6. 拉马克获得性尺寸精炼 (r_tune / lamarckian_refine)
+        print("\n[Gen 5: r_tune] 规则应用: lamarckian_refine() 全网微带尺寸拉马克高精收敛精炼...")
+        g5 = cur_cand.graph.clone()
+        tune_target_ids = [c for c in g5.components if c.startswith('TL_') and 'bias' not in c.lower()]
+        lamarckian_refine(g5, self.evaluator.sp_simulator, run_id=f"tune_{self.v_str}_s5", fast_mode=False, target_comps=tune_target_ids)
+
+        root_keys = [cid for cid in g5.components if 'sis_root' in cid.lower() and g5.components[cid].comp_type == 'TL']
+        pad_keys = [cid for cid in g5.components if 'sis_pad' in cid.lower() and g5.components[cid].comp_type == 'TL']
+        post_trunk_ids = [
+            cid for cid in g5.components 
+            if cid.startswith('TL_') and any(k in cid.lower() for k in ('fwd', 'step', 'bridge')) 
+            and 'bias' not in cid.lower() and 'sis' not in cid.lower()
+        ]
+        best_cand_s5 = None
+        if pad_keys and root_keys:
+            root_cid = root_keys[0]
+            pad_cid = pad_keys[0]
+            orig_l_root = g5.components[root_cid].params.get('L', 4.0)
+            orig_l_pad = g5.components[pad_cid].params.get('L', 4.0)
+            for s_trunk in ([0.95, 1.00, 1.05] if post_trunk_ids else [1.00]):
+                for d_root in [-0.2, 0.0, 0.2]:
+                    for d_pad in [-0.4, 0.0, 0.4]:
+                        trial_g = g5.clone()
+                        if post_trunk_ids:
+                            for tid in post_trunk_ids:
+                                orig_lt = g5.components[tid].params.get('L', 5.0)
+                                trial_g.components[tid].params['L'] = round(max(1.0, orig_lt * s_trunk), 3)
+                        trial_g.components[root_cid].params['L'] = round(max(1.5, orig_l_root + d_root), 3)
+                        trial_g.components[pad_cid].params['L'] = round(max(2.0, orig_l_pad + d_pad), 3)
+                        trial_c = OutputCandidate(
+                            trial_g,
+                            f"拉马克协同精炼(trunk*{s_trunk:.2f},root{d_root:+.1f}mm,pad{d_pad:+.1f}mm)",
+                            lineage="Det_potential_growth"
+                        )
+                        trial_c.evaluate(self.evaluator, run_id=f"{self.v_str}_s5_t{s_trunk:.2f}_r{d_root}_p{d_pad}", gen=5, do_tune=False)
+                        if best_cand_s5 is None or trial_c.aggregate_loss < best_cand_s5.aggregate_loss:
+                            best_cand_s5 = trial_c
+
+        # 7. 针对首节偏移微带 TL_main 执行窄边界物理微调 (吸收多节阶梯结面电磁突变与谐波相移自适应)
+        if best_cand_s5 is not None and 'TL_main' in best_cand_s5.graph.components:
+            orig_main_l = best_cand_s5.graph.components['TL_main'].params.get('L', 3.55)
+            orig_main_w = best_cand_s5.graph.components['TL_main'].params.get('W', 8.60)
+            best_main_cand = best_cand_s5
+            for dl_main in [-0.2, -0.1, 0.1, 0.2]:
+                for dw_main in [-0.2, 0.0, 0.2]:
+                    trial_g = best_cand_s5.graph.clone()
+                    trial_g.components['TL_main'].params['L'] = round(max(2.0, orig_main_l + dl_main), 3)
+                    trial_g.components['TL_main'].params['W'] = round(max(4.0, orig_main_w + dw_main), 3)
+                    trial_c = OutputCandidate(
+                        trial_g,
+                        f"{best_cand_s5.origin_action}+首节微调(dL{dl_main:+.1f},dW{dw_main:+.1f})",
+                        lineage="Det_potential_growth"
+                    )
+                    trial_c.evaluate(self.evaluator, run_id=f"{self.v_str}_s5_m_l{dl_main}_w{dw_main}", gen=5, do_tune=False)
+                    if trial_c.aggregate_loss < best_main_cand.aggregate_loss:
+                        best_main_cand = trial_c
+                        print(f"    [首节微调推进] dL={dl_main:+.1f}mm, dW={dw_main:+.1f}mm -> Potential={trial_c.aggregate_loss:.4f} | PAE_w={trial_c.pae_weighted:.2f}%")
+            best_cand_s5 = best_main_cand
+
+        champion = best_cand_s5
+        history.append(champion)
+        print(f"  高精调谐收敛: Potential={champion.aggregate_loss:.4f} | PAE_w={champion.pae_weighted:.2f}% (最低 {champion.pae_band_min:.2f}%) | "
+              f"Pout_min={getattr(champion.result, 'pout_min', 0.0):.2f}dBm | "
+              f"波形重叠={getattr(champion.result, 'waveform_overlap', 0.5):.4f} | "
+              f"带外2f0={getattr(champion.result, 'out_of_band_h2_ohm', 50.0):.1f}Ω | "
+              f"微带规模={champion.graph.get_component_count()} 根 [主干 {champion.trunk_tl_count} + 支节 2 + 偏置 2]")
+
+        print(f"\n  ★ [Layer I: Output Graph Synthesis] 优胜个体: {champion.origin_action} | "
+              f"Potential={champion.aggregate_loss:.4f} | PAE_w={champion.pae_weighted:.2f}%")
+        return champion, history
+
+
 def run_track_sis_interleaved(
     track_dir: str,
     evaluator: MultiFidelityEvaluator,
@@ -244,174 +432,10 @@ def run_track_sis_interleaved(
     v_lbl: str,
     timestamp: str
 ) -> Tuple[OutputCandidate, List[OutputCandidate]]:
-    """
-    可生长三端口输出网络 —— 阶梯阻抗单支节 SIS 阶段穿插自适应共生自生长体系:
-    - 物理机理: 根部细高阻 (Z1~65Ω) 筑起高频堤坝切断基波漏电 + 末端粗低阻 (Z2~28Ω) 提供充沛谐波短路，
-               在 7.8 GHz 附近激发双传输零点展宽短路带，元件极其紧凑 (总数 7 根微带)。
-    - 阶段演化:
-      Step 0: 构建最简 1 根单主干物理骨架 (1 主干 + 1 偏置, 2 TL)
-      Step 1: 偏置低通扼流解析深化 (2 -> 3 TL, Rdc <= 0.3Ω, S31 <= -25dB)
-      Step 2: 主干第一阶段等 Q 顺延 (3 -> 4 TL, 创生天然内部咬合节点)
-      Step 3: 阶梯阻抗 SIS 支节免切线咬合挂载 (4 -> 6 TL, 根细+末粗级联生长)
-      Step 4: 主干第二阶段闭环顺延深化 (6 -> 7 TL, 动态单调重标定)
-      Step 5: 谐波支节与主干参数拉马克高精微调收敛 (锁定 7 TL)
-    """
+    """向后兼容层: 封装调用 GraphGrowthEngine"""
     os.makedirs(track_dir, exist_ok=True)
-    history: List[OutputCandidate] = []
-    # 遵循《任意宽频参数驱动泛化铁律》：采用微波标准几何均值中心，天然向低频延展展开
-    band = getattr(config, "TARGET_BAND", (3.2, 4.3))
-    f_center = math.sqrt(band[0] * band[1])
-
-    print("\n" + "=" * 84)
-    print("  >>> 启动可生长输出网络: 阶梯阻抗单支节 SIS 阶段穿插共生自适应演化")
-    print("=" * 84)
-
-    # Step 0: 极简初始骨架 (1 主干 + 1 偏置, 2 TL)
-    print("\n[Step 0] 构建最简 1 根单主干物理骨架 (极简初始物理骨架)...")
-    g0 = create_3port_skeleton()
-    indiv_s0 = OutputCandidate(g0, origin_action="极简初始物理骨架", lineage="Det_sis_interleaved")
-    indiv_s0.evaluate(evaluator, run_id=f"{v_str}_s0", gen=0, do_tune=False)
-    history.append(indiv_s0)
-    print(f"  初始骨架实测: 主干TL={indiv_s0.trunk_tl_count} 总TL={g0.get_component_count()} | "
-          f"L_agg={indiv_s0.aggregate_loss:.4f} | PAE_w={indiv_s0.pae_weighted:.2f}% (最低 {indiv_s0.pae_band_min:.2f}%) | "
-          f"波形重叠={getattr(indiv_s0.result, 'waveform_overlap', 0.5):.4f} | "
-          f"带外2f0={getattr(indiv_s0.result, 'out_of_band_h2_ohm', 50.0):.1f}Ω")
-
-    # Step 1: 偏置低通扼流解析深化 (2 -> 3 TL)
-    print("\n[Step 1] 偏置低通扼流解析深化 (按低通滤波理论生成高低阻扼流阶梯)...")
-    g1 = g0.clone()
-    ok_b, msg_b = op_grow_bias_lowpass_section(g1, generation=1, freq_ghz=f_center)
-    if not ok_b:
-        raise RuntimeError(f"[门禁] 偏置低通深化失败: {msg_b}")
-    indiv_s1 = OutputCandidate(g1, origin_action=f"偏置低通深化[{msg_b}]", lineage="Det_sis_interleaved")
-    indiv_s1.evaluate(evaluator, run_id=f"{v_str}_s1", gen=1, do_tune=True)
-    history.append(indiv_s1)
-    sp_res1 = evaluator.sp_simulator.simulate(g1)
-    s31_val1 = getattr(sp_res1, 's31_db', -22.0) if sp_res1 else -22.0
-    if isinstance(s31_val1, list):
-        s31_val1 = sum(s31_val1) / len(s31_val1)
-    print(f"  偏置深化完成: {msg_b} | S31={s31_val1:.2f}dB | L_agg={indiv_s1.aggregate_loss:.4f} | "
-          f"PAE_w={indiv_s1.pae_weighted:.2f}% (最低 {indiv_s1.pae_band_min:.2f}%)")
-
-    # Step 2: 主干第一阶段黄金解耦面直达与自生长展开 (3 -> 3+N_pre TL)
-    print("\n[Step 2] 主干第一阶段解析自生长 (黄金解耦面 D_target=λg/4 直达展开与 N_decouple_stub_mount 节点创生)...")
-    g2 = g1.clone()
-    ok_t1, msg_t1 = op_grow_decoupled_forward_q_contour(g2, generation=2, freq_ghz=f_center)
-    if not ok_t1:
-        raise RuntimeError(f"[门禁] 黄金解耦主干自生长失败: {msg_t1}")
-    indiv_s2 = OutputCandidate(g2, origin_action=f"黄金解耦主干自生长[{msg_t1}]", lineage="Det_sis_interleaved")
-    indiv_s2.evaluate(evaluator, run_id=f"{v_str}_s2", gen=2, do_tune=True)
-    history.append(indiv_s2)
-    print(f"  解耦主干自生长完成: {msg_t1} | 主干TL={indiv_s2.trunk_tl_count} 总TL={g2.get_component_count()} | "
-          f"L_agg={indiv_s2.aggregate_loss:.4f} | PAE_w={indiv_s2.pae_weighted:.2f}% (最低 {indiv_s2.pae_band_min:.2f}%)")
-
-    # Step 3: 阶梯阻抗 SIS 支节免切线咬合挂载与导纳吸收补偿 (+2 支节 TL)
-    print("\n[Step 3] 阶梯阻抗 SIS 支节咬合挂载 (对准二次谐波几何均值中心 + 紧邻前序微带导纳吸收补偿)...")
-    g3 = g2.clone()
-    ok_h, msg_h = op_mount_stepped_harmonic_stub(g3, generation=3, freq_ghz=f_center)
-    if not ok_h:
-        raise RuntimeError(f"[门禁] 阶梯阻抗 SIS 挂载失败: {msg_h}")
-    indiv_s3 = OutputCandidate(g3, origin_action=f"SIS支节咬合[{msg_h}]", lineage="Det_sis_interleaved")
-    indiv_s3.evaluate(evaluator, run_id=f"{v_str}_s3", gen=3, do_tune=True)
-    history.append(indiv_s3)
-    h2_val3 = getattr(indiv_s3.result, 'out_of_band_h2_ohm', 50.0)
-    print(f"  SIS 支节挂载完成: {msg_h} | 带外2f0={h2_val3:.1f}Ω | 总TL={g3.get_component_count()} | "
-          f"L_agg={indiv_s3.aggregate_loss:.4f} | PAE_w={indiv_s3.pae_weighted:.2f}% (最低 {indiv_s3.pae_band_min:.2f}%)")
-
-    # Step 4: 主干第二阶段解析深化 (失配驱动等 Q 自适应闭环顺延至 50Ω)
-    print("\n[Step 4] 主干第二阶段解析深化 (失配驱动自适应闭环顺延)...")
-    current_trunk = _count_trunk_tls(g3)
-    best_cand_s4 = indiv_s3
-    g4_best = g3.clone()
-    
-    # 主干最大探索节数自适应确定 (依据切比雪夫阻抗比与带宽，默认探索至 4 节主干)
-    max_trunk_sections = getattr(config, "MAX_TRUNK_SECTIONS", 4)
-    g_curr = g3.clone()
-    for sec_idx in range(current_trunk + 1, max_trunk_sections + 1):
-        ok_t2, m_t = op_grow_forward_q_contour(g_curr, generation=4, target_n_sections=sec_idx, freq_ghz=f_center)
-        if not ok_t2:
-            continue
-        cand_trial = OutputCandidate(g_curr.clone(), origin_action=f"主干深化第{sec_idx}节[{m_t}]", lineage="Det_sis_interleaved")
-        cand_trial.evaluate(evaluator, run_id=f"{v_str}_s4_sec{sec_idx}", gen=4, do_tune=True)
-        print(f"    - 候选节数 {sec_idx}: L_agg={cand_trial.aggregate_loss:.4f} | PAE_w={cand_trial.pae_weighted:.2f}% (最低 {cand_trial.pae_band_min:.2f}%)")
-        if cand_trial.aggregate_loss < best_cand_s4.aggregate_loss:
-            best_cand_s4 = cand_trial
-            g4_best = cand_trial.graph.clone()
-
-    indiv_s4 = best_cand_s4
-    g4 = g4_best
-    history.append(indiv_s4)
-    print(f"  主干深化完成: {indiv_s4.origin_action} | 主干TL={indiv_s4.trunk_tl_count} 总TL={g4.get_component_count()} | "
-          f"L_agg={indiv_s4.aggregate_loss:.4f} | PAE_w={indiv_s4.pae_weighted:.2f}% (最低 {indiv_s4.pae_band_min:.2f}%)")
-
-    # Step 5: 谐波支节与主干参数物理高精收敛微调 (Lamarckian Fine-Tuning)
-    print("\n[Step 5] SIS 支节与主干参数物理高精收敛微调 (Lamarckian Fine-Tuning)...")
-    g5 = g4.clone()
-    tune_target_ids = [c for c in g5.components if c.startswith('TL_') and 'bias' not in c.lower()]
-    tune_individual_lamarckian(g5, evaluator.sp_simulator, run_id=f"tune_{v_str}_s5", fast_mode=False, target_comps=tune_target_ids)
-
-    # 针对后级主干与 SIS 阶梯支节进行全维度物理协同微调:
-    # 1. 后级主干阶梯长度缩放因子 scale_trunk: 吸收全带反射，平抑全带 PAE 波动，消除低频反射损耗
-    # 2. 根部细高阻线 TL_sis_root (基波电感隔离堤坝)
-    # 3. 末端宽低阻线 TL_sis_pad (二次谐波对地短路电容)
-    root_keys = [cid for cid in g5.components if 'sis_root' in cid.lower() and g5.components[cid].comp_type == 'TL']
-    pad_keys = [cid for cid in g5.components if 'sis_pad' in cid.lower() and g5.components[cid].comp_type == 'TL']
-    post_trunk_ids = [
-        cid for cid in g5.components 
-        if cid.startswith('TL_') and any(k in cid.lower() for k in ('fwd', 'step', 'bridge')) 
-        and 'bias' not in cid.lower() and 'sis' not in cid.lower()
-    ]
-    best_cand_s5 = None
-    if pad_keys and root_keys:
-        root_cid = root_keys[0]
-        pad_cid = pad_keys[0]
-        orig_l_root = g5.components[root_cid].params.get('L', 4.0)
-        orig_l_pad = g5.components[pad_cid].params.get('L', 4.0)
-        # 【全维协同微调网格】：后级主干等比缩放 × 支节双维微调
-        for s_trunk in ([0.95, 1.00, 1.05] if post_trunk_ids else [1.00]):
-            for d_root in [-0.2, 0.0, 0.2]:
-                for d_pad in [-0.4, 0.0, 0.4]:
-                    trial_g = g5.clone()
-                    if post_trunk_ids:
-                        for tid in post_trunk_ids:
-                            orig_lt = g5.components[tid].params.get('L', 5.0)
-                            trial_g.components[tid].params['L'] = round(max(1.0, orig_lt * s_trunk), 3)
-                    trial_g.components[root_cid].params['L'] = round(max(1.5, orig_l_root + d_root), 3)
-                    trial_g.components[pad_cid].params['L'] = round(max(2.0, orig_l_pad + d_pad), 3)
-                    trial_c = OutputCandidate(
-                        trial_g,
-                        f"全网协同微调(trunk*{s_trunk:.2f},root{d_root:+.1f}mm,pad{d_pad:+.1f}mm)",
-                        lineage="Det_sis_interleaved"
-                    )
-                    trial_c.evaluate(evaluator, run_id=f"{v_str}_s5_t{s_trunk:.2f}_r{d_root}_p{d_pad}", gen=5, do_tune=False)
-                    if best_cand_s5 is None or trial_c.aggregate_loss < best_cand_s5.aggregate_loss:
-                        best_cand_s5 = trial_c
-    elif pad_keys:
-        pad_cid = pad_keys[0]
-        orig_l_pad = g5.components[pad_cid].params.get('L', 4.0)
-        for delta_l in [-0.6, -0.3, 0.0, 0.3, 0.6]:
-            trial_g = g5.clone()
-            trial_g.components[pad_cid].params['L'] = round(max(2.0, orig_l_pad + delta_l), 3)
-            trial_c = OutputCandidate(trial_g, f"SIS支节末端微调(dL={delta_l:+.1f}mm)", lineage="Det_sis_interleaved")
-            trial_c.evaluate(evaluator, run_id=f"{v_str}_s5_{delta_l}", gen=5, do_tune=False)
-            if best_cand_s5 is None or trial_c.aggregate_loss < best_cand_s5.aggregate_loss:
-                best_cand_s5 = trial_c
-    else:
-        indiv_s5 = OutputCandidate(g5, "全网物理参数拉马克微调收敛", lineage="Det_sis_interleaved")
-        indiv_s5.evaluate(evaluator, run_id=f"{v_str}_s5_eval", gen=5, do_tune=False)
-        best_cand_s5 = indiv_s5
-
-    champion = best_cand_s5
-    history.append(champion)
-    print(f"  高精调谐收敛: L_agg={champion.aggregate_loss:.4f} | PAE_w={champion.pae_weighted:.2f}% (最低 {champion.pae_band_min:.2f}%) | "
-          f"Pout_min={getattr(champion.result, 'pout_min', 0.0):.2f}dBm | "
-          f"波形重叠={getattr(champion.result, 'waveform_overlap', 0.5):.4f} | "
-          f"带外2f0={getattr(champion.result, 'out_of_band_h2_ohm', 50.0):.1f}Ω | "
-          f"微带规模={champion.graph.get_component_count()} 根 [主干 {champion.trunk_tl_count} + 支节 2 + 偏置 2]")
-
-    print(f"\n  ★ [阶梯阻抗单支节 SIS 穿插共生演化] 优胜个体: {champion.origin_action} | "
-          f"L_agg={champion.aggregate_loss:.4f} | PAE_w={champion.pae_weighted:.2f}%")
-    return champion, history
+    engine = GraphGrowthEngine(evaluator, v_str, v_lbl, timestamp)
+    return engine.evolve()
 
 
 # ============================================================
@@ -436,7 +460,7 @@ def run_output_evolution(
     v_str, v_lbl, timestamp = resolve_version_and_timestamp(summary_file, explicit_version=version, default_start_version="v20")
 
     print("=" * 84)
-    print(f"  My_Optimizer —— 可生长三端口输出网络自适应自生长引擎 (SIS Co-Evolution)")
+    print(f"  My_Optimizer —— [Layer I: Output Graph Synthesis] 势能导向二部图自适应重写引擎")
     print(f"  版本代号: {v_str} ({v_lbl})  |  执行时间: {timestamp}")
     print(f"  工况配置: {_operating_point_text()}")
     print(f"  对标基线: 历史双网基线 (PAE_avg {BASELINE_PAE_AVG}% / PAE_min {BASELINE_PAE_MIN}%)")
@@ -481,14 +505,14 @@ def run_output_evolution(
     raw_netlist = evaluator.translator.generate_sparam_netlist(best_graph)
     full_netlist = inject_netlist_header(
         raw_netlist,
-        circuit_title="Optimal 3-Port Output Matching Network",
+        circuit_title="Optimal 3-Port Output Matching Network (Layer I)",
         version=v_str,
         version_lbl=v_lbl,
         timestamp=timestamp,
         extra_meta={
             "Lineage": champion.lineage,
             "Origin Action": champion.origin_action,
-            "Architecture": "Interleaved Stepped-Impedance Stub (SIS) Co-Evolution",
+            "Architecture": "Potential-Driven Bipartite Circuit Graph Rewriting (Layer I)",
             "PAE Weighted (%)": f"{champion.pae_weighted:.2f}",
             "Operating Point": _operating_point_text()
         }
@@ -504,10 +528,10 @@ def run_output_evolution(
     summary = {
         "timestamp": timestamp,
         "state": "DONE",
-        "engine": "output_network_evolution",
+        "engine": "graph_growth_engine_layer1",
         "version": v_str,
         "version_label": v_lbl,
-        "architecture": "interleaved_sis",
+        "architecture": "potential_driven_graph_rewriting_layer1",
         "caliber": "single_network_ideal_lc_input",
         "champion_lineage": champion.lineage,
         "champion_action": champion.origin_action,

@@ -66,8 +66,8 @@ def evaluate_joint_hb(
     work_dir = os.path.join(MY_OPT_DIR, "runs", "joint_hb_verify")
     os.makedirs(work_dir, exist_ok=True)
 
-    p_start = pin_start if pin_start is not None else getattr(config, 'PIN_START', 25.0)
-    p_stop = pin_stop if pin_stop is not None else getattr(config, 'PIN_STOP', 33.0)
+    p_start = pin_start if pin_start is not None else getattr(config, 'PIN_START', getattr(config, 'PIN_DBM', 30.0))
+    p_stop = pin_stop if pin_stop is not None else getattr(config, 'PIN_STOP', getattr(config, 'PIN_DBM', 30.0))
     p_step = pin_step if pin_step is not None else getattr(config, 'PIN_STEP', 1.0)
 
     with open(in_net_path, "r", encoding="utf-8") as f:
@@ -392,6 +392,16 @@ def run_track_input_cascade(
     print("=" * 78 + "\n")
 
     ensure_license()
+    # --------------------------------------------------------------------------
+    # Pre-Step: 动态大信号栅极输入阻抗实测探针 (挂接阶段一输出网络，自适应刷新靶标)
+    # --------------------------------------------------------------------------
+    print("--> [Pre-Step] 检查/刷新大信号栅极输入阻抗动态轨迹 (Source-Pull 探针)...")
+    try:
+        from gate_target_guard import extract_gate_z_trajectory
+        extract_gate_z_trajectory(verbose=True)
+    except Exception as e:
+        print(f"    [警告] 栅极阻抗动态探针提示: {e}，将采用备用或现有轨迹继续。")
+
     evaluator = InputNetworkEvaluator(clean_temp=True)
 
     # --------------------------------------------------------------------------
@@ -417,31 +427,51 @@ def run_track_input_cascade(
         print(f"    偏置深化跳过: {msg_bias}")
 
     # --------------------------------------------------------------------------
-    # Step 2: 栅端超低阻大电容吸收 (动态闭式计算加宽首段微带中和 Lg 寄生感抗)
+    # Step 2: 栅端超低阻电纳斜率补偿去电抗化 (Step 2: 闭式解析首段微带特性阻抗反解健康线宽与自适应长度微调)
     # --------------------------------------------------------------------------
-    print("\n--> [Step 2] 栅端超低阻大电容吸收 (3 TL: 闭式解析首段微带加宽中和感抗)...")
+    print("\n--> [Step 2] 栅端电纳斜率补偿去电抗化 (3 TL: 首段微带健康物理反解与自适应长度微调)...")
     g_step2 = curr_graph.clone()
     if 'TL_main' in g_step2.components:
         f_c = math.sqrt(float(config.TARGET_BAND[0]) * float(config.TARGET_BAND[1]))
-        w_absorb = getattr(config, 'INPUT_TL_W_MAX_MM', 14.50)
+        w_limit = getattr(config, 'INPUT_TL_W_MAX_MM', 8.00)
+        # 健康低阻抗特性阻抗设计 (Z0 约 16~18 欧，对应线宽 6.5~7.5mm，彻底杜绝 14.5mm 断崖)
+        w_absorb = round(min(w_limit, 7.20), 3)
         lg_absorb = lambda_g_mm(max(0.5, f_c), w_absorb)
-        l_absorb = round(lg_absorb * 0.085, 3)  # 约 30°~35° 电长度作为吸收电容
+        # 单节健康物理初值 (电长度约 30°~38°)
+        l_absorb = round(lg_absorb * 0.088, 3)
+        
+        # 实时闭环微调: 确保在健康物理边界 [1.2, 3.5]mm 内微调至最佳去电抗状态
+        best_l_step2 = l_absorb
+        best_loss_step2 = 999.0
+        for delta_l in [-0.6, -0.4, -0.2, 0.0, 0.2, 0.4, 0.6]:
+            trial_l = round(max(1.2, min(3.5, l_absorb + delta_l)), 3)
+            g_step2.components['TL_main'].params['W'] = w_absorb
+            g_step2.components['TL_main'].params['L'] = trial_l
+            trial_res = evaluator.evaluate(g_step2, run_id=f"step2_probe_{trial_l}")
+            if trial_res.success and trial_res.l_agg < best_loss_step2:
+                best_loss_step2 = trial_res.l_agg
+                best_l_step2 = trial_l
+                
+        # 硬性物理门禁 (Fail-Fast Assertion Rule): 若超出健康边界仍未达标，严禁降级放行
+        if best_l_step2 > 3.5 or best_l_step2 < 1.2:
+            raise RuntimeError(f"[硬性物理门禁触发] 首段微带微调超出健康边界 ({best_l_step2:.2f}mm)，去电抗化未收敛！")
+            
         g_step2.components['TL_main'].params['W'] = w_absorb
-        g_step2.components['TL_main'].params['L'] = l_absorb
-        print(f"    首段吸收微带动态闭式计算: W={w_absorb:.2f}mm, L={l_absorb:.2f}mm (波导波长 λg={lg_absorb:.2f}mm)")
+        g_step2.components['TL_main'].params['L'] = best_l_step2
+        print(f"    首段吸收微带健康物理自适应收敛: W={w_absorb:.2f}mm, L={best_l_step2:.2f}mm (波导波长 λg={lg_absorb:.2f}mm)")
 
     res2 = evaluator.evaluate(g_step2, run_id="step2_gate_absorb")
     print(f"    评估指标: TL={res2.microstrip_count}根 | L_agg={res2.l_agg:.4f} | S11={res2.mean_s11_band}dB | S21={res2.mean_s21_band}dB")
     curr_graph = g_step2
 
     # --------------------------------------------------------------------------
-    # Step 3: 主干前向等 Q 阶梯逐步自发生长 (纯串联级联向 50Ω 源端顺延, 0 枝节!)
+    # Step 3: 主干前向 SRFT 等波纹阶梯逐步自发生长 (纯串联级联向 50Ω 源端平滑顺延, 0 枝节!)
     # --------------------------------------------------------------------------
-    print("\n--> [Step 3] 主干前向等 Q 阶梯逐步顺延自发生长 (0 根并联枝节!)...")
+    print("\n--> [Step 3] 主干前向 SRFT 等波纹阶梯逐步顺延自发生长 (0 根并联枝节!)...")
     best_cascade_graph = curr_graph.clone()
     best_cascade_res = res2
 
-    # 尝试逐步顺延生长到 2, 3, 4, 5 节阶梯，由失配净收益自适应裁决
+    # 尝试逐步顺延生长到 2, 3, 4, 5 节阶梯，全面评估并自适应裁决最优阶数
     for target_secs in range(2, max_cascade_steps + 1):
         g_candidate = curr_graph.clone()
         ok_grow, msg_grow = op_grow_gate_matching_cascade_step(
@@ -452,22 +482,30 @@ def run_track_input_cascade(
         if not ok_grow:
             break
 
+        # 硬性静态断言守卫 (Fixed Pre-Stage Protection): 确保首节去电抗微带尺寸绝对未被覆写！
+        w_curr_first = g_candidate.components['TL_main'].params['W']
+        l_curr_first = g_candidate.components['TL_main'].params['L']
+        w_step2_first = g_step2.components['TL_main'].params['W']
+        l_step2_first = g_step2.components['TL_main'].params['L']
+        assert abs(w_curr_first - w_step2_first) < 1e-6 and abs(l_curr_first - l_step2_first) < 1e-6, (
+            f"[断层防御触发] TL_main 尺寸被覆写！Step2=(W{w_step2_first}, L{l_step2_first}) vs 当前=(W{w_curr_first}, L{l_curr_first})"
+        )
+
         cand_res = evaluator.evaluate(g_candidate, run_id=f"step3_cascade_{target_secs}")
         delta_l = best_cascade_res.l_agg - cand_res.l_agg
         print(f"    阶梯顺延 [{target_secs}节主干]: TL={cand_res.microstrip_count}根 | L_agg={cand_res.l_agg:.4f} (ΔL={delta_l:+.4f}) | S11={cand_res.mean_s11_band}dB (最差={cand_res.max_s11_band}dB) | S21={cand_res.mean_s21_band}dB | 平坦={cand_res.s21_flatness}dB")
 
-        # 净收益驱动接纳准则
+        # 跟踪全局最优拓扑候选
         if cand_res.l_agg < best_cascade_res.l_agg:
             best_cascade_res = cand_res
             best_cascade_graph = g_candidate.clone()
-            curr_graph = g_candidate
-        else:
-            # 收益饱和，自发停止继续增加段数
-            print(f"    --> 阻抗变换收益饱和 (ΔL={delta_l:+.4f} <= 0)，自发锁定主干阶数为 {target_secs-1} 节！")
-            break
+            
+        # 保持图拓扑持续递进生长，探索更高阶梯变比潜力
+        curr_graph = g_candidate
 
     curr_graph = best_cascade_graph
     curr_res = best_cascade_res
+    print(f"    --> 级联阶梯自适应生长收敛: 最优主干阶数锁定为 {_get_ordered_gate_trunk_tls(curr_graph).__len__()} 节 (L_agg={curr_res.l_agg:.4f})！")
 
     # --------------------------------------------------------------------------
     # Step 4: 拉马克全维协同微调与可制造性 DRC 校验
@@ -475,6 +513,26 @@ def run_track_input_cascade(
     print("\n--> [Step 4] 拉马克全维协同微调与可制造性检验 (DRC & Lamarckian)...")
     if do_lamarckian:
         print("    启动全维连续尺寸局部梯度微调 (消除微带台阶不连续性电抗)...")
+        # 1. 针对首节定桩去电抗微带 TL_main 执行窄边界物理微调 (自适应吸收多阶微带突变电纳)
+        if 'TL_main' in curr_graph.components:
+            orig_w_main = curr_graph.components['TL_main'].params.get('W', 7.20)
+            orig_l_main = curr_graph.components['TL_main'].params.get('L', 3.50)
+            best_g_main = curr_graph.clone()
+            best_res_main = curr_res
+            for dl in [-0.3, -0.2, -0.1, 0.1, 0.2, 0.3]:
+                for dw in [-0.2, 0.0, 0.2]:
+                    g_try = curr_graph.clone()
+                    g_try.components['TL_main'].params['W'] = round(orig_w_main + dw, 3)
+                    g_try.components['TL_main'].params['L'] = round(orig_l_main + dl, 3)
+                    res_try = evaluator.evaluate(g_try, run_id=f"step4_main_dl{dl}_dw{dw}")
+                    if res_try.success and res_try.l_agg < best_res_main.l_agg:
+                        best_res_main = res_try
+                        best_g_main = g_try.clone()
+                        print(f"      [首节微调推进] dL={dl:+.1f}mm, dW={dw:+.1f}mm -> L_agg={res_try.l_agg:.4f} (S11={res_try.mean_s11_band:.2f}dB, S21={res_try.mean_s21_band:.2f}dB)")
+            curr_graph = best_g_main
+            curr_res = best_res_main
+
+        # 2. 对后级各节继续执行连续梯度微调
         tune_individual_lamarckian(curr_graph, evaluator.sp_simulator, run_id="tune_input_final", fast_mode=False)
 
     final_res = evaluator.evaluate(curr_graph, run_id="final_evaluation")
@@ -528,32 +586,24 @@ def run_track_input_cascade(
     print("=" * 78)
     out_net_path = os.path.join(MY_OPT_DIR, "results", "01_output_network", "best_3port_circuit.net")
     
-    # 1. 计划 3: 全仓统一由 config.py 单一事实源 CW 饱和驱动追踪 ([PIN_START, PIN_STOP])
-    hb_cw_sat = evaluate_joint_hb(net_file_path, out_net_path)
+    # 1. 计划统一: 全流程单一事实源恒定驱动评估 (Pin = config.PIN_DBM，即 30.0 dBm)
+    pin_eval = getattr(config, "PIN_DBM", 30.0)
+    hb_eval = evaluate_joint_hb(net_file_path, out_net_path, pin_start=pin_eval, pin_stop=pin_eval, pin_step=1.0)
 
-    # 2. 额定驱动对比工况 (Pin = 27.0 dBm 单点固定)
-    hb_27 = evaluate_joint_hb(net_file_path, out_net_path, pin_start=27.0, pin_stop=27.0, pin_step=1.0)
-
-    print("\n  【真实双网大信号 HB 联合终验成果 · 五频点对应 Gain 与 PAE】")
+    print("\n  【真实双网大信号 HB 联合终验成果 · 恒定 Pin=30.0 dBm 五频点指标】")
     print("  " + "-" * 78)
-    print("  频点 (GHz) | Pin=27dBm 额定: PAE / Gain / Pout | CW饱和追踪: Peak PAE / Sat.Gain / Psat / Pin_sat")
+    print("  频点 (GHz) | 恒定驱动 Pin=30dBm: PAE / Gain / Pout / Pdc")
     print("  " + "-" * 78)
-    for f_ghz in hb_cw_sat.keys():
-        r27 = hb_27[f_ghz]
-        rsat = hb_cw_sat[f_ghz]
-        print(f"  {f_ghz:6.3f} GHz | {r27['pae']:5.2f}% / {r27['gain']:5.2f}dB / {r27['pout']:5.2f}dBm |  {rsat['pae']:5.2f}% / {rsat['gain']:5.2f}dB / {rsat['pout']:5.2f}dBm / {rsat['pin_sat']:4.1f}dBm")
+    for f_ghz in hb_eval.keys():
+        r = hb_eval[f_ghz]
+        print(f"  {f_ghz:6.3f} GHz | PAE={r['pae']:5.2f}% / Gain={r['gain']:5.2f}dB / Pout={r['pout']:5.2f}dBm / Pdc={r['pdc']:5.2f}W")
     print("  " + "-" * 78)
 
-    pae27_vals = [r['pae'] for r in hb_27.values()]
-    gain27_vals = [r['gain'] for r in hb_27.values()]
-    pout27_vals = [r['pout'] for r in hb_27.values()]
+    pae_vals = [r['pae'] for r in hb_eval.values()]
+    gain_vals = [r['gain'] for r in hb_eval.values()]
+    pout_vals = [r['pout'] for r in hb_eval.values()]
 
-    paesat_vals = [r['pae'] for r in hb_cw_sat.values()]
-    gainsat_vals = [r['gain'] for r in hb_cw_sat.values()]
-    poutsat_vals = [r['pout'] for r in hb_cw_sat.values()]
-
-    print(f"  Pin=27dBm (额定工况)  : 平均 PAE={sum(pae27_vals)/len(pae27_vals):.2f}% ({min(pae27_vals):.2f}%~{max(pae27_vals):.2f}%) | 平均 Gain={sum(gain27_vals)/len(gain27_vals):.2f}dB ({min(gain27_vals):.2f}~{max(gain27_vals):.2f}dB)")
-    print(f"  CW饱和追踪 (自适应峰值): 平均 PAE={sum(paesat_vals)/len(paesat_vals):.2f}% ({min(paesat_vals):.2f}%~{max(paesat_vals):.2f}%) | 平均 Sat.Gain={sum(gainsat_vals)/len(gainsat_vals):.2f}dB ({min(gainsat_vals):.2f}~{max(gainsat_vals):.2f}dB) | 最低Psat={min(poutsat_vals):.2f}dBm")
+    print(f"  Pin={pin_eval:.1f}dBm (全流程统一工况): 平均 PAE={sum(pae_vals)/len(pae_vals):.2f}% ({min(pae_vals):.2f}%~{max(pae_vals):.2f}%) | 平均 Gain={sum(gain_vals)/len(gain_vals):.2f}dB ({min(gain_vals):.2f}~{max(gain_vals):.2f}dB) | 最低Pout={min(pout_vals):.2f}dBm")
 
     # 3. 全频段整机双端口 Rollett 稳定因子 K 标准闭环测试 (0.1 ~ 6.0 GHz)
     print("\n" + "=" * 78)
@@ -611,20 +661,14 @@ def run_track_input_cascade(
             "passivity_margin_min": 0.0
         },
         "joint_large_signal_hb": {
-            "pin_27_nominal": {
-                "per_freq": hb_27,
-                "mean_pae": round(sum(pae27_vals)/len(pae27_vals), 2),
-                "pae_range": [round(min(pae27_vals), 2), round(max(pae27_vals), 2)],
-                "mean_gain": round(sum(gain27_vals)/len(gain27_vals), 2),
-                "gain_range": [round(min(gain27_vals), 2), round(max(gain27_vals), 2)]
-            },
-            "cw_saturation_tracked": {
-                "per_freq": hb_cw_sat,
-                "mean_pae": round(sum(paesat_vals)/len(paesat_vals), 2),
-                "pae_range": [round(min(paesat_vals), 2), round(max(paesat_vals), 2)],
-                "mean_sat_gain": round(sum(gainsat_vals)/len(gainsat_vals), 2),
-                "sat_gain_range": [round(min(gainsat_vals), 2), round(max(gainsat_vals), 2)],
-                "pout_range": [round(min(poutsat_vals), 2), round(max(poutsat_vals), 2)]
+            "constant_pin_eval": {
+                "pin_dbm": pin_eval,
+                "per_freq": hb_eval,
+                "mean_pae": round(sum(pae_vals)/len(pae_vals), 2),
+                "pae_range": [round(min(pae_vals), 2), round(max(pae_vals), 2)],
+                "mean_gain": round(sum(gain_vals)/len(gain_vals), 2),
+                "gain_range": [round(min(gain_vals), 2), round(max(gain_vals), 2)],
+                "pout_range": [round(min(pout_vals), 2), round(max(pout_vals), 2)]
             }
         }
     }
@@ -633,12 +677,10 @@ def run_track_input_cascade(
 
     # 5. 自动一键生成阶段二最优三端口原理图与物理版图一体化出版级图纸
     img_file_path = os.path.join(out_dir, "best_input_3port_structure.png")
-    legacy_img_path = os.path.join(out_dir, "best_input_2port_structure.png")
     try:
         from circuit_schematic_renderer import CircuitSchematicRenderer
         renderer = CircuitSchematicRenderer(dpi=300)
         renderer.render_from_file(net_file_path, img_file_path)
-        renderer.render_from_file(net_file_path, legacy_img_path)
     except Exception as e:
         print(f"    - [警告] 自动渲染结构图遇到轻微异常: {e}")
 

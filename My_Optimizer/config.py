@@ -23,12 +23,14 @@ ADS_ROOT = r"D:\study\scientific research\ADS\ADS2020"
 CGH40_LIB_PATH = r"D:/study/research/project/ADS/demo/F_wrk/CGH40_r6_converted/circuit/models/CGH40_r6.library"
 
 # ======================================================================
-# 2. 频段与电容元件设置 (单位: GHz, pF) —— Chen等 (IEEE T-MTT 2026) 3.2~4.3 GHz
-# ======================================================================
-F_START = 2.8             # 扫描起始频率 (GHz, 监控带外)
-F_STOP = 4.8              # 扫描终止频率 (GHz)
-F_STEP = 0.05             # 扫描步长 (GHz)
-TARGET_BAND = (3.2, 4.3)  # 目标带内范围 (3.2 GHz - 4.3 GHz, 5G NR n77 频段)
+# 2. 频段与电容元件设置 (单位: GHz, pF) —— 2.6~4.0 GHz (42.4% 相对带宽，黄金全波工作区)
+TARGET_BAND = (2.6, 4.0)  # 目标带内范围 (2.6 GHz - 4.0 GHz, 42.4% 相对带宽)
+
+# 动态自适应带外监控窗口 (根据 TARGET_BAND 自动外扩 25%，拒斥手动换频计算)
+_band_span = float(TARGET_BAND[1] - TARGET_BAND[0])
+F_START = round(max(0.1, TARGET_BAND[0] - 0.25 * _band_span), 2)  # 自动向低频外扩监控
+F_STOP = round(TARGET_BAND[1] + 0.25 * _band_span, 2)             # 自动向高频外扩监控
+F_STEP = 0.05                                                    # 扫描步长 (GHz)
 
 # ======================================================================
 # 全流程统一微波电容器件库 (村田 Murata 0402 官方高频器件契约 · 物料归一化 · 修改点 #37)
@@ -56,20 +58,20 @@ Z_TRAJECTORY_FILE = "broadband_zopt_trajectory.json"
 #   任一不符 => 管线前置守卫自动重扫; 重扫失败 => 硬失败, 严禁静默沿用旧目标。
 # ======================================================================
 DEVICE_MODEL = "CGH40010F"          # 器件大信号模型
-PIN_DBM = 27.0                      # 大信号 HB 驱动功率 (Chen 论文饱和工况 27.0 dBm)
+PIN_DBM = 30.0                      # 大信号 HB 驱动功率 (CGH40010F 10W 正统饱和驱动 30.0 dBm)
 TARGET_GRID_STEP_MAX_OHM = 1.0      # 目标轨迹允许的最大网格步进 (铁律第 3 条)
 TARGET_GUARD_AUTORESCAN = True      # 签名不符时是否自动重扫 (False 则直接硬失败)
 
-# 大信号 HB 功率扫描与 Load-Pull 锚点 (单一事实源注入)
-PIN_START = 25.0                    # 扫描起始功率 (dBm)
-PIN_STOP = 33.0                     # 扫描终止功率 (dBm)
-PIN_STEP = 1.0                      # 扫描步进 (dBm)
-PIN_ANCHOR_PAE = 27.0               # 典型效率评估点
-PIN_ANCHOR_POUT = PIN_DBM           # 额定饱和输出功率评估点
+# 大信号 HB 恒定驱动评估基准 (单一事实源注入 · 全流程严格锁定 30.0 dBm 正统工况)
+PIN_START = PIN_DBM                 # 单一恒定输入功率起始 (30.0 dBm)
+PIN_STOP = PIN_DBM                  # 单一恒定输入功率终止 (30.0 dBm)
+PIN_STEP = 1.0                      # 单点恒定驱动步进 (dBm)
+PIN_ANCHOR_PAE = PIN_DBM            # 额定效率评估点 (30.0 dBm)
+PIN_ANCHOR_POUT = PIN_DBM           # 额定饱和输出功率评估点 (30.0 dBm)
 HB_ORDER = 5                        # 谐波平衡计算阶数
 MAX_WORKERS = 8                     # 并发仿真线程数
 MIN_GAIN_REQUIRED_DB = 10.5         # 最小增益硬门限 (dB): 工业底线 Gain >= 10.5 dB，以上自由发挥不封顶
-POUT_MIN_FLOOR = PIN_DBM + MIN_GAIN_REQUIRED_DB  # 额定输出功率下限（dBm）：动态联动底线（27.0 + 10.5 = 37.5 dBm）
+POUT_MIN_FLOOR = PIN_DBM + MIN_GAIN_REQUIRED_DB  # 额定输出功率下限（dBm）：动态联动底线（30.0 + 10.5 = 40.5 dBm）
 
 # ======================================================================
 # 2.5 阶段二大信号 HB 仿真动态目标 (微波级联折减机制 · 破局点三)
@@ -77,9 +79,8 @@ POUT_MIN_FLOOR = PIN_DBM + MIN_GAIN_REQUIRED_DB  # 额定输出功率下限（dB
 IN_HB_GAIN_TARGET_DB = 13.5         # 整机加权增益目标 (dB, 考虑前级约 1dB 客观插损)
 IN_HB_GAIN_FLOOR_DB = 11.5          # 带内最恶劣频点增益底线 (dB)
 IN_HB_PAE_TARGET = 56.0             # 整机加权 PAE 目标 (%, 物理折减后健康合理区间)
-IN_HB_PAE_FLOOR = 48.0              # 带内最低点 PAE 底线 (%)
 IN_HB_GAIN_FLATNESS_MAX_DB = 1.0    # 带内增益起伏最大跨度 (dB)
-IN_HB_POUT_FLOOR_DBM = PIN_DBM + MIN_GAIN_REQUIRED_DB  # 功率底线动态联动 (27.0 + 10.5 = 37.5 dBm)
+IN_HB_POUT_FLOOR_DBM = PIN_DBM + MIN_GAIN_REQUIRED_DB  # 功率底线动态联动 (30.0 + 10.5 = 40.5 dBm)
 IN_LAMBDA4_BIAS_W_MM = 0.6          # 栅偏置 λ/4 高阻线宽度 (mm)
 IN_LAMBDA4_BIAS_L_MM = 15.4         # 栅偏置 λ/4 线初始长度 (mm, 对应基波中心 λg0/4)
 
@@ -97,6 +98,7 @@ MUTATION_RATE = 0.85      # 变异概率
 PASSIVE_IL_EST_DB = 0.35            # 微带匹配网络预估无源插入损耗 (dB, 对应 Rogers 4350B 导体与介质损耗，产生 ~0.922 效率折减)
 TARGET_H2_MAX_OHM = 10.0            # 带外 2f0 谐波最大允许阻抗 (Ω, Class-F 近无损纯虚短路陷阱)
 TARGET_WAVEFORM_OVERLAP = 0.185     # 时域波形归一化重叠度达标线
+MAX_TRUNK_SECTIONS = 4              # 输出主干最大阶梯探索节数上限 (默认探索至 4 节主干)
 
 # ======================================================================
 # 5. 阶段二输入网络设计门限与基准约束 (参数化单一事实源注入 · 拒斥硬编码 · 版本二十一 #36)
@@ -111,7 +113,7 @@ IN_PASSIVE_IL_EST_DB = 1.75            # 包含 3Ω 稳定对与级联微带的�
 
 # 输入微带工艺与几何 DRC 边界 (mm)
 INPUT_TL_W_MIN_MM = 0.35               # 最小微带宽度 (PCB 加工物理下限)
-INPUT_TL_W_MAX_MM = 14.50              # 最大微带宽度 (对标导师 EFJ3 14.74mm 极限)
+INPUT_TL_W_MAX_MM = 8.00               # 最大微带宽度 (健康物理单模上限，彻底根除 14.5mm 断崖)
 INPUT_TL_L_MIN_MM = 0.50               # 最小微带长度
 INPUT_TL_L_MAX_MM = 35.00              # 最大单段微带长度
 INPUT_TOTAL_LEN_MAX_MM = 120.0         # 全网微带总长度物理上限
@@ -164,5 +166,12 @@ EM_SUBSTRATE_MARGIN_MM = 10.0       # 板框外扩安全距离 (mm)
 EM_AIRBOX_HEIGHT_MM = 15.0          # 辐射吸收空气盒子净空高度 (mm)
 EM_MAX_DELTA_S = 0.02               # HFSS 自适应网格剖分收敛门限
 EM_MAX_PASSES = 12                  # 自适应网格最大迭代步数
+ENABLE_CSTL = False                 # 阶段四全波流线控制开关 (遵照战略指示: 冲刺 MWTL 短文禁用 CSTL 流线，全面对齐 Chen 阶梯与倒圆角方案)
+CORNER_STYLE = "filleted"           # 微带转角平滑样式: "filleted" (Chen 顶刊实物同款自适应倒圆角) | "stepped" (直角阶梯)
+FILLET_RADIUS_MM = 0.30             # 倒圆角基准半径 (mm)
+FILLET_RADIUS_MAIN_MAX_MM = 0.30    # 主干阶梯倒圆角半径上限 (mm, 与阶梯高差自适应)
+FILLET_RADIUS_BRANCH_MAX_MM = 0.12  # 偏置与调谐支节 T 型接头倒圆角上限 (mm, 严格不超过细线线宽 20%)
+FILLET_CAP_COMP_DL_MM = 0.12        # 削角过余电容微缩自适应长度微补 (mm, 恢复高频相移与谐振匹配)
 EM_CSTL_FOURIER_ORDER = 2           # CSTL 傅里叶平滑微观阶数 (m=2)
 EM_EXE_PATH = r"D:\study\scientific research\HFSS\AnsysEM21.1\Win64\ansysedt.exe"
+

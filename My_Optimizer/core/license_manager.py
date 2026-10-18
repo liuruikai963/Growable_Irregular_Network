@@ -88,8 +88,8 @@ def ensure_license() -> bool:
         creationflags = 0
         startupinfo = None
         if os.name == 'nt':
-            # CREATE_NO_WINDOW (0x08000000) 配合 STARTF_USESHOWWINDOW/SW_HIDE，阻止在桌面弹出任何终端窗口或标签页
-            creationflags = 0x08000000 | 0x00000200
+            # CREATE_NO_WINDOW (0x08000000) + CREATE_NEW_PROCESS_GROUP (0x200) + DETACHED_PROCESS (0x8)
+            creationflags = 0x08000000 | 0x00000200 | 0x00000008
             startupinfo = subprocess.STARTUPINFO()
             startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
             startupinfo.wShowWindow = subprocess.SW_HIDE

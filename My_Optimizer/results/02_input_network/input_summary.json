@@ -3,35 +3,35 @@
     "title": "Optimal 3-Port Input Matching Network Summary",
     "version": "v22",
     "version_label": "版本二十二",
-    "timestamp": "2026-10-06 14:04:18",
+    "timestamp": "2026-10-17 18:42:14",
     "target_band_ghz": [
-      3.2,
-      4.3
+      2.6,
+      4.0
     ],
     "substrate": "Rogers RO4350B (H=0.762mm, Er=3.66)",
     "architecture": "Cascade Stepped-Impedance Lines (0 Stub) + Dual Low-Pass Bias",
-    "components_count": 6,
-    "microstrip_count": 6
+    "components_count": 5,
+    "microstrip_count": 5
   },
   "performance": {
-    "l_agg_in": 11.753,
-    "mean_s11_band_db": -21.47,
-    "worst_s11_band_db": -13.4,
-    "mean_s21_band_db": -1.727,
-    "s21_flatness_db": 0.294,
-    "max_s31_isolation_db": -36.46,
-    "passivity_margin": 0.572,
+    "l_agg_in": 28.1255,
+    "mean_s11_band_db": -5.77,
+    "worst_s11_band_db": -4.76,
+    "mean_s21_band_db": -3.185,
+    "s21_flatness_db": 0.972,
+    "max_s31_isolation_db": -37.81,
+    "passivity_margin": 0.275,
     "is_passive_safe": true,
     "low_frequency_stability_mechanism": "Guaranteed unconditionally stable (K > 1.0) by R_stab(3.0 Ohm) // C_stab(15.0 pF) network"
   },
   "joint_stability": {
     "in_band_k_range": [
-      1.788,
-      2.445
+      1.512,
+      2.096
     ],
-    "in_band_k_mean": 2.095,
-    "in_band_k_min": 1.788,
-    "full_band_k_min": 0.308,
+    "in_band_k_mean": 1.811,
+    "in_band_k_min": 1.512,
+    "full_band_k_min": 0.254,
     "is_in_band_unconditionally_stable": true,
     "total_points": 119,
     "stable_points_count": 90
@@ -45,116 +45,63 @@
     "passivity_margin_min": 0.0
   },
   "joint_large_signal_hb": {
-    "pin_27_nominal": {
+    "constant_pin_eval": {
+      "pin_dbm": 30.0,
       "per_freq": {
-        "3.2": {
-          "pae": 45.23,
-          "gain": 11.45,
-          "pout": 38.45,
-          "de": 46.42,
-          "pdc": 15.08,
-          "pin_sat": 27.0
+        "2.6": {
+          "pae": 42.89,
+          "gain": 11.59,
+          "pout": 41.59,
+          "de": 44.75,
+          "pdc": 32.2,
+          "pin_sat": 30.0
         },
-        "3.475": {
-          "pae": 38.52,
-          "gain": 10.0,
-          "pout": 37.0,
-          "de": 39.63,
-          "pdc": 12.64,
-          "pin_sat": 27.0
+        "2.95": {
+          "pae": 53.02,
+          "gain": 12.2,
+          "pout": 42.2,
+          "de": 55.19,
+          "pdc": 30.07,
+          "pin_sat": 30.0
         },
-        "3.75": {
-          "pae": 34.97,
-          "gain": 9.02,
-          "pout": 36.02,
-          "de": 36.06,
-          "pdc": 11.09,
-          "pin_sat": 27.0
+        "3.3": {
+          "pae": 59.27,
+          "gain": 11.93,
+          "pout": 41.93,
+          "de": 61.56,
+          "pdc": 25.35,
+          "pin_sat": 30.0
         },
-        "4.025": {
-          "pae": 31.95,
-          "gain": 8.18,
-          "pout": 35.18,
-          "de": 33.03,
-          "pdc": 9.98,
-          "pin_sat": 27.0
+        "3.65": {
+          "pae": 56.1,
+          "gain": 11.05,
+          "pout": 41.05,
+          "de": 58.29,
+          "pdc": 21.84,
+          "pin_sat": 30.0
         },
-        "4.3": {
-          "pae": 29.87,
-          "gain": 7.43,
-          "pout": 34.43,
-          "de": 30.98,
-          "pdc": 8.95,
-          "pin_sat": 27.0
+        "4.0": {
+          "pae": 46.2,
+          "gain": 9.86,
+          "pout": 39.86,
+          "de": 48.18,
+          "pdc": 20.1,
+          "pin_sat": 30.0
         }
       },
-      "mean_pae": 36.11,
+      "mean_pae": 51.5,
       "pae_range": [
-        29.87,
-        45.23
+        42.89,
+        59.27
       ],
-      "mean_gain": 9.22,
+      "mean_gain": 11.33,
       "gain_range": [
-        7.43,
-        11.45
-      ]
-    },
-    "cw_saturation_tracked": {
-      "per_freq": {
-        "3.2": {
-          "pae": 52.24,
-          "gain": 10.79,
-          "pout": 39.79,
-          "de": 53.9,
-          "pdc": 17.67,
-          "pin_sat": 29.0
-        },
-        "3.475": {
-          "pae": 31.08,
-          "gain": 10.25,
-          "pout": 35.25,
-          "de": 31.92,
-          "pdc": 10.51,
-          "pin_sat": 25.0
-        },
-        "3.75": {
-          "pae": 27.78,
-          "gain": 9.26,
-          "pout": 34.26,
-          "de": 28.6,
-          "pdc": 9.32,
-          "pin_sat": 25.0
-        },
-        "4.025": {
-          "pae": 24.99,
-          "gain": 8.42,
-          "pout": 33.42,
-          "de": 25.79,
-          "pdc": 8.53,
-          "pin_sat": 25.0
-        },
-        "4.3": {
-          "pae": 22.85,
-          "gain": 7.67,
-          "pout": 32.67,
-          "de": 23.65,
-          "pdc": 7.82,
-          "pin_sat": 25.0
-        }
-      },
-      "mean_pae": 31.79,
-      "pae_range": [
-        22.85,
-        52.24
-      ],
-      "mean_sat_gain": 9.28,
-      "sat_gain_range": [
-        7.67,
-        10.79
+        9.86,
+        12.2
       ],
       "pout_range": [
-        32.67,
-        39.79
+        39.86,
+        42.2
       ]
     }
   }

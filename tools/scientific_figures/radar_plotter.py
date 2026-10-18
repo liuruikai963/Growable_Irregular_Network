@@ -155,11 +155,14 @@ def plot_benchmark_radar(output_path="paper_draft/figures/Fig10_Radar_Benchmark.
     plt.savefig(output_path, dpi=300, bbox_inches="tight")
     print(f"[SUCCESS] Radar benchmark figure generated at: {output_path}")
     
-    # Also save a copy to results/
+    # Also save copies
+    zh_path = os.path.join("paper_draft", "zh", "figures", "Fig10_Radar_Benchmark.png")
+    os.makedirs(os.path.dirname(zh_path), exist_ok=True)
+    plt.savefig(zh_path, dpi=300, bbox_inches="tight")
     alt_path = os.path.join("results", "Fig10_Radar_Benchmark.png")
     os.makedirs("results", exist_ok=True)
     plt.savefig(alt_path, dpi=300, bbox_inches="tight")
-    print(f"[SUCCESS] Copy saved to: {alt_path}")
+    print(f"[SUCCESS] Copies saved to: {zh_path} and {alt_path}")
     
     if show:
         plt.show()

@@ -116,14 +116,16 @@ def _build_tunable_interface(in_net_path: str, out_net_path: str):
     # 输入侧微带
     for item in in_mlins:
         # W 参数
+        w_val = max(w_min, min(w_max, item["w"]))
         var_meta.append({"role": "in", "name": item["name"], "param": "W"})
-        x0.append(item["w"])
+        x0.append(w_val)
         lb.append(w_min)
         ub.append(w_max)
         stds.append(0.10)  # 线宽自适应标准差 0.1mm (~1-2 Ohm)
         # L 参数
+        l_val = max(l_min, min(l_max, item["l"]))
         var_meta.append({"role": "in", "name": item["name"], "param": "L"})
-        x0.append(item["l"])
+        x0.append(l_val)
         lb.append(l_min)
         ub.append(l_max)
         stds.append(0.40)  # 线长自适应标准差 0.4mm (~5 deg 相移)
@@ -131,14 +133,16 @@ def _build_tunable_interface(in_net_path: str, out_net_path: str):
     # 输出侧微带
     for item in out_mlins:
         # W 参数
+        w_val = max(w_min, min(w_max, item["w"]))
         var_meta.append({"role": "out", "name": item["name"], "param": "W"})
-        x0.append(item["w"])
+        x0.append(w_val)
         lb.append(w_min)
         ub.append(w_max)
         stds.append(0.10)
         # L 参数
+        l_val = max(l_min, min(l_max, item["l"]))
         var_meta.append({"role": "out", "name": item["name"], "param": "L"})
-        x0.append(item["l"])
+        x0.append(l_val)
         lb.append(l_min)
         ub.append(l_max)
         stds.append(0.40)
@@ -193,8 +197,8 @@ def _eval_joint_circuit(
     with open(tmp_out, "w", encoding="utf-8") as f:
         f.write(out_text)
 
-    p_start = getattr(config, "PIN_START", 25.0)
-    p_stop = getattr(config, "PIN_STOP", 33.0)
+    p_start = getattr(config, "PIN_START", getattr(config, "PIN_DBM", 30.0))
+    p_stop = getattr(config, "PIN_STOP", getattr(config, "PIN_DBM", 30.0))
     p_step = getattr(config, "PIN_STEP", 1.0)
 
     res = evaluate_joint_hb(tmp_in, tmp_out, pin_start=p_start, pin_stop=p_stop, pin_step=p_step)
@@ -610,8 +614,8 @@ def run_joint_eval(
     if freqs_ghz is None:
         freqs_ghz = _get_target_freqs()
 
-    p_start = getattr(config, "PIN_START", 25.0)
-    p_stop = getattr(config, "PIN_STOP", 33.0)
+    p_start = getattr(config, "PIN_START", getattr(config, "PIN_DBM", 30.0))
+    p_stop = getattr(config, "PIN_STOP", getattr(config, "PIN_DBM", 30.0))
     p_step = getattr(config, "PIN_STEP", 1.0)
     vds = getattr(config, "VDS_VOLTAGE", 28.0)
     vgs = getattr(config, "VGS_VOLTAGE", -2.7)
@@ -620,7 +624,7 @@ def run_joint_eval(
     print("  My_Optimizer —— 阶段三: 双网合体全动态微调与整机终验")
     print(f"  输入初始网表: {input_net}")
     print(f"  输出初始网表: {output_net}")
-    print(f"  5 黄金频点联合: {freqs_ghz} GHz | CW 饱和追踪区间: [{p_start:.1f}, {p_stop:.1f}] dBm")
+    print(f"  5 黄金频点联合: {freqs_ghz} GHz | 恒定驱动基准: [{p_start:.1f}, {p_stop:.1f}] dBm (Pin={p_start:.1f} dBm)")
     print(f"  输出目录: {out_dir}")
     print("=" * 86)
 
@@ -726,7 +730,7 @@ def run_joint_eval(
                     "k_factor": pt["k"]
                 }
 
-    print("  [终验 2/2] 正在进行大信号 CW 功率扫描 [24.0~33.0 dBm] 追踪 Peak PAE...", flush=True)
+    print(f"  [终验 2/2] 正在进行大信号恒定驱动 Pin={p_start:.1f} dBm 真实 HB 性能终验...", flush=True)
     hb_cw_sat = evaluate_joint_hb(input_net, output_net, pin_start=p_start, pin_stop=p_stop, pin_step=p_step)
 
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")

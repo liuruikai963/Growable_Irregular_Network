@@ -72,22 +72,31 @@ def _parse_latest_results(results_dir: str):
         pass
     fbw_pct = round(2.0 * (f_max - f_min) / (f_max + f_min) * 100.0, 1)
 
-    # 严格优先级: 阶段四 (全波CSTL终验) > 阶段三 (双网CMA-ES微调终验) > 阶段二 (输入网大信号HB)
+    # 严格优先级: 阶段四 (全波电磁终验) > 阶段三 (双网CMA-ES微调终验) > 阶段二 (输入网大信号HB)
     stage4_path = os.path.join(results_dir, "04_em_cstl_validation", "em_cstl_summary.json")
     parsed_done = False
 
-    # 1. 优先解析阶段四 CSTL 全波大信号场路同台成果
+    # 1. 优先解析阶段四全波大信号场路同台成果 (倒圆角方案或 CSTL 方案)
     if os.path.exists(stage4_path):
         try:
             with open(stage4_path, "r", encoding="utf-8") as f:
                 s4_js = json.load(f)
-            cstl_info = s4_js.get("ablation_comparison", {}).get("proposed_cstl", {})
+            ablation_cmp = s4_js.get("ablation_comparison", {})
+            sol_key = ablation_cmp.get("proposed_solution", "filleted_stepped")
+            is_cstl = (sol_key == "proposed_cstl") and ("proposed_cstl" in ablation_cmp)
+            
+            chosen_info = ablation_cmp.get("proposed_cstl" if is_cstl else "filleted_stepped", {})
             s4_res = s4_js.get("results", [])
             if s4_res:
-                pae_vals = [r["pae_cstl"] for r in s4_res if "pae_cstl" in r]
-                pout_vals = [r["pout_cstl"] for r in s4_res if "pout_cstl" in r]
-                gain_vals = [r["gain_cstl"] for r in s4_res if "gain_cstl" in r]
-                gain_ss_vals = [r["gain_ss_cstl"] for r in s4_res if "gain_ss_cstl" in r]
+                pae_key = "pae_cstl" if is_cstl else "pae_filleted"
+                pout_key = "pout_cstl" if is_cstl else "pout_filleted"
+                gain_key = "gain_cstl" if is_cstl else "gain_filleted"
+                gain_ss_key = "gain_ss_cstl" if is_cstl else "gain_ss_filleted"
+
+                pae_vals = [r[pae_key] for r in s4_res if pae_key in r and r[pae_key] is not None]
+                pout_vals = [r[pout_key] for r in s4_res if pout_key in r and r[pout_key] is not None]
+                gain_vals = [r[gain_key] for r in s4_res if gain_key in r and r[gain_key] is not None]
+                gain_ss_vals = [r[gain_ss_key] for r in s4_res if gain_ss_key in r and r[gain_ss_key] is not None]
                 pdc_vals = [r.get("pdc_w", 20.0) for r in s4_res]
                 if pae_vals:
                     pae_rated = float(min(pae_vals))
@@ -103,10 +112,10 @@ def _parse_latest_results(results_dir: str):
                     gain_ss_max = float(max(gain_ss_vals))
                 if pdc_vals:
                     pdc_weighted = float(sum(pdc_vals) / len(pdc_vals))
-            s11 = cstl_info.get("mean_s11_db", s11)
-            s21 = cstl_info.get("mean_s21_db", s21)
+            s11 = chosen_info.get("mean_s11_db", s11)
+            s21 = chosen_info.get("mean_s21_db", s21)
             tl_count = 11
-            stage_desc = "Stage-4 Full-Wave CSTL"
+            stage_desc = "Stage-4 Full-Wave CSTL" if is_cstl else "Stage-4 Full-Wave Filleted"
             parsed_done = True
         except Exception as e:
             print(f"[Warning] Failed to parse stage 4 summary: {e}")

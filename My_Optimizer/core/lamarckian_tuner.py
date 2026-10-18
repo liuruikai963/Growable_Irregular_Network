@@ -218,3 +218,14 @@ def tune_individual_lamarckian(
     """快捷入口函数: 对图执行拉马克局域微调"""
     tuner = LamarckianTuner(sp_simulator)
     return tuner.fine_tune_graph(graph, run_id_prefix=run_id, fast_mode=fast_mode, target_comps=target_comps)
+
+
+def lamarckian_refine(
+    graph: CircuitGraph,
+    sp_simulator: ADSSimulator,
+    run_id: str = "lamarck",
+    fast_mode: bool = False,
+    target_comps: Optional[List[str]] = None
+) -> Tuple[bool, str]:
+    """顶刊规范命名接口: 对图执行拉马克获得性尺寸精炼 (Lamarckian Parameter Refinement)"""
+    return tune_individual_lamarckian(graph, sp_simulator, run_id=run_id, fast_mode=fast_mode, target_comps=target_comps)

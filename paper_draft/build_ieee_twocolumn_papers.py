@@ -79,10 +79,10 @@ body {
 }
 
 .paper-title {
-    font-size: 18pt;
+    font-size: 22pt;
     font-weight: bold;
-    font-family: 'Times New Roman', 'SimHei', serif;
-    line-height: 1.18;
+    font-family: 'SimSun', 'Songti SC', 'STSong', 'SimHei', serif;
+    line-height: 1.25;
     color: #000000;
     margin: 0 0 10px 0;
     padding: 0 10px;
@@ -150,14 +150,15 @@ body {
 }
 
 p {
-    margin: 0 0 3.8pt 0;
-    text-indent: 1.25em;
+    margin: 0 0 6pt 0;
+    text-indent: 2em;
     orphans: 2;
     widows: 2;
 }
 
 p.first-para {
     text-indent: 0;
+    margin: 0 0 6pt 0;
 }
 
 .drop-cap {
@@ -209,14 +210,14 @@ h4.ieee-h3 {
 
 .fig-single {
     width: 100%;
-    margin: 4pt 0 3pt 0;
+    margin: 3pt 0 2pt 0;
     text-align: center;
-    break-inside: avoid;
 }
 
 .fig-single img {
     width: 100%;
-    max-height: 48mm;
+    height: auto;
+    max-height: 115mm;
     object-fit: contain;
     border: 0.5pt solid #cbd5e1;
     display: block;
@@ -234,12 +235,34 @@ h4.ieee-h3 {
 
 .fig-wide img {
     width: 98%;
-    max-height: 90mm;
+    max-height: 75mm;
     object-fit: contain;
     border: 0.5pt solid #cbd5e1;
     display: block;
     margin: 0 auto 3pt auto;
     background: #ffffff;
+}
+
+.fig-wide img[src*="Lifecycle_Dual_Domain"] {
+    width: 96%;
+    height: auto;
+    max-height: 48mm;
+}
+
+.fig-wide img[src*="Decision_Flowchart"] {
+    width: 82%;
+    height: auto;
+    max-height: 38mm;
+}
+
+.fig-wide img[src*="HB_Dynamic_Response"] {
+    width: 95%;
+    height: auto;
+    max-height: 52mm;
+}
+
+.fig-wide:has(img[src*="Fig01_Skeleton_Growth_Decision_Flowchart"]) {
+    margin: 3pt 0 1pt 0;
 }
 
 .fig-caption {
@@ -675,11 +698,11 @@ def parse_markdown_to_ieee_html(md_path: str, lang: str = 'zh') -> str:
     first_p_of_intro = False  # 严格锁定：只有 Section I 的第一段才允许 Drop Cap
 
     wide_figures = [
-        'Fig04_Framework_Pipeline.png',
-        'Fig04_Optimal_Topology_Schematic.png',
-        'fig6_large_signal_hb.png',
-        '可生长三端口网络_最终加工级PCB物理版图.png',
+        'Fig01_Lifecycle_Dual_Domain.png',
+        'Fig02_Skeleton_Growth_Decision_Flowchart.png',
+        'Fig03_Lifecycle_Dual_Domain.png',
         'fig9_benchmark_table.png',
+        'Fig10_Radar_Benchmark.png',
     ]
 
     idx = 0
@@ -691,8 +714,17 @@ def parse_markdown_to_ieee_html(md_path: str, lang: str = 'zh') -> str:
             idx += 1
             continue
 
+        if line == '<!-- page-break -->':
+            two_column_html.append('<div style="break-before: page; column-span: all;"></div>')
+            idx += 1
+            continue
+
         if line == '<!-- column-break -->':
             two_column_html.append('<div style="break-before: column;"></div>')
+            idx += 1
+            continue
+
+        if line == '---' or line == '***' or line.startswith('---'):
             idx += 1
             continue
 
@@ -717,19 +749,19 @@ def parse_markdown_to_ieee_html(md_path: str, lang: str = 'zh') -> str:
         if line.startswith('## '):
             h1_text = line[3:].strip()
             if 'Section I:' in h1_text or '第一章' in h1_text:
-                disp_h1 = 'I. INTRODUCTION'
+                disp_h1 = 'I. INTRODUCTION' if lang == 'en' else re.sub(r'^第一章[\s:：]*', 'I. ', h1_text)
                 first_p_of_intro = True  # 仅第一章开启首字下沉
             elif 'Section II:' in h1_text or '第二章' in h1_text:
-                disp_h1 = 'II. PROPOSED PA DESIGN AUTOMATION FRAMEWORK' if lang == 'en' else 'II. 提出的功放自动化设计方法论框架'
+                disp_h1 = 'II. FOUR-LAYER CO-DESIGN FRAMEWORK' if lang == 'en' else re.sub(r'^第二章[\s:：]*', 'II. ', h1_text)
                 first_p_of_intro = False
             elif 'Section III:' in h1_text or '第三章' in h1_text:
-                disp_h1 = 'III. APPLICATION TO WIDEBAND CONTINUOUS-CLASS PA DESIGN' if lang == 'en' else 'III. 1.8–3.6 GHz 超宽带连续类功放设计应用与演化收敛'
+                disp_h1 = 'III. APPLICATION TO 5G NR n77 PA DESIGN' if lang == 'en' else re.sub(r'^第三章[\s:：]*', 'III. ', h1_text)
                 first_p_of_intro = False
             elif 'Section IV:' in h1_text or '第四章' in h1_text:
-                disp_h1 = 'IV. FULL-WAVE EM VERIFICATION, ABLATION STUDY, AND BENCHMARKING' if lang == 'en' else 'IV. 三维全波有限元验证、大信号场路协同与消融对比'
+                disp_h1 = 'IV. PHYSICAL AND FULL-WAVE VERIFICATION' if lang == 'en' else re.sub(r'^第四章[\s:：]*', 'IV. ', h1_text)
                 first_p_of_intro = False
             elif 'Section V:' in h1_text or '第五章' in h1_text:
-                disp_h1 = 'V. CONCLUSION' if lang == 'en' else 'V. 结论'
+                disp_h1 = 'V. CONCLUSION' if lang == 'en' else re.sub(r'^第五章[\s:：]*', 'V. ', h1_text)
                 first_p_of_intro = False
             else:
                 disp_h1 = h1_text.upper()
@@ -952,9 +984,10 @@ def html_to_pdf(html_path: str, pdf_path: str):
     if os.path.exists(pdf_path):
         try:
             os.remove(pdf_path)
-        except (PermissionError, IOError):
-            target_pdf = pdf_path.replace('.pdf', '_Latest.pdf')
-            print(f"[提示] 原 PDF 正在被阅读器占用，将保存至: {target_pdf}")
+        except (PermissionError, IOError) as e:
+            print(f"[错误] 目标 PDF 文件被本地阅读器占用锁定: {pdf_path}")
+            print(f"请您先关闭正在打开该 PDF 的阅读器窗口后，再重新执行编译！")
+            raise PermissionError(f"目标 PDF 文件被阅读器占用锁定: {pdf_path}。已暂停修改，请关闭阅读器。") from e
 
     cmd = [
         EDGE_EXE,
@@ -986,7 +1019,11 @@ def main():
     print("  项目负责人: 柳锐凯 (杭州电子科技大学电子信息学院)")
     print("=" * 80)
 
-    zh_md = os.path.join(ZH_DIR, "论文初稿_中文版_IEEE_TMTT.md")
+    zh_md = os.path.join(ZH_DIR, "paper_mwtl_zh.md")
+    if not os.path.exists(zh_md):
+        zh_md = os.path.join(ZH_DIR, "paper_zh.md")
+    if not os.path.exists(zh_md):
+        zh_md = os.path.join(ZH_DIR, "论文初稿_中文版_IEEE_TMTT.md")
     html_zh = os.path.join(ZH_DIR, "IEEE_TMTT_Manuscript_TwoColumn_ZH.html")
     pdf_zh = os.path.join(PDF_DIR, "IEEE_TMTT_Paper_Chinese_TwoColumn.pdf")
 

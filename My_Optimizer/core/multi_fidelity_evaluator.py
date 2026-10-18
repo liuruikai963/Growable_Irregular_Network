@@ -136,6 +136,7 @@ class MultiFidelityEvaluator:
         enable_hb: bool = True,
         s11_gate_db: float = -9.5,       # S11 门禁阈值
         s21_gate_db: float = -2.0,       # S21 门禁阈值
+        s31_gate_db: float = -25.0,      # S31 偏置端口射频隔离度门禁阈值 (防射频漏电)
         r_dc_gate_ohm: float = 0.30,     # 直流电阻门禁阈值
         pae_target: float = 75.0,        # 目标 PAE (%)
         pout_min_dbm: Optional[float] = None, # 饱和输出功率达标线 (dBm, 动态联动 POUT_MIN_FLOOR)
@@ -144,6 +145,7 @@ class MultiFidelityEvaluator:
         self.enable_hb = enable_hb
         self.s11_gate_db = s11_gate_db
         self.s21_gate_db = s21_gate_db
+        self.s31_gate_db = s31_gate_db
         self.r_dc_gate_ohm = r_dc_gate_ohm
         self.pae_target = pae_target
         pout_floor_cfg = getattr(config, 'POUT_MIN_FLOOR', getattr(config, 'PIN_DBM', 27.0) + getattr(config, 'MIN_GAIN_REQUIRED_DB', 10.5))
@@ -284,6 +286,7 @@ class MultiFidelityEvaluator:
         gate_passed = (
             sp_res.max_s11_band <= current_s11_gate and
             sp_res.mean_s21_band >= self.s21_gate_db and
+            sp_res.max_s31_band <= self.s31_gate_db and
             r_dc <= self.r_dc_gate_ohm
         )
 
@@ -294,6 +297,8 @@ class MultiFidelityEvaluator:
                 penalty += (sp_res.max_s11_band - current_s11_gate) * 2.0
             if sp_res.mean_s21_band < self.s21_gate_db:
                 penalty += (self.s21_gate_db - sp_res.mean_s21_band) * 15.0
+            if sp_res.max_s31_band > self.s31_gate_db:
+                penalty += (sp_res.max_s31_band - self.s31_gate_db) * 5.0
 
             fit_val = sp_res.fitness + penalty
             sp_only_res = MultiFidelityResult(

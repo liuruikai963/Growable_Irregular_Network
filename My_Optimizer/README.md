@@ -42,9 +42,9 @@ results/
 │   ├── output_skeleton.png     # 初始骨架结构图
 │   └── output_summary.json     # 阶段一演化摘要与性能指标
 │
-├── 02_input_network/           # 【输入二端口】最新演化成果
-│   ├── best_input_network.net  # 阶段二最优输入二端口微带网表 (50Ω -> 栅极)
-│   ├── best_input_2port_structure.png  # 高分辨率输入匹配电路结构原型图
+├── 02_input_network/           # 【输入三端口】最新演化成果
+│   ├── best_input_network.net  # 阶段二最优输入三端口微带网表 (50Ω -> 栅极 + 栅偏置)
+│   ├── best_input_3port_structure.png  # 高分辨率输入匹配电路结构原型图
 │   ├── input_skeleton.net      # 输入最简单主干初始骨架网表
 │   ├── input_skeleton.png      # 输入初始骨架结构图
 │   └── input_summary.json      # 阶段二演化摘要与 S11 性能指标

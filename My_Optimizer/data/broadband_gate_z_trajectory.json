@@ -1,131 +1,116 @@
 {
   "metadata": {
-    "title": "Broadband Gate Input Impedance Trajectory (Tee11 Reference Plane - Degree-3 Polynomial)",
+    "title": "Broadband Gate Input Impedance Trajectory (Dynamic Large-Signal Probe)",
     "device_model": "CGH40010F",
-    "pin_dbm": 27.0,
+    "pin_dbm": 30.0,
     "vds": 28.0,
     "vgs": -2.7,
     "target_band_ghz": [
-      3.2,
-      4.3
+      2.6,
+      4.0
     ],
     "freq_points_ghz": [
-      3.2,
-      3.475,
-      3.75,
-      4.025,
-      4.3
+      2.6,
+      2.95,
+      3.3,
+      3.65,
+      4.0
     ],
     "reference_plane": "Tee11_with_R_stab_3.0Ohm_parallel_C_stab_15.0pF",
-    "generating_script": "My_Optimizer/tools/extract_broadband_gate_z.py",
-    "output_network_source": "results/01_output_network/best_3port_circuit.net",
-    "timestamp": "2026-10-06 13:37:30"
+    "generating_script": "gate_target_guard.py",
+    "output_network_source": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\01_output_network\\best_3port_circuit.net",
+    "timestamp": "2026-10-17 09:53:02"
   },
   "points": {
-    "3.2": {
+    "2.6": {
       "v_tee": {
-        "re": 1.20148626791963,
-        "im": 2.23240928476492
+        "re": 1.27126864728575,
+        "im": 1.20038008239148
       },
       "i_tee": {
-        "re": 0.259148592836497,
-        "im": -0.0446481599173113
+        "re": 0.374574629993455,
+        "im": -0.0240075557898266
       },
       "z_in_tee": {
-        "re": 3.0613,
-        "im": 9.1418
+        "re": 3.1755,
+        "im": 3.4082
       },
       "z_target_conj": {
-        "re": 3.0613,
-        "im": -9.1418
+        "re": 3.1755,
+        "im": -3.4082
       }
     },
-    "3.475": {
+    "2.95": {
       "v_tee": {
-        "re": 1.42540850526492,
-        "im": 2.70699533896201
+        "re": 1.4620542327616,
+        "im": 2.26564514723486
       },
       "i_tee": {
-        "re": 0.254670148607568,
-        "im": -0.0541398834514629
+        "re": 0.370758920234101,
+        "im": -0.0453128629391956
       },
       "z_in_tee": {
-        "re": 3.1931,
-        "im": 11.3082
+        "re": 3.1495,
+        "im": 6.4958
       },
       "z_target_conj": {
-        "re": 3.1931,
-        "im": -11.3082
+        "re": 3.1495,
+        "im": -6.4958
       }
     },
-    "3.75": {
+    "3.3": {
       "v_tee": {
-        "re": 1.66422341845895,
-        "im": 3.15968604543218
+        "re": 1.77935105176318,
+        "im": 3.20727133891597
       },
       "i_tee": {
-        "re": 0.249893850748524,
-        "im": -0.0631936996969948
+        "re": 0.364412985152043,
+        "im": -0.0641453916279389
       },
       "z_in_tee": {
-        "re": 3.2541,
-        "im": 13.467
+        "re": 3.2334,
+        "im": 9.3704
       },
       "z_target_conj": {
-        "re": 3.2541,
-        "im": -13.467
+        "re": 3.2334,
+        "im": -9.3704
       }
     },
-    "4.025": {
+    "3.65": {
       "v_tee": {
-        "re": 1.93492723460626,
-        "im": 3.60934891653105
+        "re": 2.16002676881617,
+        "im": 4.06416245313051
       },
       "i_tee": {
-        "re": 0.244479774770306,
-        "im": -0.0721869589963778
+        "re": 0.356799471712239,
+        "im": -0.0812832179467749
       },
       "z_in_tee": {
-        "re": 3.2702,
-        "im": 15.729
+        "re": 3.2883,
+        "im": 12.1397
       },
       "z_target_conj": {
-        "re": 3.2702,
-        "im": -15.729
+        "re": 3.2883,
+        "im": -12.1397
       }
     },
-    "4.3": {
+    "4.0": {
       "v_tee": {
-        "re": 2.2569876648435,
-        "im": 4.0662147523822
+        "re": 2.60933374832059,
+        "im": 4.88553407288131
       },
       "i_tee": {
-        "re": 0.23803856647686,
-        "im": -0.0813242774267069
+        "re": 0.347813332809155,
+        "im": -0.0977106537795207
       },
       "z_in_tee": {
-        "re": 3.2646,
-        "im": 18.1975
+        "re": 3.296,
+        "im": 14.9724
       },
       "z_target_conj": {
-        "re": 3.2646,
-        "im": -18.1975
+        "re": 3.296,
+        "im": -14.9724
       }
     }
-  },
-  "cubic_fit": {
-    "formula": "Z(f) = (a3*f^3 + a2*f^2 + a1*f + a0) + j*(b3*f^3 + b2*f^2 + b1*f + b0)",
-    "re_coeffs_deg3": [
-      0.196744,
-      -2.515333,
-      10.690152,
-      -11.837053
-    ],
-    "im_coeffs_deg3": [
-      0.857901,
-      -8.983244,
-      39.154554,
-      -52.275961
-    ]
   }
 }

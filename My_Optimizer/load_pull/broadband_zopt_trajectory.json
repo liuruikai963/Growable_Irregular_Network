@@ -1,70 +1,70 @@
 {
   "metadata": {
-    "pin_dbm": 27.0,
+    "pin_dbm": 30.0,
     "vds": 28.0,
     "vgs": -2.7,
     "device_model": "CGH40010F",
     "freq_list": [
-      3.2,
-      3.475,
-      3.75,
-      4.025,
-      4.3
+      2.6,
+      2.95,
+      3.3,
+      3.65,
+      4.0
     ],
     "grid_step_ohm": 0.5,
-    "scan_time": "2026-10-06 12:06:27",
+    "scan_time": "2026-10-17 09:50:01",
     "generating_script": "generic_loadpull.py",
     "band": [
-      3.2,
-      4.3
+      2.6,
+      4.0
     ],
-    "signature": "872f38739f529ed7"
+    "signature": "f045eeb4aac7f96b"
   },
   "trajectory": [
     {
-      "freq_ghz": 3.2,
-      "r_opt": 11.5,
+      "freq_ghz": 2.6,
+      "r_opt": 13.5,
+      "x_opt": 12.5,
+      "z_opt_str": "13.50 + j12.50 Ohm",
+      "pae_percent": 74.24,
+      "pout_dbm": 41.43,
+      "pdc_watts": 17.72
+    },
+    {
+      "freq_ghz": 2.95,
+      "r_opt": 12.5,
       "x_opt": 9.5,
-      "z_opt_str": "11.50 + j9.50 Ohm",
-      "pae_percent": 75.7,
-      "pout_dbm": 41.01,
-      "pdc_watts": 13.91
+      "z_opt_str": "12.50 + j9.50 Ohm",
+      "pae_percent": 74.35,
+      "pout_dbm": 41.5,
+      "pdc_watts": 18.1
     },
     {
-      "freq_ghz": 3.475,
+      "freq_ghz": 3.3,
       "r_opt": 11.0,
-      "x_opt": 5.5,
-      "z_opt_str": "11.00 + j5.50 Ohm",
-      "pae_percent": 74.6,
-      "pout_dbm": 41.69,
-      "pdc_watts": 16.94
+      "x_opt": 8.5,
+      "z_opt_str": "11.00 + j8.50 Ohm",
+      "pae_percent": 74.54,
+      "pout_dbm": 40.81,
+      "pdc_watts": 15.74
     },
     {
-      "freq_ghz": 3.75,
+      "freq_ghz": 3.65,
       "r_opt": 10.5,
-      "x_opt": 3.5,
-      "z_opt_str": "10.50 + j3.50 Ohm",
+      "x_opt": 4.5,
+      "z_opt_str": "10.50 + j4.50 Ohm",
+      "pae_percent": 74.07,
+      "pout_dbm": 41.47,
+      "pdc_watts": 18.1
+    },
+    {
+      "freq_ghz": 4.0,
+      "r_opt": 10.0,
+      "x_opt": 2.5,
+      "z_opt_str": "10.00 + j2.50 Ohm",
       "pae_percent": 73.77,
-      "pout_dbm": 41.76,
-      "pdc_watts": 17.33
-    },
-    {
-      "freq_ghz": 4.025,
-      "r_opt": 10.5,
-      "x_opt": 1.5,
-      "z_opt_str": "10.50 + j1.50 Ohm",
-      "pae_percent": 73.46,
-      "pout_dbm": 41.81,
-      "pdc_watts": 16.98
-    },
-    {
-      "freq_ghz": 4.3,
-      "r_opt": 10.5,
-      "x_opt": -1.0,
-      "z_opt_str": "10.50 + j-1.00 Ohm",
-      "pae_percent": 73.24,
-      "pout_dbm": 41.98,
-      "pdc_watts": 17.04
+      "pout_dbm": 41.26,
+      "pdc_watts": 17.35
     }
   ]
 }

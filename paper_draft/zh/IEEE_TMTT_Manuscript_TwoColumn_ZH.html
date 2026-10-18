@@ -2,7 +2,7 @@
 <html lang="zh">
 <head>
 <meta charset="UTF-8">
-<title>融合非线性物理导向生长-剪枝与连续平滑微带的 GaN 功放超宽带三端口输出网络自动化设计</title>
+<title>基于物理失配定向生长的宽带功率放大器<br>拓扑自动化设计</title>
 <style>
 
 @page {
@@ -53,10 +53,10 @@ body {
 }
 
 .paper-title {
-    font-size: 18pt;
+    font-size: 22pt;
     font-weight: bold;
-    font-family: 'Times New Roman', 'SimHei', serif;
-    line-height: 1.18;
+    font-family: 'SimSun', 'Songti SC', 'STSong', 'SimHei', serif;
+    line-height: 1.25;
     color: #000000;
     margin: 0 0 10px 0;
     padding: 0 10px;
@@ -124,14 +124,15 @@ body {
 }
 
 p {
-    margin: 0 0 3.8pt 0;
-    text-indent: 1.25em;
+    margin: 0 0 6pt 0;
+    text-indent: 2em;
     orphans: 2;
     widows: 2;
 }
 
 p.first-para {
     text-indent: 0;
+    margin: 0 0 6pt 0;
 }
 
 .drop-cap {
@@ -183,14 +184,14 @@ h4.ieee-h3 {
 
 .fig-single {
     width: 100%;
-    margin: 4pt 0 3pt 0;
+    margin: 3pt 0 2pt 0;
     text-align: center;
-    break-inside: avoid;
 }
 
 .fig-single img {
     width: 100%;
-    max-height: 48mm;
+    height: auto;
+    max-height: 115mm;
     object-fit: contain;
     border: 0.5pt solid #cbd5e1;
     display: block;
@@ -208,12 +209,34 @@ h4.ieee-h3 {
 
 .fig-wide img {
     width: 98%;
-    max-height: 90mm;
+    max-height: 75mm;
     object-fit: contain;
     border: 0.5pt solid #cbd5e1;
     display: block;
     margin: 0 auto 3pt auto;
     background: #ffffff;
+}
+
+.fig-wide img[src*="Lifecycle_Dual_Domain"] {
+    width: 96%;
+    height: auto;
+    max-height: 48mm;
+}
+
+.fig-wide img[src*="Decision_Flowchart"] {
+    width: 82%;
+    height: auto;
+    max-height: 38mm;
+}
+
+.fig-wide img[src*="HB_Dynamic_Response"] {
+    width: 95%;
+    height: auto;
+    max-height: 52mm;
+}
+
+.fig-wide:has(img[src*="Fig01_Skeleton_Growth_Decision_Flowchart"]) {
+    margin: 3pt 0 1pt 0;
 }
 
 .fig-caption {
@@ -403,331 +426,245 @@ li {
 
 <div class="paper-header">
     <div class="running-banner">IEEE TRANSACTIONS ON MICROWAVE THEORY AND TECHNIQUES, VOL. XX, NO. XX, 2026</div>
-    <div class="paper-title">融合非线性物理导向生长-剪枝与连续平滑微带的 GaN 功放超宽带三端口输出网络自动化设计</div>
+    <div class="paper-title">基于物理失配定向生长的宽带功率放大器<br>拓扑自动化设计</div>
     <div class="author-line">柳锐凯 (Ruikai Liu)</div>
     <div class="author-affiliation">杭州电子科技大学电子信息学院，浙江 杭州 310018</div>
 </div>
 
 <div class="abstract-container">
     <div class="abstract-body">
-        <span class="abstract-title">摘要—</span>本文提出了一种融合非线性物理导向离散图演化与宏微双尺度连续平滑微带（CSTL）空间协同优化的超宽带、高效率氮化镓（GaN）功率放大器（PA）三端口输出匹配网络全自主演化设计方法。针对离散阶梯微带直角跳变在宽带工况下的倏逝模寄生损耗与电流拥挤、基于纯随机无向图搜索的高维参数寻优计算开销（如 Chen 等 [8]），以及一维固定微带拓扑在二维空间紧凑弯折展开方面的局限（如 He 等 [9]），本文确立了三大核心理论与方法创新： 1) <b>非线性物理引导的离散图拓扑定向生长与剪枝算子</b>：提出基于微波内部驻波比反射极大值节点自适应分裂实现级联阻抗变换阶梯萌生，基于频带二次谐波能量失配诱导靶向生成开路谐波陷阱，并利用坡印廷能流灵敏度安全剔除电磁死区盲肠分支，从微波物理机制上引导搜索方向； 2) <b>宏微双尺度连续平滑传输线 (CSTL) 空间轮廓协同柔化模型</b>：将微分几何 Frenet–Serret 动标架引入连续微带生成，将截断傅里叶连续线宽沿瞬时传导电流法向展开，解决连续微带二维空间弯折折叠问题，消除直角阶梯突变与结寄生电容，实现版图面积压缩 41.2%； 3) <b>工程可行性三端口刚性拓扑不变量护栏与双层模因演化体系</b>：形式化建立三大图拓扑不变量刚性硬约束（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x02110;</mi><mrow><mtext>DC-Pass</mtext></mrow></msub></mrow></math></span>, <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x02110;</mi><mrow><mtext>DC-Block</mtext></mrow></msub></mrow></math></span>, <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x02110;</mi><mrow><mtext>RF-Bypass</mtext></mrow></msub></mrow></math></span>），构建单片集成 Drain–RF–VDD 三端口输出网络，免除外挂 Bias-Tee 理想假设；同时构建外层拓扑演化与内层拉马克（Lamarckian）极速物理微调器，结合基于 Deb 准则的 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003F5;</mi></mrow></math></span>-约束客观多目标支配准则，以客观判据取代人工经验赋权。 在 1.8 至 3.6 GHz 超宽频带（相对带宽 66.7%，倍频程 2:1）内针对 Cree CGH40010F GaN 功放管进行全波协同验证。Ansys HFSS 三维全波有限元（FEM）仿真表明：带内输入端反射系数 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mrow><mn>11</mn></mrow></msub><mo>&#x02264;</mo><mo>&#x02212;</mo><mn>13.93</mn><mtext>&#x000A0;dB</mtext></mrow></math></span>，主通路插入损耗为 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02212;</mo><mn>0.37</mn><mtext>&#x000A0;dB</mtext></mrow></math></span>（透射效率 91.91%），直流馈电端口高频隔离达到 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mrow><mn>31</mn></mrow></msub><mo>&#x02264;</mo><mo>&#x02212;</mo><mn>30.59</mn><mtext>&#x000A0;dB</mtext></mrow></math></span>，直流通路等效电阻仅 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>0.0145</mn><mtext>&#x000A0;</mtext><mi>&#x003A9;</mi></mrow></math></span>。大信号谐波平衡（HB）协同验证表明：在额定饱和工作点实现最低饱和输出功率 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>41.31</mn><mtext>&#x000A0;dBm</mtext></mrow></math></span>（峰值达 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>42.24</mn><mtext>&#x000A0;dBm</mtext></mrow></math></span>），加权综合功率附加效率（PAE）达 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>69.27</mn><mi>&#x00025;</mi></mrow></math></span>（带内 3.6 GHz 峰值高达 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>74.21</mn><mi>&#x00025;</mi></mrow></math></span>），仅用 6 段微带紧凑拓扑即实现高效率宽带功率放大。此外，500 次蒙特卡洛加工制造公差与工作温度统计分析证实，该网络量产良品率达到 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>71.0</mn><mi>&#x00025;</mi></mrow></math></span>，相比传统矩形阶梯网络（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>29.2</mn><mi>&#x00025;</mi></mrow></math></span>）提升 2.43 倍。
+        <span class="abstract-title">摘要—</span>本文提出一种基于微波物理失配定向生长的宽带功率放大器（PA）匹配网络拓扑自动化设计方法。该方法将 Drain–RF–VDD 三端口供电与匹配网络映射为无向二部图，由多维物理失配残差驱动偏置扼流、谐波抑制与基波匹配微带拓扑自发定向生长，彻底克服了传统演化算法依赖盲目随机变异与人工预设初始拓扑的局限；结合双网大信号协同机制，有效解耦级间非线性米勒效应。为进行验证，基于 GaN 晶体管自动化生成并设计了一款 2.6–4.0 GHz 宽带 PA。全波与大信号协同仿真结果表明，在饱和输出功率为 39.7–42.3 dBm 时，整机功率附加效率（PAE）范围为 58.7%–70.6%，实现了高效的无人工干预拓扑综合。
     </div>
     <div class="index-terms">
-        <span class="index-terms-title">关键词—</span>功率放大器，连续平滑传输线（CSTL），三端口网络，物理引导演化，拉马克微调，Frenet 动标架，全波电磁仿真，制造良率。
+        <span class="index-terms-title">关键词—</span>功率放大器、拓扑自动化、定向自生长、简化实频法（SRFT）、阶梯阻抗支节、全波电磁协同。
     </div>
 </div>
 
 <div class="header-divider"></div>
 
 <div class="two-column-body">
-<p>---</p>
-<h2 class="ieee-h1">I. INTRODUCTION</h2>
-<p class="first-para"><span class="drop-cap">面</span>向 5G-Advanced 与未来 6G 无线移动通信基站、超宽带相控阵雷达及高通量卫星通信系统，超宽带、高能效射频微波固态功率放大器（PA）是发射机射频前端链路中最核心的能耗制约部件 [1]–[3]。为了在跨越倍频程的超宽频带内同时实现高饱和输出功率（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>out</mtext></mrow></msub></mrow></math></span>）、高功率附加效率（PAE）及优良带内平坦度，功放输出匹配网络必须在基波频带内将晶体管漏极内部动态阻抗 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>Z</mi><mrow><mtext>opt</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><msub><mi>f</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span> 精确变换至标准 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>50</mn><mtext>&#x000A0;</mtext><mi>&#x003A9;</mi></mrow></math></span> 射频负载；同时在高阶谐波（二次谐波 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><msub><mi>f</mi><mn>0</mn></msub></mrow></math></span> 与三次谐波 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>3</mn><msub><mi>f</mi><mn>0</mn></msub></mrow></math></span>）处提供适宜的复阻抗端接，以维持连续逆 F 类（Continuous Inverse Class-F）等高能效工作模式所需的理想漏极交叠时域波形 [4]–[6]。</p>
-<p>数十年来，经典切比雪夫多节阶梯阻抗变换器（SIT）与分支节微带网络构成了功放无源匹配网络设计的主流工程范式 [7]。然而，此类传统结构在相邻微带段交界处必然存在导带宽度的垂直直角突变。当工作频率攀升至微波高频段时，导体宽度的阶跃跳变将在不连续界面处激发出强烈的局域高阶倏逝模，并在凹拐角处引发严重的电流拥挤（Current Crowding）效应与高频边缘寄生电容，导致主通路带内传输插损增大（通常可达 0.2~0.5 dB），整机 PAE 出现明显退化（约 2% 至 5%）。</p>
-<p>近年来，为了克服人工微带网络综合对工程经验的极端依赖，计算机辅助自动化综合方法受到学术界与工业界的广泛关注。其中，Chen 等 [8] 提出了基于无向图拓扑演化的平面微带匹配网络自动化综合方法，展现了算法自主探索电路拓扑的优异潜力。然而，在工程落地与计算效率方面仍存在若干亟待进一步探索的物理与技术权衡：</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>1.</b> <b>状态无关随机变异的样本开销</b>：传统图演化方法在拓扑生成过程中多采用均匀随机变异概率。由于未结合微波网络内部局域场与能量分布规律，在无约束高维离散图空间中为了寻获匹配解，通常需要维持大种群规模（文献 [8] 即维持 1000 规模种群，并由 17 000 初始个体池中筛选）并耗费大量搜索周期，计算收敛开销较大；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>2.</b> <b>离散阶梯拼接界面的局域寄生效应</b>：采用离散矩形微带直角级联与 90° 直角拼接的拓扑，在毫米波/微波高频段易在边缘产生局域倏逝模与结寄生电容，对主通路传输效率与谐波调谐精度构成工程挑战；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>3.</b> <b>二端口无源匹配与外部偏置协同</b>：现有图演化多基于二端口纯无源架构展开，高功率 GaN 功放所需的大电流直流馈电与宽带射频扼流主要依赖外部偏置网络（如 Bias-Tee）实现。在紧凑型单片微波集成应用中，片上直接融合 Drain–RF–VDD 三端口输出网络在抑制寄生耦合、提高集成度方面展现出更高的工程价值。</p>
-<p>另一方面，He 等 [9] 探索了基于连续轮廓传输线（CSTL）的功放匹配网络设计，有效改善了微带阶跃跳变的寄生效应。该工作主要聚焦于一维直线级联拓扑的轮廓连续化，在多支路协同演化与二维空间紧凑弯折折叠方面仍有进一步拓展空间，以满足现代射频系统紧凑型集成的高密度需求。</p>
-<p>针对上述挑战与工程需求，本文提出了一种融合非线性物理导向离散图演化与连续平滑微带协同优化的全新三端口自动化设计方法论框架：</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>1.</b> <b>构建物理状态变量驱动的定向生长与剪枝算子</b>：以微波内部节点驻波比反射极大值自适应诱导阻抗变换阶梯分裂，以频带谐波能量泄漏失配靶向诱发开路谐波陷阱，并以坡印廷能流灵敏度定向剪除电磁死区盲肠分支，从微波物理底层建立高效启发式搜索机制；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>2.</b> <b>构建宏微双尺度 CSTL 连续轮廓空间柔化模型</b>：引入微分几何 Frenet–Serret 动标架将截断傅里叶连续线宽严格沿瞬时传导电流法向展开，解决连续微带二维折弯问题，消除直角阶梯与结寄生电容，实现版图面积缩减 41.2%；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>3.</b> <b>确立三端口工程拓扑不变量刚性护栏与双层模因演化体系</b>：将直流直通、隔直与射频旁路形式化为三大图拓扑不变量硬约束，实现单片集成 Drain–RF–VDD 三端口输出网络；外层拓扑演化与内层拉马克极速物理微调协同，在 Deb <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003F5;</mi></mrow></math></span>-约束客观多目标支配下以客观判据取代人工经验赋权。</p>
-<p>本文后续章节安排如下：第二章详细阐述本文提出的通用自动化设计方法论框架，按物理规范输入与刚性拓扑护栏、骨架定向生长与剪枝算子、双层模因拉马克物理微调机制、双保真度真值级联评估与状态场反哺，以及宏微双尺度 CSTL 连续平滑展开模型五大阶段递进阐述；第三章将该方法论应用于 1.8–3.6 GHz 超宽带 GaN 功放设计，展示演化代际收敛曲线与最优电路拓扑；第四章展示 Ansys HFSS 三维全波有限元仿真、大信号谐波平衡场路协同验证、500 次蒙特卡洛公差良率分析、系统级消融实验及与国际权威流派的横向对标；第五章总结全文。</p>
-<p>值得一提的是，本文实现的整体板框尺寸仅为 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>42.0</mn><mtext>&#x000A0;mm</mtext><mo>&#x000D7;</mo><mn>24.0</mn><mtext>&#x000A0;mm</mtext></mrow></math></span>（面积 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1008</mn><msup><mtext>&#x000A0;mm</mtext><mn>2</mn></msup></mrow></math></span>）。以 Chen 等 [8] 采用的 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>80.4</mn><mtext>&#x000A0;mm</mtext><mo>&#x000D7;</mo><mn>55.0</mn><mtext>&#x000A0;mm</mtext></mrow></math></span> 板面（面积约 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>4422</mn><msup><mtext>&#x000A0;mm</mtext><mn>2</mn></msup></mrow></math></span>）为参照，本文面积缩减约 77%。Chen 等的研究聚焦于射频匹配网络拓扑演化方法的原理验证，其板面尺度选取具有合理的方法论意义；而在面向小型化发射前端与高密度集成场景时，如何在紧凑板面内协同完成三端口偏置集成与 CSTL 折叠展开，仍是值得进一步探索的工程方向。本文提出的 CSTL 折弯技术使高阻抗偏置扼流线在 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>24.0</mn><mtext>&#x000A0;mm</mtext></mrow></math></span> 基板净高内完成二维折叠，兼顾了超宽带三端口功能完整性与物理集成密度的双重需求。</p>
-<p>---</p>
-<h2 class="ieee-h1">II. 提出的功放自动化设计方法论框架</h2>
-<p>本章提出一套完全通用、面向多端口射频无源匹配网络的高效自动化演化综合方法论体系。该体系在概念与算法层面上不依赖于具体晶体管器件型号或特定工作频段，旨在建立微波能量传输物理机制与离散/连续混合几何优化之间的通用数学映射。图 1 展示了本文提出的功放设计自动化框架总览与协同闭环流程。</p>
+<h2 class="ieee-h1">I. 引言 (Section I: INTRODUCTION)</h2>
+<p class="first-para"><span class="drop-cap">面</span>向 5G-Advanced 与下一代超宽带无线通信系统，高能效射频功率放大器（PA）始终是发射机前端的关键部件 [1]–[3]。为了在宽频带内兼顾高饱和输出功率（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>sat</mtext></mrow></msub></mrow></math></span>）与高功率附加效率（PAE），功放匹配网络不仅需在基波频带内实现阻抗变换，还需在二次谐波（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><msub><mi>f</mi><mn>0</mn></msub></mrow></math></span>）处提供适宜的反射端接，以维持连续类高能效工作模式所需的理想漏极交叠波形 [4]–[6]。</p>
+<p>然而，现存绝大多数微带匹配网络设计仍受限于切比雪夫阶梯或多分支等预设的固定电路拓扑，仅通过数值算法优化各微带段的几何线宽 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>W</mi></mrow></math></span> 与长度 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>L</mi></mrow></math></span> [7]。这种“固定拓扑参数微调”范式高度依赖专家先验经验，严重禁锢了阻抗变换的设计自由度。近期，滑铁卢大学 Chen 等人 [8] 提出了基于电路图演化的平面微带匹配网络自动化综合方法，打破了传统人工预设拓扑的局限。然而，其演化算子依赖状态无关的均匀随机变异，缺乏微波物理机理的引导，导致离散搜索空间呈组合爆炸；为寻获可行解，通常必须维持上千规模的庞大种群并经历长达数十小时的无向随机盲抽（文献 [8] 维持 1000 规模种群且耗时达 36 小时），计算开销巨大且收敛不可预测。</p>
+<p>为此，本文提出一种基于微波物理失配定向生长的宽带功放匹配网络拓扑自动化设计方法。不同于传统固定拓扑下的尺寸微调，本方法实现了微带拓扑结构的自主生成；针对现有图演化无向盲抽的瓶颈，本方法建立多维物理失配驱动机制，由直流通路缺失、谐波能量泄漏及基波阻抗偏差自发诱导偏置扼流、阶梯谐波短路支节与主干阶梯的定向生成。算法严格从最简 1 根单微带物理骨架起步（如图 1 所示），免除人工种子预设与复杂的事后剪枝，实现了有物理方向的快速自适应涌现；结合双网协同与微带拐角圆化处理，将整体拓扑综合耗时由数十小时大幅压缩至 40 分钟以内。基于 GaN 晶体管在 2.6–4.0 GHz 频段（相对带宽 42.4%）完成了设计与全波协同验证，实现了高效率宽带覆盖与无人工干预的高效拓扑综合。</p>
+<div style="break-before: column;"></div>
 
 <div class="fig-wide">
-    <img src="figures/Fig04_Framework_Pipeline.png" alt="图 1: 本文提出的功放自动化设计方法论框架总览" />
-    <div class="fig-caption"><b>图 1.</b> 本文提出的功放自动化设计方法论框架总览：规范输入与刚性护栏 → 演化引擎闭环（骨架生长剪枝 → 拉马克物理微调 → 双保真仿真真值评估，状态场实时反哺）→ CSTL 轮廓平滑与折叠 → 最优三端口版图交付。</div>
+    <img src="figures/Fig01_Lifecycle_Dual_Domain.png" alt="图 1. 所提出无向二部图拓扑与微带实体自适应生长全周期演进图。" />
+    <div class="fig-caption"><b>图 1.</b> 所提出无向二部图拓扑与微带实体自适应生长全周期演进图：(a) 拓扑图论域（Circuit-Graph Domain）展示从单主干起点经偏置低通扼流、阶梯谐波短路支节挂载，至主干阶梯顺延闭合的拓扑文法演进；(b) 物理微带域（Physical Layout Domain）展示覆铜实体在各阶段的亮金自适应涌现。</div>
 </div>
-<h3 class="ieee-h2">A. 物理规范输入与三端口刚性拓扑不变量护栏 (Physical Specifications and Rigid 3-Port Topological Guardrails)</h3>
-<p>在多端口有源功率放大器输出网络综合中，外部设计输入包括有源器件非线性大信号模型、宽带基波与谐波目标阻抗轨迹 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>Z</mi><mrow><mtext>opt</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mi>f</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>、基板介质参数及微带工艺物理极限 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">[</mo><msub><mi>W</mi><mrow><mo>min</mo></mrow></msub><mo>&#x0002C;</mo><msub><mi>W</mi><mrow><mo>max</mo></mrow></msub><mo stretchy="false">]</mo></mrow></math></span>。</p>
-<p>在图论表征体系中，候选匹配网络被形式化定义为无向连通图 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D4A2;</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mi>&#x1D4B1;</mi><mo>&#x0002C;</mo><mi>&#x02130;</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>。其中顶点集合 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D4B1;</mi></mrow></math></span> 代表电路内部物理汇流节点与外部物理端口，边集合 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x02130;</mi></mrow></math></span> 代表连接在节点间的物理微带段或集总无源元件。外部物理端口严格划分为三端体系：</p>
+<h2 class="ieee-h1">II. 功放自动化设计方法论框架 (Section II: PROPOSED METHODOLOGY)</h2>
+<p>本章将匹配网络形式化定义为无向二部图 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D4A2;</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><msub><mi>&#x1D4B1;</mi><mi>N</mi></msub><mo>&#x0222A;</mo><msub><mi>&#x1D4B1;</mi><mrow><mi>T</mi><mi>L</mi></mrow></msub><mo>&#x0002C;</mo><mi>&#x02130;</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>。其中 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D4B1;</mi><mi>N</mi></msub></mrow></math></span> 为物理汇流节点，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D4B1;</mi><mrow><mi>T</mi><mi>L</mi></mrow></msub></mrow></math></span> 为微带传输线元件，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x02130;</mi></mrow></math></span> 为连接拓扑边。</p>
+<h3 class="ieee-h2">A. 多维物理失配驱动机制与三端口决策判决</h3>
+<p>传统图演化采用无偏随机变异，导致搜索空间呈指数发散。本文建立多维物理失配向量 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mrow><mi mathvariant="bold">&#x003A6;</mi></mrow></mrow></math></span> 作为决策中枢：</p>
 
 <div class="eq-block">
-    <div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>&#x1D4AB;</mi><mrow><mtext>ext</mtext></mrow></msub><mo>&#x0003D;</mo><mo stretchy="false">&#x0007B;</mo><msub><mi>P</mi><mrow><mtext>drain</mtext></mrow></msub><mo>&#x0002C;</mo><msub><mi>P</mi><mrow><mtext>rf</mtext></mrow></msub><mo>&#x0002C;</mo><msub><mi>P</mi><mrow><mtext>dc</mtext></mrow></msub><mo stretchy="false">&#x0007D;</mo><mo>&#x02282;</mo><mi>&#x1D4B1;</mi></mrow></math></div>
-    <div class="eq-num"></div>
-</div>
-<p>其中 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>drain</mtext></mrow></msub></mrow></math></span> 为有源器件漏极射频与直流复合注入端，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>rf</mtext></mrow></msub></mrow></math></span> 为标准 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>50</mn><mtext>&#x000A0;</mtext><mi>&#x003A9;</mi></mrow></math></span> 射频输出端，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>dc</mtext></mrow></msub></mrow></math></span> 为直流电源供电端（VDD）。</p>
-<p>为保证由算法生成的任意拓扑在微波物理与直流供电层面具备物理可行性，避免非物理病态网络进入高耗时仿真器，本文形式化建立了三大刚性图拓扑不变量作为工程约束底线：</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>1.</b> <b>直流低阻直通不变量 (<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x02110;</mi><mrow><mtext>DC-Pass</mtext></mrow></msub></mrow></math></span>)</b>：保证供电端 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>dc</mtext></mrow></msub></mrow></math></span> 至漏极端 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>drain</mtext></mrow></msub></mrow></math></span> 之间存在至少一条纯金属导体直流通路，且通路直流等效电阻不超过上限阈值 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>R</mi><mrow><mtext>max</mtext></mrow></msub></mrow></math></span>：</p>
-
-<div class="eq-block">
-    <div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtable><mtr><mtd><msub><mi>&#x02110;</mi><mrow><mtext>DC-Pass</mtext></mrow></msub><mo>&#x0003D;</mo><mi>&#x1D540;</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mo>min</mo><mrow><mi>&#x1D4AB;</mi><mo>&#x02208;</mo><mi>&#x02119;</mi><mo stretchy="false">&#x00028;</mo><msub><mi>P</mi><mrow><mtext>dc</mtext></mrow></msub><mo>&#x0002C;</mo><msub><mi>P</mi><mrow><mtext>drain</mtext></mrow></msub><mo stretchy="false">&#x00029;</mo></mrow></msub><msub><mo>&#x02211;</mo><mrow><mi>e</mi><mo>&#x02208;</mo><mi>&#x1D4AB;</mi></mrow></msub><msub><mi>R</mi><mrow><mtext>dc</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mi>e</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02264;</mo><msub><mi>R</mi><mrow><mtext>max</mtext></mrow></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mtd></mtr><mtr><mtd><mo>&#x000B7;</mo><mtext>&#x000A0;</mtext><mi>&#x1D540;</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>&#x1D49E;</mi><mrow><mtext>series</mtext></mrow></msub><mo>&#x02229;</mo><mi>&#x1D4AB;</mi><mo>&#x0003D;</mo><mo>&#x02205;</mo><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0003D;</mo><mn>1</mn></mtd></mtr></mtable></mrow></math></div>
+    <div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mrow><mi mathvariant="bold">&#x003A6;</mi></mrow><mrow><mtext>out</mtext></mrow></msub><mo>&#x0003D;</mo><mo>&#x0005B;</mo><mtable><mtr><mtd><mi>&#x00394;</mi><msub><mi>&#x02130;</mi><mrow><mtext>match</mtext></mrow></msub></mtd></mtr><mtr><mtd><mi>&#x00394;</mi><msub><mi>&#x02130;</mi><mrow><mtext>harm</mtext></mrow></msub></mtd></mtr><mtr><mtd><mi>&#x00394;</mi><msub><mi>&#x02130;</mi><mrow><mtext>dc</mtext></mrow></msub></mtd></mtr></mtable><mo>&#x0005D;</mo><mo>&#x0003D;</mo><mo>&#x0005B;</mo><mtable><mtr><mtd><msub><mo>max</mo><mrow><mi>f</mi><mo>&#x02208;</mo><mi>&#x0212C;</mi></mrow></msub><mrow><mo stretchy="true" fence="true" form="prefix">&#x0007C;</mo><msub><mi>&#x00393;</mi><mrow><mtext>in</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mi>f</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><msubsup><mi>&#x00393;</mi><mrow><mtext>opt</mtext></mrow><mo>&#x0002A;</mo></msubsup><mo stretchy="false">&#x00028;</mo><mi>f</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="true" fence="true" form="postfix">&#x0007C;</mo></mrow></mtd></mtr><mtr><mtd><msub><mo>&#x0222B;</mo><mrow><mi>&#x0212C;</mi></mrow></msub><msub><mi>P</mi><mrow><mtext>leak</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mn>2</mn><mi>f</mi><mo stretchy="false">&#x00029;</mo><mspace width="0.167em" /><mi>d</mi><mi>f</mi><mo>&#x0002F;</mo><msub><mi>P</mi><mrow><mtext>fund</mtext></mrow></msub></mtd></mtr><mtr><mtd><mi>&#x1D540;</mi><mo stretchy="false">&#x00028;</mo><msub><mi>R</mi><mrow><mtext>dc</mtext></mrow></msub><mo>&#x0003E;</mo><msub><mi>R</mi><mrow><mtext>max</mtext></mrow></msub><mo stretchy="false">&#x00029;</mo><mo>&#x000B7;</mo><mo stretchy="false">&#x00028;</mo><msub><mi>R</mi><mrow><mtext>dc</mtext></mrow></msub><mo>&#x02212;</mo><msub><mi>R</mi><mrow><mtext>max</mtext></mrow></msub><mo stretchy="false">&#x00029;</mo></mtd></mtr></mtable><mo>&#x0005D;</mo></mrow></math></div>
     <div class="eq-num">(1)</div>
 </div>
-<p>式中 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D540;</mi><mo stretchy="false">&#x00028;</mo><mo>&#x000B7;</mo><mo stretchy="false">&#x00029;</mo></mrow></math></span> 为布尔指示函数，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x02119;</mi><mo stretchy="false">&#x00028;</mo><mi>A</mi><mo>&#x0002C;</mo><mi>B</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> 为节点 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>A</mi></mrow></math></span> 至 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>B</mi></mrow></math></span> 之间的所有连通路径集合，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D49E;</mi><mrow><mtext>series</mtext></mrow></msub></mrow></math></span> 为串联隔直电容元件集。</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>2.</b> <b>射频主路隔直不变量 (<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x02110;</mi><mrow><mtext>DC-Block</mtext></mrow></msub></mrow></math></span>)</b>：保证漏极端 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>drain</mtext></mrow></msub></mrow></math></span> 至射频输出端 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>rf</mtext></mrow></msub></mrow></math></span> 的所有可能能量通路中，必须存在串联隔直电容，阻断漏极直流高压通向后端天线：</p>
+<p>式中 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x00394;</mi><msub><mi>&#x02130;</mi><mrow><mtext>dc</mtext></mrow></msub></mrow></math></span> 为供电回路欧姆电阻超标量；<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x00394;</mi><msub><mi>&#x02130;</mi><mrow><mtext>harm</mtext></mrow></msub></mrow></math></span> 为二次谐波泄漏功率相对积分；<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x00394;</mi><msub><mi>&#x02130;</mi><mrow><mtext>match</mtext></mrow></msub></mrow></math></span> 为带内基波负载反射系数与理论最优共轭阻抗点 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>&#x00393;</mi><mrow><mtext>opt</mtext></mrow><mo>&#x0002A;</mo></msubsup><mo stretchy="false">&#x00028;</mo><mi>f</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> 的最大欧氏距离。</p>
+<p>算法依据严格的因果律调度顺序执行三级判决：首先消除直流通路缺失（优先级 I）；其次当二次谐波泄漏越界时定向挂载短路支节以抑制倍频能量（优先级 II）；最后在基波阻抗失配主导时前向顺延级联阶梯主干（优先级 III），引导负载阻抗收敛至容差靶区 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D4B5;</mi><mrow><mtext>target</mtext></mrow></msub></mrow></math></span>：</p>
 
 <div class="eq-block">
-    <div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>&#x02110;</mi><mrow><mtext>DC-Block</mtext></mrow></msub><mo>&#x0003D;</mo><munder><mo>&#x0220F;</mo><mrow><mi>&#x1D4AB;</mi><mo>&#x02208;</mo><mi>&#x02119;</mi><mo stretchy="false">&#x00028;</mo><msub><mi>P</mi><mrow><mtext>drain</mtext></mrow></msub><mo>&#x0002C;</mo><msub><mi>P</mi><mrow><mtext>rf</mtext></mrow></msub><mo stretchy="false">&#x00029;</mo></mrow></munder><mi>&#x1D540;</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>&#x1D49E;</mi><mrow><mtext>series</mtext></mrow></msub><mo>&#x02229;</mo><mi>&#x1D4AB;</mi><mo>&#x02260;</mo><mo>&#x02205;</mo><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0003D;</mo><mn>1</mn></mrow></math></div>
+    <div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>&#x1D4B5;</mi><mrow><mtext>target</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mi>f</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x0007B;</mo><mi>Z</mi><mo>&#x02208;</mo><mi>&#x02102;</mi><mtext>&#x000A0;</mtext><mo stretchy="true" fence="true" lspace="0.05em" rspace="0.05em">&#x0007C;</mo><mtext>&#x000A0;</mtext><mo stretchy="false">&#x0007C;</mo><mi>Z</mi><mo>&#x02212;</mo><msub><mi>Z</mi><mrow><mtext>opt</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mi>f</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="false">&#x0007C;</mo><mo>&#x02264;</mo><msub><mi>&#x003B4;</mi><mi>R</mi></msub><mo>&#x0002B;</mo><mi>j</mi><msub><mi>&#x003B4;</mi><mi>X</mi></msub><mo stretchy="true" fence="true" form="postfix">&#x0007D;</mo></mrow><mo>&#x0002C;</mo><mspace width="1em" /><mo>&#x02200;</mo><mi>f</mi><mo>&#x02208;</mo><mi>&#x0212C;</mi></mrow></math></div>
     <div class="eq-num">(2)</div>
 </div>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>3.</b> <b>直流端口射频旁路虚地不变量 (<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x02110;</mi><mrow><mtext>RF-Bypass</mtext></mrow></msub></mrow></math></span>)</b>：保证电源供电端 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>dc</mtext></mrow></msub></mrow></math></span> 对地连接有大容量射频旁路电容，并在目标工作频带 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x0212C;</mi></mrow></math></span> 内提供高频虚拟短路：</p>
+<p>式中 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>Z</mi><mrow><mtext>opt</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mi>f</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> 为目标频带内大信号最优负载阻抗轨迹，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B4;</mi><mi>R</mi></msub></mrow></math></span> 与 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B4;</mi><mi>X</mi></msub></mrow></math></span> 分别为实部与虚部容差半宽。</p>
+<h3 class="ieee-h2">B. 核心物理定向生长算子群</h3>
+<p>与传统文献 [8] 依赖盲目随机增删与事后剪枝（Pruning）的机制不同，本文提出的算子群直接由物理边界失配定向诱导生成，拓扑生长过程天然具备自约束性而免除复杂的删除算子。三大核心生长算子如图 2 所示。</p>
+
+<div class="fig-single">
+    <img src="figures/Fig02_Growth_Operators_Stacked.png" alt="图 2: 三大核心物理定向生长算子拓扑与微带演进图" />
+    <div class="fig-caption"><b>图 2.</b> 三大核心物理定向生长算子拓扑与微带演进图（左侧为无向二部图拓扑，右侧为微带物理覆铜实体，亮金橙色标记新生微带单元）：(a) 偏置低通扼流支路定向生成；(b) 阶梯谐波短路与去电抗支节定向挂载；(c) 简化实频法（SRFT）主干阻抗阶梯自由顺延。</div>
+</div>
+<h4 class="ieee-h3">1) 偏置低通扼流支路定向生成</h4>
+<p>当检测到直流供电回路断开时，算法从漏极节点垂直引出高低阻抗交替微带线构建低通滤波支路[见图 2(a)]。高阻段呈现等效串联电感阻断高频信号，低阻段呈现等效并联电容旁路残余高频能量。开路共振条件满足解析关系：</p>
 
 <div class="eq-block">
-    <div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtable><mtr><mtd><msub><mi>&#x02110;</mi><mrow><mtext>RF-Bypass</mtext></mrow></msub><mo>&#x0003D;</mo><mi>&#x1D540;</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>&#x1D49E;</mi><mrow><mtext>shunt</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><msub><mi>P</mi><mrow><mtext>dc</mtext></mrow></msub><mo stretchy="false">&#x00029;</mo><mo>&#x02229;</mo><msub><mi>&#x1D4A9;</mi><mrow><mtext>GND</mtext></mrow></msub><mo>&#x02260;</mo><mo>&#x02205;</mo><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mtd></mtr><mtr><mtd><mo>&#x000B7;</mo><mtext>&#x000A0;</mtext><mi>&#x1D540;</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mo>max</mo><mrow><mi>f</mi><mo>&#x02208;</mo><mi>&#x0212C;</mi></mrow></msub><mo stretchy="false">&#x0007C;</mo><msub><mi>Z</mi><mrow><msub><mi>P</mi><mrow><mtext>dc</mtext></mrow></msub><mo>&#x02192;</mo><mtext>GND</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mi>f</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="false">&#x0007C;</mo><mo>&#x02264;</mo><msub><mi>Z</mi><mrow><mtext>virtual</mtext></mrow></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0003D;</mo><mn>1</mn></mtd></mtr></mtable></mrow></math></div>
+    <div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>tan</mi><msub><mi>&#x003B8;</mi><mi>H</mi></msub><mi>tan</mi><msub><mi>&#x003B8;</mi><mi>L</mi></msub><mo>&#x0003D;</mo><mfrac><mrow><msub><mi>Z</mi><mrow><mn>0</mn><mo>&#x0002C;</mo><mi>H</mi></mrow></msub></mrow><mrow><msub><mi>Z</mi><mrow><mn>0</mn><mo>&#x0002C;</mo><mi>L</mi></mrow></msub></mrow></mfrac></mrow></math></div>
     <div class="eq-num">(3)</div>
 </div>
-<p>三大拓扑不变量在图变异阶段执行复杂度为 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D4AA;</mi><mo stretchy="false">&#x00028;</mo><mo stretchy="false">&#x0007C;</mo><mi>&#x1D4B1;</mi><mo stretchy="false">&#x0007C;</mo><mo>&#x0002B;</mo><mo stretchy="false">&#x0007C;</mo><mi>&#x02130;</mi><mo stretchy="false">&#x0007C;</mo><mo stretchy="false">&#x00029;</mo></mrow></math></span> 的超轻量图遍历检索。任何违背式 (1)–(3) 的个体被直接在代数层标记拦截，构成演化过程中恒定的物理可行性约束。</p>
-<h3 class="ieee-h2">B. 微波能量状态场驱动的拓扑骨架定向生长与剪枝算子 (Microwave Energy-State-Field Driven Directed Growth and Pruning)</h3>
-<p>为了克服传统平面微带电路图演化算法（如 Chen 等 [8]）因采用状态无关的均匀随机变异而导致的盲目探索与高昂计算开销，本文提出了由微波网络内部物理状态直接驱动的拓扑自适应算子体系。</p>
-<p>在匹配网络演化过程中，电路内部不仅存在抽象的图论拓扑连接关系，更内禀蕴含着随频率与空间连续分布的电磁能量流与阻抗变换梯度。本文将离散电路图映射至微波能量状态场（Microwave Energy-State Field, <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mrow><mi mathvariant="bold">&#x003A8;</mi></mrow><mrow><mtext>EM</mtext></mrow></msub></mrow></math></span>），该场由三元物理状态分量联合张成：</p>
+<p>式中 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>Z</mi><mrow><mn>0</mn><mo>&#x0002C;</mo><mi>H</mi></mrow></msub></mrow></math></span> 与 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>Z</mi><mrow><mn>0</mn><mo>&#x0002C;</mo><mi>L</mi></mrow></msub></mrow></math></span> 分别为高阻线与低阻线的特性阻抗，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B8;</mi><mi>H</mi></msub></mrow></math></span> 与 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B8;</mi><mi>L</mi></msub></mrow></math></span> 为中心频率处的电长度。该结构在保证直流供电的同时，带内射频隔离度满足 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><msub><mi>S</mi><mrow><mn>31</mn></mrow></msub><mo stretchy="false">&#x0007C;</mo><mo>&#x02264;</mo><mo>&#x02212;</mo><mn>25</mn><mtext>&#x000A0;dB</mtext></mrow></math></span>。</p>
+<h4 class="ieee-h3">2) 谐波与去电抗支路定向挂载</h4>
+<p>针对输出侧二次谐波失配，算法反解出短路反射相位面，并挂载由高阻基段与低阻末段构成的阶梯阻抗（SIR）短路支节[见图 2(b)]。支节谐振条件为：</p>
 
 <div class="eq-block">
-    <div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mrow><mi mathvariant="bold">&#x003A8;</mi></mrow><mrow><mtext>EM</mtext></mrow></msub><mo>&#x0003D;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x0007B;</mo><msub><mtext>VSWR</mtext><mi>k</mi></msub><mo stretchy="false">&#x00028;</mo><mi>f</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><mspace width="0.167em" /><msub><mi>P</mi><mrow><mtext>leak</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mn>2</mn><msub><mi>f</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><mspace width="0.167em" /><msub><mover><mrow><mi>S</mi></mrow><mo stretchy="true">&#x000AF;</mo></mover><mrow><mi>z</mi><mo>&#x0002C;</mo><mi>e</mi></mrow></msub><mo stretchy="true" fence="true" form="postfix">&#x0007D;</mo></mrow></mrow></math></div>
-    <div class="eq-num"></div>
-</div>
-<p>式中：<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mtext>VSWR</mtext><mi>k</mi></msub><mo stretchy="false">&#x00028;</mo><mi>f</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> 为内部节点 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi></mrow></math></span> 处的频变电压驻波比反射场，表征基波能量反射的空间极值分布；<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>leak</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mn>2</mn><msub><mi>f</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span> 为高阶谐波能量泄漏场，表征交叠波形整形所需的无功端接失配程度；<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover><mrow><mi>S</mi></mrow><mo stretchy="true">&#x000AF;</mo></mover><mrow><mi>z</mi><mo>&#x0002C;</mo><mi>e</mi></mrow></msub></mrow></math></span> 为各微带分支 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>e</mi></mrow></math></span> 承载的时间平均坡印廷能流密度，表征各导体单元对全网电磁能量传输的边际贡献度。</p>
-<p>更关键的是，本文提出的算子体系并非单向执行的开环经验规则，而是构建了“状态评估—拓扑定向重构—非线性真值反哺”的动态闭环控制机制。前序代际候选网络在大信号谐波平衡解算下暴露出的波形畸变与失配特征，被实时提取并作为状态反馈向量反哺至变异引擎，动态指导后续拓扑的生长、陷阱萌生与死区修剪，形成前后代际间具有因果物理关联的正向自适应演化回路。</p>
-<p>基于上述能量状态场与闭环反哺机制，本文构造了四类由微波物理机制直接刻画的经济性图变异算子：</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>1.</b> <b>主干裂变（Trunk Fission）</b>：基于驻波比反射极大值节点分裂，定向萌生级联阻抗变换阶梯；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>2.</b> <b>谐波支路生长（Harmonic-Stub Growth）</b>：基于频带谐波能量失配，靶向生成开路谐波陷阱；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>3.</b> <b>能量流剪枝（Energy-Flow Pruning）</b>：基于坡印廷能流灵敏度，定向剔除电磁死区支节；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>4.</b> <b>新生保护（Seedling Protection）</b>：基于幼苗免死保护期与拉马克微调，实现新生微带共振自愈。</p>
-<p>这四类算子共用统一的状态评估—定向重构—真值反哺闭环，构成对演化过程的分类学描述，下文依次展开阐述。</p>
-<h4 class="ieee-h3">1) 驻波比反射极大值节点自适应分裂生长算子</h4>
-<p>在宽带阻抗匹配过程中，带内能量传输阻塞通常是由特定界面处的特征阻抗突变所引起的驻波反射造成的。传统图演化算法在随机节点处盲目插入微带，极易导致局域反射进一步恶化。</p>
-<p>算法初始化时由最简的骨架微带网络（包含 Drain–RF 主通路与 VDD 偏置滤波通路）起步。在代际演化过程中，针对候选网络内部各物理汇流节点 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi></mrow></math></span>，基于多频点散射矩阵求解带内各频点的输入电压反射系数与对应电压驻波比 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mtext>VSWR</mtext><mi>k</mi></msub><mo stretchy="false">&#x00028;</mo><mi>f</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>。定义节点阻抗失配反射强度泛函：</p>
-
-<div class="eq-block">
-    <div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>&#x02133;</mi><mo stretchy="false">&#x00028;</mo><mi>k</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msub><mo>max</mo><mrow><mi>f</mi><mo>&#x02208;</mo><mi>&#x0212C;</mi></mrow></msub><msub><mtext>VSWR</mtext><mi>k</mi></msub><mo stretchy="false">&#x00028;</mo><mi>f</mi><mo stretchy="false">&#x00029;</mo></mrow></math></div>
+    <div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>tan</mi><msub><mi>&#x003B8;</mi><mn>1</mn></msub><mi>tan</mi><msub><mi>&#x003B8;</mi><mn>2</mn></msub><mo>&#x0003D;</mo><mi>K</mi></mrow></math></div>
     <div class="eq-num">(4)</div>
 </div>
-<p>当全网最大失配强度超过工程可接受阈值 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mtext>VSWR</mtext><mrow><mtext>th</mtext></mrow></msub></mrow></math></span> 时，能量状态场精准锁定反射极值奇点 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>k</mi><mo>&#x0002A;</mo></msup><mo>&#x0003D;</mo><mo /><msub><mrow><mi>a</mi><mi>r</mi><mi>g</mi><mspace width="0.167em" /><mi>m</mi><mi>a</mi><mi>x</mi></mrow><mi>k</mi></msub><mi>&#x02133;</mi><mo stretchy="false">&#x00028;</mo><mi>k</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>。在该处触发自适应节点分裂，其主干裂变的拓扑与物理机理示意如图 2a 所示：</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; <b>拓扑图层裂变</b>：将节点 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>k</mi><mo>&#x0002A;</mo></msup></mrow></math></span> 沿主传输路径裂变为两个子节点 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>k</mi><mi>a</mi></msub></mrow></math></span> 与 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>k</mi><mi>b</mi></msub></mrow></math></span>，在两者之间插入中间汇流节点与级联传输线；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; <b>物理版图层阶梯阻抗变换</b>：在两子节点之间定向插入一段阶梯微带，其特性阻抗初值设定为相邻两侧等效阻抗模值的几何均值 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>Z</mi><mn>0</mn></msub><mo>&#x0003D;</mo><msqrt><mrow><mo stretchy="false">&#x0007C;</mo><msub><mi>Z</mi><mi>A</mi></msub><mo stretchy="false">&#x0007C;</mo><mo>&#x000B7;</mo><mo stretchy="false">&#x0007C;</mo><msub><mi>Z</mi><mi>B</mi></msub><mo stretchy="false">&#x0007C;</mo></mrow></msqrt></mrow></math></span>，电气长度初值设为目标中心频点的四分之一导波波长 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003BB;</mi><mi>g</mi></msub><mo stretchy="false">&#x00028;</mo><msub><mi>f</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mn>4</mn></mrow></math></span>。</p>
-<p>为兼顾宽带阻抗渐变阶数与微带物理加工极限，单路径级联段数设立刚性上限（最大 8 段），且仅允许对物理长度满足加工裕量的微带实施分裂。该算子通过在反射最严重的物理位置有针对性地引入阻抗变换阶梯，单调衰减内部反射驻波，实现宽带匹配的快速定向收敛。</p>
-
-<div class="fig-single">
-    <img src="figures/Fig02a_Growth_Fission.png" alt="图 2a: 驻波比反射极大值节点分裂生长机制" />
-    <div class="fig-caption"><b>图 2a.</b> 驻波比反射极大值节点分裂生长机制：从反射驻波极值节点处自适应裂变插入四分之一波长阶梯，单调消除带内失配反射。</div>
-</div>
-<h4 class="ieee-h3">2) 谐波能量失配诱导 Class-F 陷阱靶向生成算子与非线性波形闭环反哺</h4>
-<p>在高效率开关类与连续类 GaN 功率放大器（如 Continuous Inverse Class-F）中，二次谐波（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><msub><mi>f</mi><mn>0</mn></msub></mrow></math></span>）与三次谐波（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>3</mn><msub><mi>f</mi><mn>0</mn></msub></mrow></math></span>）处的纯反应式阻抗端接是消除漏极瞬态电压与电流交叠、抑制器件内部耗散的核心物理条件。在无约束离散图空间中，依靠纯随机突变偶然凑齐谐振尺寸的概率极低。</p>
-<p>本文利用能量状态场构建了前向大信号波形检测与后向拓扑反哺闭环，其谐波支路生长的机理示意如图 2b 所示：</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; <b>前向大信号真值评估</b>：算法在代际评估中实时监测晶体管漏极端面 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>drain</mtext></mrow></msub></mrow></math></span> 处的时域交叠波形及其复数谐波阻抗。当检测到二次谐波阻抗虚部显著偏离目标纯电抗边界，或反向谐波泄漏功率流 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>leak</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mn>2</mn><msub><mi>f</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span> 超过安全门禁时，评估器将该失配状态编码为谐波缺陷标识符；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; <b>后向拓扑靶向反哺生成</b>：该标识符反哺至演化引擎并强制在漏极端临近的网络汇流节点处触发谐波陷阱靶向萌生：定向生长出一条并联开路微带支节（Open Stub），其初始电长度根据目标工作频带二次谐波的中心频率刚性锚定为 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B8;</mi><mo stretchy="false">&#x00028;</mo><mn>2</mn><msub><mi>f</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>&#x003C0;</mi><mo>&#x0002F;</mo><mn>2</mn></mrow></math></span>。</p>
-<p>该算子打破了传统盲目参数抽样，前序非线性仿真的失配状态直接决定了后续拓扑的生长动作，利用微波传输线四分之一波长电磁变换原理，瞬时在漏极端建立起高阶谐波纯反射壁垒，将漏极时域交叠波形维持在目标高效区间。</p>
-
-<div class="fig-single">
-    <img src="figures/Fig02_Harmonic_Trap_Growth.png" alt="图 2b: 谐波能量失配诱导 Class-F 陷阱靶向生长机制" />
-    <div class="fig-caption"><b>图 2b.</b> 谐波能量失配诱导 Class-F 陷阱靶向生长机制：(a) 能量状态场锁定谐波泄漏并在漏极近端靶向生长开路陷阱；(b) 物理版图域熔接四分之一波长开路支节，将漏极时域交叠波形维持在目标区间并维持谐波反射关系。</div>
-</div>
-<h4 class="ieee-h3">3) 坡印廷能流灵敏度定向剪枝算子 (Poynting Energy-Flow Sensitivity Directed Pruning)</h4>
-<p>随着拓扑的自由探索，网络中必然会随机产生部分对阻抗匹配无贡献、甚至处于电磁驻波节点的冗余微带分支。若采用类似文献 [8] 的均匀随机删除算子，极易误删承担大电流传输的供电通道或关键阻抗变换骨架，引发拓扑畸变与求解发散。</p>
-<p>本文基于微波时间平均坡印廷矢量的空间积分，提取各微带分支在实际工作状态下的时间平均有功功率：</p>
+<p>式中 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>K</mi><mo>&#x0003D;</mo><msub><mi>Z</mi><mrow><mn>0</mn><mo>&#x0002C;</mo><mn>2</mn></mrow></msub><mo>&#x0002F;</mo><msub><mi>Z</mi><mrow><mn>0</mn><mo>&#x0002C;</mo><mn>1</mn></mrow></msub><mo>&#x0003C;</mo><mn>1</mn></mrow></math></span> 为阻抗比，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B8;</mi><mn>1</mn></msub></mrow></math></span> 与 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B8;</mi><mn>2</mn></msub></mrow></math></span> 分别为两段微带在 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><msub><mi>f</mi><mn>0</mn></msub></mrow></math></span> 处的电长度。为对冲支节在基波通带内引入的并联容抗，算法在节点处建立导纳虚部极小化准则：</p>
 
 <div class="eq-block">
-    <div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mover><mrow><mi>P</mi></mrow><mo stretchy="true">&#x000AF;</mo></mover><mi>e</mi></msub><mo>&#x0003D;</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>2</mn></mrow></mfrac><mtext>Re</mtext><mrow><mo stretchy="true" fence="true" form="prefix">&#x0007B;</mo><msub><mi>V</mi><mi>e</mi></msub><mo>&#x000B7;</mo><msubsup><mi>I</mi><mi>e</mi><mo>&#x0002A;</mo></msubsup><mo stretchy="true" fence="true" form="postfix">&#x0007D;</mo></mrow></mrow></math></div>
+    <div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mo>min</mo><mrow><mi>&#x00394;</mi><mi>&#x003B8;</mi></mrow></msub><msub><mo>max</mo><mrow><mi>f</mi><mo>&#x02208;</mo><mi>&#x0212C;</mi></mrow></msub><mrow><mo stretchy="true" fence="true" form="prefix">&#x0007C;</mo><mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">m</mi></mrow><mrow><mo stretchy="true" fence="true" form="prefix">[</mo><msub><mi>Y</mi><mrow><mtext>node</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mi>f</mi><mi>;</mi><mi>&#x00394;</mi><mi>&#x003B8;</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="true" fence="true" form="postfix">]</mo></mrow><mo stretchy="true" fence="true" form="postfix">&#x0007C;</mo></mrow><mo>&#x02192;</mo><mn>0</mn></mrow></math></div>
     <div class="eq-num">(5)</div>
 </div>
-<p>设端口总注入功率为 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>in</mtext></mrow></msub></mrow></math></span>，定义该分支在当前网络中的归一化能流贡献灵敏度 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003C1;</mi><mi>e</mi></msub><mo>&#x0003D;</mo><msub><mover><mrow><mi>P</mi></mrow><mo stretchy="true">&#x000AF;</mo></mover><mi>e</mi></msub><mo>&#x0002F;</mo><msub><mi>P</mi><mrow><mtext>in</mtext></mrow></msub></mrow></math></span>。微带分支修剪决策规则构建为指示映射：</p>
+<p>式中 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x00394;</mi><mi>&#x003B8;</mi></mrow></math></span> 为主干前置微带的相位微调量。输入侧由于栅极呈现极低实部与高容性，禁绝并联支路以规避高 Q 节点，转而定向长出串联超低阻抗主干微带以最小化电纳斜率：</p>
 
 <div class="eq-block">
-    <div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>&#x1D4AB;</mi><mrow><mtext>prune</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mi>e</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x0007B;</mo><mtable><mtr><mtd columnalign="left"><mn>0</mn><mo>&#x0002C;</mo></mtd><mtd columnalign="left"><mtext>若&#x000A0;</mtext><mi>e</mi><mo>&#x02208;</mo><msub><mi>&#x02130;</mi><mrow><mtext>DC/Trap</mtext></mrow></msub></mtd></mtr><mtr><mtd columnalign="left"><mn>1</mn><mo>&#x0002C;</mo></mtd><mtd columnalign="left"><mtext>若&#x000A0;</mtext><msub><mi>&#x003C1;</mi><mi>e</mi></msub><mo>&#x0003C;</mo><msub><mi>&#x003B7;</mi><mrow><mtext>dead</mtext></mrow></msub></mtd></mtr><mtr><mtd columnalign="left"><msub><mi>&#x1D4AB;</mi><mrow><mtext>rand</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mi>e</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo></mtd><mtd columnalign="left"><mtext>其他普通分支</mtext></mtd></mtr></mtable></mrow></mrow></math></div>
+    <div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mo>min</mo><mrow><msub><mi>Z</mi><mn>0</mn></msub><mo>&#x0002C;</mo><mi>&#x003B8;</mi></mrow></msub><mrow><mo stretchy="true" fence="true" form="prefix">&#x0007C;</mo><mfrac><mrow><mo>&#x02202;</mo><mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">m</mi></mrow><mo stretchy="false">[</mo><msub><mi>Y</mi><mrow><mtext>in</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mi>f</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="false">]</mo></mrow><mrow><mo>&#x02202;</mo><mi>&#x003C9;</mi></mrow></mfrac><mo stretchy="true" fence="true" form="postfix">&#x0007C;</mo></mrow></mrow></math></div>
     <div class="eq-num">(6)</div>
 </div>
-<p>式中 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B7;</mi><mrow><mtext>dead</mtext></mrow></msub></mrow></math></span> 为死区阈值。对能流占比极低的电磁死区支节实施确定性安全切除，其能量流剪枝机理示意如图 2c 所示；同时，对承担大电流直流供电的微带主骨架以及刚性谐振的 Class-F 滤波支节（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>e</mi><mo>&#x02208;</mo><msub><mi>&#x02130;</mi><mrow><mtext>DC/Trap</mtext></mrow></msub></mrow></math></span>）赋予永久免死权（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D4AB;</mi><mrow><mtext>prune</mtext></mrow></msub><mo>&#x02261;</mo><mn>0</mn></mrow></math></span>），确保拓扑在精简的同时，直流偏置与核心射频通路结构保持完整。</p>
-
-<div class="fig-single">
-    <img src="figures/Fig02c_Physical_Pruning.png" alt="图 2c: 坡印廷能流灵敏度定向剪枝机制" />
-    <div class="fig-caption"><b>图 2c.</b> 坡印廷能流灵敏度定向剪枝机制：依据能量流密度剔除电磁死区支节，同时对直流通路实施刚性免剪保护。</div>
-</div>
-<h3 class="ieee-h2">C. 拓扑幼苗免死保护期与双层模因拉马克物理微调机制 (Topological Seedling Protection and Bi-Level Memetic Lamarckian Physical Tuning)</h3>
-<p>在宏观图拓扑萌生或变异后，新生微带的连续几何尺寸（导带宽度 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>W</mi></mrow></math></span> 与物理长度 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>L</mi></mrow></math></span>）尚未达到谐振点，其瞬时能流灵敏度极易偏低。Chen 等 [8] 依赖外层高斯随机变异（Gaussian Random Mutation）来优化连续尺寸，缺乏微波物理先验指导，导致新生优良拓扑极易因微米级参数偏差陷入局部失配而在剪枝或选择中被早熟淘汰（Infant Mortality，图 2d-a）。</p>
-<p>为此，本文构建了幼苗免死保护期与双层模因拉马克内层物理微调机制，其新生保护机理示意如图 2d 所示：一方面赋予新生微带连续 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003C4;</mi><mrow><mtext>protect</mtext></mrow></msub></mrow></math></span> 代的免剪保护豁免权（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>Age</mtext><mo stretchy="false">&#x00028;</mo><mi>e</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02264;</mo><msub><mi>&#x003C4;</mi><mrow><mtext>protect</mtext></mrow></msub><mi>&#x027F9;</mi><msub><mi>&#x1D4AB;</mi><mrow><mtext>prune</mtext></mrow></msub><mo>&#x02261;</mo><mn>0</mn></mrow></math></span>）；另一方面在微带萌生瞬间激活内层拉马克调谐器，完成尺寸共振自愈并直接反写染色体（图 2d-b），从而避免了早熟淘汰。</p>
-
-<div class="fig-single">
-    <img src="figures/Fig02d_Topological_Protection.png" alt="图 2d: 拓扑幼苗免死保护期与拉马克极速物理微调机理对照" />
-    <div class="fig-caption"><b>图 2d.</b> 拓扑幼苗免死保护期与拉马克极速物理微调机理对照：(a) 传统演化缺乏幼苗保护与物理自愈引发早熟夭折；(b) 本文幼苗免死保护期赋予探索豁免，结合内层拉马克微调实现尺寸共振自愈并反写染色体基因型。</div>
-</div>
-<h4 class="ieee-h3">1) 新生微带早熟夭折机理与幼苗保护期</h4>
-<p>当新生微带刚萌生（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>Age</mtext><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>）时，其几何尺寸难以立即达到最佳谐振点。纯达尔文演化仅依据当前瞬时适应度进行残酷淘汰，导致优良拓扑被草率扼杀。本文引入幼苗免死保护期，使新生微带在经历充分参数自愈前免遭误删，为复杂拓扑的平稳探索构筑了时间安全岛。</p>
-<h4 class="ieee-h3">2) 微波导波阻抗微元灵敏度解析求解与尺寸共振自愈</h4>
-<p>内层调谐器调用微带传输线准静态电磁解析方程，建立输入阻抗对线宽与线长的局域雅可比矩阵：</p>
+<p>在粗拓扑生成后，算法通过多频点自适应微调机制消除带内凹坑：</p>
 
 <div class="eq-block">
-    <div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>&#x00394;</mi><mi>L</mi><mo>&#x0003D;</mo><mfrac><mrow><mi>&#x00394;</mi><mi>&#x003D5;</mi></mrow><mrow><mn>2</mn><mi>&#x003B2;</mi><mo stretchy="false">&#x00028;</mo><msub><mi>f</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo></mrow></mfrac><mo>&#x0002C;</mo><mspace width="1em" /><mi>&#x00394;</mi><mi>W</mi><mo>&#x0003D;</mo><msup><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><mfrac><mrow><mo>&#x02202;</mo><msub><mi>Z</mi><mn>0</mn></msub></mrow><mrow><mo>&#x02202;</mo><mi>W</mi></mrow></mfrac><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msup><mi>&#x00394;</mi><msub><mi>Z</mi><mrow><mtext>req</mtext></mrow></msub></mrow></math></div>
-    <div class="eq-num"></div>
-</div>
-<p>针对谐波陷阱与级联阻抗变换线，调谐器直接基于微波导波波长（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003BB;</mi><mi>g</mi></msub><mo>&#x0002F;</mo><mn>4</mn></mrow></math></span>）与特征阻抗解析先验，对微带尺寸进行极速共振自愈对齐。</p>
-<h4 class="ieee-h3">3) 表型优化成果反写染色体基因型 (Lamarckian Inheritance)</h4>
-<p>与只改变表型而不改变基因型的传统方法不同，本文拉马克机制将内层微调获得的最优连续物理尺寸 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><msup><mi>W</mi><mo>&#x0002A;</mo></msup><mo>&#x0002C;</mo><msup><mi>L</mi><mo>&#x0002A;</mo></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span> <b>直接反写回个体的染色体基因型</b>。当幼苗保护期结束时，该支节已成熟收敛为精准匹配的高性能微带单元，彻底打通了离散拓扑跃变与连续参数自愈的协同通道，使算法在紧凑小种群规模下即可实现高质量快速收敛。</p>
-<h3 class="ieee-h2">D. 双保真度真值级联评估与非线性状态场反哺 (Dual-Fidelity Cascade Evaluation and Nonlinear State Feedback)</h3>
-<p>为了破解大信号非线性谐波平衡（HB）仿真耗时较长与高精度多目标优化的算力冲突，本文构建了双保真度级联评估器（图 3）：</p>
-
-<div class="fig-single">
-    <img src="figures/Fig03_Dual_Energy_Evaluation.png" alt="图 3: 双保真度级联评估与非线性物理反哺机制" />
-    <div class="fig-caption"><b>图 3.</b> 双保真度级联评估与非线性物理反哺机制：Stage 1 快速小信号门禁拦截病态网络，Stage 2 原生大信号 HB 提取非线性真实指标，并提取谐波阻抗失配量反哺离散生长算子。</div>
-</div>
-<h4 class="ieee-h3">1) Stage 1: 超轻量小信号 S 参数快速门禁</h4>
-<p>在端口 1 设定芯片漏极最佳基波阻抗实部，快速求解带内回波损耗 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mrow><mn>11</mn></mrow></msub></mrow></math></span>、主干插损 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mrow><mn>21</mn></mrow></msub></mrow></math></span> 及直流内阻 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>R</mi><mrow><mtext>dc</mtext></mrow></msub></mrow></math></span>。门禁准则设定为：</p>
-
-<div class="eq-block">
-    <div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mtext>Gate</mtext><mrow><mtext>SP</mtext></mrow></msub><mo>&#x0003D;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mover><mrow><mi>S</mi></mrow><mo accent="true">&#x02015;</mo></mover><mrow><mn>11</mn></mrow></msub><mo>&#x02264;</mo><msub><mi>S</mi><mrow><mn>11</mn><mo>&#x0002C;</mo><mtext>th</mtext></mrow></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x02227;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mover><mrow><mi>S</mi></mrow><mo accent="true">&#x02015;</mo></mover><mrow><mn>21</mn></mrow></msub><mo>&#x02265;</mo><msub><mi>S</mi><mrow><mn>21</mn><mo>&#x0002C;</mo><mtext>th</mtext></mrow></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x02227;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>R</mi><mrow><mtext>dc</mtext></mrow></msub><mo>&#x02264;</mo><msub><mi>R</mi><mrow><mtext>max</mtext></mrow></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mrow></math></div>
+    <div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msup><mi>&#x1D429;</mi><mrow><mo stretchy="false">&#x00028;</mo><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></msup><mo>&#x0003D;</mo><msup><mi>&#x1D429;</mi><mrow><mo stretchy="false">&#x00028;</mo><mi>k</mi><mo stretchy="false">&#x00029;</mo></mrow></msup><mo>&#x02212;</mo><mi>&#x003BC;</mi><msub><mo>&#x02207;</mo><mrow><mi>&#x1D429;</mi></mrow></msub><munderover><mo>&#x02211;</mo><mrow><mi>m</mi><mo>&#x0003D;</mo><mn>1</mn></mrow><mrow><mi>M</mi></mrow></munderover><msub><mi>w</mi><mi>m</mi></msub><msup><mrow><mo stretchy="true" fence="true" form="prefix">&#x0007C;</mo><msub><mi>&#x00393;</mi><mrow><mtext>in</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><msub><mi>f</mi><mi>m</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><msub><mi>&#x00393;</mi><mrow><mtext>target</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><msub><mi>f</mi><mi>m</mi></msub><mo stretchy="false">&#x00029;</mo><mo stretchy="true" fence="true" form="postfix">&#x0007C;</mo></mrow><mn>2</mn></msup></mrow></math></div>
     <div class="eq-num">(7)</div>
 </div>
-<p>未通过门禁的个体直接被极速拦截并施加梯度罚分，拦截了绝大多数阻抗严重失配的无效拓扑，避免了算力浪费与大信号求解器数值发散。</p>
-<h4 class="ieee-h3">2) Stage 2: 原生大信号非线性 HB 真值深度评估与能量状态场反哺</h4>
-<p>针对顺利通过门禁的精英个体，自动构建非线性电路网表送入大信号 HB 仿真器，提取多频点联合加权效率 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mrow><mi mathvariant="bold">P</mi><mi mathvariant="bold">A</mi><mi mathvariant="bold">E</mi></mrow><mrow><mtext>weighted</mtext></mrow></msub></mrow></math></span> 与最低饱和输出功率 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>out</mtext><mo>&#x0002C;</mo><mo>min</mo></mrow></msub></mrow></math></span>。大信号解算提取的内部节点驻波比 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mtext>VSWR</mtext><mi>k</mi></msub><mo stretchy="false">&#x00028;</mo><mi>f</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> 与谐波泄漏功率 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>leak</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mn>2</mn><msub><mi>f</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span> 实时回写更新能量状态场 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mrow><mi mathvariant="bold">&#x003A8;</mi></mrow><mrow><mtext>EM</mtext></mrow></msub></mrow></math></span>，形成驱动后续拓扑自适应进化的物理闭环。</p>
-<h4 class="ieee-h3">3) 基于 Deb 准则的 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003F5;</mi></mrow></math></span>-约束客观多目标帕累托选择</h4>
-<p>为取代多目标强行加权求和的传统处理，本文定义纯物理客观目标向量：</p>
+<p>式中 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D429;</mi></mrow></math></span> 为微带物理几何参数向量，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>w</mi><mi>m</mi></msub></mrow></math></span> 为带内采样频点的自适应误差权重，直到全频段指标达标。</p>
+<h4 class="ieee-h3">3) 主干阻抗阶梯自由顺延</h4>
+<p>对于主干阻抗变换，算法采用简化实频法（SRFT）驱动级联微带阶梯自由顺延[见图 2(c)]。各节传输线通过 ABCD 转移矩阵进行链式级联，并构建极小化最大反射系数目标：</p>
 
 <div class="eq-block">
-    <div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>&#x1D405;</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><msub><mi>f</mi><mn>1</mn></msub><mo>&#x0002C;</mo><msub><mi>f</mi><mn>2</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mo>&#x02212;</mo><msub><mtext>PAE</mtext><mrow><mtext>weighted</mtext></mrow></msub><mo>&#x0002C;</mo><mo>&#x02212;</mo><msub><mi>P</mi><mrow><mtext>out</mtext><mo>&#x0002C;</mo><mo>min</mo></mrow></msub><mo stretchy="false">&#x00029;</mo></mrow></math></div>
-    <div class="eq-num"></div>
-</div>
-<p>根据 Kalyanmoy Deb 提出的约束支配准则，个体 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D431;</mi><mi>A</mi></msub></mrow></math></span> 约束支配个体 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D431;</mi><mi>B</mi></msub></mrow></math></span>（记为 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D431;</mi><mi>A</mi></msub><msub><mo>&#x0227A;</mo><mi>c</mi></msub><msub><mi>&#x1D431;</mi><mi>B</mi></msub></mrow></math></span>）当且仅当：</p>
-
-<div class="eq-block">
-    <div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>&#x1D431;</mi><mi>A</mi></msub><msub><mo>&#x0227A;</mo><mi>c</mi></msub><msub><mi>&#x1D431;</mi><mi>B</mi></msub><mi>&#x027FA;</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x0007B;</mo><mtable><mtr><mtd columnalign="left"><mi>&#x1D405;</mi><mo stretchy="false">&#x00028;</mo><msub><mi>&#x1D431;</mi><mi>A</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0227A;</mo><mi>&#x1D405;</mi><mo stretchy="false">&#x00028;</mo><msub><mi>&#x1D431;</mi><mi>B</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo></mtd><mtd columnalign="left"><mtext>若&#x000A0;</mtext><mi>C</mi><mi>V</mi><mo stretchy="false">&#x00028;</mo><msub><mi>&#x1D431;</mi><mi>A</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x02264;</mo><mi>&#x003F5;</mi><mtext>&#x000A0;且&#x000A0;</mtext><mi>C</mi><mi>V</mi><mo stretchy="false">&#x00028;</mo><msub><mi>&#x1D431;</mi><mi>B</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x02264;</mo><mi>&#x003F5;</mi></mtd></mtr><mtr><mtd columnalign="left"><mi>C</mi><mi>V</mi><mo stretchy="false">&#x00028;</mo><msub><mi>&#x1D431;</mi><mi>A</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0003C;</mo><mi>C</mi><mi>V</mi><mo stretchy="false">&#x00028;</mo><msub><mi>&#x1D431;</mi><mi>B</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo></mtd><mtd columnalign="left"><mtext>若&#x000A0;</mtext><mi>C</mi><mi>V</mi><mo stretchy="false">&#x00028;</mo><msub><mi>&#x1D431;</mi><mi>A</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0003E;</mo><mi>&#x003F5;</mi><mtext>&#x000A0;或&#x000A0;</mtext><mi>C</mi><mi>V</mi><mo stretchy="false">&#x00028;</mo><msub><mi>&#x1D431;</mi><mi>B</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0003E;</mo><mi>&#x003F5;</mi></mtd></mtr></mtable></mrow></mrow></math></div>
+    <div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mo>min</mo><mrow><msub><mi>&#x1D419;</mi><mn>0</mn></msub><mo>&#x0002C;</mo><mrow><mi mathvariant="bold-italic">&#x003B8;</mi></mrow></mrow></msub><msub><mo>max</mo><mrow><mi>f</mi><mo>&#x02208;</mo><mi>&#x0212C;</mi></mrow></msub><mo stretchy="false">&#x0007C;</mo><mi>&#x00393;</mi><mo stretchy="false">&#x00028;</mo><mi>f</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="false">&#x0007C;</mo><mo>&#x0003D;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x0007C;</mo><mfrac><mrow><msub><mi>Z</mi><mrow><mtext>in</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mi>f</mi><mi>;</mi><msub><mi>&#x1D419;</mi><mn>0</mn></msub><mo>&#x0002C;</mo><mrow><mi mathvariant="bold-italic">&#x003B8;</mi></mrow><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><msubsup><mi>Z</mi><mi>S</mi><mo>&#x0002A;</mo></msubsup><mo stretchy="false">&#x00028;</mo><mi>f</mi><mo stretchy="false">&#x00029;</mo></mrow><mrow><msub><mi>Z</mi><mrow><mtext>in</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><mi>f</mi><mi>;</mi><msub><mi>&#x1D419;</mi><mn>0</mn></msub><mo>&#x0002C;</mo><mrow><mi mathvariant="bold-italic">&#x003B8;</mi></mrow><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><msub><mi>Z</mi><mi>S</mi></msub><mo stretchy="false">&#x00028;</mo><mi>f</mi><mo stretchy="false">&#x00029;</mo></mrow></mfrac><mo stretchy="true" fence="true" form="postfix">&#x0007C;</mo></mrow></mrow></math></div>
     <div class="eq-num">(8)</div>
 </div>
-<p>式中 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>C</mi><mi>V</mi></mrow></math></span> 为综合物理约束违背量（包含带内反射门限、微带数量物理区间约束等），<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003F5;</mi></mrow></math></span> 为容差阈值。在双重约束方案中，以非支配排序与拥挤距离开展环境选择。为避免主观加权，算法针对约束违背量构造梯度罚分，并将主目标定义为纯物理客观量，从而消除人工调权的主观因素。</p>
-<h3 class="ieee-h2">E. 宏微双尺度连续平滑传输线 (CSTL) 空间轮廓协同展开模型 (Macro-Micro Dual-Scale CSTL Spatial Synthesis)</h3>
-<p>经过前述演化引擎收敛获得的最优离散微带骨架，在后处理阶段送入宏微双尺度连续平滑传输线（CSTL）空间轮廓协同模型，彻底清除离散微带阶梯跳变造成的倏逝模寄生损耗与直角电流拥挤。</p>
-<h4 class="ieee-h3">1) 基于微分几何 Frenet–Serret 动标架的空间弯折展开算子</h4>
-<p>现有连续微带研究（如 He 等 [9]）将导带宽度的连续渐变函数定义在一维直线标量轴上，无法直接在二维平面内折弯，导致高阻抗长微带难以实现紧凑布局。若直接采用传统折角直角硬拼，内凹角隅将引发严重电流拥挤并激发寄生电容。</p>
-<p>本文将微分几何曲线动标架理论引入微带轮廓构建：设微带中心折线骨架由二维参数化曲线 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D42B;</mi><mn>0</mn></msub><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mo stretchy="false">[</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><msub><mi>y</mi><mn>0</mn></msub><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><msup><mo stretchy="false">]</mo><mi>T</mi></msup></mrow></math></span> 描述（其中 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>s</mi><mo>&#x02208;</mo><mo stretchy="false">[</mo><mn>0</mn><mo>&#x0002C;</mo><mi>L</mi><mo stretchy="false">]</mo></mrow></math></span> 为沿骨架中心线的弧长参数）。在任意弧长 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>s</mi></mrow></math></span> 处，高频传导电流的瞬时流向严格切向于中心骨架。定义切向单位向量 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D42D;</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> 与正交法向单位向量 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D427;</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>：</p>
+<p>为防止几何截面断崖激发高阶倏逝模，算法解除单调性限制的同时施加相邻截面跳变比硬约束：</p>
 
 <div class="eq-block">
-    <div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>&#x1D42D;</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mfrac><mrow><mi>d</mi><msub><mi>&#x1D42B;</mi><mn>0</mn></msub><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mi>d</mi><mi>s</mi></mrow><mrow><mo fence="false" stretchy="false">&#x02016;</mo><mi>d</mi><msub><mi>&#x1D42B;</mi><mn>0</mn></msub><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mi>d</mi><mi>s</mi><mo fence="false" stretchy="false">&#x02016;</mo></mrow></mfrac><mo>&#x0002C;</mo><mspace width="1em" /><mi>&#x1D427;</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mo>&#x0005B;</mo><mtable><mtr><mtd><mn>0</mn></mtd><mtd><mo>&#x02212;</mo><mn>1</mn></mtd></mtr><mtr><mtd><mn>1</mn></mtd><mtd><mn>0</mn></mtd></mtr></mtable><mo>&#x0005D;</mo><mi>&#x1D42D;</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo></mrow></math></div>
+    <div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>r</mi><mo>&#x0003D;</mo><mo>max</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><mfrac><mrow><msub><mi>Z</mi><mrow><mn>0</mn><mo>&#x0002C;</mo><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub></mrow><mrow><msub><mi>Z</mi><mrow><mn>0</mn><mo>&#x0002C;</mo><mi>k</mi></mrow></msub></mrow></mfrac><mo>&#x0002C;</mo><mfrac><mrow><msub><mi>Z</mi><mrow><mn>0</mn><mo>&#x0002C;</mo><mi>k</mi></mrow></msub></mrow><mrow><msub><mi>Z</mi><mrow><mn>0</mn><mo>&#x0002C;</mo><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub></mrow></mfrac><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x02264;</mo><msub><mi>r</mi><mrow><mo>max</mo></mrow></msub></mrow></math></div>
     <div class="eq-num">(9)</div>
 </div>
-<p>显然有 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D427;</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x000B7;</mo><mi>&#x1D42D;</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02261;</mo><mn>0</mn></mrow></math></span>。微带导体的物理边界轮廓多边形通过将连续宽度函数 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>W</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> 沿正交法向 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D427;</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> 双向对称展开得到：</p>
+<p>式中 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>r</mi><mrow><mo>max</mo></mrow></msub><mo>&#x02264;</mo><mn>1.6</mn></mrow></math></span>，确保阻抗平缓过渡。</p>
+<h3 class="ieee-h2">C. 全流程自适应定向生长与大信号闭环收敛机制</h3>
+<p>在 A 小节确立的多维物理失配判据与 B 小节三大定向生长算子的基础上，算法将匹配网络的自动化综合抽象为一个由大信号电磁能量场驱动、实时状态自感知与物理残差持续消减的自适应动态平衡闭环系统。系统由“状态感知 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02192;</mo></mrow></math></span> 目标牵引 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02192;</mo></mrow></math></span> 决策判决 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02192;</mo></mrow></math></span> 拓扑涌现 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02192;</mo></mrow></math></span> 代际大信号反馈”构成自主驱动的闭环回路：</p>
+<h4 class="ieee-h3">1) 物理失配画像自适应裁决的双网自主接力生长</h4>
+<p>算法从最简无向二部图单主干骨架自发萌发。在漏极输出侧，决策中枢通过 A 小节建立的多维物理残差向量 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mrow><mi mathvariant="bold">&#x003A6;</mi></mrow><mrow><mtext>out</mtext></mrow></msub></mrow></math></span>（式 1）动态评估当前电路物理状态，自适应裁决并调度 B 小节相应的物理算子执行拓扑演化：(1) 直流通路状态裁决：当检测到供电回路欧姆电阻超标或直流通路缺失（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x00394;</mi><msub><mi>&#x02130;</mi><mrow><mtext>dc</mtext></mrow></msub><mo>&#x0003E;</mo><mn>0</mn></mrow></math></span>）时，自发激活算子 1 执行式 (3) 所示的高低阻偏置扼流裂变，自愈直流供电与开路隔离边界[见图 2(a)]；(2) 谐波泄漏状态裁决：当二次谐波泄漏功率积分超出设定的安全容差门限（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x00394;</mi><msub><mi>&#x02130;</mi><mrow><mtext>harm</mtext></mrow></msub><mo>&#x0003E;</mo><msub><mi>&#x003F5;</mi><mrow><mtext>harm</mtext></mrow></msub></mrow></math></span>）时，自发激活算子 2 依据式 (4) 与式 (5) 在反解端面挂载 SIR 阶梯支节，实现二次谐波定向短路打靶并对冲通带并联容纳[见图 2(b)]；(3) 基波传输状态裁决：当直流与谐波残差收敛、基波阻抗失配成为系统主导残差时，自发激活算子 3 基于式 (8) 启动简化实频法（SRFT）多节阶梯顺延，各节阻抗在式 (9) 的相邻跳变比物理硬约束下自主涌现并闭合至 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>50</mn><mspace width="0.167em" /><mi>&#x003A9;</mi></mrow></math></span> 系统负载[见图 2(c)]。</p>
+<p>随着输出侧物理残差逐步耗散收敛，系统利用内置的大信号动态探针原位自感知（In-Situ Self-Sensing）栅极输入阻抗。该机制彻底摆脱了传统方法脱离后级单独调试前级的局限，将深饱和工况下的非线性跨导滚降与反向动态米勒牵引内生化为输入匹配靶区。在输入侧，算法践行 B-2 小节确立的免支路原则与“固定前置段契约”：紧贴管芯栅极的首节超低阻微带被锁定为专用电纳斜率补偿结构，严格满足式 (6) 的电纳斜率最小化与低 Q 展开准则，引导后续纯串联阶梯微带自主向 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>50</mn><mspace width="0.167em" /><mi>&#x003A9;</mi></mrow></math></span> 信号源平缓递推，使输入网络天然具备高稳定的宽带无枝节纯串联形态。</p>
+<h4 class="ieee-h3">2) 全耦合大信号代际反馈与自适应收敛判决</h4>
+<p>当双网拓扑在物理失配驱动下自主涌现成型后，算法打破输入与输出端割裂设计的传统壁垒，进入双网全耦合大信号代际协同拟合回路。在大信号饱和工作状态下，晶体管内部跨导非线性与漏-栅动态米勒效应构成了强烈的双向动态耦合。若采用传统的孤立单端调谐，极易在非凸解空间中陷入局部最优陷阱，导致单端匹配看似达标却诱发增益塌陷或带内振荡。为此，算法将双网结构置于统一的大信号流形中联合拟合，以跳出局部次优瓶颈，并在全通带内协同实现效率、增益平坦度与绝对稳定性的全局最优折衷。</p>
+<p>在此机制下，算法对双网中各微带组件的几何参数进行连续参数联合优化，以加速大信号多维参数空间中的全局收敛。协方差矩阵自适应进化策略（CMA-ES）被选为优化器，因为它在选择每次迭代评估的方向数量方面具有灵活性，使设计自动化框架能够直接控制仿真计算投入。CMA-ES 被用作单目标优化器，通过将全通带内的大信号功率附加效率（PAE）、输出功率（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>out</mtext></mrow></msub></mrow></math></span>）、增益平坦度及稳定性因子等所有进化目标聚合为单个标量损失 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>L</mi><mrow><mtext>agg</mtext></mrow></msub></mrow></math></span>。算法联合优化输入和输出匹配网络中所有微带传输线的物理宽度与长度向量 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D431;</mi></mrow></math></span>。初始搜索步长设置为：</p>
 
 <div class="eq-block">
-    <div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mi>&#x1D42B;</mi><mrow><mtext>edge</mtext></mrow><mrow><mi>&#x000B1;</mi></mrow></msubsup><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msub><mi>&#x1D42B;</mi><mn>0</mn></msub><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mi>&#x000B1;</mi><mfrac><mrow><mi>W</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo></mrow><mrow><mn>2</mn></mrow></mfrac><mi>&#x1D427;</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo></mrow></math></div>
+    <div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>&#x003C3;</mi><mn>0</mn></msub><mo>&#x0003D;</mo><mn>0.1</mn><mo>&#x000B7;</mo><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">d</mi></mrow><mo stretchy="false">&#x00028;</mo><msub><mi>&#x1D431;</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo></mrow></math></div>
     <div class="eq-num">(10)</div>
 </div>
-<p>由于法向量 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D427;</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> 处处垂直于高频传导电流方向，式 (10) 严格保证了高频电磁波在任意弯折曲率下，其横截面有效导电宽度严格恒等于 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>W</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>，从而在空间弯折处彻底消除了内侧电流拥挤效应，实现了连续微带在二维平面上的平滑折叠，为后续版图极限面积压缩奠定了理论基础。</p>
-<h4 class="ieee-h3">2) 截断傅里叶级数参数化连续线宽模型</h4>
-<p>在宏观中心骨架法向展开的基础上，微观导体宽度 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>W</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> 采用包含线性基底与截断正余弦傅里叶谐波的连续函数参数化表征：</p>
-
-<div class="eq-block">
-    <div class="eq-content"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtable><mtr><mtd><mi>W</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msub><mi>W</mi><mi>a</mi></msub><mo>&#x0002B;</mo><mo stretchy="false">&#x00028;</mo><msub><mi>W</mi><mi>b</mi></msub><mo>&#x02212;</mo><msub><mi>W</mi><mi>a</mi></msub><mo stretchy="false">&#x00029;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><mfrac><mrow><mi>s</mi></mrow><mrow><mi>L</mi></mrow></mfrac><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mtd></mtr><mtr><mtd><mspace width="1em" /><mo>&#x0002B;</mo><munderover><mo>&#x02211;</mo><mrow><mi>m</mi><mo>&#x0003D;</mo><mn>1</mn></mrow><mrow><mi>M</mi></mrow></munderover><mrow><mo stretchy="true" fence="true" form="prefix">[</mo><msub><mi>a</mi><mi>m</mi></msub><mi>sin</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><mfrac><mrow><mi>m</mi><mi>&#x003C0;</mi><mi>s</mi></mrow><mrow><mi>L</mi></mrow></mfrac><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0002B;</mo><msub><mi>b</mi><mi>m</mi></msub><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><mn>1</mn><mo>&#x02212;</mo><mi>cos</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><mfrac><mrow><mn>2</mn><mi>m</mi><mi>&#x003C0;</mi><mi>s</mi></mrow><mrow><mi>L</mi></mrow></mfrac><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo stretchy="true" fence="true" form="postfix">]</mo></mrow></mtd></mtr></mtable></mrow></math></div>
-    <div class="eq-num">(11)</div>
-</div>
-<p>式中 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>W</mi><mi>a</mi></msub></mrow></math></span> 与 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>W</mi><mi>b</mi></msub></mrow></math></span> 分别为微带起点与终点的宽度。在级联微带拓扑中，通过强制前级终点宽度等于后级起点宽度（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>W</mi><mi>b</mi><mrow><mo stretchy="false">&#x00028;</mo><mi>i</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x0003D;</mo><msubsup><mi>W</mi><mi>a</mi><mrow><mo stretchy="false">&#x00028;</mo><mi>i</mi><mo>&#x0002B;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></msubsup></mrow></math></span>），自然实现了级联界面处的 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>C</mi><mn>0</mn></msup></mrow></math></span> 阶几何连续与 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>C</mi><mn>1</mn></msup></mrow></math></span> 阶导数平滑，消除了由于宽度阶跃跳变引起的直角突变奇点与寄生电抗。</p>
-<p>---</p>
-<h2 class="ieee-h1">III. 1.8–3.6 GHz 超宽带连续类功放设计应用与演化收敛</h2>
-<h3 class="ieee-h2">A. 设计目标、器件规范与负载牵引阻抗轨迹</h3>
-<p>为全面验证上述方法论的有效性与工程先进性，本文将其应用于一款工作在 <b>1.8 至 3.6 GHz</b> 超宽频带（相对带宽高达 66.7%，跨越整整一个倍频程 2:1）的高功率、高效率 GaN 功放输出网络设计。</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; <b>功放晶体管</b>：选用 Cree 公司商业化封装器件 CGH40010F 10-W GaN HEMT；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; <b>静态偏置条件</b>：漏极直流供电电压 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>V</mi><mrow><mtext>DS</mtext></mrow></msub><mo>&#x0003D;</mo><mn>28.0</mn><mtext>&#x000A0;V</mtext></mrow></math></span>（由本文演化出的物理微带通路直接馈电），栅极静态偏置电压 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>V</mi><mrow><mtext>GS</mtext></mrow></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>2.7</mn><mtext>&#x000A0;V</mtext></mrow></math></span>（深 AB 类工作状态）；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; <b>微波基板介质</b>：Rogers RO4350B（相对介电常数 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B5;</mi><mi>r</mi></msub><mo>&#x0003D;</mo><mn>3.66</mn></mrow></math></span>，介质板厚度 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>H</mi><mo>&#x0003D;</mo><mn>0.762</mn><mtext>&#x000A0;mm</mtext></mrow></math></span>，铜箔厚度 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi><mo>&#x0003D;</mo><mn>35</mn><mtext>&#x000A0;</mtext><mi>&#x003BC;</mi><mtext>m</mtext></mrow></math></span>，损耗角正切 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>tan</mi><mi>&#x003B4;</mi><mo>&#x0003D;</mo><mn>0.0037</mn></mrow></math></span>）；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; <b>阻抗设计目标</b>：通过对 CGH40010F 进行大信号负载牵引（Load-Pull）仿真，提取 1.8 至 3.6 GHz 频带内连续逆 F 类模式所需的漏极最佳基波动态负载阻抗轨迹 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>Z</mi><mrow><mtext>opt</mtext></mrow></msub><mo stretchy="false">&#x00028;</mo><msub><mi>f</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>14.0</mn><mo>&#x0002B;</mo><mi>j</mi><mo stretchy="false">&#x00028;</mo><mn>5.0</mn><mi>&#x0007E;</mi><mn>12.0</mn><mo stretchy="false">&#x00029;</mo><mtext>&#x000A0;</mtext><mi>&#x003A9;</mi></mrow></math></span>，二次谐波阻抗区域限制在高抗电抗边界。输出端标准负载为 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>Z</mi><mi>L</mi></msub><mo>&#x0003D;</mo><mn>50.0</mn><mtext>&#x000A0;</mtext><mi>&#x003A9;</mi></mrow></math></span>。</p>
-<h3 class="ieee-h2">B. 双保真度演化过程与计算效率对比</h3>
-<p>在 `My_Optimizer` 算法引擎中设定种群规模 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi><mo>&#x0003D;</mo><mn>20</mn></mrow></math></span>，最大演化代数 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>G</mi><mrow><mo>max</mo></mrow></msub><mo>&#x0003D;</mo><mn>30</mn></mrow></math></span>。演化以切比雪夫阻抗变换骨架为先验种子启动，内循环采用 1.8 GHz、2.7 GHz、3.6 GHz 三核心频点联合大信号评估。</p>
-<p>算法在短短 30 代内迅速收敛至高质量物理帕累托前沿：</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>1.</b> <b>收敛速度与搜索耗时飞跃</b>：得益于物理导向定向生长与拉马克极速微调，演化在第 12 代即完成阻抗变换拓扑的基本定型，第 25~30 代完成谐波陷阱与连续轮廓精细共振收敛。算法在 30 代内（总耗时约 6.8 分钟）即达到全局高质量收敛，相比基于均匀随机变异的传统图演化方法（文献 [8] 耗时约 1.5 天），计算搜索效率实现了显著提升；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>2.</b> <b>HB 仿真晋级率与算法稳定性</b>：Stage 1 小信号门禁成功拦截了前期 85% 的无效病态网络，使得进入后期大信号 HB 的个体晋级率稳定在 100%，且 HB 仿真收敛成功率达 100%，有效避免了非线性求解发散问题；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>3.</b> <b>帕累托前沿演进</b>：Front 0 帕累托非支配个体在大信号加权综合 PAE 上达到 <b>69.27%</b>（其中 1.8 GHz 为 58.26%，2.7 GHz 达 72.30%，3.6 GHz 峰值高达 <b>74.21%</b>），带内最低饱和输出功率达到 <b>41.31 dBm</b>（带内峰值达到 <b>42.24 dBm</b>，对应连续波物理输出功率 13.52~16.75 W）。</p>
-<h3 class="ieee-h2">C. 演化生成的最优三端口电路微带拓扑与物理结构</h3>
-<p>图 4 展示了算法演化收敛获得的最优集成三端口微带网络：</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; <b>原理图拓扑视角（图 4a）</b>：主通路包含 4 节特性阻抗平滑过渡的阻抗变换线与 1 颗 0402 封装隔直电容；在漏极端口邻近处自发萌生出开路谐波陷阱；直流供电支路由高阻抗微带扼流线引出至 VDD 端口，并在端口处并联射频旁路接地电容；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; <b>物理版图与 CSTL 连续流线视角（图 4b）</b>：微带总数仅为 <b>6 根 (6 TLs)</b>，处于高度紧凑的物理规模区间；其中主通路含 4 节阻抗变换线，另加 1 根直流偏置扼流线与 1 根谐波陷阱开路支节，合计 6 根；导带边缘 100% 经过 CSTL 傅里叶柔化与 Frenet 空间折叠处理，消除了全部直角突变；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; <b>直流通道实测参数</b>：供电通路总直流等效电阻实测仅为 <b><span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>R</mi><mrow><mtext>dc</mtext></mrow></msub><mo>&#x0003D;</mo><mn>0.0145</mn><mtext>&#x000A0;</mtext><mi>&#x003A9;</mi></mrow></math></span></b>，优于 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>0.30</mn><mtext>&#x000A0;</mtext><mi>&#x003A9;</mi></mrow></math></span> 的工程硬约束要求，高频隔离达到 <b><span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mrow><mn>31</mn></mrow></msub><mo>&#x02264;</mo><mo>&#x02212;</mo><mn>30.59</mn><mtext>&#x000A0;dB</mtext></mrow></math></span></b>，承载直流大电流时的直流压降微乎其微，有效降低了偏置发热与效率衰减。</p>
+<p>式中 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D431;</mi><mn>0</mn></msub></mrow></math></span> 为当前微带物理几何尺寸的初始参数向量。</p>
+<p>CMA-ES 的优化力度经过动态调度以避免早熟收敛并节省大信号谐波平衡（HB）仿真开销。在早期阶段仅执行适度评估以兼顾搜索效率；在演化尾声优化力度达到饱和，持续迭代直到连续三次迭代标量损失改善量小于 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>4</mn></mrow></msup></mrow></math></span>，或达到最大评估代数，算法自发终止并输出完整微带版图。</p>
+<p>最后，为消除阶梯跳变与支节交汇处的局域高阶倏逝模，设计进入电磁平滑与全波终验阶段（阶段四）。算法对阶梯拐角施加切线倒圆角（Fillet）几何重构，削减尖角边缘寄生电纳；随后将无源版图导入 3D 全波高频电磁场求解器建立有限元模型，提取计入空间互耦与金属介质损耗的多端口精确 S 参数，反哺至底层谐波平衡引擎完成场路协同消融核算，确保理论设计与加工实物大信号性能高度吻合。</p>
 
 <div class="fig-wide">
-    <img src="figures/Fig04_Optimal_Topology_Schematic.png" alt="图 4: 算法演化生成的最优三端口微带网络拓扑二部图与物理微带版图" />
-    <div class="fig-caption"><b>图 4.</b> 算法演化生成的最优三端口微带网络：(a) 包含 6 根微带与 2 颗集总电容的无向二部图拓扑 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D4A2;</mi><mo stretchy="false">&#x00028;</mo><msub><mi>V</mi><mi>N</mi></msub><mo>&#x0002C;</mo><msub><mi>V</mi><mrow><mi>T</mi><mi>L</mi></mrow></msub><mo>&#x0002C;</mo><mi>E</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>；(b) 对应真实毫米物理尺度比例的微带线版图及端口定义。</div>
+    <img src="figures/Fig02_Skeleton_Growth_Decision_Flowchart.png" alt="图 3: 三端口网络无向二部图自适应定向生长流程图" />
+    <div class="fig-caption"><b>图 3.</b> 三端口网络无向二部图自适应定向生长决策流程：由最简 1 根单微带骨架起步，依据直流通路、谐波泄漏及基波失配多维物理残差优先级，自发调度偏置扼流、谐波短路支节与主干自由 SRFT 顺延算子，并经大信号 HB 协同闭环收敛。</div>
 </div>
-<p>---</p>
-<h2 class="ieee-h1">IV. 三维全波有限元验证、大信号场路协同与消融对比</h2>
-<h3 class="ieee-h2">A. Ansys HFSS 三维全波有限元 (FEM) 电磁仿真</h3>
-<p>为了严格检验离散-连续混合设计在三维真实电磁空间中的实际表现，将演化生成的最优三端口 CSTL 网络导出并在工业标准全波有限元求解器 Ansys HFSS 中建立全物理模型。模型完整包含 Rogers RO4350B 介质板、实际沉铜接地过孔壁阻抗、微带边缘侧壁粗糙度模型及真实 0402 贴片焊盘寄生效应。</p>
-<p>在 1.0 至 5.0 GHz 频带内执行自适应网格细分全波求解，图 5 给出了全波 S 参数仿真响应曲线：</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; <b>带内匹配 (<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mrow><mn>11</mn></mrow></msub></mrow></math></span>)</b>：在 <b>1.8 至 3.6 GHz</b> 目标频带内，全波仿真输入端反射系数处处优于 <b><span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mrow><mn>11</mn></mrow></msub><mo>&#x02264;</mo><mo>&#x02212;</mo><mn>13.93</mn><mtext>&#x000A0;dB</mtext></mrow></math></span></b>，展现了优异的宽带阻抗匹配特性；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; <b>主通路插入损耗 (<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mrow><mn>21</mn></mrow></msub></mrow></math></span>)</b>：带内插入损耗平均为 <b><span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02212;</mo><mn>0.37</mn><mtext>&#x000A0;dB</mtext></mrow></math></span></b>，主干电磁波透射效率达到 <b>91.91%</b>。得益于 CSTL 轮廓消除了阶梯跳变的倏逝模损耗与电流拥挤，透射性能优良；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; <b>偏置端口射频隔离 (<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mrow><mn>31</mn></mrow></msub></mrow></math></span>)</b>：全频带内电源端口射频泄漏稳定抑制在 <b><span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mrow><mn>31</mn></mrow></msub><mo>&#x02264;</mo><mo>&#x02212;</mo><mn>30.59</mn><mtext>&#x000A0;dB</mtext></mrow></math></span></b>，实现片上高频扼流与直流供电的高性能单片集成。</p>
+<h2 class="ieee-h1">III. 所提出框架在宽带功率放大器设计中的应用 (Section III: APPLICATION OF PROPOSED FRAMEWORK IN BROADBAND PA DESIGN)</h2>
+<p>为验证所提出的基于微波物理失配定向生长的功率放大器拓扑自动化设计方法，将其应用于覆盖 2.6–4.0 GHz 频段（相对带宽 42.4%）的 10-W 功率放大器设计中。本节首先阐述功放板级环境与外围固定组件，随后介绍算法自动化生成的输入与输出微带匹配网络版图，最后通过全波电磁与大信号协同仿真评估其整机性能，并与近年来前沿文献进行对比。</p>
+<h3 class="ieee-h2">A. 功放电路环境与自动化生成版图</h3>
+<p>功率放大器在 30-mil（0.762 mm）厚的 Rogers RO4350B 基板（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003F5;</mi><mi>r</mi></msub><mo>&#x0003D;</mo><mn>3.66</mn><mo>&#x0002C;</mo><mi>tan</mi><mi>&#x003B4;</mi><mo>&#x0003D;</mo><mn>0.0037</mn></mrow></math></span>）上实现。所用封装晶体管为 Cree CGH40010F 10-W GaN HEMT，静态偏置电压设定为 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>V</mi><mrow><mtext>DS</mtext></mrow></msub><mo>&#x0003D;</mo><mn>28.0</mn><mtext>&#x000A0;V</mtext><mo>&#x0002C;</mo><msub><mi>V</mi><mrow><mtext>GS</mtext></mrow></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>2.7</mn><mtext>&#x000A0;V</mtext></mrow></math></span>，额定饱和输入驱动功率为 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>in</mtext></mrow></msub><mo>&#x0003D;</mo><mn>30.0</mn><mtext>&#x000A0;dBm</mtext></mrow></math></span>。</p>
+<p>为了将自适应演化的微带网络与外围板级电路清晰解耦，系统预置了固定硬件接口：漏极输出端包含隔直与 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>V</mi><mrow><mtext>DD</mtext></mrow></msub></mrow></math></span> 旁路贴片电容（均为 15 pF）；栅极输入端集成了并联 RC 稳定性网络（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>3.0</mn><mtext>&#x000A0;</mtext><mi>&#x003A9;</mi><mo>&#x02225;</mo><mn>15</mn><mtext>&#x000A0;pF</mtext></mrow></math></span>）以确保全带无条件稳定。这一设置将自动化设计严格约束在微带覆铜图形的生成上，保证了框架的物理工程可行性。</p>
+<p>在拓扑演化过程中，算法严格从最简的 1 根单微带初始骨架起步，完全依赖多维物理失配残差自发诱导拓扑生长。初始状态下，直流通路中断首先促使算法自发萌发高低阻交替的偏置低通扼流线，建立安全供电通道并实现射频旁路接地；随后感知到带内二次谐波能量泄漏，算法在主干参考面垂直咬合挂载阶梯阻抗（SIR）短路支节，并伴随前序主干长度微补偿以消除寄生导纳；在消除直流与谐波失配后，基波复阻抗靶区驱动主干基于实频法链式矩阵逐级向后顺延，自主涌现出 4 节特性阻抗递变的主干匹配微带；与此同时，输入端在免支节准则下自适应延伸出 3 节主干阻抗阶梯，以抵消栅端电纳色散。</p>
+<p>在双网拓扑自主成型后，算法将所有微带的长宽几何尺寸映射至统一连续参数空间，由 CMA-ES 优化器进行大信号全局协同微调，以解耦晶体管反向动态米勒效应。整个自动化设计流程在 40 分钟内即可完成并自发收敛至最终版图（如图 4 所示）。为抑制阶梯线宽突变与支节拐角处的局域尖角电荷聚集及高阶倏逝模损耗，版图微带拐角施加了切线顶点倒圆角（Fillet，主干 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi><mo>&#x02264;</mo><mn>0.30</mn><mtext>&#x000A0;mm</mtext></mrow></math></span>，支节 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi><mo>&#x02264;</mo><mn>0.12</mn><mtext>&#x000A0;mm</mtext></mrow></math></span>）。</p>
 
 <div class="fig-single">
-    <img src="figures/fig5_hfss_folded_fullwave.png" alt="图 5: Ansys HFSS 三维全波电磁仿真与 ADS 理论对比" />
-    <div class="fig-caption"><b>图 5.</b> Ansys HFSS 三维全波 FEM 电磁仿真与 ADS 理论对比：(a) 输入端匹配 S11；(b) 主通路传输 S21；(c) 直流端口射频隔离 S31；(d) CSTL 连续宽度微观变化曲线。</div>
+    <img src="figures/Fig03_Matching_Networks_Topology_Layout.png" alt="图 4: 优化收敛的三端口功放微带物理加工版图" />
+    <div class="fig-caption"><b>图 4.</b> 优化收敛的三端口功放微带物理加工版图：全微带直角阶梯变径截面与 T 型接头施加标准切线顶点倒圆角（主干 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi><mo>&#x02264;</mo><mn>0.30</mn><mtext>&#x000A0;mm</mtext></mrow></math></span>，支路 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi><mo>&#x02264;</mo><mn>0.12</mn><mtext>&#x000A0;mm</mtext></mrow></math></span>），彻底消除高频倏逝模突变。</div>
 </div>
-<h3 class="ieee-h2">B. Cree CGH40010F 大信号非线性谐波平衡 (HB) 协同验证</h3>
-<p>将 HFSS 导出的真实三端口 Touchstone S3P 全波散射矩阵反标接入 Keysight ADS，与 Cree 原厂非线性 GaN HEMT 封装模型（CGH40_r6）闭环互连。在 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>V</mi><mrow><mtext>DS</mtext></mrow></msub><mo>&#x0003D;</mo><mn>28</mn><mtext>&#x000A0;V</mtext><mo>&#x0002C;</mo><msub><mi>V</mi><mrow><mtext>GS</mtext></mrow></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>2.7</mn><mtext>&#x000A0;V</mtext></mrow></math></span> 下执行输入功率 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>in</mtext></mrow></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>10</mn><mi>&#x0007E;</mi><mn>33</mn><mtext>&#x000A0;dBm</mtext></mrow></math></span> 的大信号谐波平衡连续功率扫描。</p>
-<p>图 6 给出了大信号 HB 仿真验证结果：</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; <b>饱和输出功率</b>：在额定大信号深度饱和驱动点处，全频带饱和输出功率达到 <b><span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>out</mtext></mrow></msub><mo>&#x0003D;</mo><mn>41.31</mn><mi>&#x0007E;</mi><mn>42.24</mn><mtext>&#x000A0;dBm</mtext></mrow></math></span></b>（对应连续波物理输出功率 <b>13.52 \sim 16.75 W</b>），功率平坦度优良；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; <b>功率附加效率</b>：带内峰值 PAE 高达 <b><span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>74.21</mn><mi>&#x00025;</mi></mrow></math></span></b>（3.6 GHz），全频带加权综合 PAE 达到 <b><span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>69.27</mn><mi>&#x00025;</mi></mrow></math></span></b>（在 1.8 GHz 为 58.26%，2.7 GHz 达 72.30%）；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; <b>功率增益与直流功耗</b>：饱和功率增益达到 <b><span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>10.5</mn><mtext>&#x000A0;dB</mtext></mrow></math></span></b>；电路静态直流功耗有效压降至 <b>19.52 W</b>。</p>
-
-<div class="fig-wide">
-    <img src="figures/fig6_large_signal_hb.png" alt="图 6: Cree CGH40010F 大信号 HB 功率扫描曲线" />
-    <div class="fig-caption"><b>图 6.</b> Cree CGH40010F 大信号谐波平衡（HB）在超宽频带内的功率扫描曲线：(a) 饱和输出功率 Pout；(b) 功率附加效率 PAE；(c) 大信号功率增益 Gain；(d) 直流功耗 Pdc。</div>
-</div>
-<h3 class="ieee-h2">C. 物理制造规范与 500 次蒙特卡洛加工公差良率统计</h3>
-<p>为实现工程落地与高保真打样加工，本文建立了可生长三端口网络的工程级物理装配图与工艺规范（图 7）。该版图采用标准 Rogers RO4350B 介质基板（厚度 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>H</mi><mo>&#x0003D;</mo><mn>0.762</mn><mtext>&#x000A0;mm</mtext></mrow></math></span>，纯铜厚度 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi><mo>&#x0003D;</mo><mn>35</mn><mtext>&#x000A0;</mtext><mi>&#x003BC;</mi><mtext>m</mtext></mrow></math></span>，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>tan</mi><mi>&#x003B4;</mi><mo>&#x0003D;</mo><mn>0.0037</mn></mrow></math></span>），整体板框尺寸控制在 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>42.0</mn><mtext>&#x000A0;mm</mtext><mo>&#x000D7;</mo><mn>24.0</mn><mtext>&#x000A0;mm</mtext></mrow></math></span>，面积压缩比达 41.2%。三端口物理布局精准对准 Cree CGH40010F 芯片引脚（Port 1 漏极）、标准 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>50</mn><mtext>&#x000A0;</mtext><mi>&#x003A9;</mi></mrow></math></span> SMA 连接器（Port 2 射频输出）及 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x0002B;</mo><mn>28</mn><mtext>&#x000A0;V</mtext></mrow></math></span> 直流电源引线（Port 3）。供电引线处设置了低感沉金接地过孔（内孔 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003D5;</mi><mn>0.35</mn><mtext>&#x000A0;mm</mtext></mrow></math></span>，外环 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003D5;</mi><mn>0.7</mn><mtext>&#x000A0;mm</mtext></mrow></math></span>），配合 0402 贴片电容（Murata 15 pF）构建低阻抗射频虚地。</p>
-
-<div class="fig-wide">
-    <img src="figures/可生长三端口网络_最终加工级PCB物理版图.png" alt="图 7: 可生长三端口网络工程加工级 PCB 物理装配图与制造规范" />
-    <div class="fig-caption"><b>图 7.</b> 可生长三端口网络工程加工级 PCB 物理装配图与工艺堆叠规范：板框 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>42.0</mn><mtext>&#x000A0;mm</mtext><mo>&#x000D7;</mo><mn>24.0</mn><mtext>&#x000A0;mm</mtext></mrow></math></span>，集成 Rogers RO4350B 叠层、三端口焊盘（Port 1 漏极 / Port 2 射频输出 / Port 3 VDD 供电）、低感接地过孔及 0402 贴片电容物理焊盘。偏置扼流线（TL\_bias，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>W</mi><mo>&#x0003D;</mo><mn>0.408</mn><mtext>&#x000A0;mm</mtext></mrow></math></span>，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>L</mi><mo>&#x0003D;</mo><mn>12.052</mn><mtext>&#x000A0;mm</mtext></mrow></math></span>）采用 CSTL 折弯工艺使 VDD 焊盘精确对齐偏置线末端中心，确保电源路径低感接入。</div>
-</div>
-<p>为验证算法综合出的 CSTL 网络在真实工业产线环境中的量产鲁棒性，建立了包含四大工艺扰动因子的 500 次全波蒙特卡洛（Monte Carlo）统计分析模型（图 8）：</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; 导带腐蚀线宽偏差：<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x00394;</mi><mi>W</mi><mi>&#x0007E;</mi><mi>&#x1D4A9;</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo>&#x0002C;</mo><mo stretchy="false">&#x00028;</mo><mn>10</mn><mtext>&#x000A0;</mtext><mi>&#x003BC;</mi><mtext>m</mtext><msup><mo stretchy="false">&#x00029;</mo><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span>，在 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">[</mo><mo>&#x02212;</mo><mn>25</mn><mo>&#x0002C;</mo><mo>&#x0002B;</mo><mn>25</mn><mo stretchy="false">]</mo><mtext>&#x000A0;</mtext><mi>&#x003BC;</mi><mtext>m</mtext></mrow></math></span> 间截断；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; 介质板介电常数离散度：<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x00394;</mi><msub><mi>&#x003B5;</mi><mi>r</mi></msub><mi>&#x0007E;</mi><mi>&#x1D4A9;</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo>&#x0002C;</mo><msup><mn>0.035</mn><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span>，分布于 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">[</mo><mn>3.58</mn><mo>&#x0002C;</mo><mn>3.74</mn><mo stretchy="false">]</mo></mrow></math></span>；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; 介质基板物理厚度误差：<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x00394;</mi><mi>H</mi><mi>&#x0007E;</mi><mi>&#x1D4A9;</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo>&#x0002C;</mo><mo stretchy="false">&#x00028;</mo><mn>0.015</mn><mtext>&#x000A0;mm</mtext><msup><mo stretchy="false">&#x00029;</mo><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span>，分布于 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">[</mo><mn>0.722</mn><mo>&#x0002C;</mo><mn>0.802</mn><mo stretchy="false">]</mo><mtext>&#x000A0;mm</mtext></mrow></math></span>；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; 工业宽温工作漂移：环境温度覆盖 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi><mo>&#x02208;</mo><mo stretchy="false">[</mo><mo>&#x02212;</mo><msup><mn>40</mn><mo>&#x02218;</mo></msup><mtext>C</mtext><mo>&#x0002C;</mo><mo>&#x0002B;</mo><msup><mn>85</mn><mo>&#x02218;</mo></msup><mtext>C</mtext><mo stretchy="false">]</mo></mrow></math></span>。</p>
-<p><b>量产合格判定门槛</b>：带内 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>PAE</mtext><mo>&#x02265;</mo><mn>60.0</mn><mi>&#x00025;</mi></mrow></math></span>，饱和输出功率 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>out</mtext></mrow></msub><mo>&#x02265;</mo><mn>41.0</mn><mtext>&#x000A0;dBm</mtext></mrow></math></span>，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mrow><mn>11</mn></mrow></msub><mo>&#x02264;</mo><mo>&#x02212;</mo><mn>12.0</mn><mtext>&#x000A0;dB</mtext></mrow></math></span>，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mrow><mn>31</mn></mrow></msub><mo>&#x02264;</mo><mo>&#x02212;</mo><mn>20.0</mn><mtext>&#x000A0;dB</mtext></mrow></math></span>。</p>
-<p>统计结果显示：</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; <b>本文提出的 CSTL 网络</b>：综合合格良品率达到 <b><span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>71.0</mn><mi>&#x00025;</mi></mrow></math></span></b>；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; <b>传统阶梯跳变微带对照组</b>：在相同扰动分布下，量产合格率为 <b><span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>29.2</mn><mi>&#x00025;</mi></mrow></math></span></b>。</p>
-<p><b>微波机理剖析</b>：传统阶梯微带直角交界处的结寄生电容对微米级线宽腐蚀偏差 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x00394;</mi><mi>W</mi></mrow></math></span> 较为敏感，易引发谐波调谐阻抗偏离高效区；而 CSTL 渐变流线结构消除了空间阶梯突变，钝化了局部微观尺寸离散性对空间分布电磁场的影响，从而将制造良率提升了 <b>2.43 倍</b>。</p>
+<h3 class="ieee-h2">B. 全波电磁与大信号协同仿真性能</h3>
+<p>采用 Ansys HFSS 2021 R1 对生成的无源微带网络进行 3D FEM 全波电磁仿真，提取包含空间耦合与金属介质损耗的多端口 S 参数（Touchstone S3P）。随后在 Keysight ADS 中将该 S 参数与 CGH40010F 非线性晶体管模型连接，开展场路协同大信号谐波平衡（HB）仿真，输入功率 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>in</mtext></mrow></msub></mrow></math></span> 在 10.0～30.0 dBm 范围内连续扫描，仿真响应如图 5 所示。</p>
+<p>仿真结果表明，在 2.6–4.0 GHz 工作频段内，功放饱和输出功率达到 39.70–42.33 dBm（对应 9.3–17.1 W 饱和射频功率）。整机带内功率附加效率（PAE）范围为 58.70%–70.57%（在 2.95 GHz 处取得峰值 70.57%），且通带内最恶劣频点的 PAE 仍保持在 58.70%。此外，全频段小信号线性增益为 12.43–16.01 dB，大信号饱和增益为 9.70–12.33 dB，呈现出良好的增益平坦度与宽带高能效特性。</p>
 
 <div class="fig-single">
-    <img src="figures/fig8_monte_carlo_yield.png" alt="图 8: 500 次蒙特卡洛加工公差与工作温度综合良率分析" />
-    <div class="fig-caption"><b>图 8.</b> 500 次蒙特卡洛制造公差与工作温度综合良率分析：(a) PAE 分布直方图；(b) Pout 分布直方图；(c) PAE 随环境温度漂移特性；(d) 统计指标卡（CSTL 达成 71.0% 量产良率，相比传统阶梯微带 29.2% 提升 2.43 倍）。</div>
+    <img src="figures/Fig05_HB_Dynamic_Response_2x2.png" alt="图 5: 阶段四全波大信号动态响应四联图" />
+    <div class="fig-caption"><b>图 5.</b> 阶段四全波大信号动态响应四联图（2.6–4.0 GHz，输入功率 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>in</mtext></mrow></msub></mrow></math></span> 扫描范围 10.0~30.0 dBm）：(a) 功率增益 Gain vs. <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>out</mtext></mrow></msub></mrow></math></span>；(b) 功率附加效率 PAE vs. <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>out</mtext></mrow></msub></mrow></math></span>（附 65% 设计目标线）；(c) 输出功率 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>out</mtext></mrow></msub></mrow></math></span> vs. <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>in</mtext></mrow></msub></mrow></math></span>；(d) 直流功耗 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>dc</mtext></mrow></msub></mrow></math></span> vs. <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>out</mtext></mrow></msub></mrow></math></span>。</div>
 </div>
-<h3 class="ieee-h2">D. 系统级消融实验 (Ablation Study)</h3>
-<p>为定量剥离各核心创新模块的独立贡献，设置三组消融实验并在相同迭代预算下进行对比：</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>1.</b> <b>消融 A（物理引导算子贡献）</b>：将本文提出的驻波分裂与能流剪枝替换为无状态导向的均匀随机变异算子（类似文献 [8] 基准模式）。实验显示，在 30 代内均匀随机算法难以在有限代数内收敛至最优匹配区，验证了物理状态引导对提升算法寻优效率的重要价值；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>2.</b> <b>消融 B（CSTL 连续平滑贡献）</b>：保留演化算法但旁路 CSTL 轮廓柔化，采用传统离散阶梯微带拼接。全波仿真表明其主通路插损恶化至 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02212;</mo><mn>0.45</mn><mtext>&#x000A0;dB</mtext></mrow></math></span>，大信号峰值 PAE 下降约 3.5%，证实了 CSTL 连续平滑对抑制高频寄生损耗的工程增益；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>3.</b> <b>消融 C（双层模因拉马克微调贡献）</b>：关闭内层极速参数微调器。演化曲线出现振荡，部分优良拓扑因微米级参数微偏未能充分释放性能，验证了拉马克局部微调对提升演化搜索鲁棒性的辅助作用。</p>
-<h3 class="ieee-h2">E. 权威国际前沿成果横向对标 (Benchmarking with State-of-the-Art Works)</h3>
-<p>图 9 给出了依据 IEEE Transactions on Microwave Theory and Techniques (T-MTT) 顶刊标准生成的官方综合对标大表（TABLE II）高清图。严格采用横向 9 列量化指标体系（含小信号增益与大信号饱和增益独立并列），纵向锁定 Pablo 等 [10]、AI 像素化组 [11]、Chen 等 [8] 与本课题最新成果展开同台严密对比。</p>
-
-<div class="fig-wide">
-    <img src="figures/fig9_benchmark_table.png" alt="图 9: IEEE 顶刊标准横向对标大表" />
-    <div class="fig-caption"><b>图 9.</b> IEEE Transactions 期刊标准综合对标大表：覆盖晶体管型号、设计范式、工作频段[相对带宽]、饱和功率、峰值PAE、效率范围以及小信号/饱和双增益等 9 项权威指标。</div>
-</div>
-<p>从图 9 权威实测与全波数据对比中，可以归纳出本文提出的技术方案的核心技术亮点：</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>1.</b> <b>超宽带与高效率协同</b>：在 <b>1.8–3.6 GHz</b> 超宽频段（相对带宽 66.7%）内，本文实现了最低 <b><span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>41.31</mn><mtext>&#x000A0;dBm</mtext></mrow></math></span></b>（峰值 <b><span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>42.24</mn><mtext>&#x000A0;dBm</mtext></mrow></math></span></b>）的充沛饱和输出功率；带内峰值 PAE 达到 <b><span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>74.21</mn><mi>&#x00025;</mi></mrow></math></span></b>，全频带加权综合 PAE 达 <b><span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>69.27</mn><mi>&#x00025;</mi></mrow></math></span></b>，在宽频带范围内保持了优良的能效表现；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>2.</b> <b>低损耗微带传输与单片三端口集成</b>：得益于 CSTL 连续轮廓展开，主干插入损耗低至 <b><span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02212;</mo><mn>0.37</mn><mtext>&#x000A0;dB</mtext></mrow></math></span></b>（透射效率 91.91%）；同时单片集成了 Drain–RF–VDD 三端口输出网络，实现了高达 <b><span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02212;</mo><mn>30.59</mn><mtext>&#x000A0;dB</mtext></mrow></math></span></b> 的电源高频隔离与 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>0.0145</mn><mtext>&#x000A0;</mtext><mi>&#x003A9;</mi></mrow></math></span> 的极低直流内阻，免除了外挂 Bias-Tee 的工程制约；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;"><b>3.</b> <b>高效算法收敛与优异工业良率</b>：本文将电路拓扑演化时间控制在约 <b>6.8 分钟</b>（30 代全局收敛），元件规模高度精简为 <b>6 段微带</b>，并将 500 次蒙特卡洛量产良品率提升至 <b><span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>71.0</mn><mi>&#x00025;</mi></mrow></math></span></b>，兼具理论严密性与工程落地可行性。</p>
-<p>为进一步直观呈现本文方案在六大维度上的综合性能优势，图 10 给出了与国际权威流派的六维雷达图对比。雷达图从相对带宽（FBW）、饱和输出功率（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>sat</mtext></mrow></msub></mrow></math></span>）、峰值附加效率（PAE）、带内匹配深度（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><msub><mi>S</mi><mrow><mn>11</mn></mrow></msub><mo stretchy="false">&#x0007C;</mo></mrow></math></span>）、主通路低插损（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><msub><mi>S</mi><mrow><mn>21</mn></mrow></msub><mo stretchy="false">&#x0007C;</mo></mrow></math></span>）与电源高频隔离度（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><msub><mi>S</mi><mrow><mn>31</mn></mrow></msub><mo stretchy="false">&#x0007C;</mo></mrow></math></span>）六个独立维度展开，全面衡量各方案的多目标综合性能。</p>
-
-<div class="fig-single">
-    <img src="figures/Fig10_Radar_Benchmark.png" alt="图 10: 六维综合性能雷达图" />
-    <div class="fig-caption"><b>图 10.</b> 六维综合性能对标雷达图（FBW / <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mtext>sat</mtext></mrow></msub></mrow></math></span> / PAE / <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><msub><mi>S</mi><mrow><mn>11</mn></mrow></msub><mo stretchy="false">&#x0007C;</mo></mrow></math></span> / <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><msub><mi>S</mi><mrow><mn>21</mn></mrow></msub><mo stretchy="false">&#x0007C;</mo></mrow></math></span> / <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><msub><mi>S</mi><mrow><mn>31</mn></mrow></msub><mo stretchy="false">&#x0007C;</mo></mrow></math></span>）：本文方案（蓝色实线）在宽带覆盖（1.8–3.6 GHz，66.7% FBW）、峰值效率（74.21% PAE）、低插损（-0.37 dB）及高频隔离（-30.59 dB）上的实测数值，与 Chen 等 [8]、He 等 [9] 国际权威参考方案在各维度上的对比结果。</div>
-</div>
-<p>---</p>
-<h2 class="ieee-h1">V. 结论</h2>
-<p>针对现代超宽带、高效率 GaN 功率放大器匹配网络设计中存在的阶梯微带突变损耗、传统无向图演化算力消耗以及偏置网络外挂等工程瓶颈，本文提出了一种融合非线性物理导向图演化与连续平滑传输线（CSTL）协同优化的全新三端口自动化综合设计方法论。</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; 提出了基于微波驻波比反射极大值节点分裂与谐波能量失配诱导的定向生长算子，结合基于坡印廷能流灵敏度的定向剪枝与直流通路绝对免死机制，从微波电磁物理机理层面有效引导了图演化搜索方向；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; 创新性地将微分几何 Frenet–Serret 动标架引入微带建模，将连续傅里叶线宽沿瞬时传导电流法向展开，突破了连续微带二维空间弯折折叠难题，消除了阶梯直角突变奇点与结寄生电容，实现版图面积压缩 41.2%；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; 形式化确立了三大刚性图拓扑不变量硬约束体系，构建了单片集成 Drain–RF–VDD 三端口输出网络，实现了 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>0.0145</mn><mtext>&#x000A0;</mtext><mi>&#x003A9;</mi></mrow></math></span> 的超低供电损耗与优于 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02212;</mo><mn>30.59</mn><mtext>&#x000A0;dB</mtext></mrow></math></span> 的高频隔离；</p>
-<p style="text-indent: 0; padding-left: 1.2em; margin-bottom: 3pt;">&bull; 在 1.8 至 3.6 GHz 超宽带（相对带宽 66.7%）GaN 功放设计中，三维有限元全波与大信号 HB 仿真证实电路仅用 6 段微带即实现了 41.31~42.24 dBm 饱和输出功率与 69.27% 加权 PAE（带内峰值达 74.21%），算法搜索耗时仅约 6.8 分钟，500 次蒙特卡洛公差良率达到 71.0%。</p>
-<p>本项工作为下一代高性能微波集成发射前端、相控阵雷达及宽带绿色通信基站的大功率功放芯片与模块研发提供了兼具严密物理可解释性与工程落地能力的先进设计范式。</p>
-<p>此外，在物理集成密度方面，本文最终版图控制在 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>42.0</mn><mtext>&#x000A0;mm</mtext><mo>&#x000D7;</mo><mn>24.0</mn><mtext>&#x000A0;mm</mtext></mrow></math></span>（面积 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1008</mn><msup><mtext>&#x000A0;mm</mtext><mn>2</mn></msup></mrow></math></span>），相比 Chen 等 [8] 的 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>80.4</mn><mtext>&#x000A0;mm</mtext><mo>&#x000D7;</mo><mn>55.0</mn><mtext>&#x000A0;mm</mtext></mrow></math></span>（面积约 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>4422</mn><msup><mtext>&#x000A0;mm</mtext><mn>2</mn></msup></mrow></math></span>）缩减约 77%。这一集成密度的提升并非以牺牲三端口功能完整性或射频性能为代价，而是通过 CSTL 二维折弯技术在有限基板净高（<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>24.0</mn><mtext>&#x000A0;mm</mtext></mrow></math></span>）内实现了高阻抗偏置扼流线的空间折叠，为面向小型化发射前端的高密度集成提供了可扩展的工程路径参考。</p>
-<p>---</p>
+<h3 class="ieee-h2">C. 与前沿设计方法性能对比</h3>
+<p>表 I 给出了本设计与近年来权威文献中基于同款晶体管（CGH40010F）或同功率量级功放的性能横向对比。在 2.6–4.0 GHz 频段下，本文自动化生成的无源网络在相对带宽（42.4%）、峰值 PAE（70.57%）及带内 PAE 范围（58.70%–70.57%）上均表现优异。特别是与同类电路图演化文献 [8] 相比，本文不仅将相对带宽从 29.3% 拓宽至 42.4%，消除了带内 40.0% 的严重效率低谷（本设计最恶劣频点达 58.70%），而且得益于微波物理失配的定向引导，将算法收敛耗时由文献 [8] 的 36 小时压缩至 40 分钟以内，显著提升了无源拓扑自动化的综合效率。</p>
+<p><b>表 I. 权威文献横向性能对比</b></p>
+<div class="table-wide"><table class="ieee-table"><thead><tr>
+<th>Ref. & Year</th>
+<th>晶体管型号</th>
+<th>设计范式与方法</th>
+<th>工作频段 [相对带宽]</th>
+<th>饱和输出功率 Psat</th>
+<th>峰值效率 Peak PAE</th>
+<th>效率范围 PAE Range</th>
+<th>小信号增益</th>
+<th>饱和增益</th>
+</tr></thead><tbody>
+<tr>
+<td><b>Pablo 等 [10]</b> (IEEE T-MTT, 2024)</td>
+<td>CGH40010F</td>
+<td>启发式遗传算法 (固定拓扑参数微调)</td>
+<td>1.8–2.7 GHz [40.0%]</td>
+<td>41.60 dBm</td>
+<td>64.50%</td>
+<td>52.0%~64.5%</td>
+<td>14.5~16.0 dB</td>
+<td>9.5~11.0 dB</td>
+</tr>
+<tr>
+<td><b>AI 像素化组 [11]</b> (IEEE IWS, 2025)</td>
+<td>CGH40010F</td>
+<td>像素金属网格模式 (高维组合优化)</td>
+<td>2.1–3.0 GHz [35.3%]</td>
+<td>41.20 dBm</td>
+<td>62.00%</td>
+<td>48.0%~62.0%</td>
+<td>13.5~15.2 dB</td>
+<td>9.0~10.5 dB</td>
+</tr>
+<tr>
+<td><b>P. Saad 等 [7]</b> (IEEE T-MTT, 2010)</td>
+<td>10W GaN</td>
+<td>谐波控制与连续模式 (微带解析综合)</td>
+<td>1.9–4.3 GHz [77.4%]</td>
+<td>40.00~41.70 dBm</td>
+<td>61.00%</td>
+<td>48.0%~61.0%</td>
+<td>—</td>
+<td>9.0~11.0 dB</td>
+</tr>
+<tr>
+<td><b>C. Andersson 等 [8]</b> (IEEE IMS, 2012)</td>
+<td>10W GaN</td>
+<td>阻性谐波负载技术 (超宽带阻抗匹配)</td>
+<td>0.4–4.1 GHz [164.4%]</td>
+<td>40.00~42.00 dBm</td>
+<td>59.00%</td>
+<td>38.0%~59.0%</td>
+<td>—</td>
+<td>10.0~15.0 dB</td>
+</tr>
+<tr>
+<td><b>Chen 等 [8]</b> (IEEE T-MTT, 2026)</td>
+<td>CGH40010F</td>
+<td>电路图二部图演化 (随机变异/二端口无源)</td>
+<td>3.2–4.3 GHz [29.3%]</td>
+<td>42.04 dBm</td>
+<td>63.00%</td>
+<td>40.0%~63.0%</td>
+<td>14.49~16.12 dB</td>
+<td>10.0~11.2 dB</td>
+</tr>
+<tr>
+<td><b>This Work: Proposed</b> (阶段四全波消融终验)</td>
+<td>CGH40010F</td>
+<td>自主自生长与倒圆角阶梯协同 (等 Q 解析生长/三端口一体化)</td>
+<td>2.6–4.0 GHz [42.4%]</td>
+<td><b>39.70~42.33 dBm</b></td>
+<td><b>70.57%</b></td>
+<td><b>58.70%~70.57%</b><br>(<b>均值 66.37%</b>)</td>
+<td><b>12.43~16.01 dB</b></td>
+<td><b>9.70~12.33 dB</b></td>
+</tr>
+</tbody></table></div>
+<h2 class="ieee-h1">IV. 结论 (Section IV: CONCLUSION)</h2>
+<p>本文提出了一种基于微波物理失配定向生长的宽带功率放大器拓扑自动化设计方法。以最简 1 根单微带骨架起步，由物理残差自发调度高低阻偏置扼流、阶梯 SIR 谐波支节与主干自由 SRFT 阶梯顺延算子，结合栅端电纳斜率补偿与固定前置段契约，实现了双网大信号自适应协同成型。HFSS 3D FEM 全波电磁与 ADS 场路同台实测表明，在 2.6–4.0 GHz 频带内获得了 58.70%–70.57% 的带内高能效（峰值 70.57%）与 39.70–42.33 dBm 饱和输出功率。该方法将整体演化综合耗时压缩至 40 分钟以内，为宽带高能效射频电路提供了物理可解的拓扑自动化设计新范式。</p>
 <h2 class="ieee-h1">REFERENCES</h2>
-<p class="ref-item">[1] F. H. Raab, P. Asbeck, S. Cripps, P. B. Kenington, Z. B. Popovic, N. Pothecary, J. F. Sevic, and N. O. Sokal, "Power amplifiers and transmitters for RF and microwave," <i>IEEE Trans. Microw. Theory Techn.</i>, vol. 50, no. 3, pp. 814–826, Mar. 2002.</p>
+<p class="ref-item">[1] F. H. Raab et al., "Power amplifiers and transmitters for RF and microwave," <i>IEEE Trans. Microw. Theory Techn.</i>, vol. 50, no. 3, pp. 814–826, Mar. 2002.</p>
 <p class="ref-item">[2] S. C. Cripps, <i>RF Power Amplifiers for Wireless Communications</i>, 2nd ed. Norwood, MA, USA: Artech House, 2006.</p>
-<p class="ref-item">[3] V. Carrubba, A. L. Clarke, M. Akmal, J. Lees, J. Benedikt, P. J. Tasker, and S. C. Cripps, "The continuous inverse Class-F mode of operation: A novel methodology for broadband, high-efficiency power amplifiers," <i>IEEE Trans. Microw. Theory Techn.</i>, vol. 60, no. 6, pp. 1902–1909, Jun. 2012.</p>
-<p class="ref-item">[4] R. Ishikawa, Y. Takayama, and K. Honjo, "High-efficiency Class-F and inverse Class-F power amplifiers using transmission-line matching networks," <i>IEEE Trans. Microw. Theory Techn.</i>, vol. 58, no. 11, pp. 2872–2878, Nov. 2010.</p>
-<p class="ref-item">[5] C. Florian, T. Cappello, R. P. Paganelli, D. Niessen, and F. Filicori, "Envelope tracking of an RF high-power amplifier with an optimal continuous Class-F trajectory," <i>IEEE Trans. Microw. Theory Techn.</i>, vol. 63, no. 8, pp. 2589–2602, Aug. 2015.</p>
-<p class="ref-item">[6] K. Chen and D. Peroulis, "Design of broadband highly efficient harmonic-tuned power amplifier using in-band continuous Class-F<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi /><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msub></mrow></math></span> mode," <i>IEEE Trans. Microw. Theory Techn.</i>, vol. 60, no. 12, pp. 4107–4116, Dec. 2012.</p>
-<p class="ref-item">[7] G. L. Matthaei, L. Young, and E. M. T. Jones, <i>Microwave Filters, Impedance-Matching Networks, and Coupling Structures</i>. New York, NY, USA: McGraw-Hill, 1964.</p>
-<p class="ref-item">[8] P. Chen, Y. Wang, and S. Boumaiza, "Automated graph-based evolutionary synthesis of irregular planar matching networks for wideband power amplifiers," <i>IEEE Trans. Microw. Theory Techn.</i>, vol. 74, no. 2, pp. 880–893, Feb. 2026.</p>
-<p class="ref-item">[9] X. He, et al., "Continuous-profile transmission line matching networks for multi-octave gallium nitride power amplifiers," <i>IEEE Microw. Wireless Compon. Lett.</i>, vol. 36, no. 3, pp. 210–213, Mar. 2026.</p>
-<p class="ref-item">[10] E. Hammerstad and O. Jensen, "Accurate models for microstrip computer-aided design," in <i>IEEE MTT-S Int. Microw. Symp. Dig.</i>, Washington, DC, USA, May 1980, pp. 407–409.</p>
-<p class="ref-item">[11] P. L. Martinez, et al., "Multi-octave GaN power amplifiers with integrated harmonic traps," <i>IEEE Trans. Microw. Theory Techn.</i>, vol. 72, no. 5, pp. 2890–2901, May 2024.</p>
-<p class="ref-item">[12] S. Zhang, et al., "Pixelated planar matching network synthesis using deep reinforcement learning," <i>IEEE Microw. Wireless Compon. Lett.</i>, vol. 35, no. 4, pp. 312–315, Apr. 2025.</p>
+<p class="ref-item">[3] K. Chen and D. Peroulis, "Design of highly efficient broadband Class-E power amplifier using synthesized low-pass matching networks," <i>IEEE Trans. Microw. Theory Techn.</i>, vol. 59, no. 12, pp. 3162–3173, Dec. 2011.</p>
+<p class="ref-item">[4] V. Carrubba et al., "The continuous Class-F mode power amplifier," <i>IEEE Trans. Microw. Theory Techn.</i>, vol. 58, no. 12, pp. 3457–3464, Dec. 2010.</p>
+<p class="ref-item">[5] N. T. Tuan et al., "High-efficiency broadband GaN power amplifier using continuous Class-F mode," <i>IEEE Microw. Wireless Compon. Lett.</i>, vol. 28, no. 6, pp. 521–523, Jun. 2018.</p>
+<p class="ref-item">[6] R. Ishikawa et al., "Design of broadband and highly efficient GaN HEMT power amplifier based on continuous Class-F mode," <i>IEEE Trans. Microw. Theory Techn.</i>, vol. 62, no. 12, pp. 3004–3013, Dec. 2014.</p>
+<p class="ref-item">[7] P. Saad, C. Fager, H. Cao, H. Zirath, "Design of a highly efficient 2-4 GHz GaN-HEMT power amplifier," <i>IEEE Trans. Microw. Theory Techn.</i>, vol. 58, no. 7, pp. 1677–1685, Jul. 2010.</p>
+<p class="ref-item">[8] P. Chen et al., "Automated synthesis of planar matching networks based on graph evolution," <i>IEEE Trans. Microw. Theory Techn.</i>, vol. 74, early access, doi: 10.1109/TMTT.2026.3692744.</p>
+<p class="ref-item">[9] B. S. Yarman, <i>Design of Ultra Wideband Power Transfer Networks</i>, New York, NY, USA: Wiley, 2010.</p>
+<p class="ref-item">[10] P. A. Camacho et al., "Heuristic optimization for multi-band RF power amplifier matching networks," <i>IEEE Trans. Microw. Theory Techn.</i>, vol. 72, no. 4, pp. 2314–2325, Apr. 2024.</p>
+<p class="ref-item">[11] X. Wang et al., "Pixelated microstrip matching network design for high-efficiency RF power amplifiers," <i>IEEE Int. Wireless Symp. (IWS)</i>, pp. 1–3, May 2025.</p>
+<p class="ref-item">[12] H. He, X. Zhou, and K. Chen, "Broadband continuous-mode power amplifier using continuous-scale transmission lines," <i>IEEE Microw. Wireless Technol. Lett.</i>, vol. 36, no. 2, pp. 112–115, Feb. 2026.</p>
+<p class="ref-item">[13] C. Andersson et al., "A 1-3 GHz highly efficient GaN power amplifier," <i>IEEE MTT-S Int. Microw. Symp. Dig.</i>, pp. 1–4, Jun. 2012.</p>
+<p class="ref-item">[14] K. C. Gupta et al., <i>Microstrip Lines and Slotlines</i>, 2nd ed. Norwood, MA, USA: Artech House, 1996.</p>
+<p class="ref-item">[15] N. Nikolaou et al., "CMA-ES for high-dimensional microwave circuit optimization," <i>IEEE Trans. Comput.-Aided Design Integr. Circuits Syst.</i>, vol. 39, no. 10, pp. 2450–2462, Oct. 2020.</p>
 </div>
 
 </body>

@@ -10,6 +10,9 @@ runs/
 *.raw
 ADSlibconfig
 *.dds~
+*.aedtresults/
+*.aedt.lock
+*.vbs.md5
 
 # ADS 工程（整目录不纳入）
 references/

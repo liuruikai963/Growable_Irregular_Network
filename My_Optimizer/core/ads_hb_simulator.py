@@ -133,9 +133,9 @@ class ADSHBSimulator:
         rf_freq_ghz: Optional[float] = None,
         vds: float = 28.0,
         vgs: float = -2.7,
-        pin_start: float = -10.0,
-        pin_stop: float = 33.0,
-        pin_step: float = 1.0,
+        pin_start: Optional[float] = None,
+        pin_stop: Optional[float] = None,
+        pin_step: Optional[float] = None,
         hb_order: int = 5,
         clean_temp: bool = True
     ):
@@ -148,6 +148,16 @@ class ADSHBSimulator:
         self.sim_exe = os.path.join(ads_root, "bin", "hpeesofsim.exe")
         self.dsdump_exe = os.path.join(ads_root, "bin", "dsdump.exe")
         
+        try:
+            import config
+            cfg_p_start = getattr(config, 'PIN_START', getattr(config, 'PIN_DBM', 30.0))
+            cfg_p_stop = getattr(config, 'PIN_STOP', getattr(config, 'PIN_DBM', 30.0))
+            cfg_p_step = getattr(config, 'PIN_STEP', 1.0)
+        except Exception:
+            cfg_p_start = 30.0
+            cfg_p_stop = 30.0
+            cfg_p_step = 1.0
+
         if rf_freq_ghz is None:
             try:
                 import config
@@ -159,9 +169,9 @@ class ADSHBSimulator:
             self.rf_freq_ghz = rf_freq_ghz
         self.vds = vds
         self.vgs = vgs
-        self.pin_start = pin_start
-        self.pin_stop = pin_stop
-        self.pin_step = pin_step
+        self.pin_start = pin_start if pin_start is not None else cfg_p_start
+        self.pin_stop = pin_stop if pin_stop is not None else cfg_p_stop
+        self.pin_step = pin_step if pin_step is not None else cfg_p_step
         self.hb_order = hb_order
         self.clean_temp = clean_temp
         
@@ -1052,10 +1062,14 @@ Gain_Transducer=Pdel_dBm-RFpower
             gain_list = list(np.interp(all_pins, valid_pins, valid_gain))
             pdc_list = list(np.interp(all_pins, valid_pins, valid_pdc))
 
-        pin_target = 33.0
+        try:
+            import config
+            pin_target = getattr(config, "PIN_DBM", 30.0)
+        except Exception:
+            pin_target = 30.0
         closest_idx = min(range(len(pin_values)), key=lambda k: abs(pin_values[k] - pin_target))
 
-        # 版本十一 #9: 取 Pin=33 dBm 标称点的漏极谐波阻抗 (若该点不可得则按邻点非 None 首值兜底)
+        # 取 Pin=config.PIN_DBM (标称 30.0 dBm) 标称点的漏极谐波阻抗 (若该点不可得则按邻点非 None 首值兜底)
         z_h2_at33 = z_h2_list[closest_idx] if closest_idx < len(z_h2_list) else None
         if z_h2_at33 is None:
             z_h2_at33 = next((z for z in z_h2_list if z is not None), None)
@@ -1167,10 +1181,16 @@ Port:Term1 Vload 0 Num=2 Z=50 Ohm Noise=no
         if pin_window is not None:
             p_start, p_stop, p_step = pin_window
         else:
-            # 严格与 Load-Pull 顶刊饱和扫描一致: [25.0, 33.0] dBm 逐 1 dB 连续波功率扫描追踪
-            p_start = 25.0
-            p_stop = 33.0
-            p_step = 1.0
+            # 严格单一恒定大信号基准: 100% 绑定 config.PIN_START 与 config.PIN_STOP (30.0 dBm)
+            try:
+                import config
+                p_start = getattr(config, "PIN_START", getattr(config, "PIN_DBM", 30.0))
+                p_stop = getattr(config, "PIN_STOP", getattr(config, "PIN_DBM", 30.0))
+                p_step = getattr(config, "PIN_STEP", 1.0)
+            except Exception:
+                p_start = 30.0
+                p_stop = 30.0
+                p_step = 1.0
 
         netlist = f"""; ======================================================================
 ; ADS Large-Signal Multi-Freq HB Netlist with Conjugate Source + CW Saturation Tracking
@@ -1217,10 +1237,16 @@ L:L_gate_choke N_gate_choke N_gate L=1.0 uH
         self,
         netlist_content: str,
         run_id: str = "mfreq_sim",
-        pin_dbm: float = 33.0,
+        pin_dbm: Optional[float] = None,
         freq_list: Optional[Sequence[float]] = None
     ) -> Dict[float, HBSimulationResult]:
         """执行单网表多频点并发大信号 HB 仿真，返回 {freq_ghz: HBSimulationResult}"""
+        if pin_dbm is None:
+            try:
+                import config
+                pin_dbm = getattr(config, "PIN_DBM", 30.0)
+            except Exception:
+                pin_dbm = 30.0
         net_path = os.path.join(self.work_dir, f"{run_id}.net")
         with open(net_path, "w", encoding="utf-8") as f:
             f.write(netlist_content)

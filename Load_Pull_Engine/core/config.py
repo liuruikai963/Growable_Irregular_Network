@@ -40,14 +40,14 @@ except Exception:
 F0_GHZ = (TARGET_BAND[0] + TARGET_BAND[1]) / 2.0           # 核心中心频率 (GHz)
 HB_ORDER = 5            # 谐波平衡计算阶数
 
-# 3. 输入功率扫描设置 (顶刊标准饱和功率扫描覆盖区间)
-PIN_START = 25.0        # 扫描起始功率 (dBm)
-PIN_STOP = 33.0         # 扫描终止功率 (dBm)
-PIN_STEP = 1.0          # 扫描步进 (dBm)
+# 3. 输入功率设置 (全流程严格锁定 30.0 dBm 恒定大信号基准)
+PIN_START = PIN_DBM        # 恒定驱动起始功率 (30.0 dBm)
+PIN_STOP = PIN_DBM         # 恒定驱动终止功率 (30.0 dBm)
+PIN_STEP = 1.0             # 功率步进 (dBm)
 
 # 4. 关键评估功率点 (提取等高线锚点)
-PIN_ANCHOR_PAE = 29.0   # 典型峰值效率评估点 (1~3 dB 增益压缩区)
-PIN_ANCHOR_POUT = PIN_DBM  # 额定饱和输出功率评估点 (顶刊标准, 对齐 1W 驱动)
+PIN_ANCHOR_PAE = PIN_DBM   # 额定效率评估点 (30.0 dBm)
+PIN_ANCHOR_POUT = PIN_DBM  # 额定饱和输出功率评估点 (30.0 dBm)
 
 # 5. 阻抗网格扫描范围 (覆盖 GaN 功放核心高能阻抗区)
 # 实部 R: 8 ~ 34 Ohm (步进 2 Ohm)

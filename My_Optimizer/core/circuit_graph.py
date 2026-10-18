@@ -481,14 +481,14 @@ def create_3port_skeleton() -> CircuitGraph:
         f_center = math.sqrt(float(band[0]) * float(band[1]))
         # 主干单根初始骨架: 设定为约 35° 电长度 (~0.10 λg)
         l_main = round(lambda_g_mm(f_center, 4.02) * 0.100, 2)
-        # 偏置初值: 约 45° 电长度 (~0.125 λg)
-        l_bias = round(lambda_g_mm(f_center, 0.90) * 0.125, 2)
+        # 偏置初值: 严格定锚基波中心频点四分之一波长 (~0.250 λg, 90° 电长度，保证物理射频开路)
+        l_bias = round(lambda_g_mm(f_center, 0.90) * 0.250, 2)
     except Exception:
         cap_pn = "GRM1555C1H150GA01"
         c_block_val = 15.0
         c_bypass_val = 15.0
         l_main = 4.20
-        l_bias = 5.20
+        l_bias = 16.80
 
     c_block = ComponentNode(node_id="C_Block", comp_type="C", params={"C": c_block_val, "part_number": cap_pn, "package": "0402"}, is_locked=True)
     c_bypass = ComponentNode(node_id="C_Bypass", comp_type="C", params={"C": c_bypass_val, "part_number": cap_pn, "package": "0402"}, is_locked=True)
@@ -571,7 +571,8 @@ def create_3port_input_skeleton() -> CircuitGraph:
         band_in = getattr(config, "TARGET_BAND", (3.2, 4.3))
         f_center_in = math.sqrt(float(band_in[0]) * float(band_in[1]))
         l_main_in = round(lambda_g_mm(f_center_in, 1.66) * 0.100, 2)
-        l_bias_in = round(lambda_g_mm(f_center_in, 0.60) * 0.125, 2)
+        # 偏置初值: 严格定锚基波中心频点四分之一波长 (~0.250 λg, 90° 电长度)
+        l_bias_in = round(lambda_g_mm(f_center_in, 0.60) * 0.250, 2)
     except Exception:
         cap_pn = "GRM1555C1H150GA01"
         c_block_in_val = 15.0
@@ -579,7 +580,7 @@ def create_3port_input_skeleton() -> CircuitGraph:
         c_stab_val = 15.0
         r_stab_val = 3.0
         l_main_in = 4.20
-        l_bias_in = 5.60
+        l_bias_in = 16.80
 
     c_block = ComponentNode(node_id="C_Block_In", comp_type="C", params={"C": c_block_in_val, "part_number": cap_pn, "package": "0402"}, is_locked=True)
     c_bypass = ComponentNode(node_id="C_Bypass_Gate", comp_type="C", params={"C": c_byp_gate_val, "part_number": cap_pn, "package": "0402"}, is_locked=True)
