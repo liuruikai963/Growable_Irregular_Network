@@ -12,12 +12,13 @@ import sys
 import subprocess
 import re
 import math
+import time
 from typing import Optional, List, Dict, Tuple
 from dataclasses import dataclass, field
 
 from circuit_graph import CircuitGraph
 from ads_translator import ADSNetlistTranslator
-from license_manager import ensure_license
+from license_manager import ensure_license, ads_environment, check_solver_license, ADSLicenseError
 
 if sys.stdout:
     try:
@@ -92,25 +93,8 @@ class ADSSimulator:
             z_port2=self.z_port2
         )
         
-        # 预设环境变量
-        self.env = os.environ.copy()
-        self.env["HPEESOF_DIR"] = ads_root
-        self.env["SIMARCH"] = "win32_64"
-        self.env["PYTHONHOME"] = os.path.join(ads_root, "tools", "win32_64", "python")
-        self.env["PYTHONPATH"] = os.path.join(ads_root, "tools", "win32_64", "python", "Lib")
-        
-        self.env["LM_LICENSE_FILE"] = r"27009@127.0.0.1;D:\study\scientific research\ADS\license.lic"
-        self.env["ADS_LICENSE_FILE"] = r"27009@127.0.0.1;D:\study\scientific research\ADS\license.lic"
-        extra_paths = [
-            os.path.join(ads_root, "bin"),
-            os.path.join(ads_root, "lib", "win32_64"),
-            os.path.join(ads_root, "circuit", "lib.win32_64"),
-            os.path.join(ads_root, "adsptolemy", "lib.win32_64"),
-            os.path.join(ads_root, "adsptolemy", "bin.win32_64"),
-            os.path.join(ads_root, "tools", "win32_64"),
-            os.path.join(ads_root, "tools", "win32_64", "python"),
-        ]
-        self.env["PATH"] = ";".join(extra_paths) + ";" + self.env.get("PATH", "")
+        self.env = ads_environment()
+
 
     def simulate(self, graph: CircuitGraph, run_id: str = "eval") -> SimulationResult:
         """
@@ -121,12 +105,15 @@ class ADSSimulator:
         net_path = os.path.join(self.work_dir, net_filename)
         ds_path = net_path + ".ds"
         
+        if os.path.exists(ds_path): os.remove(ds_path)
+
         # 1. 编译网表
         try:
             net_content = self.translator.generate_sparam_netlist(graph, out_dataset=run_id)
             with open(net_path, "w", encoding="utf-8") as f:
                 f.write(net_content)
         except Exception as e:
+            if isinstance(e, ADSLicenseError): raise
             return SimulationResult(success=False, error_msg=f"网表生成失败: {e}")
 
         # =========================================================================
@@ -137,17 +124,29 @@ class ADSSimulator:
         # =========================================================================
         ensure_license()
         try:
-            proc = subprocess.Popen(
-                [self.sim_exe, net_filename],
-                cwd=self.work_dir,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                env=self.env,
-                text=True,
-                encoding='utf-8',
-                errors='replace'
-            )
-            stdout, stderr = proc.communicate(timeout=35)
+            for attempt in range(4):
+                proc = subprocess.Popen(
+                    [self.sim_exe, net_filename],
+                    cwd=self.work_dir,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    env=self.env,
+                    text=True,
+                    encoding='utf-8',
+                    errors='replace'
+                )
+                stdout, stderr = proc.communicate(timeout=35)
+                if proc.returncode == 120 or 'license' in (stderr or stdout).lower():
+                    if attempt < 3:
+                        try:
+                            from license_manager import restart_license_daemon
+                            restart_license_daemon()
+                        except Exception:
+                            pass
+                        time.sleep(1.5)
+                        continue
+                break
+            check_solver_license(proc.returncode, stdout, stderr)
             if proc.returncode != 0:
                 err_msg = stderr.strip() if stderr else "未知求解错误"
                 return SimulationResult(success=False, error_msg=f"hpeesofsim 失败 (code {proc.returncode}): {err_msg}")
@@ -155,6 +154,7 @@ class ADSSimulator:
             proc.kill()
             return SimulationResult(success=False, error_msg="hpeesofsim 仿真超时 (35s)")
         except Exception as e:
+            if isinstance(e, ADSLicenseError): raise
             return SimulationResult(success=False, error_msg=f"执行 hpeesofsim 异常: {e}")
 
         # 3. 解析数据集
@@ -165,6 +165,7 @@ class ADSSimulator:
             ds_proc = subprocess.Popen(
                 [self.dsdump_exe, ds_path],
                 cwd=self.work_dir,
+                env=self.env,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,
@@ -175,6 +176,7 @@ class ADSSimulator:
             if ds_proc.returncode != 0:
                 return SimulationResult(success=False, error_msg=f"dsdump 失败: {ds_err}")
         except Exception as e:
+            if isinstance(e, ADSLicenseError): raise
             return SimulationResult(success=False, error_msg=f"执行 dsdump 异常: {e}")
 
         # 4. 提取 S 参数 (自适应支持 2 端口与 3 端口 Touchstone 数据集)
@@ -239,10 +241,14 @@ class ADSSimulator:
         in_band_s21 = [db for f, db in zip(freqs, s21_db) if f_min - 1e-4 <= f <= f_max + 1e-4]
         in_band_s31 = [db for f, db in zip(freqs, s31_db) if f_min - 1e-4 <= f <= f_max + 1e-4]
 
-        mean_s11 = sum(in_band_s11) / len(in_band_s11) if in_band_s11 else 0.0
+        from network_contract import band_average
+        in_band_freqs=[f for f in freqs if f_min-1e-4<=f<=f_max+1e-4]
+        if len(in_band_freqs)<2 or abs(in_band_freqs[0]-f_min)>1e-4 or abs(in_band_freqs[-1]-f_max)>1e-4:
+            return SimulationResult(success=False,error_msg='S参数缺少完整工作频带，禁止缺省指标')
+        mean_s11 = band_average(in_band_freqs,in_band_s11)
         max_s11 = max(in_band_s11) if in_band_s11 else 0.0
-        mean_s21 = sum(in_band_s21) / len(in_band_s21) if in_band_s21 else -99.0
-        mean_s31 = sum(in_band_s31) / len(in_band_s31) if in_band_s31 else -99.0
+        mean_s21 = band_average(in_band_freqs,in_band_s21)
+        mean_s31 = band_average(in_band_freqs,in_band_s31)
         max_s31 = max(in_band_s31) if in_band_s31 else -99.0
         s21_flatness = (max(in_band_s21) - min(in_band_s21)) if in_band_s21 else 0.0
 

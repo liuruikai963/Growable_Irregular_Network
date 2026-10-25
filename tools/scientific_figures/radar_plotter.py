@@ -159,8 +159,8 @@ def plot_benchmark_radar(output_path="paper_draft/figures/Fig10_Radar_Benchmark.
     zh_path = os.path.join("paper_draft", "zh", "figures", "Fig10_Radar_Benchmark.png")
     os.makedirs(os.path.dirname(zh_path), exist_ok=True)
     plt.savefig(zh_path, dpi=300, bbox_inches="tight")
-    alt_path = os.path.join("results", "Fig10_Radar_Benchmark.png")
-    os.makedirs("results", exist_ok=True)
+    alt_path = os.path.join(os.path.dirname(__file__), "..", "..", "My_Optimizer", "results", "04_reports_and_figures", "radar_preview.png")
+    os.makedirs(os.path.dirname(alt_path), exist_ok=True)
     plt.savefig(alt_path, dpi=300, bbox_inches="tight")
     print(f"[SUCCESS] Copies saved to: {zh_path} and {alt_path}")
     
@@ -170,4 +170,4 @@ def plot_benchmark_radar(output_path="paper_draft/figures/Fig10_Radar_Benchmark.
     return output_path
 
 if __name__ == "__main__":
-    plot_benchmark_radar()
+    plot_benchmark_radar()

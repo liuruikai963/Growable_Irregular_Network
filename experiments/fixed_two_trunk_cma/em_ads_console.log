@@ -1,0 +1,7 @@
+HFSS sweep exported: D:\study\research\project\HFSS\Growable_Irregular_Network\experiments\fixed_two_trunk_cma\hfss_validation\hfss_20261022_232020\Full_PA_Board.s6p
+EM+HB 2.60 GHz: PAE=62.24% Pout=42.023 dBm Gain=12.023 dB
+EM+HB 2.95 GHz: PAE=61.18% Pout=41.845 dBm Gain=11.845 dB
+EM+HB 3.30 GHz: PAE=63.55% Pout=41.481 dBm Gain=11.481 dB
+EM+HB 3.65 GHz: PAE=63.87% Pout=40.612 dBm Gain=10.612 dB
+EM+HB 4.00 GHz: PAE=53.17% Pout=38.970 dBm Gain=8.970 dB
+DONE: {'pae_weighted': 61.57710713939807, 'pae_min': 53.16636473948848, 'pout_min': 38.969639638388585, 'pae_delta_pp': 0.6629620771441012}

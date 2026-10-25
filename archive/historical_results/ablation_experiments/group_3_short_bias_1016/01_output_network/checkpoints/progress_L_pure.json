@@ -1,0 +1,91 @@
+{
+  "lineage": "L_pure",
+  "gen": 3,
+  "ts": "2026-09-29 18:00:20",
+  "front": [
+    {
+      "action": "偏置双阶分段",
+      "aggregate_loss": 2.3448,
+      "pae_weighted": 61.824,
+      "pae_band_min": 56.435,
+      "pout_min": 41.654,
+      "pdc_max": 29.165,
+      "waveform_overlap": 0.13015,
+      "out_of_band_h2_ohm": 36.384,
+      "trunk_tl": 1,
+      "total_tl": 3
+    },
+    {
+      "action": "偏置多节低通[N=2]",
+      "aggregate_loss": 1.3607,
+      "pae_weighted": 61.462,
+      "pae_band_min": 57.416,
+      "pout_min": 41.593,
+      "pdc_max": 28.642,
+      "waveform_overlap": 0.1375,
+      "out_of_band_h2_ohm": 24.519,
+      "trunk_tl": 1,
+      "total_tl": 3
+    },
+    {
+      "action": "1-TL 极简骨架(纯主干谱系)",
+      "aggregate_loss": 0.9982,
+      "pae_weighted": 60.008,
+      "pae_band_min": 56.277,
+      "pout_min": 41.568,
+      "pdc_max": 28.582,
+      "waveform_overlap": 0.12032,
+      "out_of_band_h2_ohm": 24.714,
+      "trunk_tl": 1,
+      "total_tl": 2
+    },
+    {
+      "action": "主干阶梯生长[TL_main@65%]",
+      "aggregate_loss": 7.4552,
+      "pae_weighted": 55.26,
+      "pae_band_min": 47.458,
+      "pout_min": 41.683,
+      "pdc_max": 31.522,
+      "waveform_overlap": 0.17866,
+      "out_of_band_h2_ohm": 4.625,
+      "trunk_tl": 3,
+      "total_tl": 5
+    },
+    {
+      "action": "主干阶梯生长[TL_main@50%]",
+      "aggregate_loss": 5.8188,
+      "pae_weighted": 57.977,
+      "pae_band_min": 50.472,
+      "pout_min": 42.011,
+      "pdc_max": 31.262,
+      "waveform_overlap": 0.16232,
+      "out_of_band_h2_ohm": 12.977,
+      "trunk_tl": 2,
+      "total_tl": 4
+    },
+    {
+      "action": "偏置多节低通[N=3]",
+      "aggregate_loss": 1.4932,
+      "pae_weighted": 61.099,
+      "pae_band_min": 56.902,
+      "pout_min": 41.591,
+      "pdc_max": 28.896,
+      "waveform_overlap": 0.12768,
+      "out_of_band_h2_ohm": 27.851,
+      "trunk_tl": 1,
+      "total_tl": 3
+    },
+    {
+      "action": "偏置多节低通[N=4]",
+      "aggregate_loss": 2.3485,
+      "pae_weighted": 59.827,
+      "pae_band_min": 54.353,
+      "pout_min": 41.695,
+      "pdc_max": 29.175,
+      "waveform_overlap": 0.13954,
+      "out_of_band_h2_ohm": 18.377,
+      "trunk_tl": 1,
+      "total_tl": 3
+    }
+  ]
+}

@@ -304,7 +304,7 @@ def render_waterloo_circuit(save_path: str, dpi: int = 300):
 
 if __name__ == "__main__":
     current_dir = os.path.dirname(os.path.abspath(__file__))
-    output_png = os.path.join(current_dir, "results", "waterloo_benchmark", "Chen_2026_TMTT_Circuit_Topology.png")
+    output_png = os.path.join(os.path.abspath(os.path.join(current_dir, "..", "..", "..")), "tools", "figure_sources", "optimizer_previews", "waterloo_benchmark", "Chen_2026_TMTT_Circuit_Topology.png")
     render_waterloo_circuit(output_png, dpi=300)
 
     # 复制至图表标准引用目录

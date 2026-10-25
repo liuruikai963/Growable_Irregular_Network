@@ -1,0 +1,54 @@
+{
+  "purpose": "identical read-only probes in restricted versus ordinary host execution",
+  "restricted": {
+    "time": "2026-10-23T00:16:32.723994+08:00",
+    "python": "C:\\Users\\27277\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+    "admin_token": false,
+    "env": {
+      "HPEESOF_DIR": null,
+      "SIMARCH": null,
+      "LM_LICENSE_FILE": null,
+      "ADS_LICENSE_FILE": "D:\\study\\scientific research\\ADS\\license.lic"
+    },
+    "operations": "read-only socket connect and lmutil lmstat; no daemon start; no simulation",
+    "tcp27009": {
+      "connected": false,
+      "error_type": "PermissionError",
+      "errno": 13,
+      "winerror": 10013
+    },
+    "lmstat_exit": 4294967233,
+    "server_up": false,
+    "vendor_up": false,
+    "evidence_lines": [],
+    "lmstat_stderr": ""
+  },
+  "host": {
+    "time": "2026-10-23T00:16:34.750853+08:00",
+    "python": "C:\\Users\\27277\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+    "admin_token": false,
+    "env": {
+      "HPEESOF_DIR": null,
+      "SIMARCH": null,
+      "LM_LICENSE_FILE": null,
+      "ADS_LICENSE_FILE": "D:\\study\\scientific research\\ADS\\license.lic"
+    },
+    "operations": "read-only socket connect and lmutil lmstat; no daemon start; no simulation",
+    "tcp27009": {
+      "connected": true
+    },
+    "lmstat_exit": 0,
+    "server_up": true,
+    "vendor_up": true,
+    "evidence_lines": [
+      "License server status: 27009@127.0.0.1",
+      " 127.0.0.1: license server UP v11.13.1",
+      "agileesofd: UP v11.13.1",
+      "Users of sim_harmonic_balance_ctl:  (Total of 10 licenses issued;  Total of 0 licenses in use)",
+      "Users of sim_linear_ctl:  (Total of 10 licenses issued;  Total of 0 licenses in use)"
+    ],
+    "lmstat_stderr": ""
+  },
+  "conclusion": "Restricted socket access is denied with WinError 10013. The same Python and explicit 27009 lmstat command succeeds on the host without an administrator token. Missing UP text in a denied probe is not proof of an offline service.",
+  "scope": "No simulation, no ensure_license call, no daemon start or restart."
+}

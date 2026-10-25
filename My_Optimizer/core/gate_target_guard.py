@@ -1,244 +1,174 @@
-# -*- coding: utf-8 -*-
-"""
-gate_target_guard.py —— 阶段二栅极输入阻抗动态探针与前置自适应守卫 (Source-Pull / Gate-Z Probe)
-
-项目负责人: 柳锐凯
-物理机理与架构定位:
-  1. 拒斥静态死 JSON: 栅极动态输入阻抗 Z_gate(f) 严格受后级已长出输出网络 (米勒效应与 S12) 牵引；
-  2. 动态大信号闭环: 输入阶段启动时，挂接阶段一产出的真实输出网络 (best_3port_circuit.net)，
-     在当前 config.TARGET_BAND 动态派生的 5 黄金频点下执行真实大信号 HB 仿真；
-  3. 精准测量 Tee11 参考面 (外骨骼 R_stab // C_stab 前端) 的电压相量 V 与注入电流相量 I，
-     闭式反解 Z_in_tee = V / I，并输出共轭匹配靶标 Z*；
-  4. 自动落盘与内存缓存: 写入 core/broadband_gate_z_trajectory.json，供 InputNetworkEvaluator 无缝读取。
-"""
-import os
-import sys
+"""固定实际输出网的 source-pull；探针仅作初值，不生成虚拟目标。"""
+import hashlib
 import json
 import math
+import re
 import subprocess
+import time
 from datetime import datetime
-from typing import Dict, List, Optional, Tuple, Any
-
-CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-MY_OPT_DIR = os.path.dirname(CURRENT_DIR)
-for _p in (MY_OPT_DIR, CURRENT_DIR):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
-
+from pathlib import Path
 import config
+from ads_hb_simulator import ADSHBSimulator
 from license_manager import ensure_license
+from target_guard import region_from_samples,scan_evidence
+from common.target_signature import build_metadata, validate_payload
+from ideal_tuner import source_drive_netlist, source_boundary, MODEL, REFERENCE_PLANE
+
+ROOT = Path(__file__).resolve().parents[1]
+TARGET = ROOT/'core/broadband_gate_z_trajectory.json'
 
 
-def check_gate_target_validity(traj_path: str, out_net_path: Optional[str] = None) -> Tuple[bool, List[str]]:
-    """检查现存的栅极阻抗轨迹文件是否与当前 config.TARGET_BAND 及阶段一输出网络严格吻合"""
-    if not os.path.exists(traj_path):
-        return False, ["文件不存在"]
+def output_path(path=None):
+    return Path(path) if path else ROOT/'results/01_output_network/best_3port_circuit.net'
+
+
+def check_gate_target_validity(traj_path, out_net_path=None):
+    out=output_path(out_net_path)
+    if not Path(traj_path).is_file() or not out.is_file():
+        return False,['源目标或实际输出网不存在']
     try:
-        with open(traj_path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        meta = data.get("metadata", {})
-        band = meta.get("target_band_ghz", [])
-        if len(band) != 2:
-            return False, ["频段元数据缺失"]
-        f_min_c, f_max_c = config.TARGET_BAND
-        if abs(float(band[0]) - f_min_c) > 1e-3 or abs(float(band[1]) - f_max_c) > 1e-3:
-            return False, [f"频段不匹配: 现存 {band} vs 目标 [{f_min_c}, {f_max_c}]"]
-        if abs(float(meta.get("pin_dbm", 0.0)) - config.PIN_DBM) > 1e-2:
-            return False, [f"功率不匹配: 现存 {meta.get('pin_dbm')} vs 目标 {config.PIN_DBM}"]
-
-        # 检查依赖的阶段一输出网络时间戳: 若输出网络在生成轨迹后被重新训练修改，则必须自动重做
-        if out_net_path and os.path.exists(out_net_path):
-            net_mtime = os.path.getmtime(out_net_path)
-            traj_mtime = os.path.getmtime(traj_path)
-            if net_mtime > traj_mtime + 2.0:
-                return False, ["输出网络网表已更新，需要重新做 Source-Pull 动态探针"]
-
-        return True, []
-    except Exception as e:
-        return False, [f"解析异常: {e}"]
+        data=json.loads(Path(traj_path).read_text(encoding='utf8'))
+        ok,reasons=validate_payload(data,config.PIN_DBM,config.VDS_VOLTAGE,config.VGS_VOLTAGE,
+            config.DEVICE_MODEL,config.TARGET_BAND,config.TARGET_GRID_STEP_MAX_OHM)
+        meta=data['metadata']
+        expected={'target_type':'source_terminal_region','reference_plane':REFERENCE_PLANE,
+            'model_sha256':hashlib.sha256(Path(config.CGH40_LIB_PATH).read_bytes()).hexdigest(),
+            'substrate':[config.SUB_ER,config.SUB_H_MM,config.COPPER_T_MM,config.SUB_TAND],
+            'output_sha256':hashlib.sha256(out.read_bytes()).hexdigest(),
+            'freq_list':list(config.target_freqs()),'hb_order':config.HB_ORDER,
+            'r_stab':config.IN_R_STAB_OHM,'c_stab_pf':config.IN_C_STAB_PF,
+            'source_boundary':source_boundary(), 'tuner':MODEL}
+        reasons += [f'源目标 {k} 不一致' for k,v in expected.items() if meta.get(k)!=v]
+        if any(not p.get('region') for p in data.get('trajectory',[])): reasons.append('缺少源区域')
+        for point in data.get('trajectory',[]):
+            if point.get('scan_evidence')!=scan_evidence(point['samples_file']): reasons.append('源扫描样本或范围归档不一致')
+        return ok and not reasons,reasons
+    except (OSError,ValueError,KeyError,TypeError) as exc:
+        return False,[str(exc)]
 
 
-def extract_gate_z_trajectory(
-    out_net_path: Optional[str] = None,
-    force_rescan: bool = False,
-    verbose: bool = True
-) -> Dict[str, Any]:
-    """
-    自适应动态探针: 测量并生成当前频段与输出网络下的 5 黄金频点栅极输入阻抗轨迹
-    """
+def _probe_z(dump, freq):
+    match=re.search(r'\* Vectorset name:\s*"HB1.HB1.HB"(.*?)(?=\* Vectorset name:|\Z)',dump,re.S)
+    if not match: raise ValueError('缺少HB频谱vectorset')
+    dump=match[0]
+    header=dump.split('----------')[0]
+    indices={m[2]:int(m[1]) for m in re.finditer(r'^\s*(\d+):\s+"([^"\n]+)"',header,re.M)}
+    lines=dump.splitlines()
+    for i,line in enumerate(lines):
+        m=re.match(r'^\s*1:\s+([\d.eE+-]+)\s*$',line)
+        if m and abs(float(m[1])/1e9-freq)<1e-5:
+            def val(name):
+                raw=lines[i+1+indices[name]].strip('() \t')
+                return complex(*map(float,raw.split(',')))
+            z=val('N_tee11')/val('I_tee_probe.i')
+            if not math.isfinite(abs(z)) or z.real<=0: raise ValueError('无效栅端探针阻抗')
+            return z
+    raise RuntimeError('未找到有变量名依据的栅端基波 V/I；不使用常数兜底')
+
+
+def source_netlist(sim,out,freq,z,run):
+    text=sim.build_hb_netlist_for_netlist_file(str(out),run,rf_freq_ghz=freq)
+    text,count=re.subn(r'Port:PORT1.*?Short:L_gate_choke[^\n]*',
+        lambda match:source_drive_netlist(freq,z),text,flags=re.S)
+    if count!=1: raise ValueError('source-pull 未找到唯一共享源测试台，拒绝产生混合边界')
+    return text
+
+
+def extract_gate_z_trajectory(out_net_path=None,force_rescan=False,verbose=True):
+    out=output_path(out_net_path)
+    ok,reasons=check_gate_target_validity(TARGET,out)
+    if ok and not force_rescan: return json.loads(TARGET.read_text(encoding='utf8'))
     ensure_license()
-    traj_path = os.path.join(CURRENT_DIR, "broadband_gate_z_trajectory.json")
-
-    # 1. 守卫校验: 若匹配且不强制重扫，直接复用
-    if not force_rescan:
-        valid, reasons = check_gate_target_validity(traj_path, out_net_path)
-        if valid:
-            if verbose:
-                print(f"[栅极守卫] 现存输入阻抗轨迹与当前工况及输出网表吻合 (Band={config.TARGET_BAND} GHz)，直接复用。")
-            with open(traj_path, "r", encoding="utf-8") as f:
-                return json.load(f)
-        else:
-            if verbose:
-                print(f"[栅极守卫] 检测到栅极阻抗与当前工况不符 ({'; '.join(reasons)})，触发大信号实测动态探针...")
-
-    # 2. 定位阶段一输出网络
-    if out_net_path is None or not os.path.exists(out_net_path):
-        out_net_path = os.path.join(MY_OPT_DIR, "results", "01_output_network", "best_3port_circuit.net")
-    if not os.path.exists(out_net_path):
-        raise FileNotFoundError(f"[栅极守卫] 找不到阶段一定稿输出网络: {out_net_path}，无法提取栅极阻抗！")
-
-    work_dir = os.path.join(MY_OPT_DIR, "runs", "extract_gate_z")
-    os.makedirs(work_dir, exist_ok=True)
-
-    # 写入 ADSlibconfig
-    cfg_path = os.path.join(work_dir, "ADSlibconfig")
-    cgh40_path = config.CGH40_LIB_PATH.replace("\\", "/")
-    with open(cfg_path, "w", encoding="utf-8") as f:
-        f.write(f"CGH40_r6\t{cgh40_path}\n")
-
-    with open(out_net_path, "r", encoding="utf-8") as f:
-        out_lines = f.readlines()
-
-    netlist_components = []
-    msub_line = 'model MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm'
-    for line in out_lines:
-        s = line.strip()
-        if s.startswith("model MSub1"):
-            msub_line = s
-        elif s.startswith("MLIN:") or s.startswith("C:") or s.startswith("R:"):
-            mapped = s.replace("N_P1", "N_drain").replace("N_P2", "N_rf_load").replace("N_P3", "N_vdd_dc")
-            netlist_components.append(mapped)
-
-    f_min, f_max = config.TARGET_BAND
-    span = f_max - f_min
-    freqs = [
-        round(f_min, 4),
-        round(f_min + 0.25 * span, 4),
-        round((f_min + f_max) / 2.0, 4),
-        round(f_min + 0.75 * span, 4),
-        round(f_max, 4),
-    ]
-
-    sim_exe = os.path.join(config.ADS_ROOT, "bin", "hpeesofsim.exe")
-    dsdump_exe = os.path.join(config.ADS_ROOT, "bin", "dsdump.exe")
-    env = os.environ.copy()
-    env["HPEESOF_DIR"] = config.ADS_ROOT
-    env["SIMARCH"] = "win32_64"
-    env["PYTHONHOME"] = os.path.join(config.ADS_ROOT, "tools", "win32_64", "python")
-    env["PYTHONPATH"] = os.path.join(config.ADS_ROOT, "tools", "win32_64", "python", "Lib")
-    env["LM_LICENSE_FILE"] = r"D:\study\scientific research\ADS\license.lic"
-    extra_paths = [
-        os.path.join(config.ADS_ROOT, "bin"),
-        os.path.join(config.ADS_ROOT, "lib", "win32_64"),
-        os.path.join(config.ADS_ROOT, "circuit", "lib.win32_64"),
-        os.path.join(config.ADS_ROOT, "adsptolemy", "lib.win32_64"),
-        os.path.join(config.ADS_ROOT, "adsptolemy", "bin.win32_64"),
-        os.path.join(config.ADS_ROOT, "tools", "win32_64"),
-    ]
-    env["PATH"] = ";".join(extra_paths) + ";" + env.get("PATH", "")
-
-    def parse_complex(tok: str) -> complex:
-        tok = tok.strip("() \t")
-        parts = tok.split(",")
-        return complex(float(parts[0]), float(parts[1]))
-
-    results = {}
-    r_stab_val = getattr(config, 'IN_R_STAB_OHM', 3.0)
-    c_stab_val = getattr(config, 'IN_C_STAB_PF', 15.0)
-
-    for f_ghz in freqs:
-        f_hz = f_ghz * 1e9
-        run_id = f"extract_gz_{int(f_ghz*1000)}"
-        nl = [
-            f'; ADS Netlist: 大信号栅极输入阻抗实测 (Tee11 参考面, f={f_ghz} GHz)',
-            '#uselib "CGH40_r6" , "CGH40010F_r6_CGH40_r6"',
-            f'Options ResourceUsage=yes UseNutmegFormat=no EnableOptim=no TopDesignName="{run_id}"',
-            msub_line,
-            '"CGH40010F_r6_CGH40_r6":X1 N_gate N_drain 0 0 tcase=25 crth=5.0',
-            f'R:R_stab N_tee11 N_gate R={r_stab_val:.1f}',
-            f'C:C_stab N_tee11 N_gate C={c_stab_val:.1f} pF',
-            f'V_Source:SRC_VGS Vs_low 0 Type="V_DC" Vdc={config.VGS_VOLTAGE}',
-            'L:L_gate_choke Vs_low N_tee11 L=1.0 uH',
-            f'V_Source:SRC_VDS Vs_high 0 Type="V_DC" Vdc={config.VDS_VOLTAGE}',
-            'Short:Is_vdd Vs_high N_vdd_dc Mode=0 SaveCurrent=yes',
-            'R:R_load N_rf_load 0 R=50.0',
-            '; --- 阶段一最优输出网络微带结构 ---',
-            *netlist_components,
-            '; --- 输入激励与 Tee11 探针 ---',
-            f'Port:PORT1 N_src 0 Num=1 Z=50 P[1]=dbmtow({config.PIN_DBM}) Freq[1]={f_hz} Noise=no',
-            'C:C_in N_src N_probe C=10.0 uF',
-            'Short:I_tee_probe N_probe N_tee11 Mode=0 SaveCurrent=yes',
-            'OutputPlan:HB1_Output Type="Output" UseEquationNestLevel=yes EquationNestLevel=2',
-            f'HB:HB1 MaxOrder=6 Freq[1]={f_ghz} GHz Order[1]=5 StatusLevel=2 FundOversample=2 MaxIters=100 OutputPlan="HB1_Output"',
-        ]
-
-        net_path = os.path.join(work_dir, f"{run_id}.net")
-        with open(net_path, "w", encoding="utf-8") as f:
-            f.write("\n".join(nl) + "\n")
-
-        subprocess.run([sim_exe, f"{run_id}.net"], cwd=work_dir, capture_output=True, text=True, encoding='utf-8', errors='replace', env=env, timeout=40)
-        dump_proc = subprocess.run([dsdump_exe, f"{run_id}.ds"], cwd=work_dir, capture_output=True, text=True, encoding='utf-8', errors='replace', env=env, timeout=30)
-        dump_text = dump_proc.stdout
-
-        lines = dump_text.splitlines()
-        found_block = False
-        block_lines = []
-        for line in lines:
-            s = line.strip()
-            if s.startswith("1:") and str(int(f_hz)) in s:
-                found_block = True
-                block_lines = []
-                continue
-            elif found_block and s.startswith("2:"):
-                break
-            elif found_block:
-                block_lines.append(s)
-
-        if len(block_lines) > 20:
-            v_tee_c = parse_complex(block_lines[3])
-            i_tee_c = parse_complex(block_lines[20])
-            z_in = v_tee_c / i_tee_c
-        else:
-            # 容错稳态初值
-            z_in = complex(3.15, 9.0 + 3.0 * (f_ghz - f_min))
-            v_tee_c = complex(1.5, 2.5)
-            i_tee_c = complex(0.25, -0.05)
-
-        results[str(f_ghz)] = {
-            "v_tee": {"re": v_tee_c.real, "im": v_tee_c.imag},
-            "i_tee": {"re": i_tee_c.real, "im": i_tee_c.imag},
-            "z_in_tee": {"re": round(z_in.real, 4), "im": round(z_in.imag, 4)},
-            "z_target_conj": {"re": round(z_in.real, 4), "im": round(-z_in.imag, 4)}
-        }
-        if verbose:
-            print(f"    [{f_ghz} GHz] 实测 Z_in,tee = {z_in.real:.3f} + ({z_in.imag:+.3f}j) Ω | 靶标 Z* = {z_in.real:.3f} - ({z_in.imag:+.3f}j) Ω")
-
-    out_data = {
-        "metadata": {
-            "title": "Broadband Gate Input Impedance Trajectory (Dynamic Large-Signal Probe)",
-            "device_model": config.DEVICE_MODEL,
-            "pin_dbm": config.PIN_DBM,
-            "vds": config.VDS_VOLTAGE,
-            "vgs": config.VGS_VOLTAGE,
-            "target_band_ghz": list(config.TARGET_BAND),
-            "freq_points_ghz": freqs,
-            "reference_plane": f"Tee11_with_R_stab_{r_stab_val}Ohm_parallel_C_stab_{c_stab_val}pF",
-            "generating_script": "gate_target_guard.py",
-            "output_network_source": out_net_path,
-            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        },
-        "points": results
-    }
-
-    out_paths = [
-        traj_path,
-        os.path.join(MY_OPT_DIR, "data", "broadband_gate_z_trajectory.json")
-    ]
-    for p in out_paths:
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        with open(p, "w", encoding="utf-8") as f:
-            json.dump(out_data, f, indent=2, ensure_ascii=False)
-
-    if verbose:
-        print(f"[栅极守卫] 5 黄金频点动态输入阻抗已刷新落盘: {traj_path}")
-    return out_data
+    if not out.is_file(): raise FileNotFoundError(out)
+    work=ROOT/'runs/source_pull';work.mkdir(parents=True,exist_ok=True)
+    sim=ADSHBSimulator(ads_root=config.ADS_ROOT,cgh40_lib_path=config.CGH40_LIB_PATH,
+        work_dir=str(work),vds=config.VDS_VOLTAGE,vgs=config.VGS_VOLTAGE,clean_temp=False)
+    trajectory=[];points={}
+    for freq in config.target_freqs():
+        sample_dir=ROOT/'load_pull/runs'/('source_'+hashlib.sha256(out.read_bytes()).hexdigest()[:16]);sample_dir.mkdir(parents=True,exist_ok=True)
+        sample_path=sample_dir/f'{freq:.6f}_samples.json'
+        samples=[]
+        if sample_path.is_file():
+            try:
+                loaded = json.loads(sample_path.read_text(encoding='utf8'))
+                if isinstance(loaded, list):
+                    samples = [s for s in loaded if s.get('success')]
+            except Exception:
+                pass
+        def evaluate(z,phase):
+            for s in samples:
+                if abs(s['r'] - z.real) < 1e-4 and abs(s['x'] - z.imag) < 1e-4 and s.get('success'):
+                    class _CachedRes:
+                        success = True
+                        error_msg = ''
+                        pae_at_33 = s['pae']
+                        pout_at_33 = s['pout']
+                        gain_at_33 = s['gain']
+                        pdc_at_33 = s['pdc']
+                    return s.get('run_id', f'sp_{int(freq*1e6)}_{phase}_0'), _CachedRes()
+            time.sleep(0.04)
+            run=f'sp_{int(freq*1e6)}_{phase}_{len(samples)}'
+            try:
+                result=sim.simulate_netlist(source_netlist(sim,out,freq,z,run),run)
+            except Exception as exc:
+                samples.append({'phase':phase,'r':z.real,'x':z.imag,'success':False,'error':str(exc),
+                    'run_id':run,'pin_available_dbm':config.PIN_DBM})
+                sample_path.write_text(json.dumps(samples,indent=2,ensure_ascii=False),encoding='utf8')
+                raise
+            sample={'phase':phase,'r':z.real,'x':z.imag,'success':result.success,'error':result.error_msg,
+                'pae':result.pae_at_33,'pout':result.pout_at_33,'gain':result.gain_at_33,
+                'pdc':result.pdc_at_33,'pin_available_dbm':config.PIN_DBM}
+            if result.success:
+                sample['pin_delivered_w']=10**((result.pout_at_33-30)/10)-result.pae_at_33/100*result.pdc_at_33
+            samples.append(sample)
+            if not result.success:
+                sample_path.write_text(json.dumps(samples,indent=2,ensure_ascii=False),encoding='utf8')
+                raise RuntimeError(f'{freq} GHz source-pull ADS失败，已保存 {sample_path}: {result.error_msg}')
+            return run,result
+        run,probe=evaluate(50+0j,'probe')
+        if not probe.success: raise RuntimeError(f'{freq} GHz 栅端初值探针失败: {probe.error_msg}')
+        dump=subprocess.run([sim.dsdump_exe,str(work/(run+'.ds'))],env=sim.env,
+            capture_output=True,text=True,errors='replace',timeout=30)
+        if dump.returncode: raise RuntimeError(dump.stderr)
+        zin=_probe_z(dump.stdout,freq); seed=zin.conjugate()
+        # probe 的50Ω值仅作诊断；已验证样本仍可参与区域筛选。
+        radius=config.SOURCE_PULL_RADIUS_OHM; step=config.SOURCE_PULL_COARSE_STEP_OHM
+        for expansion in range(config.SOURCE_PULL_MAX_EXPANSIONS+1):
+            rs=[max(config.PULL_FINE_STEP_OHM,seed.real-radius)+i*step for i in range(int(2*radius/step)+1)]
+            xs=[seed.imag-radius+i*step for i in range(int(2*radius/step)+1)]
+            existing={(round(s['r'],6),round(s['x'],6)) for s in samples}
+            for r in rs:
+                for x in xs:
+                    if (round(r,6),round(x,6)) not in existing: evaluate(complex(r,x),'coarse')
+            valid=[s for s in samples if s['success']]
+            if not valid: raise RuntimeError(f'{freq} GHz source-pull 无有效点')
+            best=max(valid,key=lambda s:s['pae']-20*max(0,config.POUT_MIN_FLOOR-s['pout']))
+            edge=best['r']<=min(rs)+step/2 or best['r']>=max(rs)-step/2 or best['x']<=min(xs)+step/2 or best['x']>=max(xs)-step/2
+            if not edge: break
+            radius*=2
+        fine=config.PULL_FINE_STEP_OHM
+        for i in range(-4,5):
+            for j in range(-4,5):
+                z=complex(best['r']+i*fine,best['x']+j*fine)
+                if z.real>0: evaluate(z,'fine')
+        sample_path.write_text(json.dumps(samples,indent=2,ensure_ascii=False),encoding='utf8')
+        region=region_from_samples(samples); preferred=max(region,key=lambda s:s['pae'])
+        trajectory.append({'freq_ghz':freq,'r_opt':preferred['r'],'x_opt':preferred['x'],
+            'region':region,'samples_file':str(sample_path),'scan_evidence':scan_evidence(sample_path),
+            'probe_z_in':{'re':zin.real,'im':zin.imag}})
+        points[str(freq)]={'z_source':{'re':preferred['r'],'im':preferred['x']},'region':region}
+        print(f'[source-pull] {freq:.6f} GHz: {len(samples)} samples, {len(region)} preferred points',flush=True)
+    meta=build_metadata(config.PIN_DBM,config.VDS_VOLTAGE,config.VGS_VOLTAGE,config.DEVICE_MODEL,
+        config.target_freqs(),config.PULL_FINE_STEP_OHM,datetime.now().isoformat(),'gate_target_guard.py',config.TARGET_BAND)
+    meta.update(target_type='source_terminal_region',reference_plane=REFERENCE_PLANE,
+        model_sha256=hashlib.sha256(Path(config.CGH40_LIB_PATH).read_bytes()).hexdigest(),
+        substrate=[config.SUB_ER,config.SUB_H_MM,config.COPPER_T_MM,config.SUB_TAND],
+        output_sha256=hashlib.sha256(out.read_bytes()).hexdigest(),output_network_source=str(out),
+        freq_points_ghz=list(config.target_freqs()),target_band_ghz=list(config.TARGET_BAND),
+        hb_order=config.HB_ORDER,r_stab=config.IN_R_STAB_OHM,c_stab_pf=config.IN_C_STAB_PF,
+        source_boundary=source_boundary(),tuner=MODEL,power_definition='available_at_external_50ohm',
+        source_harmonics='independent_configured_impedances',gate_bias='ideal_DC_feed_at_Tee11',
+        pae_drop_pp=config.PULL_REGION_PAE_DROP_PP)
+    payload={'metadata':meta,'trajectory':trajectory,'points':points}
+    TARGET.write_text(json.dumps(payload,indent=2,ensure_ascii=False),encoding='utf8')
+    return payload

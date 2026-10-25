@@ -10,11 +10,31 @@ import math
 from typing import Tuple
 
 # 默认衬底 (与 My_Optimizer/core/ads_hb_simulator.py 的 MSub1 完全一致)
-DEFAULT_H_MM = 0.762
-DEFAULT_ER = 3.66
+import config
+DEFAULT_H_MM = config.SUB_H_MM
+DEFAULT_ER = config.SUB_ER
 
 ETA0 = 376.730313668   # 自由空间波阻抗 (Ohm)
 C0_MM_GHZ = 299.792458  # 光速, 单位换算为 mm*GHz
+
+
+def validate_dimensions(w_mm, l_mm):
+    """仅校验全阶段共用工艺下限/网表精度；模型和搭接另行校验。"""
+    if not math.isfinite(w_mm) or w_mm < config.TL_MIN_WIDTH_MM - 1e-9:
+        raise ValueError(f'线宽 {w_mm} mm 小于工艺下限 {config.TL_MIN_WIDTH_MM} mm 或非有限')
+    if not math.isfinite(l_mm) or l_mm < config.TL_DIMENSION_RESOLUTION_MM:
+        raise ValueError(f'线长 {l_mm} mm 非正、非有限或低于网表分辨率')
+
+
+def parameter_bounds(value, parameter):
+    """每个W/L以自身初值建立搜索窗口，禁止把优化窗口称为物理界限。"""
+    if parameter not in ('W', 'L'):
+        raise ValueError(f'未知微带尺寸参数: {parameter}')
+    minimum = config.TL_MIN_WIDTH_MM if parameter == 'W' else config.TL_DIMENSION_RESOLUTION_MM
+    span = config.TL_SEARCH_RELATIVE_SPAN
+    if not math.isfinite(value) or value < minimum - 1e-9 or not 0 < span < 1:
+        raise ValueError(f'非法尺寸初值或相对搜索比例: {parameter}={value}, span={span}')
+    return max(minimum, value * (1 - span)), value * (1 + span)
 
 
 def eps_eff(w_mm: float, h_mm: float = DEFAULT_H_MM, er: float = DEFAULT_ER) -> float:

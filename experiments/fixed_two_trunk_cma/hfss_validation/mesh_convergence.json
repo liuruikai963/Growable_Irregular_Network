@@ -1,0 +1,24 @@
+{
+  "valid": true,
+  "records": [
+    {
+      "file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\experiments\\fixed_two_trunk_cma\\hfss_validation\\hfss_20261022_232020\\Full_PA_Board.aedtresults\\Full_PA_Board.results\\DV35_S32_V0.EMConvData",
+      "converged": true,
+      "delta_s_last": 0.010910322811163557,
+      "delta_s_history": [
+        0.5504615478768298,
+        0.5504615478768298,
+        0.21480049576276525,
+        0.21480049576276525,
+        0.09803787927048609,
+        0.09803787927048609,
+        0.045481184438717,
+        0.045481184438717,
+        0.01714147727118953,
+        0.01714147727118953,
+        0.010910322811163557,
+        0.010910322811163557
+      ]
+    }
+  ]
+}

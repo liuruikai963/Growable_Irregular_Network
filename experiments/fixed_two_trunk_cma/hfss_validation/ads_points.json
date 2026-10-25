@@ -1,0 +1,57 @@
+[
+  {
+    "freq_ghz": 2.6,
+    "pin_available_dbm": 30.0,
+    "pin_delivered_w": 0.5193638956988327,
+    "pae_percent": 62.23749637186644,
+    "pae_available_percent": 60.296692911146735,
+    "pout_dbm": 42.02279993238321,
+    "gain_db": 12.022799932383208,
+    "pdc_w": 24.764800456555935,
+    "de_percent": 64.33468224101945
+  },
+  {
+    "freq_ghz": 2.95,
+    "pin_available_dbm": 30.0,
+    "pin_delivered_w": 0.6233897469645964,
+    "pae_percent": 61.18408250781384,
+    "pae_available_percent": 59.613218259552525,
+    "pout_dbm": 41.844671345990605,
+    "gain_db": 11.844671345990605,
+    "pdc_w": 23.974716685559986,
+    "de_percent": 63.784279019583536
+  },
+  {
+    "freq_ghz": 3.3,
+    "pin_available_dbm": 30.0,
+    "pin_delivered_w": 0.6543640608344035,
+    "pae_percent": 63.55154703314997,
+    "pae_available_percent": 61.91345856497224,
+    "pout_dbm": 41.48099972140718,
+    "gain_db": 11.48099972140718,
+    "pdc_w": 21.099955581159403,
+    "de_percent": 66.6528050349379
+  },
+  {
+    "freq_ghz": 3.65,
+    "pin_available_dbm": 30.0,
+    "pin_delivered_w": 0.5338321560270298,
+    "pae_percent": 63.87086846095098,
+    "pae_available_percent": 61.15896112386872,
+    "pout_dbm": 40.61189328288439,
+    "gain_db": 10.611893282884388,
+    "pdc_w": 17.189667124634195,
+    "de_percent": 66.97640943598245
+  },
+  {
+    "freq_ghz": 4.0,
+    "pin_available_dbm": 30.0,
+    "pin_delivered_w": 0.3598636709823584,
+    "pae_percent": 53.16636473948848,
+    "pae_available_percent": 48.64546324187555,
+    "pout_dbm": 38.969639638388585,
+    "gain_db": 8.969639638388585,
+    "pdc_w": 14.159484106336723,
+    "de_percent": 55.70786744029176
+  }
+]

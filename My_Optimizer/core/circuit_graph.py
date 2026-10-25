@@ -530,6 +530,8 @@ def create_3port_skeleton() -> CircuitGraph:
 
     g._comp_counter = 2
     g._net_counter = 5
+    from network_contract import prepare_junction_geometry
+    prepare_junction_geometry(g)
     return g
 
 
@@ -638,6 +640,8 @@ def create_3port_input_skeleton() -> CircuitGraph:
 
     g._comp_counter = 2
     g._net_counter = 6
+    from network_contract import prepare_junction_geometry
+    prepare_junction_geometry(g)
     return g
 
 

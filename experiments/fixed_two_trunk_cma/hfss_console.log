@@ -1,0 +1,41 @@
+HFSS command: ['D:\\study\\scientific research\\HFSS\\AnsysEM\\v231\\Win64\\ansysedt.exe', '-features=beta', '-ng', '-RunScriptAndExit', 'D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\experiments\\fixed_two_trunk_cma\\hfss_validation\\hfss_20261022_231842\\solve_full_board.py']
+PAUSED: OSError [WinError 623] {无效的系统 DLL 重定位}
+
+系统 DLL %hs 在内存中重定位。应用程序将不能正常运行。
+
+由于 DLL %hs 占用了为 Windows 系统 DLL 保存的地址范围而产生了错误。应当与提供该 DLL 的供应商联系以得到新的 DLL。
+Traceback (most recent call last):
+  File "D:\study\research\project\HFSS\Growable_Irregular_Network\experiments\fixed_two_trunk_cma\run_hfss.py", line 168, in <module>
+    try:main()
+        ~~~~^^
+  File "D:\study\research\project\HFSS\Growable_Irregular_Network\experiments\fixed_two_trunk_cma\run_hfss.py", line 160, in main
+    snp,folder,qc=solve_hfss(board)
+                  ~~~~~~~~~~^^^^^^^
+  File "D:\study\research\project\HFSS\Growable_Irregular_Network\experiments\fixed_two_trunk_cma\run_hfss.py", line 130, in solve_hfss
+    proc=subprocess.Popen(command,cwd=attempt,stdout=stream,stderr=subprocess.STDOUT,
+        creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+  File "C:\Users\27277\AppData\Local\Programs\Python\Python313\Lib\subprocess.py", line 1039, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\27277\AppData\Local\Programs\Python\Python313\Lib\subprocess.py", line 1554, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+                             # no special security
+                             ^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+                             cwd,
+                             ^^^^
+                             startupinfo)
+                             ^^^^^^^^^^^^
+OSError: [WinError 623] {��Ч��ϵͳ DLL �ض�λ}
+
+ϵͳ DLL %hs ���ڴ����ض�λ��Ӧ�ó��򽫲����������С�
+
+���� DLL %hs ռ����Ϊ Windows ϵͳ DLL ����ĵ�ַ��Χ�������˴���Ӧ�����ṩ�� DLL �Ĺ�Ӧ����ϵ�Եõ��µ� DLL��

@@ -1,17 +1,15 @@
 # -*- coding: utf-8 -*-
 """
-srft_synthesizer.py —— 简化实频法 (SRFT) 多频点复阻抗等波纹阶梯阻抗综合器
-面向实测 5 黄金频点复阻抗数据驱动，严格实现:
-1. 能量守恒代数多项式与传输线 ABCD 矩阵反向链式递推;
-2. 单步阻抗跳变比约束 r = Z_{i+1} / Z_i <= 1.6，保证线宽平缓单调收拢，杜绝高阶模突变散射;
-3. 动态自适应容差盒检测与极大极小 (Minimax) 优化;
-4. 硬性物理门禁 (Fail-Fast Assertion Rule): 超出健康电长度仍未收敛则硬性中断报错。
+多频传输线级联数值综合与完整ADS网络区域反馈。
+保留阻抗变换、波长初值和极大极小搜索；跳变比是搜索先验。
+W/L搜索窗口以公式初值为中心，工艺与接头模型约束单独校验。
 """
 
 import math
 import numpy as np
 from typing import Dict, List, Tuple, Optional
-from microstrip import z0_from_w, w_from_z0, lambda_g_mm
+import config
+from microstrip import z0_from_w, w_from_z0, lambda_g_mm, parameter_bounds
 
 
 def compute_chain_impedance_and_gamma(
@@ -26,7 +24,7 @@ def compute_chain_impedance_and_gamma(
     参数:
       w_list: 从管芯参考面 (第1节) 到源端 (第K节) 的线宽列表 [W1, W2, ..., WK] (mm)
       l_list: 对应物理长度列表 [L1, L2, ..., LK] (mm)
-      freq_pts: {f_ghz: z_target(f)} 实测管芯向内看阻抗字典
+      freq_pts: {f_ghz: z_target(f)} 实测 source-pull 源终端目标字典
       z_source: 信号源阻抗 (默认 50.0 欧)
       
     返回:
@@ -58,12 +56,11 @@ def compute_chain_impedance_and_gamma(
             z_cur = z0 * (num / den)
             
         # 在管芯参考面计算广义复共轭反射系数:
-        # Gamma = (Z_seen - Z_target*) / (Z_seen + Z_target)
-        z_conj = z_target.conjugate()
-        g_den = z_cur + z_target
+        # Gamma = (Z_seen - Z_target) / (Z_seen + conjugate(Z_target))
+        g_den = z_cur + z_target.conjugate()
         if abs(g_den) < 1e-12:
             g_den = complex(1e-12, 0.0)
-        gamma = abs((z_cur - z_conj) / g_den)
+        gamma = abs((z_cur - z_target) / g_den)
         gammas.append(gamma)
         details.append((f_ghz, z_cur, z_target, gamma))
         
@@ -75,8 +72,6 @@ def synthesize_srft_gate_cascade(
     w_pre: float,
     l_pre: float,
     n_sections: int = 1,
-    w_first_max: float = 8.0,
-    w_source_min: float = 1.6,
     max_step_ratio: float = 1.6,
     z_source: float = 50.0
 ) -> Tuple[List[float], List[float], float, List[Tuple[float, complex, complex, float]]]:
@@ -91,7 +86,7 @@ def synthesize_srft_gate_cascade(
       1. 相邻微带跳变比受控: max(Z_{i+1}/Z_i, Z_i/Z_{i+1}) <= max_step_ratio (1.6);
       2. 与固定首段 (w_pre, l_pre) 的跳变比受控，杜绝台阶突变散射;
       3. 源端 50Ω 跳变比受控;
-      4. 单节物理长度健康受控: L_i in [1.5, 9.0] mm (健康电长度 30°~45°)。
+      4. 各段W/L按公式初值建立相对搜索范围；制造与模型适用性单独校验。
       
     返回:
       best_w: 最优后级线宽序列 [W2, ..., WK] (mm)
@@ -105,9 +100,9 @@ def synthesize_srft_gate_cascade(
     z0_pre = z0_from_w(w_pre)
 
     # 1. 依据总变比与单步跳变比构建良好的几何初值 (从 z0_pre 平滑爬升至 z_source=50Ω)
-    ratio = (z_source / max(10.0, z0_pre)) ** (1.0 / max(1, n_sections))
+    ratio = (z_source / z0_pre) ** (1.0 / max(1, n_sections))
     init_z = [z0_pre * (ratio ** (i + 0.5)) for i in range(n_sections)]
-    init_w = [round(min(w_first_max, max(w_source_min, w_from_z0(z))), 3) for z in init_z]
+    init_w = [round(max(config.TL_MIN_WIDTH_MM, w_from_z0(z)), 6) for z in init_z]
     
     # 长度初值: 电长度约 35°~45°
     f_center = math.sqrt(min(freq_pts.keys()) * max(freq_pts.keys()))
@@ -115,8 +110,10 @@ def synthesize_srft_gate_cascade(
     for i, w in enumerate(init_w):
         lg = lambda_g_mm(f_center, w)
         l_val = round(lg * (0.090 + 0.025 * (i / max(1, n_sections - 1))), 3) if n_sections > 1 else round(lg * 0.10, 3)
-        init_l.append(max(1.8, min(7.5, l_val)))
+        init_l.append(max(config.TL_DIMENSION_RESOLUTION_MM, l_val))
         
+    w_bounds = [parameter_bounds(w, "W") for w in init_w]
+    l_bounds = [parameter_bounds(l, "L") for l in init_l]
     w_cur = list(init_w)
     l_cur = list(init_l)
     
@@ -131,10 +128,10 @@ def synthesize_srft_gate_cascade(
         # 逐节调长调宽 (仅优化后级微带，永远不改动前置微带)
         for i in range(n_sections):
             # 扫描 W
-            dw_cands = [-0.4, -0.2, -0.1, 0.1, 0.2, 0.4]
+            dw_cands = [sign * fraction * init_w[i] for sign in (-1, 1) for fraction in config.SYNTH_STEP_FRACTIONS]
             for dw in dw_cands:
                 w_try = list(w_cur)
-                w_try[i] = round(max(w_source_min, min(w_first_max, w_try[i] + dw)), 3)
+                w_try[i] = round(max(w_bounds[i][0], min(w_bounds[i][1], w_try[i] + dw)), 6)
                 
                 # 双向相邻跳变比约束: 后级各节之间
                 valid = True
@@ -173,10 +170,10 @@ def synthesize_srft_gate_cascade(
                     improved = True
                     
             # 扫描 L
-            dl_cands = [-0.4, -0.2, -0.1, 0.1, 0.2, 0.4]
+            dl_cands = [sign * fraction * init_l[i] for sign in (-1, 1) for fraction in config.SYNTH_STEP_FRACTIONS]
             for dl in dl_cands:
                 l_try = list(l_cur)
-                l_try[i] = round(max(1.5, min(9.0, l_try[i] + dl)), 3)
+                l_try[i] = round(max(l_bounds[i][0], min(l_bounds[i][1], l_try[i] + dl)), 6)
                 
                 full_w = [w_pre] + w_cur
                 full_l = [l_pre] + l_try
@@ -296,8 +293,6 @@ def synthesize_srft_output_cascade(
     l_pre: float,
     stub_sections: Optional[List[Tuple[float, float]]] = None,
     n_sections: int = 2,
-    w_min: float = 1.5,
-    w_max: float = 8.0,
     max_step_ratio: float = 1.6,
     z_load: float = 50.0,
     c_block_pf: float = 15.0
@@ -309,24 +304,26 @@ def synthesize_srft_output_cascade(
       1. 释放单调性限制，允许非单调高低阻抗交替滤波;
       2. 严格受控相邻微带双向跳变比: max(Z_{k+1}/Z_k, Z_k/Z_{k+1}) <= 1.6;
       3. 50Ω 负载端跳变比受控，杜绝高阶模突变散射;
-      4. 单节物理长度健康受控: L_i in [1.5, 9.0] mm (健康电长度 30°~45°)。
+      4. 各段W/L按公式初值建立相对搜索范围；制造与模型适用性单独校验。
     """
     if n_sections < 1:
         n_sections = 1
 
     z0_pre = z0_from_w(w_pre)
     # 几何初值: 从 z0_pre 阶梯过渡到 z_load (50Ω)
-    ratio = (z_load / max(10.0, z0_pre)) ** (1.0 / max(1, n_sections))
+    ratio = (z_load / z0_pre) ** (1.0 / max(1, n_sections))
     init_z = [z0_pre * (ratio ** (i + 0.5)) for i in range(n_sections)]
-    init_w = [round(min(w_max, max(w_min, w_from_z0(z))), 3) for z in init_z]
+    init_w = [round(max(config.TL_MIN_WIDTH_MM, w_from_z0(z)), 6) for z in init_z]
     
     f_center = math.sqrt(min(freq_pts.keys()) * max(freq_pts.keys()))
     init_l = []
     for i, w in enumerate(init_w):
         lg = lambda_g_mm(f_center, w)
         l_val = round(lg * (0.090 + 0.025 * (i / max(1, n_sections - 1))), 3) if n_sections > 1 else round(lg * 0.10, 3)
-        init_l.append(max(1.8, min(7.5, l_val)))
+        init_l.append(max(config.TL_DIMENSION_RESOLUTION_MM, l_val))
         
+    w_bounds = [parameter_bounds(w, "W") for w in init_w]
+    l_bounds = [parameter_bounds(l, "L") for l in init_l]
     w_cur = list(init_w)
     l_cur = list(init_l)
     
@@ -340,10 +337,10 @@ def synthesize_srft_output_cascade(
     for it in range(35):
         improved = False
         for i in range(n_sections):
-            dw_cands = [-0.4, -0.2, -0.1, 0.1, 0.2, 0.4]
+            dw_cands = [sign * fraction * init_w[i] for sign in (-1, 1) for fraction in config.SYNTH_STEP_FRACTIONS]
             for dw in dw_cands:
                 w_try = list(w_cur)
-                w_try[i] = round(max(w_min, min(w_max, w_try[i] + dw)), 3)
+                w_try[i] = round(max(w_bounds[i][0], min(w_bounds[i][1], w_try[i] + dw)), 6)
                 
                 # 双向相邻跳变比约束
                 valid = True
@@ -380,10 +377,10 @@ def synthesize_srft_output_cascade(
                     best_details = dt
                     improved = True
                     
-            dl_cands = [-0.4, -0.2, -0.1, 0.1, 0.2, 0.4]
+            dl_cands = [sign * fraction * init_l[i] for sign in (-1, 1) for fraction in config.SYNTH_STEP_FRACTIONS]
             for dl in dl_cands:
                 l_try = list(l_cur)
-                l_try[i] = round(max(1.5, min(9.0, l_try[i] + dl)), 3)
+                l_try[i] = round(max(l_bounds[i][0], min(l_bounds[i][1], l_try[i] + dl)), 6)
                 
                 sc, dt = compute_output_chain_gamma(
                     w_cur, l_try, freq_pts, w_pre, l_pre, stub_sections, z_load, c_block_pf
@@ -401,3 +398,76 @@ def synthesize_srft_output_cascade(
             
     return best_w, best_l, best_score, best_details
 
+
+
+def refine_complete_network(graph, role, points, component_ids=None, max_evals=None):
+    """用完整 ADS 微带/接头网络校正解析级联初值；不把局部级联当作整网。"""
+    import config
+    from ads_simulator import ADSSimulator
+    from network_contract import validate_graph_junctions
+    from target_guard import region_distance
+    from board_geometry import validate_geometry,geometry_step,prepare_geometry_seed
+    try:
+        prepare_geometry_seed(graph,role)
+    except ValueError as exc:
+        print(f'[几何拒绝] {role}: {exc}',flush=True)
+        return float('inf')
+    freqs = config.target_freqs()
+    sim = ADSSimulator(ads_root=config.ADS_ROOT, f_start_ghz=freqs[0], f_stop_ghz=freqs[-1],
+        f_step_ghz=(freqs[-1]-freqs[0])/(len(freqs)-1), target_band=config.TARGET_BAND,
+        z_port1=50, z_port2=50, clean_temp=True)
+    sim.translator.bias_rf_short = True
+    ids = list(component_ids) if component_ids is not None else list(graph.components)
+    ids = [cid for cid in ids if graph.components[cid].comp_type == 'TL' and not graph.components[cid].is_locked]
+    # 一轮覆盖每个允许 W/L 的正负方向；小预算不能永远只调字典靠前的线段。
+    sweep_cost = 4 * len(ids)
+    budget = max(max_evals or config.SYNTH_MAX_EVALS, 1 + sweep_cost)
+    evaluations = 0
+    def cost(candidate):
+        nonlocal evaluations
+        evaluations += 1
+        try:
+            validate_geometry(candidate,role)
+            validate_graph_junctions(candidate)
+            sim.translator.generate_elements(candidate)
+        except ValueError:
+            return float('inf')
+        if role=='in':
+            from network_contract import source_region_response
+            return source_region_response(candidate,points,
+                lambda model:sim.simulate(model,run_id=f'full_{role}_{evaluations}'))['max_distance']
+        res=sim.simulate(candidate,run_id=f'full_{role}_{evaluations}')
+        if not res.success:
+            raise RuntimeError(f'full_{role}_{evaluations}: ADS求解失败: {res.error_msg}')
+        values=[]
+        for point in points:
+            f=float(point['freq_ghz']); idx=min(range(len(res.freqs_ghz)),key=lambda i:abs(res.freqs_ghz[i]-f))
+            if abs(res.freqs_ghz[idx]-f)>1e-5: raise RuntimeError('完整网络 ADS 响应频点缺失')
+            g=res.s22_complex[idx] if role=='in' else res.s11_complex[idx]
+            z=50*(1+g)/(1-g)
+            value=region_distance(z,point['region'])
+            if not math.isfinite(value): raise RuntimeError('完整网络 ADS 响应/目标区域距离非有限值')
+            values.append(value)
+        return max(values)
+    bounds = {(cid, param): parameter_bounds(float(graph.components[cid].params[param]), param)
+              for cid in ids for param in ("W", "L")}
+    current=graph.clone(); best=cost(current)
+    if not math.isfinite(best): return best
+    for fraction in (0.08,0.04,0.02):
+        if evaluations + sweep_cost > budget: break
+        moved=False
+        for cid in ids:
+            for param in ('W','L'):
+                for sign in (-1,1):
+                    trial=current.clone();comp=trial.components[cid]
+                    low,high=bounds[cid,param]
+                    comp.params[param]=round(min(high,max(low,comp.params[param]*(1+sign*fraction))),6)
+                    trial=geometry_step(current,trial,role)
+                    if trial is None: continue
+                    value=cost(trial)
+                    if value<best:
+                        current,best=trial,value;moved=True
+        if not moved: break
+    for cid in ids:
+        graph.components[cid].params.update(current.components[cid].params)
+    return best

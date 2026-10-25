@@ -1,0 +1,92 @@
+{
+  "ports": {
+    "1": {
+      "role": "in",
+      "net": "net_N_src",
+      "ads_node": "IN_EMDC_net_N_src",
+      "x": 0.0,
+      "y": 0,
+      "axis": "X",
+      "width": 7.594318
+    },
+    "2": {
+      "role": "in",
+      "net": "net_N_stab",
+      "ads_node": "IN_EMDC_net_N_stab",
+      "x": 5.719068,
+      "y": 0,
+      "axis": "X",
+      "width": 2.511099
+    },
+    "3": {
+      "role": "in",
+      "net": "N_P3",
+      "ads_node": "N_gbias_far",
+      "x": 5.258621,
+      "y": 16.1391295,
+      "axis": "Y",
+      "width": 0.920894
+    },
+    "4": {
+      "role": "out",
+      "net": "N_P1",
+      "ads_node": "N_drain",
+      "x": 13.719068,
+      "y": 0,
+      "axis": "X",
+      "width": 2.151119
+    },
+    "5": {
+      "role": "out",
+      "net": "net_N_rf",
+      "ads_node": "OUT_EMDC_net_N_rf",
+      "x": 22.445483000000003,
+      "y": 0,
+      "axis": "X",
+      "width": 5.000152
+    },
+    "6": {
+      "role": "out",
+      "net": "N_P3",
+      "ads_node": "N_vdd_feed",
+      "x": 14.4985185,
+      "y": 13.0063595,
+      "axis": "Y",
+      "width": 1.558901
+    }
+  },
+  "dc_edges": [
+    [
+      "IN_EMDC_net_N_src",
+      "IN_EMDC_net_N_mid",
+      0.00021987966288596622
+    ],
+    [
+      "IN_EMDC_net_N_mid",
+      "IN_EMDC_net_N_stab",
+      0.0003643123621752172
+    ],
+    [
+      "IN_EMDC_net_N_stab",
+      "N_gbias_far",
+      0.007943820011203528
+    ],
+    [
+      "N_drain",
+      "OUT_EMDC_net_N_mid",
+      0.000976017995512432
+    ],
+    [
+      "OUT_EMDC_net_N_mid",
+      "OUT_EMDC_net_N_rf",
+      0.00036128404534967645
+    ],
+    [
+      "N_drain",
+      "N_vdd_feed",
+      0.0037616870551912987
+    ]
+  ],
+  "rf_dc_separation": "ideal_DC_Block_mode1_and_DC_Feed_mode_minus1",
+  "dc_regularization_ohm": 1000000000000.0
+}

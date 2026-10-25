@@ -9,11 +9,11 @@ Physics-Guided Growth and Pruning Operators (物理敏感度与非线性态导�
 """
 
 import math
-import random
 import sys
 from typing import Dict, List, Optional, Tuple
 
 from circuit_graph import CircuitGraph, ComponentNode, NetNode
+from network_contract import prepare_junction_geometry, place_stub_on_uniform_trunk
 
 if sys.stdout:
     try:
@@ -21,12 +21,6 @@ if sys.stdout:
     except Exception:
         pass
 
-# 微带线物理约束 (放宽至 15.0 mm 对齐导师 EFJ3 14.74mm 强力降阻实测)
-W_MIN, W_MAX = 0.3, 15.0      # 微带线宽度 W 范围 (mm)
-L_MIN, L_MAX = 0.5, 25.0      # 微带线长度 L 范围 (mm)
-MAX_NET_DEGREE = 4            # 最大节点度数 (Cross 十字交叉)
-
-import json
 import os
 
 CORE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -198,6 +192,7 @@ def op_grow_bias_lowpass_section(
     graph.connect(new_id, mid_id)
     graph.connect(new_id, net_sys)
 
+    prepare_junction_geometry(graph)
     return True, (f"偏置低通多节[节{len(bias_ids)+1}: 保留W={w_keep:.2f}/L={l_keep:.2f} + "
                   f"新增W={w_new:.2f}/L={l_new:.2f} @{mid_id} Gen{generation}]")
 
@@ -221,7 +216,7 @@ def _get_ordered_trunk_tls(graph: CircuitGraph) -> List[str]:
             comp = graph.components.get(c_id)
             if not comp or comp.comp_type != 'TL' or comp.is_locked:
                 continue
-            if any(k in c_id.lower() for k in ('bias', 'vdd', 'choke', 'stub', 'trap', 'harm')):
+            if any(k in c_id.lower() for k in ('bias', 'vdd', 'choke', 'stub', 'trap', 'harm', 'sis')):
                 continue
             # 找到一根主干微带
             visited_comps.add(c_id)
@@ -263,13 +258,13 @@ def op_grow_forward_q_contour(
     if r_drain is None:
         try:
             traj = ensure_target(verbose=False)
-            r_vals = [p.get("r_opt", 14.0) for p in traj if "r_opt" in p]
-            r_drain = float(sum(r_vals) / len(r_vals)) if r_vals else 12.0
-        except Exception:
-            r_drain = 12.0
+            r_vals = [p["r_opt"] for p in traj]
+            r_drain = float(sum(r_vals) / len(r_vals))
+        except Exception as exc:
+            raise RuntimeError("无有效负载目标，禁止固定阻抗兜底") from exc
 
     ordered_tls = _get_ordered_trunk_tls(graph)
-    current_k = len(ordered_tls)
+    current_k = sum(not graph.components[c].params.get('junction_neck') for c in ordered_tls)
     if current_k >= target_n_sections:
         return False, f"主干段数已达到目标段数上限(k={current_k}>={target_n_sections})"
 
@@ -292,12 +287,12 @@ def op_grow_forward_q_contour(
 
     # 重新提取排序后的全链微带
     ordered_tls = _get_ordered_trunk_tls(graph)
-    k_total = len(ordered_tls)
+    k_total = sum(not graph.components[c].params.get('junction_neck') for c in ordered_tls)
 
     # 物理分段与解耦锁定机制 (Decoupling Invariant Protection):
-    # 若网络中已存在黄金解耦节点 N_decouple_stub_mount，
-    # 位于解耦节点之前的微带属于黄金解耦前置主干 (总长严格锁死为 D_target ≈ λg/4，保护低频中频虚部与谐波反演开路)，
-    # 仅对解耦节点之后向 50Ω 天线顺延的后级微带执行等 Q 阻抗过渡重标定！
+    # 若网络中已存在公式初值节点 N_decouple_stub_mount，
+    # 位于解耦节点之前的微带属于公式初值前置主干 (初始总长由补偿响应估计，保护低频中频虚部与谐波反演开路)，
+    # 先对后级微带给出级联初值，再由完整网络反馈释放相关 W/L！
     decouple_net = "N_decouple_stub_mount"
     pre_tls = []
     post_tls = []
@@ -326,6 +321,7 @@ def op_grow_forward_q_contour(
         rescaled_info.append(f"锁定前置[{tl_id}:W{c.params.get('W', 4.0)}L{c.params.get('L', 5.0)}mm]")
 
     # 2. 后级顺延主干: 基于简化实频法 (SRFT) 多频点实测 Load-Pull 复阻抗闭环综合
+    post_tls = [c for c in post_tls if not graph.components[c].params.get('junction_neck')]
     if post_tls:
         from srft_synthesizer import synthesize_srft_output_cascade
         from microstrip import z0_from_w
@@ -337,9 +333,11 @@ def op_grow_forward_q_contour(
 
         # 提取谐波陷阱支节尺寸
         stub_sections = None
-        if 'TL_sis_root' in graph.components and 'TL_sis_pad' in graph.components:
-            c1 = graph.components['TL_sis_root']
-            c2 = graph.components['TL_sis_pad']
+        root = next((c for c in graph.components if 'sis_root' in c.lower()),None)
+        pad = next((c for c in graph.components if 'sis_pad' in c.lower()),None)
+        if root and pad:
+            c1 = graph.components[root]
+            c2 = graph.components[pad]
             stub_sections = [
                 (float(c1.params.get('W', 0.85)), float(c1.params.get('L', 6.0))),
                 (float(c2.params.get('W', 3.20)), float(c2.params.get('L', 5.0))),
@@ -366,8 +364,6 @@ def op_grow_forward_q_contour(
             l_pre=l_pre,
             stub_sections=stub_sections,
             n_sections=k_post,
-            w_min=1.60,
-            w_max=8.00,
             max_step_ratio=1.60,
             z_load=r_load,
             c_block_pf=c_block
@@ -382,28 +378,28 @@ def op_grow_forward_q_contour(
             comp.params['L'] = l_i
             rescaled_info.append(f"后级节{idx+1}:{z0_i:.1f}Ω(W{w_i:.2f}L{l_i:.2f})")
 
+        prepare_junction_geometry(graph)
+        from srft_synthesizer import refine_complete_network
+        best_g=refine_complete_network(graph,'out',ensure_target(),component_ids=post_tls)
         return True, f"输出SRFT阶梯顺延[节{next_step}/{target_n_sections} 最优Gamma={best_g:.3f}: {'->'.join(rescaled_info)} Gen{generation}]"
 
+    prepare_junction_geometry(graph)
     return True, f"输出主干顺延完成[节{next_step}/{target_n_sections} Gen{generation}]"
 
 
-def compute_harmonic_opt_reactance(f_center_ghz: float) -> float:
+def harmonic_seed_reactance(f_center_ghz):
+    """配置的近似 C/L 仅生成位置初值，不提取内部寄生或宣称谐波最优。
+
+    X_seed=1/(omega*C)-omega*L 沿用已有近似补偿式；带封装模型仍完整
+    留在 ADS 中，不额外并接这些元件。实际位置和支路尺寸由全网 HB 微调。
     """
-    根据带封装器件 CGH40010F 输出电容 Cds 与键合电感 Lbond 物理模型，
-    闭式推导外部封装引脚面所需的二次谐波最佳纯感抗靶标 X_opt(2f0)。
-    物理机理:
-      内管芯需要 Class-F/连续模式短路虚地 (Z_gen(2f) = 0)。
-      为谐振吸收 Cds (~1.30 pF) 与 Lbond (~0.20 nH) 寄生效应，
-      外部引脚面必须提供纯感抗 X_opt = 1/(omega_2f * Cds) - omega_2f * Lbond。
-    """
-    f_2f = 2.0 * max(0.5, f_center_ghz) * 1e9
-    omega_2f = 2.0 * math.pi * f_2f
-    c_ds = 1.30e-12
-    l_bond = 0.20e-9
-    x_cds = 1.0 / (omega_2f * c_ds)
-    x_lbond = omega_2f * l_bond
-    x_target = x_cds - x_lbond
-    return float(max(5.0, min(35.0, x_target)))
+    import config
+    c_ds = float(config.STUB_INITIAL_CDS_PF)*1e-12
+    l_bond = float(config.STUB_INITIAL_LBOND_NH)*1e-9
+    if not all(math.isfinite(v) for v in (f_center_ghz,c_ds,l_bond)) or f_center_ghz <= 0 or c_ds <= 0 or l_bond < 0:
+        raise ValueError('支路位置近似初值需要正频率/电容及非负电感')
+    omega = 2*math.pi*2*f_center_ghz*1e9
+    return 1/(omega*c_ds)-omega*l_bond
 
 
 def op_grow_decoupled_forward_q_contour(
@@ -414,16 +410,9 @@ def op_grow_decoupled_forward_q_contour(
     r_load: float = 50.0
 ) -> Tuple[bool, str]:
     """
-    【二次谐波闭式反解前置两阶梯自生长算子】
-    物理机理:
-    1. 动态读取工况中心频点 f0 与实测 Load-Pull 靶标 R_opt；
-    2. 计算引脚面二次谐波最佳感抗靶标 X_opt(2f0)，通过传输线短路变换公式反解精确电长度:
-       theta_2f = arctan(X_opt / Z_0,avg)，在 2f0 下反解物理偏移总距离 L_offset；
-    3. 前向顺延生成 2 节正统阶梯主干 (TL_main + TL_pre_2):
-       - 第 1 节 TL_main (W1~6.8mm, Z1~16Ω)，第 2 节 TL_pre_2 (W2~4.5mm, Z2~23Ω)；
-       - 两节物理长度之和严格锁死在 L_offset (L1+L2 = L_offset)；
-       - 既完成了基波阻抗从 14Ω 顺延爬升至 23Ω 的第一台阶，又精准把第 2 节末端定位在二次谐波解耦截面；
-    4. 支路挂接节点 N_decouple_stub_mount 位于第 2 节末端端面，连接桥接微带 TL_trunk_bridge 向 50Ω 闭合。
+    从单匹配主干展开前置偏移段和后级桥接段。
+    C/L 近似补偿及 X=Z0*tan(theta) 给出二次谐波位置初值，非实测最优
+    终端；根部搭接/接头模型投影后，由完整多频网络及末端 HB 调整 W/L。
     """
     from microstrip import w_from_z0, lambda_g_mm
     from target_guard import ensure_target
@@ -435,10 +424,10 @@ def op_grow_decoupled_forward_q_contour(
     if r_drain is None:
         try:
             traj = ensure_target(verbose=False)
-            r_vals = [p.get("r_opt", 14.0) for p in traj if "r_opt" in p]
-            r_drain = float(sum(r_vals) / len(r_vals)) if r_vals else 14.0
-        except Exception:
-            r_drain = 14.0
+            r_vals = [p["r_opt"] for p in traj]
+            r_drain = float(sum(r_vals) / len(r_vals))
+        except Exception as exc:
+            raise RuntimeError("无法读取有效负载目标，禁止固定阻抗兜底") from exc
 
     # 1. 寻找当前主干线路上的初始主干微带
     ordered_tls = _get_ordered_trunk_tls(graph)
@@ -448,26 +437,31 @@ def op_grow_decoupled_forward_q_contour(
     target_rf_net = 'N_main_rf' if 'N_main_rf' in graph.nets else ('N_P2' if 'N_P2' in graph.nets else 'N_rf_out')
     drain_net = 'N_drain_net' if 'N_drain_net' in graph.nets else ('N_P1' if 'N_P1' in graph.nets else 'N_drain')
 
-    # 2. 前置偏移主干阻抗与线宽计算 (直接匹配漏极最佳负载实部)
-    z0_pre = max(12.0, min(25.0, r_drain * 1.15))                 # 约 15~16Ω
+    # 2. 以目标负载电阻作为前置段阻抗初值，后续完整多频网络优化 W/L。
+    z0_pre = r_drain
     z_decouple = math.sqrt(r_drain * r_load)                       # 约 26.5Ω
 
     try:
         w_pre = round(w_from_z0(z0_pre), 3)
-    except Exception:
-        w_pre = 6.80
+    except Exception as exc:
+        raise ValueError("目标阻抗无法换算可实现线宽") from exc
 
-    # 3. 闭式反解最优二次谐波纯感抗与总物理偏移长度 L_offset
-    x_opt_2f = compute_harmonic_opt_reactance(f_c)
+    # 3. 近似寄生补偿式给出二次谐波偏移初值；不是实测谐波目标。
+    x_seed_2f = harmonic_seed_reactance(f_c)
     f_2f = 2.0 * f_c
-    theta_2f_rad = math.atan(x_opt_2f / z0_pre)
+    theta_2f_rad = math.atan(x_seed_2f / z0_pre) % math.pi
     theta_2f_deg = math.degrees(theta_2f_rad)
-    lg_2f = lambda_g_mm(max(1.0, f_2f), w_pre)
+    lg_2f = lambda_g_mm(f_2f, w_pre)
     l_offset = round((theta_2f_rad / (2.0 * math.pi)) * lg_2f, 3)
-    l_offset = max(3.0, min(14.0, l_offset))
+    l_offset = max(config.TL_DIMENSION_RESOLUTION_MM, l_offset)
 
     # 4. 正统单微带前置端面定位 (彻底消除人为 2 节与五五平分技术债)
-    old_first_tl = ordered_tls[0]
+    old_first_tl = next(c for c in ordered_tls if not graph.components[c].params.get('junction_neck'))
+    first_index = ordered_tls.index(old_first_tl)
+    previous = ordered_tls[first_index-1] if first_index else None
+    near_length = sum(float(graph.components[c].params['L']) for c in ordered_tls[:first_index])
+    near_net = (next(n for n in graph.comp_to_nets[old_first_tl] if n in graph.comp_to_nets[previous])
+                if previous else drain_net)
     graph.disconnect(old_first_tl, target_rf_net)
 
     decouple_net = "N_decouple_stub_mount"
@@ -477,10 +471,10 @@ def op_grow_decoupled_forward_q_contour(
     # 单微带 TL_main: 直接由管芯漏极连接至谐波解耦端面
     tl_main = graph.components[old_first_tl]
     tl_main.params['W'] = w_pre
-    tl_main.params['L'] = l_offset
+    tl_main.params['L'] = max(config.TL_DIMENSION_RESOLUTION_MM, l_offset-near_length)
     tl_main.birth_generation = generation
     for cn in list(graph.comp_to_nets.get(old_first_tl, [])):
-        if cn != drain_net:
+        if cn != near_net:
             graph.disconnect(old_first_tl, cn)
     graph.connect(old_first_tl, decouple_net)
 
@@ -488,14 +482,15 @@ def op_grow_decoupled_forward_q_contour(
     if target_rf_net not in graph.net_to_comps.get(decouple_net, []):
         bridge_id = graph.new_comp_id("TL_trunk_bridge")
         w_bridge = round(w_from_z0(z_decouple), 3)
-        lg_bridge = lambda_g_mm(max(0.5, f_c), w_bridge)
+        lg_bridge = lambda_g_mm(f_c, w_bridge)
         l_bridge = round(lg_bridge * 0.10, 3)
         comp_bridge = ComponentNode(bridge_id, "TL", params={"W": w_bridge, "L": l_bridge}, birth_generation=generation)
         graph.add_component(comp_bridge)
         graph.connect(bridge_id, decouple_net)
         graph.connect(bridge_id, target_rf_net)
 
-    return True, (f"二次谐波单微带主干自生长[L_offset={l_offset}mm(θ2f={theta_2f_deg:.1f}°,Xopt={x_opt_2f:.1f}Ω): "
+    prepare_junction_geometry(graph)
+    return True, (f"二次谐波单微带主干自生长[L_offset={l_offset}mm(θ2f={theta_2f_deg:.1f}°,Xseed={x_seed_2f:.1f}Ω): "
                   f"W={w_pre}mm @{decouple_net} Gen{generation}]")
 
 
@@ -514,13 +509,13 @@ def op_mount_stepped_harmonic_stub(
        - 高阻细线 W1/Z1: 由板厂最小线宽极限与微波欧姆损耗自适应计算；
        - 阻抗比 K = Z2 / Z1 闭式反解谐振电长度 theta_res = arctan(sqrt(K))；
        - 动态反解二次谐波几何中心频点下的物理长度 L1 与 L2；
-    3. 导纳吸收补偿: 对紧邻前序微带 TL_pre_2 执行微缩补偿 ΔL ≈ 0.25 mm，抵消基波容性导纳。
+    3. 根据根部全宽选择等宽承载位置，并由实际完整网络反馈调整尺寸。
     """
     for c_id in graph.components:
         if any(k in c_id.lower() for k in ('stub', 'trap', 'harm', 'sis_root', 'sis_pad')):
             return False, "网络中已存在谐波支节"
 
-    # 挂接在黄金解耦节点 N_decouple_stub_mount
+    # 挂接在公式初值节点 N_decouple_stub_mount
     tap_node = None
     if "N_decouple_stub_mount" in graph.nets:
         tap_node = "N_decouple_stub_mount"
@@ -545,12 +540,12 @@ def op_mount_stepped_harmonic_stub(
     from microstrip import w_from_z0, z0_from_w, lambda_g_mm
 
     # 1. 低阻宽微带: 由二次谐波横向高阶模 TE10 截止安全极限动态定界
-    w_te10_limit = (299.792458 / (4.0 * f_max_harm * math.sqrt(3.66))) * 0.82
+    w_te10_limit = (299.792458 / (4.0 * f_max_harm * math.sqrt(config.SUB_ER))) * 0.82
     w2 = round(max(2.0, min(w_te10_limit, 4.5)), 3)
     z2 = round(z0_from_w(w2), 2)
 
     # 2. 高阻细微带: 由工艺加工极限与趋肤损耗可靠性动态定界
-    w_min_process = getattr(config, "CO_TUNE_TL_W_MIN_MM", 0.45)
+    w_min_process = config.TL_MIN_WIDTH_MM
     w1 = round(max(w_min_process, 0.85), 3)
     z1 = round(z0_from_w(w1), 2)
 
@@ -580,21 +575,13 @@ def op_mount_stepped_harmonic_stub(
     graph.connect(pad_id, mid_net_id)
     graph.connect(pad_id, open_net_id)
 
-    # 导纳吸收补偿: 对紧邻前序微带 (如 TL_pre_2) 执行微缩补偿
-    comp_absorbed = None
-    for cid in graph.net_to_comps.get(tap_node, []):
-        if cid in (root_id, pad_id):
-            continue
-        c = graph.components.get(cid)
-        if c and c.comp_type == 'TL' and not any(k in cid.lower() for k in ('bias', 'vdd', 'choke', 'bridge')):
-            orig_l = c.params.get('L', 4.0)
-            delta_l = 0.25
-            c.params['L'] = round(max(0.8, orig_l - delta_l), 3)
-            comp_absorbed = f"{cid}(L:{orig_l}->{c.params['L']}mm)"
-            break
-
-    absorb_msg = f" 导纳吸收补偿[{comp_absorbed}]" if comp_absorbed else ""
-    return True, f"全自适应SIS谐波支节挂载[根部W={w1}/L={l1}mm(Z1={z1:.1f}Ω) + 末端W={w2}/L={l2}mm(Z2={z2:.1f}Ω) @{tap_node}]{absorb_msg}"
+    place_stub_on_uniform_trunk(graph)
+    prepare_junction_geometry(graph)
+    from srft_synthesizer import refine_complete_network
+    from target_guard import ensure_target
+    residual=refine_complete_network(graph,'out',ensure_target())
+    prepare_junction_geometry(graph)
+    return True, f"阶梯支路公式初值、完整搭接及全网局部综合: residual={residual:.4f}"
 
 
 # ==============================================================================
@@ -662,6 +649,7 @@ def op_grow_gate_bias_lowpass_section(
     graph.connect(new_bias_id, mid_net_id)
     graph.connect(new_bias_id, net_near_vgs)
 
+    prepare_junction_geometry(graph)
     return True, f"栅偏置低通扼流阶梯深化[高阻W={w_high}/L={l_high}mm + 低阻W={w_low}/L={l_low}mm Gen{generation}]"
 
 
@@ -702,127 +690,29 @@ def _get_ordered_gate_trunk_tls(graph: CircuitGraph) -> List[str]:
     return ordered
 
 
-def op_grow_gate_matching_cascade_step(
-    graph: CircuitGraph,
-    generation: int = 1,
-    target_n_sections: int = 5,
-    r_tee: Optional[float] = None,
-    r_source: float = 50.0
-) -> Tuple[bool, str]:
-    """
-    阶段二 Step 3: 输入主匹配纯串联级联阶梯自发生长算子 (0 根并联枝节！)。
-    物理机理:
-    1. 动态读取栅端实测靶标实部 r_tee (约 3.15Ω)；
-    2. 从 net_tee11 (低阻端) 向 net_src_rf (50Ω 源端) 纯串联顺延阶梯；
-    3. 全链单调等 Q 重标定: 所有 k 节微带由 r_tee 几何等比平缓单调爬升至 50Ω；
-    4. 绝不挂载任何高 Q 并联开短路枝节，彻底避免带内相位畸变与反射凹坑！
-    """
-    from microstrip import w_from_z0, z0_from_w, lambda_g_mm
+def op_grow_gate_matching_cascade_step(graph,generation=1,target_n_sections=5,r_tee=None,r_source=50.0):
+    from gate_target_guard import extract_gate_z_trajectory
+    from srft_synthesizer import synthesize_srft_gate_cascade,refine_complete_network
+    from microstrip import w_from_z0,lambda_g_mm
     import config
-
-    f_c = math.sqrt(float(config.TARGET_BAND[0]) * float(config.TARGET_BAND[1]))
-
-    if r_tee is None:
-        re_vals = []
-        try:
-            from gate_target_guard import extract_gate_z_trajectory
-            gate_data = extract_gate_z_trajectory(verbose=False)
-            pts = gate_data.get("points", {})
-            re_vals = [p["z_in_tee"]["re"] for p in pts.values() if "z_in_tee" in p]
-        except Exception:
-            traj_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "broadband_gate_z_trajectory.json")
-            if os.path.exists(traj_path):
-                with open(traj_path, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                pts = data.get("points", {})
-                re_vals = [p["z_in_tee"]["re"] for p in pts.values() if "z_in_tee" in p]
-
-        if not re_vals:
-            raise RuntimeError("[Gate Cascade Growth] 无法提取 Tee 参考面实部阻抗 r_tee，栅极阻抗轨迹中无有效数据。已彻底禁用硬编码兜底！")
-        r_tee = float(sum(re_vals) / len(re_vals))
-
-    ordered_tls = _get_ordered_gate_trunk_tls(graph)
-    current_k = len(ordered_tls)
-    if current_k >= target_n_sections:
-        return False, f"输入主干段数已达到目标段数上限(k={current_k}>={target_n_sections})"
-
-    target_src_net = 'net_src_rf'
-    last_tl_id = ordered_tls[-1]
-
-    # 在 last_tl 与 net_src_rf 之间插入新阶梯微带
-    next_step = current_k + 1
-    mid_net_id = graph.new_net_id(f"net_step_in_{next_step}")
-    graph.add_net(NetNode(mid_net_id))
-
-    new_tl_id = graph.new_comp_id("TL_in_cascade")
-    new_tl = ComponentNode(new_tl_id, "TL", params={"W": 3.0, "L": 6.5}, birth_generation=generation)
-    graph.add_component(new_tl)
-
-    graph.disconnect(last_tl_id, target_src_net)
-    graph.connect(last_tl_id, mid_net_id)
-    graph.connect(new_tl_id, mid_net_id)
-    graph.connect(new_tl_id, target_src_net)
-
-    # 重新提取排序后的全链微带 (从 Tee11 往源端数)
-    ordered_tls = _get_ordered_gate_trunk_tls(graph)
-    k_total = len(ordered_tls)
-
-    # 基于简化实频法 (SRFT) 多频点实测复阻抗数值合成 (严格参数化驱动，彻底禁用硬编码兜底)
-    pts_dict = {}
-    try:
-        from gate_target_guard import extract_gate_z_trajectory
-        gate_data = extract_gate_z_trajectory(verbose=False)
-        pts = gate_data.get("points", {})
-        for f_str, p in pts.items():
-            if "z_in_tee" in p:
-                pts_dict[float(f_str)] = complex(p["z_in_tee"]["re"], p["z_in_tee"]["im"])
-    except Exception:
-        traj_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "broadband_gate_z_trajectory.json")
-        if os.path.exists(traj_path):
-            with open(traj_path, "r", encoding="utf-8") as f:
-                data = json.load(f)
-            pts = data.get("points", {})
-            for f_str, p in pts.items():
-                if "z_in_tee" in p:
-                    pts_dict[float(f_str)] = complex(p["z_in_tee"]["re"], p["z_in_tee"]["im"])
-
-    if not pts_dict:
-        raise RuntimeError("[SRFT Gate Synthesis] 无法提取栅极输入阻抗轨迹 pts_dict (gate_target_guard 与 JSON 均不可用)。已彻底禁用硬编码兜底！")
-
-    # 严格遵循固定前置段契约 (Fixed Pre-Stage Contract · Step 2 去电抗保护):
-    # 第一节微带 TL_main 在 Step 2 已完成电纳斜率补偿去电抗化定桩，绝不可覆写！
-    first_tl_id = ordered_tls[0]
-    first_comp = graph.components[first_tl_id]
-    w_pre = float(first_comp.params.get('W', 7.20))
-    l_pre = float(first_comp.params.get('L', 2.80))
-    z0_pre = z0_from_w(w_pre)
-
-    post_tls = ordered_tls[1:]
-    k_post = len(post_tls)
-
-    from srft_synthesizer import synthesize_srft_gate_cascade
-    w_limit = float(getattr(config, 'INPUT_TL_W_MAX_MM', 8.0))
-    best_w, best_l, best_g, dt = synthesize_srft_gate_cascade(
-        freq_pts=pts_dict,
-        w_pre=w_pre,
-        l_pre=l_pre,
-        n_sections=k_post,
-        w_first_max=min(8.0, w_limit),
-        max_step_ratio=1.60,
-        z_source=r_source
-    )
-
-    rescaled_info = [f"锁定首段[{first_tl_id}:{z0_pre:.1f}Ω(W{w_pre:.2f}L{l_pre:.2f})mm]"]
-    for idx, tl_id in enumerate(post_tls):
-        w_i = best_w[idx]
-        l_i = best_l[idx]
-        z0_i = z0_from_w(w_i)
-        comp = graph.components[tl_id]
-        comp.params['W'] = w_i
-        comp.params['L'] = l_i
-        rescaled_info.append(f"后级节{idx+2}:{z0_i:.1f}Ω(W{w_i:.2f}L{l_i:.2f})")
-
-    return True, f"输入SRFT等波纹顺延[节{next_step}/{target_n_sections} 最优Gamma={best_g:.3f}: {'->'.join(rescaled_info)} Gen{generation}]"
+    target=extract_gate_z_trajectory(verbose=False)
+    ordered=_get_ordered_gate_trunk_tls(graph)
+    if sum(not graph.components[c].params.get('junction_neck') for c in ordered)>=target_n_sections:
+        return False,'达到本候选匹配节数'
+    last=ordered[-1];end='net_src_rf';mid=graph.new_net_id('gate_step')
+    graph.add_net(NetNode(mid));cid=graph.new_comp_id('TL_in_cascade')
+    f=math.sqrt(config.TARGET_BAND[0]*config.TARGET_BAND[1])
+    width=w_from_z0(math.sqrt(r_source*sum(p['r_opt'] for p in target['trajectory'])/len(target['trajectory'])))
+    graph.add_component(ComponentNode(cid,'TL',{'W':width,'L':lambda_g_mm(f,width)*0.1},birth_generation=generation))
+    graph.disconnect(last,end);graph.connect(last,mid);graph.connect(cid,mid);graph.connect(cid,end)
+    ordered=[c for c in _get_ordered_gate_trunk_tls(graph) if not graph.components[c].params.get('junction_neck')]
+    first=graph.components[ordered[0]]
+    points={p['freq_ghz']:complex(p['r_opt'],p['x_opt']) for p in target['trajectory']}
+    w,l,_,_=synthesize_srft_gate_cascade(points,first.params['W'],first.params['L'],len(ordered)-1)
+    for c,wi,li in zip(ordered[1:],w,l): graph.components[c].params.update(W=wi,L=li)
+    prepare_junction_geometry(graph)
+    residual=refine_complete_network(graph,'in',target['trajectory'])
+    return True,f'输入主干{len(ordered)}节，完整网络区域距离={residual:.4f}'
 
 
 # ==============================================================================
@@ -835,7 +725,7 @@ def grow_bias_choke(graph: CircuitGraph, generation: int = 1, freq_ghz: Optional
 
 
 def grow_trunk_step(graph: CircuitGraph, generation: int = 2, freq_ghz: Optional[float] = None) -> Tuple[bool, str]:
-    """规则 r_cascade: 黄金解耦主干阶梯自适应展开与等 Q 顺延"""
+    """规则 r_cascade: 公式初值主干阶梯自适应展开与等 Q 顺延"""
     return op_grow_decoupled_forward_q_contour(graph, generation=generation, freq_ghz=freq_ghz)
 
 

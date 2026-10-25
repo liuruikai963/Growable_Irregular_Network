@@ -8,6 +8,7 @@ Section II-B: Circuit Graph Simulation Framework
 """
 
 import sys
+import config
 from typing import Optional
 from circuit_graph import CircuitGraph
 
@@ -24,11 +25,11 @@ class ADSNetlistTranslator:
     """
     def __init__(
         self,
-        er: float = 3.66,
-        h_mm: float = 0.762,
-        t_mm: float = 0.035,
-        tand: float = 0.0037,
-        cond: float = 5.813e7,
+        er: float = config.SUB_ER,
+        h_mm: float = config.SUB_H_MM,
+        t_mm: float = config.COPPER_T_MM,
+        tand: float = config.SUB_TAND,
+        cond: float = config.COPPER_COND,
         f_start_ghz: float = 1.8,
         f_stop_ghz: float = 4.0,
         f_step_ghz: float = 0.05,
@@ -46,11 +47,6 @@ class ADSNetlistTranslator:
         self.z_port1 = complex(z_port1)
         self.z_port2 = complex(z_port2)
 
-    def generate_sparam_netlist(self, graph: CircuitGraph, out_dataset: str = "sp_test") -> str:
-        """
-        生成用于快速 S 参数计算的完整 ADS 网表
-        (对应顶刊 Stage 1: 快速小信号频域筛选)
-        """
     def generate_elements(self, graph: CircuitGraph) -> str:
         """
         生成纯电路元件网表行 (MLIN 微带线、C 集中电容)，节点自动映射
@@ -87,15 +83,36 @@ class ADSNetlistTranslator:
                 return "N_P3"
             return f"net_{net_id}"
 
+        from network_contract import junctions, validate_graph_junctions
+        validate_graph_junctions(graph)
+        endpoints, deductions, tees = {}, {}, []
+        junction_list = junctions(graph)
+        for i, j in enumerate(junction_list):
+            ns = [f'J{i}_P{k}' for k in (1,2,3)]
+            if len(j['main']) == 1:
+                ns[0] = map_net(j['net'])
+                main_pins = (2,)
+            else:
+                main_pins = (1,2)
+            for cid, pin in zip(j['main'], main_pins):
+                endpoints[cid,j['net']] = ns[pin-1]
+                deductions[cid] = deductions.get(cid,0) + j['widths'][2]/2
+            endpoints[j['branch'],j['net']] = ns[2]
+            widths = ' '.join(f'W{k}={w:.6f} mm' for k,w in enumerate(j['widths'],1))
+            tees.append(f'MTEE_ADS:Tee_{i} {" ".join(ns)} {widths} Subst="MSub1"')
+        # MSTEP 彻底废除，相邻不同宽度的 MLIN 共享同一网络节点直接相连
         lines = []
         for comp_id, comp in graph.components.items():
             nets = graph.comp_to_nets.get(comp_id, [])
             if comp.comp_type == 'TL' and len(nets) == 2:
-                n1_str = map_net(nets[0])
-                n2_str = map_net(nets[1])
+                n1_str = endpoints.get((comp_id,nets[0]), map_net(nets[0]))
+                n2_str = endpoints.get((comp_id,nets[1]), map_net(nets[1]))
                 w = comp.params.get('W', 1.66)
-                l = comp.params.get('L', 5.0)
-                lines.append(f'MLIN:{comp_id} {n1_str} {n2_str} W={w:.3f} mm L={l:.3f} mm Subst="MSub1"')
+                l = comp.params.get('L', 5.0) - deductions.get(comp_id,0)
+                from microstrip import validate_dimensions
+                validate_dimensions(float(w), float(l))
+                note = ''
+                lines.append(f'MLIN:{comp_id} {n1_str} {n2_str} W={w:.6f} mm L={l:.6f} mm Subst="MSub1"{note}')
             elif comp.comp_type == 'C' and len(nets) == 2:
                 n1_str = map_net(nets[0])
                 n2_str = map_net(nets[1])
@@ -108,7 +125,7 @@ class ADSNetlistTranslator:
                 r_val = comp.params.get('R', 3.0)
                 lines.append(f'R:{comp_id} {n1_str} {n2_str} R={r_val:.3f} ; Package="0402"')
 
-        return "\n".join(lines)
+        return "\n".join(lines + tees)
 
     def generate_sparam_netlist(self, graph: CircuitGraph, out_dataset: str = "sp_test") -> str:
         """
@@ -143,7 +160,8 @@ class ADSNetlistTranslator:
 
         if has_p3:
             # 3端口仿真时，VDD 端口为 Port 3 (50 Ohm 负载或旁路检测)
-            lines.append('Port:P3 N_P3 0 Num=3 Z=50.0')
+            lines.append('Short:Bias_RF N_P3 0 Mode=0' if getattr(self,'bias_rf_short',False)
+                         else 'Port:P3 N_P3 0 Num=3 Z=50.0')
 
         lines.extend([
             "",

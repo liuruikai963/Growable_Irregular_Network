@@ -1,0 +1,24 @@
+; ===========================================================
+; ADS Netlist generated from CircuitGraph: OutputNetwork
+; Automated Broadband PA Design via Circuit-Graph Evolution
+; ===========================================================
+
+; --- 1. 微带基板定义 (MSUB) ---
+model MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm
+
+; --- 2. 端口定义 (Port) ---
+Port:P1 N_P1 0 Num=1 Z=50.0000
+Port:P2 N_P2 0 Num=2 Z=50.0000
+Port:P3 N_P3 0 Num=3 Z=50.0
+
+; --- 3. 微带与电容元件 (MLIN, C) ---
+MLIN:TL_main_1 J0_P2 net_N_mid W=1.668319 mm L=2.299453 mm Subst="MSub1"
+MLIN:TL_main_2 net_N_mid net_N_rf W=1.668319 mm L=2.749453 mm Subst="MSub1"
+MLIN:TL_bias J0_P3 N_P3 W=0.900000 mm L=14.069370 mm Subst="MSub1"
+C:C_Block net_N_rf N_P2 C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
+C:C_Bypass N_P3 0 C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
+MTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=1.668319 mm W2=1.668319 mm W3=0.900000 mm Subst="MSub1"
+
+; --- 4. 仿真控制器 (S_Param) ---
+SweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz
+S_Param:SP1 SweepPlan="Plan1"

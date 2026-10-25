@@ -1,17 +1,5 @@
-; ===========================================================================
-; Circuit: Optimal 3-Port Output Matching Network (Layer I)
-; Version: v20 (版本二十)
-; Timestamp: 2026-10-17 18:39:49
-; Optimization: Autonomous Growth & Directed Synthesis
-; Substrate: Rogers RO4350B (H=0.762mm, Er=3.66, Mur=1.0)
-; Lineage: Det_potential_growth
-; Origin Action: 拉马克协同精炼(trunk*1.05,root-0.2mm,pad-0.4mm)+首节微调(dL+0.2,dW-0.2)
-; Architecture: Potential-Driven Bipartite Circuit Graph Rewriting (Layer I)
-; PAE Weighted (%): 63.05
-; Operating Point: Pin=30.0dBm, VDS=28.0V, VGS=-2.7V, Band=2.6-4.0GHz
-; ===========================================================================
 ; ===========================================================
-; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton
+; ADS Netlist generated from CircuitGraph: OutputNetwork
 ; Automated Broadband PA Design via Circuit-Graph Evolution
 ; ===========================================================
 
@@ -19,21 +7,25 @@
 model MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm
 
 ; --- 2. 端口定义 (Port) ---
-Port:P1 N_P1 0 Num=1 Z=14.0000
+Port:P1 N_P1 0 Num=1 Z=50.0000
 Port:P2 N_P2 0 Num=2 Z=50.0000
 Port:P3 N_P3 0 Num=3 Z=50.0
 
 ; --- 3. 微带与电容元件 (MLIN, C) ---
-C:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
+C:C_Block net_net_N_main_rf N_P2 C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
 C:C_Bypass N_P3 0 C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
-MLIN:TL_main N_P1 net_N_decouple_stub_mount W=7.898 mm L=1.025 mm Subst="MSub1"
-MLIN:TL_bias N_P1 net_N_bias_lp_6 W=1.092 mm L=1.392 mm Subst="MSub1"
-MLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=3.821 mm L=0.606 mm Subst="MSub1"
-MLIN:TL_trunk_bridge_4 net_N_decouple_stub_mount net_N_step_fwd_3_9 W=3.943 mm L=6.199 mm Subst="MSub1"
-MLIN:TL_sis_root_5 net_N_decouple_stub_mount net_N_sis_mid_7 W=1.219 mm L=4.041 mm Subst="MSub1"
-MLIN:TL_sis_pad_6 net_N_sis_mid_7 net_N_open_sis_8 W=2.271 mm L=3.799 mm Subst="MSub1"
-MLIN:TL_fwd_7 net_N_step_fwd_3_9 net_N_main_rf W=3.359 mm L=3.389 mm Subst="MSub1"
+MLIN:TL_main J0_P2 J1_P1 W=5.993459 mm L=2.070765 mm Subst="MSub1"
+MLIN:TL_bias J0_P3 net_net_N_bias_lp_6 W=1.252868 mm L=10.562236 mm Subst="MSub1"
+MLIN:TL_bias_lp_3 net_net_N_bias_lp_6 N_P3 W=4.663791 mm L=2.593033 mm Subst="MSub1"
+MLIN:TL_trunk_bridge_4 J1_P2 net_net_N_step_fwd_3_9 W=6.486739 mm L=5.707539 mm Subst="MSub1"
+MLIN:TL_sis_root_5 J1_P3 net_net_N_sis_mid_7 W=0.489335 mm L=2.075498 mm Subst="MSub1"
+MLIN:TL_sis_pad_6 net_net_N_sis_mid_7 net_net_N_open_sis_8 W=3.492099 mm L=2.251498 mm Subst="MSub1"
+MLIN:TL_fwd_7 net_net_N_step_fwd_3_9 net_net_N_step_fwd_4_10 W=7.213155 mm L=6.334611 mm Subst="MSub1"
+MLIN:TL_fwd_8 net_net_N_step_fwd_4_10 net_net_N_step_fwd_5_11 W=4.026251 mm L=7.832777 mm Subst="MSub1"
+MLIN:TL_fwd_9 net_net_N_step_fwd_5_11 net_net_N_main_rf W=1.894472 mm L=4.972072 mm Subst="MSub1"
+MTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=5.993459 mm W2=5.993459 mm W3=1.252868 mm Subst="MSub1"
+MTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=5.993459 mm W2=6.486739 mm W3=0.489335 mm Subst="MSub1"
 
 ; --- 4. 仿真控制器 (S_Param) ---
-SweepPlan:Plan1 Start=2.25 GHz Stop=4.35 GHz Step=0.05 GHz
+SweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz
 S_Param:SP1 SweepPlan="Plan1"

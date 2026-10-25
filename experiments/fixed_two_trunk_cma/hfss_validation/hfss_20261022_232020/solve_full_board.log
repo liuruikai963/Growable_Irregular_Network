@@ -1,0 +1,12 @@
+ 
+Ansys Electronics Desktop Version 2023.1.0, Build: 2022-11-20 22:10:41
+Location: D:\study\scientific research\HFSS\AnsysEM\v231\Win64\ansysedt.exe
+Batch Script: D:/study/research/project/HFSS/Growable_Irregular_Network/experiments/fixed_two_trunk_cma/hfss_validation/hfss_20261022_232020/solve_full_board.py
+Starting Batch Run: 11:20:21 下午  10月 22, 2026
+Running as user: Wizard\27277
+Temp directory: E:\tmp
+Project directory: C:\Users\27277\Documents\Ansoft
+[info] Project:Full_PA_Board, Design:Full_PA_Board (Hybrid Modal Network), An interpolating frequency sweep with 349 points has been started using HFSS - Solving Distributed. (11:48:18 下午  10月 22, 2026)
+[info] Project:Full_PA_Board, Design:Full_PA_Board (Hybrid Modal Network), Interpolating frequency sweep complete. Converged. (11:48:18 下午  10月 22, 2026)
+[info] Project:Full_PA_Board, Design:Full_PA_Board (Hybrid Modal Network), Normal completion of simulation on server: Local Machine. (11:48:18 下午  10月 22, 2026)
+Stopping Batch Run: 11:48:20 下午  10月 22, 2026

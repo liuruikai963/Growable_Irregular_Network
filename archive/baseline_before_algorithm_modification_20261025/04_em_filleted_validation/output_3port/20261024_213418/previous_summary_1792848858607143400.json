@@ -1,0 +1,218 @@
+{
+  "state": "DONE",
+  "version": "v28",
+  "geometry_scope": "output_only_3port",
+  "run_dir": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344",
+  "fingerprint": {
+    "geometry_scope": "output_only_3port",
+    "freqs_ghz": [
+      2.6,
+      2.95,
+      3.3,
+      3.65,
+      4.0
+    ],
+    "input_sha256": "080ceb6b8d57699bd0e55cf483c135dbad1c055400455a54f0926014873e3697",
+    "output_sha256": "92db73869b6058460e641325e56877ec5b633529f52398771989bddac7336a3b",
+    "config": {
+      "TARGET_BAND": [
+        2.6,
+        4.0
+      ],
+      "TARGET_FREQ_COUNT": 5,
+      "PIN_DBM": 30.0,
+      "VDS_VOLTAGE": 28.0,
+      "VGS_VOLTAGE": -2.7,
+      "HB_ORDER": 5,
+      "HB_FUND_OVERSAMPLE": 2,
+      "SUB_ER": 3.66,
+      "SUB_H_MM": 0.762,
+      "SUB_TAND": 0.0037,
+      "COPPER_T_MM": 0.035,
+      "COPPER_COND": 58130000.0,
+      "CORNER_STYLE": "filleted",
+      "FILLET_RADIUS_MAIN_MAX_MM": 0.3,
+      "FILLET_RADIUS_BRANCH_MAX_MM": 0.12,
+      "EM_SUBSTRATE_MARGIN_MM": 10.0,
+      "EM_AIRBOX_HEIGHT_MM": 15.0,
+      "EM_PAD_WIDTH_MM": 0.6,
+      "EM_PAD_LENGTH_MM": 0.6,
+      "EM_PAD_GAP_MM": 0.3,
+      "EM_MAX_DELTA_S": 0.02,
+      "EM_MAX_PASSES": 12,
+      "F_STEP": 0.05,
+      "EM_VERSION": "2023.1",
+      "EM_EXE_PATH": "D:\\study\\scientific research\\HFSS\\AnsysEM\\v231\\Win64\\ansysedt.exe",
+      "CGH40_LIB_PATH": "D:/study/research/project/ADS/demo/F_wrk/CGH40_r6_converted/circuit/models/CGH40_r6.library",
+      "JUNCTION_MODEL": "MTEE_ADS",
+      "JUNCTION_CLEARANCE_MM": 0.05,
+      "JUNCTION_VALIDATE_TO_GHZ": 20.0,
+      "COPPER_MIN_CLEARANCE_MM": 0.05
+    },
+    "code_sha256": {
+      "pipeline_stage4_em_filleted.py": "daf8b49abc5fd8ff6449e1e0e3fa3e31fba472d4b73a197e4bb4aa3322cd67a2",
+      "core\\board_geometry.py": "7eac98868d0a1604a4ad88df9914b5b08a1aed8a612549d50f97c52cbae1cb93",
+      "core\\network_contract.py": "7ce0a5f50bfcdac3c693a80b06f3cfc39d77f66e314bee8ae2a456f62b4f5096",
+      "core\\ads_hb_simulator.py": "cf6ebe1644839012723b051a274937e93f90f0fdc24a8a83f4fee4ccc464127a",
+      "core\\version_manager.py": "4d2f2d8da04cb4bc96a33c7f9f383fb9b3eceb14d73d7f86141a8b4b64f52c4f"
+    }
+  },
+  "hfss_version": "2023.1",
+  "freqs_ghz": [
+    2.6,
+    2.95,
+    3.3,
+    3.65,
+    4.0
+  ],
+  "results": [
+    {
+      "freq_ghz": 2.6,
+      "pin_dbm": 30.0,
+      "pae": 64.45146617615104,
+      "pout": 41.79257637397255,
+      "gain": 11.792576373972551,
+      "pdc": 22.805427497465264,
+      "de_percent": 66.25511615677203,
+      "pin_accepted_w": 0.41133008863857473,
+      "pae_available_percent": 61.870195066776475
+    },
+    {
+      "freq_ghz": 2.95,
+      "pin_dbm": 30.0,
+      "pae": 54.13491097607603,
+      "pout": 40.738177551706116,
+      "gain": 10.738177551706116,
+      "pdc": 21.114450916164373,
+      "de_percent": 56.135547550296,
+      "pin_accepted_w": 0.42242342747450473,
+      "pae_available_percent": 51.39945470104062
+    },
+    {
+      "freq_ghz": 3.3,
+      "pin_dbm": 30.0,
+      "pae": 61.197560052778975,
+      "pout": 40.81668437230684,
+      "gain": 10.816684372306838,
+      "pdc": 19.026112356291932,
+      "de_percent": 63.43345698461141,
+      "pin_accepted_w": 0.4254042624213288,
+      "pae_available_percent": 58.17752250218258
+    },
+    {
+      "freq_ghz": 3.65,
+      "pin_dbm": 30.0,
+      "pae": 65.4638821672184,
+      "pout": 40.225649707906754,
+      "gain": 10.225649707906754,
+      "pdc": 15.413921467885453,
+      "de_percent": 68.3363579287049,
+      "pin_accepted_w": 0.44276115805956806,
+      "pae_available_percent": 61.84871620765762
+    },
+    {
+      "freq_ghz": 4.0,
+      "pin_dbm": 30.0,
+      "pae": 55.250463838989255,
+      "pout": 38.88100062853806,
+      "gain": 8.881000628538061,
+      "pdc": 12.903672104965235,
+      "de_percent": 59.89447247468846,
+      "pin_accepted_w": 0.5992476468768893,
+      "pae_available_percent": 52.1447405234619
+    }
+  ],
+  "pae_mean": 60.16182955091089,
+  "pae_min": 54.13491097607603,
+  "pout_min": 38.88100062853806,
+  "gain_min": 8.881000628538061,
+  "de_mean": 62.74503919483565,
+  "de_peak": 68.3363579287049,
+  "em_qc": {
+    "freq_min_ghz": 2.6,
+    "freq_max_ghz": 20.0,
+    "points": 349,
+    "max_singular_value": 0.9959479998417574,
+    "reciprocity_error": 1.8993008774375555e-14
+  },
+  "max_delta_s": 0.0052511,
+  "sparameter_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\Filleted_Stepped_3Port.s3p",
+  "sparameter_sha256": "3ffec06d0280b561369738698b523ce63a35224888446ccfdbddf787ea5b7539",
+  "elapsed_sec": 2930.801287174225,
+  "corner_style": "filleted",
+  "solver_log": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\hfss_solver.log",
+  "input_sha256": "080ceb6b8d57699bd0e55cf483c135dbad1c055400455a54f0926014873e3697",
+  "output_sha256": "92db73869b6058460e641325e56877ec5b633529f52398771989bddac7336a3b",
+  "capacitor_model": "unchanged_stage3_ADS_lumped_model; PartNumber_comment_is_not_manufacturer_model",
+  "comparison_note": "仅输出EM；输入为原ADS网络，未包含输入输出间板级电磁耦合",
+  "geometry_sha256": {
+    "in": "f7665a3545914f37c3b0d1bfc886ee8179b22310e378cbf07f73e373a390a0f2",
+    "out": "3b28b609d5da735c07ed826012b4aa4f52b7ab256547ff1ac11664040f1b7517"
+  },
+  "execution_complete": true,
+  "solver_valid": true,
+  "geometry_valid": true,
+  "performance_pass": false,
+  "acceptance": [
+    {
+      "metric": "整机平均PAE",
+      "value": 60.16182955091089,
+      "operator": ">=",
+      "threshold": 65.0,
+      "passed": false,
+      "kind": "performance"
+    },
+    {
+      "metric": "Pout最低",
+      "value": 38.88100062853806,
+      "operator": ">=",
+      "threshold": 40.5,
+      "passed": false,
+      "kind": "required"
+    },
+    {
+      "metric": "Gain最低",
+      "value": 8.881000628538061,
+      "operator": ">=",
+      "threshold": 10.5,
+      "passed": false,
+      "kind": "required"
+    }
+  ],
+  "unmet_requirements": [
+    "整机平均PAE",
+    "Pout最低",
+    "Gain最低"
+  ],
+  "provenance": {
+    "schema": 2,
+    "source_sha256": "16d27cef2581e7e275993d7109d524715073ab1d7dd151f561244dceec4b46ac",
+    "freqs_ghz": [
+      2.6,
+      2.95,
+      3.3,
+      3.65,
+      4.0
+    ],
+    "pin_dbm": 30.0,
+    "vds": 28.0,
+    "vgs": -2.7,
+    "netlists": {
+      "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\03_joint_evaluation\\best_joint_input_circuit.net": "080ceb6b8d57699bd0e55cf483c135dbad1c055400455a54f0926014873e3697",
+      "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\03_joint_evaluation\\best_joint_output_circuit.net": "92db73869b6058460e641325e56877ec5b633529f52398771989bddac7336a3b"
+    }
+  },
+  "averaging": "trapezoidal_integral_over_frequency_span",
+  "power_reference": {
+    "pae": "net_RF_power_accepted_at_PA_input",
+    "gain": "Pout_minus_available_Pin",
+    "drive": "fixed_available_input_power; no_saturation_or_optimal_drive_claim"
+  },
+  "stage3_reference": {
+    "timestamp": "2026-10-24 14:03:41",
+    "pae_mean": 61.24,
+    "pae_min": 56.17,
+    "pout_min": 40.45
+  },
+  "pae_delta_pp": -1.0781704490891144
+}

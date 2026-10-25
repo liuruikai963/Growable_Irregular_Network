@@ -1,0 +1,9 @@
+{
+  "state": "PAUSED",
+  "version": "v28",
+  "geometry_scope": "output_only_3port",
+  "run_dir": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_213418",
+  "error_type": "ValueError",
+  "error": "阶段三结果缺少当前源码/配置/网表溯源，必须重新完成前三阶段",
+  "elapsed_sec": 0.013688325881958008
+}

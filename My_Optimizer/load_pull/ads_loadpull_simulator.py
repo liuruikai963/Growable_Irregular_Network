@@ -10,7 +10,6 @@ import re
 import subprocess
 from dataclasses import dataclass, field
 from typing import List, Dict, Optional, Tuple
-from concurrent.futures import ThreadPoolExecutor, as_completed
 
 # 适配作为 My_Optimizer/load_pull 模块运行
 LOAD_PULL_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -21,7 +20,7 @@ for p in (MY_OPT_DIR, CORE_DIR, PROJECT_ROOT):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from license_manager import ensure_license
+from license_manager import ensure_license, ads_environment, check_solver_license, ADSLicenseError
 import config
 
 if sys.stdout:
@@ -46,43 +45,16 @@ class LoadPullPointResult:
     pdc_list: List[float] = field(default_factory=list)
     
     # 锚点性能指标
-    pae_at_anchor_pae: float = 0.0      # Pin = 29 dBm 处的 PAE (%)
-    pout_at_anchor_pae: float = 0.0     # Pin = 29 dBm 处的 Pout (dBm)
-    gain_at_anchor_pae: float = 0.0     # Pin = 29 dBm 处的 Gain (dB)
+    pae_at_anchor_pae: float = 0.0      # config.PIN_ANCHOR_PAE
+    pout_at_anchor_pae: float = 0.0
+    gain_at_anchor_pae: float = 0.0
     
-    pae_at_anchor_pout: float = 0.0     # Pin = 33 dBm 处的 PAE (%)
-    pout_at_anchor_pout: float = 0.0    # Pin = 33 dBm 处的 Pout (dBm)
-    pdc_at_anchor_pout: float = 0.0     # Pin = 33 dBm 处的 Pdc (W)
+    pae_at_anchor_pout: float = 0.0     # config.PIN_ANCHOR_POUT
+    pout_at_anchor_pout: float = 0.0
+    pdc_at_anchor_pout: float = 0.0
     
     max_pae: float = 0.0                # 全 Pin 扫描范围内的峰值 PAE (%)
     max_pout: float = 0.0               # 全 Pin 扫描范围内的最大 Pout (dBm)
-
-
-def get_adaptive_gate_match(freq_ghz: float) -> Tuple[float, float]:
-    """
-    根据工作频率自适应计算 Cree CGH40010F 栅极激励匹配网络 (C_shunt, L_series)
-    消除高频端 LC 并联短路效应，确保 1.8-4.5 GHz 超宽带内管芯均获得饱和激励驱动
-    """
-    points = [
-        (1.8, 2.0, 0.05),
-        (2.4, 7.5, 0.60),
-        (2.8, 2.0, 0.60),
-        (3.2, 4.5, 0.30),
-        (3.6, 3.0, 0.15),
-        (4.0, 2.0, 0.10),
-        (4.5, 1.5, 0.05),
-    ]
-    if freq_ghz <= points[0][0]:
-        return points[0][1], points[0][2]
-    if freq_ghz >= points[-1][0]:
-        return points[-1][1], points[-1][2]
-    for i in range(len(points) - 1):
-        f1, c1, l1 = points[i]
-        f2, c2, l2 = points[i+1]
-        if f1 <= freq_ghz <= f2:
-            ratio = (freq_ghz - f1) / (f2 - f1)
-            return round(c1 + ratio * (c2 - c1), 3), round(l1 + ratio * (l2 - l1), 3)
-    return 2.0, 0.10
 
 
 class ADSLoadPullSimulator:
@@ -95,21 +67,8 @@ class ADSLoadPullSimulator:
         self.dsdump_exe = os.path.join(config.ADS_ROOT, "bin", "dsdump.exe")
         self.cgh40_lib = config.CGH40_LIB_PATH.replace("\\", "/")
         
-        # 环境变量
-        self.env = os.environ.copy()
-        self.env["HPEESOF_DIR"] = config.ADS_ROOT
-        self.env["SIMARCH"] = "win32_64"
-        self.env["LM_LICENSE_FILE"] = r"D:\study\scientific research\ADS\license.lic"
-        extra_paths = [
-            os.path.join(config.ADS_ROOT, "bin"),
-            os.path.join(config.ADS_ROOT, "lib", "win32_64"),
-            os.path.join(config.ADS_ROOT, "circuit", "lib.win32_64"),
-            os.path.join(config.ADS_ROOT, "adsptolemy", "lib.win32_64"),
-            os.path.join(config.ADS_ROOT, "adsptolemy", "bin.win32_64"),
-            os.path.join(config.ADS_ROOT, "tools", "win32_64"),
-            os.path.join(config.ADS_ROOT, "tools", "win32_64", "python"),
-        ]
-        self.env["PATH"] = ";".join(extra_paths) + ";" + self.env.get("PATH", "")
+        self.env = ads_environment()
+
         
         self._ensure_adslibconfig()
 
@@ -118,324 +77,88 @@ class ADSLoadPullSimulator:
         with open(cfg_path, "w", encoding="utf-8") as f:
             f.write(f"CGH40_r6\t{self.cgh40_lib}\n")
 
-    def build_netlist(self, r_load: float, x_load: float, run_id: str, f0_ghz: Optional[float] = None) -> str:
-        """根据 RL 和 XL 生成大信号 HB 网表"""
-        freq = f0_ghz if f0_ghz is not None else config.F0_GHZ
-        omega = 2.0 * math.pi * freq * 1e9
-        c_in_pf, l_in_nh = get_adaptive_gate_match(freq)
-        
-        # 确定电抗实现形式
-        if abs(x_load) < 1e-4:
-            load_block = f"R:R_load Vload 0 R={r_load:.4f}"
-        elif x_load > 0:
-            # 感性: 串联电感
-            l_val_nh = (x_load / omega) * 1e9
-            load_block = f"""R:R_load Vload N_mid R={r_load:.4f}
-L:L_load N_mid 0 L={l_val_nh:.6f} nH R=1e-12 Ohm"""
-        else:
-            # 容性: 串联电容
-            c_val_pf = (1.0 / (omega * abs(x_load))) * 1e12
-            load_block = f"""R:R_load Vload N_mid R={r_load:.4f}
-C:C_load N_mid 0 C={c_val_pf:.6f} pF"""
-
-        netlist = f"""; ADS Load-Pull Simulation Netlist for ZL = ({r_load:.2f} + j{x_load:.2f}) Ohm @ {freq:.2f} GHz
+    def build_netlist(self, r_load: float, x_load: float, run_id: str,
+                      f0_ghz: Optional[float] = None, harmonic_overrides=None) -> str:
+        """External 50-ohm source/load with independent harmonic ideal tuners."""
+        from ideal_tuner import source_drive_netlist, tuner_netlist
+        freq = f0_ghz if f0_ghz is not None else math.sqrt(config.TARGET_BAND[0]*config.TARGET_BAND[1])
+        source = source_drive_netlist(freq)
+        load = tuner_netlist('Load_Tuner', 'N_load_tuner', 'N_load_probe',
+                             complex(r_load, x_load), 'load', harmonic_overrides)
+        return f"""; ADS ideal load-pull at package drain; harmonic bins prescribed independently
 Options ResourceUsage=yes UseNutmegFormat=no EnableOptim=no TopDesignName="{run_id}" DcopOutputNodeVoltages=yes DcopOutputPinCurrents=yes
-
-RFpower=30
-RFfreq={freq:.4f} GHz
+RFpower={config.PIN_DBM}
+RFfreq={freq:.15g} GHz
 Vhigh={config.VDS_VOLTAGE}
 Vlow={config.VGS_VOLTAGE}
-
-SweepPlan:Plan_Pswp Start={config.PIN_START} Stop={config.PIN_STOP} Step={config.PIN_STEP}
-
-OutputPlan:HB1_Output \\
-      Type="Output" \\
-      UseEquationNestLevel=yes \\
-      EquationNestLevel=2 \\
-      EquationName[1]="Pdel_W" \\
-      EquationName[2]="Pdel_dBm" \\
-      EquationName[3]="Pdc" \\
-      EquationName[4]="P_In_Watts" \\
-      EquationName[5]="PAE" \\
-      EquationName[6]="Gain_Transducer"
-
-HB:HB1 MaxOrder=6 Freq[1]=RFfreq Order[1]={config.HB_ORDER} StatusLevel=2 FundOversample=2 MaxIters=100 \\
-Restart=no UseAllSS_Freqs=yes SweepVar="RFpower" SweepPlan="Plan_Pswp" OutputPlan="HB1_Output"
-
+SweepPlan:Plan_Pswp Start={config.PIN_DBM} Stop={config.PIN_DBM} Step={config.PIN_STEP}
+HB:HB1 MaxOrder={config.HB_ORDER+1} Freq[1]=RFfreq Order[1]={config.HB_ORDER} StatusLevel=2 FundOversample={config.HB_FUND_OVERSAMPLE} MaxIters=100 \
+Restart=no UseAllSS_Freqs=yes SweepVar="RFpower" SweepPlan="Plan_Pswp"
 #uselib "CGH40_r6" , "CGH40010F_r6_CGH40_r6"
 "CGH40010F_r6_CGH40_r6":X1 N_gate N_drain 0 0 tcase=25 crth=5.0
-
-Port:PORT1 N_rf_in 0 Num=1 Z=50 P[1]=dbmtow(RFpower) Freq[1]=RFfreq Noise=no
-Short:I_input N_rf_in N_in_probe Mode=0 SaveCurrent=yes
-C:C_in_block N_in_probe N_in_match C=1.0 uF
-
-; 宽带自适应栅极激励匹配网络 (C_shunt, L_series)
-C:C_in_shunt N_in_match 0 C={c_in_pf:.6f} pF
-L:L_in_series N_in_match N_gate L={l_in_nh:.6f} nH R=1e-12 Ohm
-
-V_Source:SRC_VGS Vs_low 0 Type="V_DC" Vdc=Vlow SaveCurrent=1
-Short:Is_low Vs_low N_gate_choke Mode=0 SaveCurrent=yes
-L:L_gate_choke N_gate_choke N_gate L=1.0 uH
-
+{source}
 V_Source:SRC_VDS Vs_high 0 Type="V_DC" Vdc=Vhigh SaveCurrent=1
 Short:Is_high Vs_high N_drain_choke Mode=0 SaveCurrent=yes
-L:L_drain_choke N_drain_choke N_drain L=1.0 uH
-
-C:C_out_block N_drain N_load_probe C=1.0 uF
-Short:Iload N_load_probe Vload Mode=0 SaveCurrent=yes
-
-; --- 负载阻抗 ZL = ({r_load:.2f} + j{x_load:.2f}) ---
-{load_block}
-
-Pdel_W=0.5*real(Vload[1]*conj(Iload.i[1]))
-Pdel_dBm=10*log(Pdel_W)+30
-Pdc=real(Vs_high[0]*Is_high.i[0]+Vs_low[0]*Is_low.i[0])
-P_In_Watts=0.5*real(N_in_probe[1]*conj(I_input.i[1]))
-PAE=max2(100*(Pdel_W-P_In_Watts)/Pdc,0)
-Gain_Transducer=Pdel_dBm-RFpower
+Short:L_drain_choke N_drain_choke N_drain Mode=-1
+Short:C_out_block N_drain N_load_probe Mode=1
+{load}
+Short:Iload N_load_tuner Vload Mode=0 SaveCurrent=yes
+Port:Term1 Vload 0 Num=2 Z=50 Noise=no
 """
-        return netlist
-
-    # ==================================================================================
-    # 版本十九 #74B: 谐波 load-pull —— 基波固定、独立扫描 Z(2f0)
-    # ==================================================================================
-    @staticmethod
-    def _series_load_block(name_prefix: str, node_in: str, r: float, x: float,
-                           omega: float, scale_l: float = 1.0, scale_c: float = 1.0) -> str:
-        """
-        生成"串联 R + (L 或 C)"对地支路, 使其在 omega (rad/s) 处呈现 Z = r + jx。
-
-        scale_l / scale_c 用于把同一支路换算到 k 倍频 (k = f_target/f_base):
-          - 串联电感: X = wL 随频率线性增大 -> 要在 k 倍频处呈现 X, 取 L = X/(k*w_base),
-            即 scale_l = 1/k;
-          - 串联电容: X = -1/(wC) 随频率反比减小 -> 要呈现 -|X|, 取 C = 1/(k*w_base*|X|),
-            即 scale_c = 1/k。
-        故 k=2 (二次谐波) 时 scale_l = scale_c = 0.5。
-        """
-        r_node = f"{name_prefix}_mid"
-        if abs(x) < 1e-9:
-            return f"R:{name_prefix}_R {node_in} 0 R={r:.4f}"
-        if x > 0:
-            l_nh = (x / omega) * scale_l * 1e9
-            return (f"R:{name_prefix}_R {node_in} {r_node} R={r:.4f}\n"
-                    f"L:{name_prefix}_L {r_node} 0 L={l_nh:.6f} nH R=1e-12 Ohm")
-        c_pf = (1.0 / (omega * abs(x))) * scale_c * 1e12
-        return (f"R:{name_prefix}_R {node_in} {r_node} R={r:.4f}\n"
-                f"C:{name_prefix}_C {r_node} 0 C={c_pf:.6f} pF")
-
-    @staticmethod
-    def fundamental_z_at_2f0(r_f0: float, x_f0: float) -> complex:
-        """
-        基波负载支路在 2f0 处的实际阻抗 (用于换算漏极平面真实 Z(2f0))。
-        串联实现下: 感性 -> R + j2X; 容性 -> R + jX/2。
-        """
-        if abs(x_f0) < 1e-9:
-            return complex(r_f0, 0.0)
-        return complex(r_f0, 2.0 * x_f0) if x_f0 > 0 else complex(r_f0, x_f0 / 2.0)
 
     def build_harmonic_lp_netlist(self, r_h: float, x_h: float, r_f0: float, x_f0: float,
                                   run_id: str, f0_ghz: Optional[float] = None) -> str:
-        """
-        谐波 load-pull 网表: 基波负载固定在 Z_opt(f0), 经 λ/4@f0 理想传输线隔离后
-        在 N_harm 处挂载可扫描的二次谐波终端 Z(2f0) = r_h + j x_h。
-
-        物理机制:
-          - 隔离线 TLIN Z=50, E=90°, F=f0: 对 f0 呈 λ/4 -> 若支路在 f0 近似短路则主管
-            看到的阻抗趋于无穷 (不加载基波); 对 2f0 呈 λ/2 -> 阻抗复现, 谐波终端原样
-            呈现在主管节点上。此即"基波/谐波解耦位" d = λg(f0)/4 的电路实现 (#72 同源)。
-          - HB 单音 Freq[1]=f0, MaxOrder=6 + Order[1]=5 -> 2f0 谐波分量在解算范围内。
-        """
-        freq = f0_ghz if f0_ghz is not None else config.F0_GHZ
-        omega = 2.0 * math.pi * freq * 1e9
-        c_in_pf, l_in_nh = get_adaptive_gate_match(freq)
-
-        fund_block = self._series_load_block("fund", "Vload", r_f0, x_f0, omega)
-        # k=2: 电抗元件需按 1/k 缩放, 才能在 2f0 处呈现目标 (r_h, x_h)
-        harm_block = self._series_load_block("harm", "N_harm", r_h, x_h, omega,
-                                            scale_l=0.5, scale_c=0.5)
-
-        netlist = f"""; ADS Harmonic Load-Pull Netlist @ f0 = {freq:.2f} GHz
-; 基波负载 Z(f0) = ({r_f0:.2f} + j{x_f0:.2f}) Ohm  (固定, 来自 #74A 校验后轨迹)
-; 二次谐波终端 Z(2f0) = ({r_h:.2f} + j{x_h:.2f}) Ohm  (本次扫描点)
-Options ResourceUsage=yes UseNutmegFormat=no EnableOptim=no TopDesignName="{run_id}" DcopOutputNodeVoltages=yes DcopOutputPinCurrents=yes
-
-RFpower=30
-RFfreq={freq:.4f} GHz
-Vhigh={config.VDS_VOLTAGE}
-Vlow={config.VGS_VOLTAGE}
-
-SweepPlan:Plan_Pswp Start={config.PIN_START} Stop={config.PIN_STOP} Step={config.PIN_STEP}
-
-OutputPlan:HB1_Output \\
-      Type="Output" \\
-      UseEquationNestLevel=yes \\
-      EquationNestLevel=2 \\
-      EquationName[1]="Pdel_W" \\
-      EquationName[2]="Pdel_dBm" \\
-      EquationName[3]="Pdc" \\
-      EquationName[4]="P_In_Watts" \\
-      EquationName[5]="PAE" \\
-      EquationName[6]="Gain_Transducer"
-
-HB:HB1 MaxOrder=6 Freq[1]=RFfreq Order[1]={config.HB_ORDER} StatusLevel=2 FundOversample=2 MaxIters=100 \\
-Restart=no UseAllSS_Freqs=yes SweepVar="RFpower" SweepPlan="Plan_Pswp" OutputPlan="HB1_Output"
-
-#uselib "CGH40_r6" , "CGH40010F_r6_CGH40_r6"
-"CGH40010F_r6_CGH40_r6":X1 N_gate N_drain 0 0 tcase=25 crth=5.0
-
-Port:PORT1 N_rf_in 0 Num=1 Z=50 P[1]=dbmtow(RFpower) Freq[1]=RFfreq Noise=no
-Short:I_input N_rf_in N_in_probe Mode=0 SaveCurrent=yes
-C:C_in_block N_in_probe N_in_match C=1.0 uF
-
-; 宽带自适应栅极激励匹配网络 (C_shunt, L_series)
-C:C_in_shunt N_in_match 0 C={c_in_pf:.6f} pF
-L:L_in_series N_in_match N_gate L={l_in_nh:.6f} nH R=1e-12 Ohm
-
-V_Source:SRC_VGS Vs_low 0 Type="V_DC" Vdc=Vlow SaveCurrent=1
-Short:Is_low Vs_low N_gate_choke Mode=0 SaveCurrent=yes
-L:L_gate_choke N_gate_choke N_gate L=1.0 uH
-
-V_Source:SRC_VDS Vs_high 0 Type="V_DC" Vdc=Vhigh SaveCurrent=1
-Short:Is_high Vs_high N_drain_choke Mode=0 SaveCurrent=yes
-L:L_drain_choke N_drain_choke N_drain L=1.0 uH
-
-C:C_out_block N_drain N_load_probe C=1.0 uF
-Short:Iload N_load_probe Vload Mode=0 SaveCurrent=yes
-
-; --- 基波负载 Z(f0) = ({r_f0:.2f} + j{x_f0:.2f}) Ohm ---
-{fund_block}
-
-; --- 二次谐波终端隔离线 (λ/4 @ f0 => f0 隔离 / 2f0 复现) ---
-TLIN:TL_harm_iso N_load_probe N_harm Z=50.0 E=90.0 F={freq:.4f} GHz
-
-; --- 二次谐波终端 Z(2f0) = ({r_h:.2f} + j{x_h:.2f}) Ohm ---
-{harm_block}
-
-Pdel_W=0.5*real(Vload[1]*conj(Iload.i[1]))
-Pdel_dBm=10*log(Pdel_W)+30
-Pdc=real(Vs_high[0]*Is_high.i[0]+Vs_low[0]*Is_low.i[0])
-P_In_Watts=0.5*real(N_in_probe[1]*conj(I_input.i[1]))
-PAE=max2(100*(Pdel_W-P_In_Watts)/Pdc,0)
-Gain_Transducer=Pdel_dBm-RFpower
-"""
-        return netlist
+        """Preserve the fundamental termination while scanning only harmonic 2."""
+        return self.build_netlist(r_f0, x_f0, run_id, f0_ghz,
+                                  harmonic_overrides={2: complex(r_h, x_h)})
 
     def simulate_harmonic_point(self, r_h: float, x_h: float, r_f0: float, x_f0: float,
                                 idx: int = 0, f0_ghz: Optional[float] = None) -> LoadPullPointResult:
-        """
-        扫描一个二次谐波终端点 (基波负载固定为 Z_opt(f0))。
-        返回结果的 r_load/x_load 字段承载的是谐波终端坐标, 便于复用同一套扫描统计。
-        """
-        freq = f0_ghz if f0_ghz is not None else config.F0_GHZ
-        run_id = f"hlp_{idx}_{abs(int(r_h*100))}_{abs(int(x_h*100))}_{int(freq*100)}"
-        net_content = self.build_harmonic_lp_netlist(r_h, x_h, r_f0, x_f0, run_id, f0_ghz=freq)
-        net_path = os.path.join(self.work_dir, f"{run_id}.net")
-        with open(net_path, "w", encoding="utf-8") as f:
-            f.write(net_content)
+        freq = f0_ghz if f0_ghz is not None else math.sqrt(config.TARGET_BAND[0]*config.TARGET_BAND[1])
+        run = f"hlp_{idx}_{r_h:.6f}_{x_h:.6f}_{freq:.6f}"
+        text = self.build_harmonic_lp_netlist(r_h, x_h, r_f0, x_f0, run, freq)
+        return self._simulate(text, run, r_h, x_h)
 
+    def simulate_point(self, r_load: float, x_load: float, idx: int = 0,
+                       f0_ghz: Optional[float] = None) -> LoadPullPointResult:
+        freq = f0_ghz if f0_ghz is not None else math.sqrt(config.TARGET_BAND[0]*config.TARGET_BAND[1])
+        run = f"lp_{idx}_{r_load:.6f}_{x_load:.6f}_{freq:.6f}"
+        return self._simulate(self.build_netlist(r_load, x_load, run, freq), run, r_load, x_load)
+
+    def _simulate(self, text, run, r, x):
+        from pathlib import Path
+        work = Path(self.work_dir)
+        net, dataset = work/(run+'.net'), work/(run+'.ds')
+        net.write_text(text, encoding='utf8')
+        dataset.unlink(missing_ok=True)
         ensure_license()
+        def failure(message):
+            (work/(run+'.failure.txt')).write_text(message, encoding='utf8')
+            return LoadPullPointResult(r_load=r, x_load=x, success=False,
+                                       error_msg=f'{message}; diagnostics: {work/run}')
         try:
-            proc = subprocess.run(
-                [self.sim_exe, f"{run_id}.net"],
-                cwd=self.work_dir,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                env=self.env,
-                timeout=40
-            )
-            if proc.returncode != 0:
-                return LoadPullPointResult(r_load=r_h, x_load=x_h, success=False,
-                                           error_msg=f"hpeesofsim 失败 (code {proc.returncode})")
-        except Exception as e:
-            return LoadPullPointResult(r_load=r_h, x_load=x_h, success=False, error_msg=str(e))
-
-        ds_path = os.path.join(self.work_dir, f"{run_id}.ds")
-        if not os.path.exists(ds_path):
-            return LoadPullPointResult(r_load=r_h, x_load=x_h, success=False, error_msg="未找到 ds 文件")
-
-        try:
-            ds_proc = subprocess.run(
-                [self.dsdump_exe, ds_path],
-                cwd=self.work_dir,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                env=self.env,
-                timeout=10
-            )
-            ds_out = ds_proc.stdout
-        except Exception as e:
-            return LoadPullPointResult(r_load=r_h, x_load=x_h, success=False, error_msg=str(e))
-
-        res = self._parse_dsdump(ds_out, r_h, x_h)
-
-        try:
-            if os.path.exists(net_path): os.remove(net_path)
-            if os.path.exists(ds_path): os.remove(ds_path)
-        except Exception:
-            pass
-
-        return res
-
-    def simulate_point(self, r_load: float, x_load: float, idx: int = 0, f0_ghz: Optional[float] = None) -> LoadPullPointResult:
-        """执行单个阻抗点的大信号仿真"""
-        freq = f0_ghz if f0_ghz is not None else config.F0_GHZ
-        run_id = f"lp_{idx}_{abs(int(r_load*100))}_{abs(int(x_load*100))}_{int(freq*100)}"
-        net_content = self.build_netlist(r_load, x_load, run_id, f0_ghz=freq)
-        net_path = os.path.join(self.work_dir, f"{run_id}.net")
-        with open(net_path, "w", encoding="utf-8") as f:
-            f.write(net_content)
-
-        ensure_license()
-        try:
-            proc = subprocess.run(
-                [self.sim_exe, f"{run_id}.net"],
-                cwd=self.work_dir,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                env=self.env,
-                timeout=40
-            )
-            if proc.returncode != 0:
-                return LoadPullPointResult(r_load=r_load, x_load=x_load, success=False,
-                                           error_msg=f"hpeesofsim 失败 (code {proc.returncode})")
-        except Exception as e:
-            return LoadPullPointResult(r_load=r_load, x_load=x_load, success=False, error_msg=str(e))
-
-        ds_path = os.path.join(self.work_dir, f"{run_id}.ds")
-        if not os.path.exists(ds_path):
-            return LoadPullPointResult(r_load=r_load, x_load=x_load, success=False, error_msg="未找到 ds 文件")
-
-        try:
-            ds_proc = subprocess.run(
-                [self.dsdump_exe, ds_path],
-                cwd=self.work_dir,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                env=self.env,
-                timeout=10
-            )
-            ds_out = ds_proc.stdout
-        except Exception as e:
-            return LoadPullPointResult(r_load=r_load, x_load=x_load, success=False, error_msg=str(e))
-
-        res = self._parse_dsdump(ds_out, r_load, x_load)
-        
-        # 清理临时文件以节省硬盘
-        try:
-            if os.path.exists(net_path): os.remove(net_path)
-            if os.path.exists(ds_path): os.remove(ds_path)
-        except Exception:
-            pass
-
-        return res
+            proc = subprocess.run([self.sim_exe, net.name], cwd=work, env=self.env,
+                capture_output=True, text=True, encoding='utf8', errors='replace', timeout=60)
+            if proc.returncode:
+                (work/(run+'.stdout.txt')).write_text(proc.stdout, encoding='utf8')
+                (work/(run+'.stderr.txt')).write_text(proc.stderr, encoding='utf8')
+            check_solver_license(proc.returncode, proc.stdout, proc.stderr)
+            if proc.returncode: return failure(f'hpeesofsim exit={proc.returncode}: '+proc.stdout+proc.stderr)
+            if not dataset.is_file(): return failure('ADS did not create dataset')
+            dump = subprocess.run([self.dsdump_exe, str(dataset)], cwd=work, env=self.env,
+                capture_output=True, text=True, encoding='utf8', errors='replace', timeout=30)
+            if dump.returncode: return failure('dsdump failed: '+dump.stdout+dump.stderr)
+            result = self._parse_dsdump(dump.stdout, r, x)
+            if not result.success:
+                (work/(run+'.dump.txt')).write_text(dump.stdout, encoding='utf8')
+                return failure(result.error_msg)
+            net.unlink(missing_ok=True)
+            dataset.unlink(missing_ok=True)
+            return result
+        except ADSLicenseError:
+            raise
+        except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+            return failure(str(exc))
 
     def _parse_dsdump(self, ds_out: str, r_load: float, x_load: float) -> LoadPullPointResult:
         """从 dsdump 的 HB1.HB1.HB vectorset 中提取完整频域复数 V/I 并准确计算非线性指标"""

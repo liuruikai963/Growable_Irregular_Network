@@ -1,0 +1,60 @@
+{
+  "scope": "six optimized MLINs and physical T junctions; no component pads/SMA/internal package",
+  "corner_style": "stepped",
+  "hfss_version": "2023.1",
+  "pin_dbm": 30.0,
+  "input_sha256": "a1c80065cee55f67a6398a05d49583c6bbfa48dea12a5ceb440e7c595d463700",
+  "output_sha256": "08f2a70ea999f42fac6e20e4d506b684a38b4130a6a48678dfe278bba43673a2",
+  "ports": [
+    {
+      "role": "in",
+      "net": "net_N_src",
+      "x": 0.0,
+      "y": 0,
+      "width": 7.594318,
+      "axis": "X"
+    },
+    {
+      "role": "in",
+      "net": "net_N_stab",
+      "x": 5.719068,
+      "y": 0,
+      "width": 2.511099,
+      "axis": "X"
+    },
+    {
+      "role": "in",
+      "net": "N_P3",
+      "x": 5.258621,
+      "y": 16.1391295,
+      "width": 0.920894,
+      "axis": "Y"
+    },
+    {
+      "role": "out",
+      "net": "N_P1",
+      "x": 13.719068,
+      "y": 0,
+      "width": 2.151119,
+      "axis": "X"
+    },
+    {
+      "role": "out",
+      "net": "net_N_rf",
+      "x": 22.445483000000003,
+      "y": 0,
+      "width": 5.000152,
+      "axis": "X"
+    },
+    {
+      "role": "out",
+      "net": "N_P3",
+      "x": 14.4985185,
+      "y": 13.0063595,
+      "width": 1.558901,
+      "axis": "Y"
+    }
+  ],
+  "lumped_elements": "unchanged ADS capacitors and stability RC",
+  "bias_boundary": "same ideal voltage-source RF short at feed terminals as original ADS baseline"
+}

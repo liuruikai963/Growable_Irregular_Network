@@ -1,0 +1,14 @@
+ 
+Ansys Electronics Desktop Version 2023.1.0, Build: 2022-11-20 22:10:41
+Location: D:\study\scientific research\HFSS\AnsysEM\v231\Win64\ansysedt.exe
+Batch Script: D:/study/research/project/HFSS/Growable_Irregular_Network/experiments/fixed_two_trunk_cma/hfss_validation/hfss_20261022_231910/solve_full_board.py
+Starting Batch Run: 11:19:14 下午  10月 22, 2026
+Running as user: Wizard\27277
+Temp directory: E:\tmp
+Project directory: C:\Users\27277\Documents\Ansoft
+[error] Project:Project1, Design:Full_PA_Board (Hybrid Modal Network), Script macro error: An object that is assigned the zero-conductivity material 'vacuum' must have 'Solve Inside' enabled.
+ (11:19:44 下午  10月 22, 2026)
+[error] Error in command execution
+[error] Exception: CreateRectangle(Structured Array argParameters, Structured Array argAttributes) -> string(IronPython.Runtime.List,IronPython.Runtime.List) - call failed. Logs or message window might have more details
+In file "D:/study/research/project/HFSS/Growable_Irregular_Network/experiments/fixed_two_trunk_cma/hfss_validation/hfss_20261022_231910/solve_full_board.py", line 49 ---- While executing script: D:/study/research/project/HFSS/Growable_Irregular_Network/experiments/fixed_two_trunk_cma/hfss_validation/hfss_20261022_231910/solve_full_board.py
+Stopping Batch Run: 11:19:44 下午  10月 22, 2026

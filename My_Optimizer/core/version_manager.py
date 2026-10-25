@@ -12,6 +12,61 @@ import json
 from datetime import datetime
 from typing import Tuple, Optional, Dict, Any
 
+
+def result_fingerprint(netlists):
+    """Fingerprint source code, operating conditions, targets and exact network files."""
+    import hashlib
+    from pathlib import Path
+    import config
+    root=Path(__file__).resolve().parents[1]
+    files=list((root/'core').glob('*.py'))+list(root.glob('pipeline*.py'))+[root/'config.py']
+    files+=[root/'core/broadband_zopt_trajectory.json']
+    if any('input' in Path(p).name for p in netlists): files.append(root/'core/broadband_gate_z_trajectory.json')
+    files+=list((root/'load_pull').glob('*.py'))+list((root/'common').glob('*.py'))
+    files.append(Path(config.CGH40_LIB_PATH))
+    source=hashlib.sha256()
+    for path in sorted(files):
+        source.update(str(path.relative_to(root) if path.is_relative_to(root) else path).encode());source.update(path.read_bytes())
+    return dict(schema=2,source_sha256=source.hexdigest(),freqs_ghz=list(config.target_freqs()),
+        pin_dbm=config.PIN_DBM,vds=config.VDS_VOLTAGE,vgs=config.VGS_VOLTAGE,
+        netlists={str(Path(p).resolve()):hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in netlists})
+
+
+def finish_result(summary,networks,goals):
+    """Completion is independent of performance; invalid solver/geometry never completes."""
+    from pathlib import Path
+    from board_geometry import network_layout
+    import hashlib
+    geometries={}
+    for role,path in networks:
+        layout=network_layout(Path(path).read_text(encoding='utf8'),role)
+        geometries[role]=hashlib.sha256(b''.join(p.wkb for p in layout['polygons'])).hexdigest()
+    checks=[]
+    for name,value,operator,threshold,kind in goals:
+        if not isinstance(value,(int,float)) or not __import__('math').isfinite(value):
+            raise ValueError(f'{name}: 非有限指标')
+        passed=value<=threshold if operator=='<=' else value>=threshold
+        checks.append(dict(metric=name,value=value,operator=operator,threshold=threshold,passed=passed,kind=kind))
+    summary.update(geometry_sha256=geometries,state='DONE',execution_complete=True,solver_valid=True,geometry_valid=True,
+        performance_pass=all(c['passed'] for c in checks),acceptance=checks,
+        unmet_requirements=[c['metric'] for c in checks if not c['passed']],
+        provenance=result_fingerprint([p for _,p in networks]),
+        averaging='trapezoidal_integral_over_frequency_span',
+        power_reference=dict(pae='net_RF_power_accepted_at_PA_input',gain='Pout_minus_available_Pin',
+            drive='fixed_available_input_power; no_saturation_or_optimal_drive_claim'))
+    return summary
+
+
+def reusable_result(summary):
+    """Reject legacy/stale summaries, including changed upstream networks and code."""
+    p=summary.get('provenance',{})
+    try:
+        return (summary.get('state')=='DONE' and summary.get('solver_valid') is True
+            and summary.get('geometry_valid') is True and bool(p.get('netlists'))
+            and p==result_fingerprint(p['netlists']))
+    except (OSError,ValueError):
+        return False
+
 _CN_DIGITS = "零一二三四五六七八九"
 
 

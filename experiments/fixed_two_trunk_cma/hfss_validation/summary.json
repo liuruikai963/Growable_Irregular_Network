@@ -1,0 +1,180 @@
+{
+  "state": "DONE",
+  "scope": "six microstrips and real tees; ideal ADS lumped devices, no component pads",
+  "corner_style": "stepped",
+  "hb_fund_oversample": 1,
+  "sparameter_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\experiments\\fixed_two_trunk_cma\\hfss_validation\\hfss_20261022_232020\\Full_PA_Board.s6p",
+  "hfss_qc": {
+    "freq_min_ghz": 2.6,
+    "freq_max_ghz": 20.0,
+    "points": 349,
+    "max_singular_value": 0.9988303142336994,
+    "reciprocity_error": 4.5270585029638317e-13
+  },
+  "mesh": {
+    "valid": true,
+    "records": [
+      {
+        "file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\experiments\\fixed_two_trunk_cma\\hfss_validation\\hfss_20261022_232020\\Full_PA_Board.aedtresults\\Full_PA_Board.results\\DV35_S32_V0.EMConvData",
+        "converged": true,
+        "delta_s_last": 0.010910322811163557,
+        "delta_s_history": [
+          0.5504615478768298,
+          0.5504615478768298,
+          0.21480049576276525,
+          0.21480049576276525,
+          0.09803787927048609,
+          0.09803787927048609,
+          0.045481184438717,
+          0.045481184438717,
+          0.01714147727118953,
+          0.01714147727118953,
+          0.010910322811163557,
+          0.010910322811163557
+        ]
+      }
+    ]
+  },
+  "points": [
+    {
+      "freq_ghz": 2.6,
+      "pin_available_dbm": 30.0,
+      "pin_delivered_w": 0.5193638956988327,
+      "pae_percent": 62.23749637186644,
+      "pae_available_percent": 60.296692911146735,
+      "pout_dbm": 42.02279993238321,
+      "gain_db": 12.022799932383208,
+      "pdc_w": 24.764800456555935,
+      "de_percent": 64.33468224101945
+    },
+    {
+      "freq_ghz": 2.95,
+      "pin_available_dbm": 30.0,
+      "pin_delivered_w": 0.6233897469645964,
+      "pae_percent": 61.18408250781384,
+      "pae_available_percent": 59.613218259552525,
+      "pout_dbm": 41.844671345990605,
+      "gain_db": 11.844671345990605,
+      "pdc_w": 23.974716685559986,
+      "de_percent": 63.784279019583536
+    },
+    {
+      "freq_ghz": 3.3,
+      "pin_available_dbm": 30.0,
+      "pin_delivered_w": 0.6543640608344035,
+      "pae_percent": 63.55154703314997,
+      "pae_available_percent": 61.91345856497224,
+      "pout_dbm": 41.48099972140718,
+      "gain_db": 11.48099972140718,
+      "pdc_w": 21.099955581159403,
+      "de_percent": 66.6528050349379
+    },
+    {
+      "freq_ghz": 3.65,
+      "pin_available_dbm": 30.0,
+      "pin_delivered_w": 0.5338321560270298,
+      "pae_percent": 63.87086846095098,
+      "pae_available_percent": 61.15896112386872,
+      "pout_dbm": 40.61189328288439,
+      "gain_db": 10.611893282884388,
+      "pdc_w": 17.189667124634195,
+      "de_percent": 66.97640943598245
+    },
+    {
+      "freq_ghz": 4.0,
+      "pin_available_dbm": 30.0,
+      "pin_delivered_w": 0.3598636709823584,
+      "pae_percent": 53.16636473948848,
+      "pae_available_percent": 48.64546324187555,
+      "pout_dbm": 38.969639638388585,
+      "gain_db": 8.969639638388585,
+      "pdc_w": 14.159484106336723,
+      "de_percent": 55.70786744029176
+    }
+  ],
+  "pae_weighted": 61.57710713939807,
+  "pae_min": 53.16636473948848,
+  "pout_min": 38.969639638388585,
+  "gain_min": 8.969639638388585,
+  "original_ads": {
+    "loss": -66.65077681901727,
+    "score": 66.65077681901727,
+    "pae_weighted": 60.91414506225397,
+    "pae_min": 59.17248924202036,
+    "pae_max": 64.746630598726,
+    "pout_min": 40.60997377260728,
+    "gain_min": 10.609973772607283,
+    "passes_power_gain": true,
+    "points": [
+      {
+        "freq_ghz": 2.6,
+        "pin_available_dbm": 30.0,
+        "pin_delivered_w": 0.4304957577587256,
+        "pout_dbm": 41.601609951727795,
+        "gain_db": 11.601609951727795,
+        "pdc_w": 23.463978632694058,
+        "pae_percent": 59.79063261753242,
+        "pae_available_percent": 57.36348992721415,
+        "de_percent": 61.62534174550139,
+        "zh2_ohm": 27.89852089936948,
+        "waveform_overlap": 0.12614691583830726
+      },
+      {
+        "freq_ghz": 2.95,
+        "pin_available_dbm": 30.0,
+        "pin_delivered_w": 0.5089088787946334,
+        "pout_dbm": 41.69375249296261,
+        "gain_db": 11.69375249296261,
+        "pdc_w": 24.068511482208375,
+        "pae_percent": 59.251328110270954,
+        "pae_available_percent": 57.21093969003822,
+        "de_percent": 61.365745859664486,
+        "zh2_ohm": 40.451661084885494,
+        "waveform_overlap": 0.12545078659166464
+      },
+      {
+        "freq_ghz": 3.3,
+        "pin_available_dbm": 30.0,
+        "pin_delivered_w": 0.5990605343190367,
+        "pout_dbm": 41.56568194812254,
+        "gain_db": 11.565681948122538,
+        "pdc_w": 23.22290046187239,
+        "pae_percent": 59.17248924202036,
+        "pae_available_percent": 57.44600608226506,
+        "de_percent": 61.75210041204876,
+        "zh2_ohm": 20.02346941405613,
+        "waveform_overlap": 0.1354022102614504
+      },
+      {
+        "freq_ghz": 3.65,
+        "pin_available_dbm": 30.0,
+        "pin_delivered_w": 0.6412469589610161,
+        "pout_dbm": 41.527827750853646,
+        "gain_db": 11.527827750853646,
+        "pdc_w": 20.96623156734025,
+        "pae_percent": 64.746630598726,
+        "pae_available_percent": 63.03553130133092,
+        "de_percent": 67.80510563703429,
+        "zh2_ohm": 6.527869786212412,
+        "waveform_overlap": 0.15527007148279515
+      },
+      {
+        "freq_ghz": 4.0,
+        "pin_available_dbm": 30.0,
+        "pin_delivered_w": 0.5564323368755382,
+        "pout_dbm": 40.60997377260728,
+        "gain_db": 10.609973772607283,
+        "pdc_w": 17.899983542239166,
+        "pae_percent": 61.181631978464715,
+        "pae_available_percent": 58.70359806252417,
+        "de_percent": 64.29019537776901,
+        "zh2_ohm": 22.805029187946058,
+        "waveform_overlap": 0.18450360513443595
+      }
+    ]
+  },
+  "input_sha256": "a1c80065cee55f67a6398a05d49583c6bbfa48dea12a5ceb440e7c595d463700",
+  "output_sha256": "08f2a70ea999f42fac6e20e4d506b684a38b4130a6a48678dfe278bba43673a2",
+  "pae_delta_pp": 0.6629620771441012,
+  "passes_power_gain": false
+}

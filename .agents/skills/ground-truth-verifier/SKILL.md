@@ -37,7 +37,7 @@ description: Penetrate upstream summary hallucinations, enforce zero-trust on LL
 | **输出网络冠军血统与拓扑** | `My_Optimizer/results/01_output_network/best_3port_circuit.net` | 头部 `; Lineage:`、`; Origin Action:` 及元件列表 `MLIN:` 数量 |
 | **输出网络指标汇总** | `My_Optimizer/results/01_output_network/output_summary.json` | `"champion_lineage"`、`"pae_weighted"`、`"pae_band_min"` |
 | **输入网络冠军与指标** | `My_Optimizer/results/02_input_network/best_input_2port_circuit.net` | 头部注释与 S 参数指标 |
-| **当前基准与对标大表** | `research/对照与评价矩阵.md` | 四行体系真实数值（学长基准、滑铁卢对标、当前最新版） |
+| **当前基准与对标大表** | `docs/research/对照与评价矩阵.md` | 四行体系真实数值（学长基准、滑铁卢对标、当前最新版） |
 | **算法全局工况参数** | `My_Optimizer/core/config.py` | `TARGET_BAND`、`PIN_DBM`、`VDS`、`VGS` |
 
 ### 3. 物理拓扑指纹自校验机制 (Physical Topology Fingerprinting)

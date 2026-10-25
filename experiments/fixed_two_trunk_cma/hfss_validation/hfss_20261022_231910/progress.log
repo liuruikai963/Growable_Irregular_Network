@@ -1,0 +1,10 @@
+2026-10-22 23:19:29 Desktop initialized
+2026-10-22 23:19:44 Substrate/ground created
+2026-10-22 23:19:44 Copper created; assigning ports
+2026-10-22 23:19:44 ERROR: Traceback (most recent call last):
+  File "D:/study/research/project/HFSS/Growable_Irregular_Network/experiments/fixed_two_trunk_cma/hfss_validation/hfss_20261022_231910/solve_full_board.py", line 76, in <module>
+    if p["axis"]=="X": rectangle(name,x,y-w/2,0,w,H,"X")
+  File "D:/study/research/project/HFSS/Growable_Irregular_Network/experiments/fixed_two_trunk_cma/hfss_validation/hfss_20261022_231910/solve_full_board.py", line 49, in rectangle
+    editor.CreateRectangle(["NAME:RectangleParameters","IsCovered:=",True,"XStart:=",str(x)+"mm","YStart:=",str(y)+"mm",
+Exception: CreateRectangle(Structured Array argParameters, Structured Array argAttributes) -> string(IronPython.Runtime.List,IronPython.Runtime.List) - call failed. Logs or message window might have more details
+

@@ -74,13 +74,8 @@ MIN_GAIN_REQUIRED_DB = 10.5         # 最小增益硬门限 (dB): 工业底线 G
 POUT_MIN_FLOOR = PIN_DBM + MIN_GAIN_REQUIRED_DB  # 额定输出功率下限（dBm）：动态联动底线（30.0 + 10.5 = 40.5 dBm）
 
 # ======================================================================
-# 2.5 阶段二大信号 HB 仿真动态目标 (微波级联折减机制 · 破局点三)
+# 2.5 输入网物理骨架初值
 # ======================================================================
-IN_HB_GAIN_TARGET_DB = 13.5         # 整机加权增益目标 (dB, 考虑前级约 1dB 客观插损)
-IN_HB_GAIN_FLOOR_DB = 11.5          # 带内最恶劣频点增益底线 (dB)
-IN_HB_PAE_TARGET = 56.0             # 整机加权 PAE 目标 (%, 物理折减后健康合理区间)
-IN_HB_GAIN_FLATNESS_MAX_DB = 1.0    # 带内增益起伏最大跨度 (dB)
-IN_HB_POUT_FLOOR_DBM = PIN_DBM + MIN_GAIN_REQUIRED_DB  # 功率底线动态联动 (30.0 + 10.5 = 40.5 dBm)
 IN_LAMBDA4_BIAS_W_MM = 0.6          # 栅偏置 λ/4 高阻线宽度 (mm)
 IN_LAMBDA4_BIAS_L_MM = 15.4         # 栅偏置 λ/4 线初始长度 (mm, 对应基波中心 λg0/4)
 
@@ -93,12 +88,11 @@ ELITE_COUNT = 3           # 精英保留数量
 MUTATION_RATE = 0.85      # 变异概率
 
 # ======================================================================
-# 4. 阶段一输出网络物理上限自动锚定参数 (学术终极方案: 理论推导驱动)
+# 4. 阶段一输出网络搜索参考目标 (经验预算，不是物理上下界)
 # ======================================================================
-PASSIVE_IL_EST_DB = 0.35            # 微带匹配网络预估无源插入损耗 (dB, 对应 Rogers 4350B 导体与介质损耗，产生 ~0.922 效率折减)
-TARGET_H2_MAX_OHM = 10.0            # 带外 2f0 谐波最大允许阻抗 (Ω, Class-F 近无损纯虚短路陷阱)
+TARGET_H2_MAX_OHM = 10.0            # 带外 2f0 谐波阻抗参考目标 (Ω；教科书初值，未做谐波load-pull)
 TARGET_WAVEFORM_OVERLAP = 0.185     # 时域波形归一化重叠度达标线
-MAX_TRUNK_SECTIONS = 4              # 输出主干最大阶梯探索节数上限 (默认探索至 4 节主干)
+MAX_TRUNK_SECTIONS = 5              # 搜索预算上限，允许少于此数的网络胜出
 
 # ======================================================================
 # 5. 阶段二输入网络设计门限与基准约束 (参数化单一事实源注入 · 拒斥硬编码 · 版本二十一 #36)
@@ -109,42 +103,19 @@ IN_S21_TARGET_DB = -0.50               # 理想输入微带主通路插损基准
 IN_S21_FLATNESS_MAX_DB = 0.50          # 带内传输起伏平坦度门限 (dB)
 IN_S31_ISOLATION_MIN_DB = -25.0        # 栅偏置端口射频隔离度底线 (dB)
 IN_STABILITY_K_MIN = 1.0               # 低频绝对稳定门限
-IN_PASSIVE_IL_EST_DB = 1.75            # 包含 3Ω 稳定对与级联微带的整机输入插损基准 (dB)
 
-# 输入微带工艺与几何 DRC 边界 (mm)
-INPUT_TL_W_MIN_MM = 0.35               # 最小微带宽度 (PCB 加工物理下限)
-INPUT_TL_W_MAX_MM = 8.00               # 最大微带宽度 (健康物理单模上限，彻底根除 14.5mm 断崖)
-INPUT_TL_L_MIN_MM = 0.50               # 最小微带长度
-INPUT_TL_L_MAX_MM = 35.00              # 最大单段微带长度
-INPUT_TOTAL_LEN_MAX_MM = 120.0         # 全网微带总长度物理上限
+# 全阶段共同工艺下限与数值精度；0.35 mm 是当前设计工艺输入，待厂家确认。
+TL_MIN_WIDTH_MM = 0.35
+TL_DIMENSION_RESOLUTION_MM = 1e-6  # 网表保留6位小数；不是物理最短线长
+TL_SEARCH_RELATIVE_SPAN = 0.50     # 围绕各自初值±50%，属于搜索预算而非物理上限
+CO_TUNE_INITIAL_RELATIVE_STEP = 0.10
 
-# 综合损失归一化缩放因子与惩罚权重
-IN_SCALE_S11_MEAN = 8.0                # 平均 S11 归一化分母
-IN_SCALE_S11_WORST = 4.0               # 最劣 S11 归一化分母
-IN_SCALE_S21_TRANS = 0.30              # 传输插损归一化分母
-IN_SCALE_S21_FLAT = 0.40               # 平坦度归一化分母
-IN_SCALE_S31_ISO = 5.0                 # 隔离度归一化分母
-IN_WEIGHT_REFL_WORST = 2.0             # 最差反射点惩罚权重
-IN_WEIGHT_TRANS = 3.0                  # 传输插损惩罚权重
-IN_WEIGHT_FLAT = 2.0                   # 平坦度起伏惩罚权重
-IN_WEIGHT_ISO = 1.0                    # 偏置隔离惩罚权重
-IN_WEIGHT_STAB = 100.0                 # 绝对稳定性一票否决权重
 
 # ======================================================================
-# 6. 阶段三双网合体双轨微调对标设置 (参数化单一事实源注入 · 拒斥硬编码 · 版本二十一 #40)
+# 6. 阶段三双网CMA微调设置 (参数化单一事实源注入 · 拒斥硬编码 · 版本二十一 #40)
 # ======================================================================
-CO_TUNE_METHOD = "cmaes"           # 阶段三默认微调算法: "cmaes" (默认推荐 · 顶刊 CMA-ES 连续协方差协同微调) | "lamarck" | "dual_track"
-CO_TUNE_ENABLE_LAMARCK = False     # 是否启用拉马克微调 (遵照决策默认禁用拉马克，全流程锁定 CMA-ES)
 CO_TUNE_TARGET_PAE = 65.0          # PAE 期望目标门限 (%)
-CO_TUNE_POUT_FLOOR_DBM = 39.50     # 10W 管芯最低饱和功率底线门禁 (dBm)
-CO_TUNE_MIN_GAIN_DB = 8.50         # 大信号深饱和增益安全底线 (dB)
-CO_TUNE_WEIGHT_GAIN = 0.50         # 双核目标函数中 Gain 权重系数
-CO_TUNE_TL_W_MIN_MM = 0.45         # 全网微带微调宽度下限 (PCB 可加工性)
-CO_TUNE_TL_W_MAX_MM = 14.50        # 全网微带微调宽度上限 (单模传输极限)
-CO_TUNE_TL_L_MIN_MM = 0.50         # 全网微带微调长度下限 (mm)
-CO_TUNE_TL_L_MAX_MM = 15.00        # 全网微带微调长度上限 (mm)
 CO_TUNE_CMAES_MAX_ITERS = 30       # CMA-ES 赛道最大迭代代数
-CO_TUNE_LAMARCK_ROUNDS = 6         # 物理拉马克微调最大轮次 (纯粗调架构定稿 6 轮)
 
 # ======================================================================
 # 7. 阶段四 CSTL 连续不规则微带微观转化与 HFSS 3D 全波验证设置 (参数驱动 · 拒斥硬编码)
@@ -173,5 +144,52 @@ FILLET_RADIUS_MAIN_MAX_MM = 0.30    # 主干阶梯倒圆角半径上限 (mm, 与
 FILLET_RADIUS_BRANCH_MAX_MM = 0.12  # 偏置与调谐支节 T 型接头倒圆角上限 (mm, 严格不超过细线线宽 20%)
 FILLET_CAP_COMP_DL_MM = 0.12        # 削角过余电容微缩自适应长度微补 (mm, 恢复高频相移与谐振匹配)
 EM_CSTL_FOURIER_ORDER = 2           # CSTL 傅里叶平滑微观阶数 (m=2)
-EM_EXE_PATH = r"D:\study\scientific research\HFSS\AnsysEM21.1\Win64\ansysedt.exe"
 
+
+# 版本28：频点、扫描、数值综合及接头/版图契约
+TARGET_FREQ_COUNT = 5  # 负责人最新决定：阶段评价统一使用5个频点
+ADS_LICENSE_SPEC = r"27009@127.0.0.1;D:\study\scientific research\ADS\license.lic"
+PULL_FINE_STEP_OHM = 0.5
+PULL_REGION_PAE_DROP_PP = 2.0
+SOURCE_PULL_COARSE_STEP_OHM = 4.0
+SOURCE_PULL_RADIUS_OHM = 12.0
+SOURCE_PULL_MAX_EXPANSIONS = 2
+SYNTH_MAX_EVALS = 80
+BIAS_TUNE_MAX_EVALS = 24
+SYNTH_STEP_FRACTIONS = (0.08, 0.04, 0.02)  # 无源区域综合步长；非末端HB轮数/步长
+HB_TUNE_W_STEP_MM = 0.2
+HB_TUNE_L_STEP_MM = 0.4
+HB_PAE_MIN_PERCENT = 50.0  # 沿用已有最低PAE考核线；低于此线优先减小缺口
+HB_COMPARE_TOL = 1e-6  # 软件比较容差，不代表HB截断误差或物理精度
+HB_FUND_OVERSAMPLE = 2  # pull、单网和双网 HB 使用同一数值精度设置
+STUB_INITIAL_CDS_PF = 1.30  # 近似寄生补偿初值，尚非当前器件内部参数识别结果
+STUB_INITIAL_LBOND_NH = 0.20
+STUB_INITIAL_PARASITIC_REFERENCE = 'unverified_package_equivalent_seed'
+IDEAL_SOURCE_REFERENCE = 'biased_small_signal_conjugate_seed'
+IDEAL_SOURCE_HARMONICS_OHM = {k: 50+0j for k in range(2, HB_ORDER+1)}
+IDEAL_LOAD_HARMONICS_OHM = {k: 50+0j for k in range(2, HB_ORDER+1)}
+IDEAL_TUNER_SOURCE_PROVENANCE = ('biased device/RC S11, drain 50ohm, initial condition only; '
+                                 'not nonlinear optimum')
+JUNCTION_MODEL = "MTEE_ADS"
+JUNCTION_CLEARANCE_MM = 0.05  # 制造/连接裕量，可按工艺修改
+COPPER_MIN_CLEARANCE_MM = JUNCTION_CLEARANCE_MM  # 暂定仿真设计间距，待板厂确认
+COPPER_CLEARANCE_REFERENCE = 'provisional_design_input_not_fabricator_rule'
+GEOMETRY_BACKTRACK_STEPS = 12  # 搜索预算；不定义物理尺寸上限
+CO_TUNE_GEOMETRY_RETRIES = 4
+JUNCTION_VALIDATE_TO_GHZ = TARGET_BAND[1] * HB_ORDER
+EM_VERSION = "2023.1"
+EM_EXE_PATH = r"D:\study\scientific research\HFSS\AnsysEM\v231\Win64\ansysedt.exe"
+EM_DEVICE_GAP_MM = 8.0  # 临时器件接口间距，非最终加工尺寸
+EM_PAD_LENGTH_MM = 0.6
+EM_PAD_WIDTH_MM = 0.6
+EM_PAD_GAP_MM = 0.3
+EM_TIMEOUT_SECONDS = 7200
+
+def target_freqs():
+    lo, hi = map(float, TARGET_BAND)
+    if not 0 < lo < hi <= 5.0:
+        raise ValueError("目标频带须满足 0 < f_min < f_max <= 5 GHz")
+    if TARGET_FREQ_COUNT < 2:
+        raise ValueError("目标频点必须覆盖两个端点")
+    return tuple(round(lo + i * (hi-lo)/(TARGET_FREQ_COUNT-1), 6)
+                 for i in range(TARGET_FREQ_COUNT))

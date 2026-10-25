@@ -5,7 +5,7 @@ pipeline_launch.py —— 四重多尺度多物理协同设计流水线总控 (F
   Layer I: Output Graph Synthesis (输出漏极三端口图拓扑自适应生成) -> results/01_output_network/
   Layer II: Input Graph Synthesis & Pre-Equalization (输入栅极图拓扑生成与正斜率预加重) -> results/02_input_network/
   Layer III: Dual-Network CMA-ES Co-Optimization (双网高维 CMA-ES 非线性协同优化) -> results/03_joint_evaluation/
-  Layer IV: Macro-Micro Co-Design & CSTL Electromagnetic Mapping (宏微协同流线重塑与 3D 全波终验) -> results/04_em_cstl_validation/
+  Layer IV: Macro-Micro Co-Design & CSTL Electromagnetic Mapping (宏微协同流线重塑与 3D 全波终验) -> results/04_em_filleted_validation/
 
 用法:
   python pipeline_launch.py                 # 整链按序运行 (缺哪层补哪层，已完成自动复用)
@@ -19,9 +19,28 @@ import shutil
 import subprocess
 import argparse
 import json
+import traceback
 from datetime import datetime
 
+# Windows重定向时默认可能是GBK；父进程和阶段管道统一UTF-8。
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="backslashreplace", line_buffering=True)
+
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+if CURRENT_DIR not in sys.path:
+    sys.path.insert(0, CURRENT_DIR)
+_core_dir = os.path.join(CURRENT_DIR, "core")
+if _core_dir not in sys.path:
+    sys.path.insert(0, _core_dir)
+
+
+def _write_status(state,stage=None,message=""):
+    path=os.path.join(CURRENT_DIR,"work","v28","pipeline_status.json")
+    os.makedirs(os.path.dirname(path),exist_ok=True)
+    with open(path,"w",encoding="utf8") as handle:
+        json.dump(dict(state=state,stage=stage,message=message,
+            updated_at=datetime.now().isoformat(),version="v28"),handle,ensure_ascii=False,indent=2)
 
 
 # ---------------------------------------------------------------------------
@@ -36,7 +55,8 @@ def _stage1_done() -> bool:
         import config
         with open(summary, "r", encoding="utf-8") as f:
             d = json.load(f)
-        if d.get("state") != "DONE":
+        from version_manager import reusable_result
+        if not reusable_result(d):
             return False
         # 严格检查频段一致性
         pts = d.get("point_details", [])
@@ -52,13 +72,14 @@ def _stage1_done() -> bool:
 def _stage2_done() -> bool:
     summary = os.path.join(CURRENT_DIR, "results", "02_input_network", "input_summary.json")
     net1 = os.path.join(CURRENT_DIR, "results", "02_input_network", "best_input_circuit.net")
-    net2 = os.path.join(CURRENT_DIR, "results", "02_input_network", "best_input_network.net")
-    if not (os.path.exists(summary) and (os.path.exists(net1) or os.path.exists(net2))):
+    if not (os.path.exists(summary) and os.path.exists(net1)):
         return False
     try:
         import config
         with open(summary, "r", encoding="utf-8") as f:
             d = json.load(f)
+        from version_manager import reusable_result
+        if not reusable_result(d): return False
         band = d.get("metadata", {}).get("target_band_ghz", [])
         if band and (abs(band[0] - config.TARGET_BAND[0]) > 0.01 or abs(band[1] - config.TARGET_BAND[1]) > 0.01):
             return False
@@ -76,6 +97,8 @@ def _stage3_done() -> bool:
         with open(summary, "r", encoding="utf-8") as f:
             d = json.load(f)
         freqs = d.get("freqs_ghz", [])
+        from version_manager import reusable_result
+        if d.get("version") != "v28" or not reusable_result(d): return False
         if freqs and (abs(freqs[0] - config.TARGET_BAND[0]) > 0.01 or abs(freqs[-1] - config.TARGET_BAND[1]) > 0.01):
             return False
         return True
@@ -83,51 +106,28 @@ def _stage3_done() -> bool:
         return False
 
 
-def clean_runs_workspace(preserve_subdirs: list = None):
-    """
-    工作区前置重置逻辑 (Workspace Sanitation · 自动清除旧版本临时仿真缓存):
-    在启动新版本训练或重跑时，自动清空 runs 目录下的旧临时网表 (.net)、数据包 (.net_data, .ds) 与临时碎片，
-    保持仿真环境 100% 纯净，避免跨版本历史垃圾堆积。
-    """
-    runs_dir = os.path.join(CURRENT_DIR, "runs")
-    if not os.path.exists(runs_dir):
-        os.makedirs(runs_dir, exist_ok=True)
-        return
-
-    if preserve_subdirs is None:
-        preserve_subdirs = ["hfss_workspace"]
-
-    count_files = 0
-    count_dirs = 0
-    for item in os.listdir(runs_dir):
-        if item in preserve_subdirs:
-            continue
-        p = os.path.join(runs_dir, item)
-        try:
-            if os.path.isdir(p):
-                shutil.rmtree(p, ignore_errors=True)
-                count_dirs += 1
-            else:
-                os.remove(p)
-                count_files += 1
-        except Exception:
-            pass
-    if count_files > 0 or count_dirs > 0:
-        print(f"  [工作区重置] 已自动清空 runs 旧临时缓存: {count_files} 个文件, {count_dirs} 个临时数据目录。")
-
-
 def _stage4_done() -> bool:
     summary = os.path.join(CURRENT_DIR, "results", "04_em_filleted_validation", "em_filleted_summary.json")
-    s3p = os.path.join(CURRENT_DIR, "results", "04_em_filleted_validation", "Filleted_Stepped_3Port.s3p")
-    if not (os.path.exists(summary) and os.path.exists(s3p)):
+    if not os.path.exists(summary):
         return False
     try:
         import config
         with open(summary, "r", encoding="utf-8") as f:
             d = json.load(f)
         freqs = d.get("freqs_ghz", [])
-        if freqs and (abs(freqs[0] - config.TARGET_BAND[0]) > 0.01 or abs(freqs[-1] - config.TARGET_BAND[1]) > 0.01):
-            return False
+        from version_manager import reusable_result
+        if d.get("version") != "v28" or not reusable_result(d): return False
+        from pathlib import Path
+        import hashlib
+        from pipeline_stage4_em_filleted import stage4_fingerprint,validate_touchstone,validate_convergence,check_hfss_messages
+        stage3=Path(CURRENT_DIR)/'results/03_joint_evaluation'
+        if d.get('geometry_scope')!='output_only_3port' or freqs!=list(config.target_freqs()): return False
+        if d.get('fingerprint')!=stage4_fingerprint(stage3/'best_joint_input_circuit.net',stage3/'best_joint_output_circuit.net'): return False
+        snp=Path(d.get('sparameter_file',''))
+        if snp.suffix.lower()!='.s3p' or not snp.is_file(): return False
+        if d.get('sparameter_sha256')!=hashlib.sha256(snp.read_bytes()).hexdigest(): return False
+        validate_touchstone(snp,3);validate_convergence(snp.parent);check_hfss_messages(snp.parent)
+        if len(d.get('results',[]))!=len(config.target_freqs()): return False
         return True
     except Exception:
         return False
@@ -139,6 +139,7 @@ STAGES = [
         "n": 1,
         "name": "Layer I: Output Graph Synthesis (输出漏极三端口图拓扑自适应生成)",
         "script": "pipeline_stage1_output.py",
+        "summary": "01_output_network/output_summary.json",
         "done": _stage1_done,
         "force": "--force-stage 1"
     },
@@ -146,6 +147,7 @@ STAGES = [
         "n": 2,
         "name": "Layer II: Input Graph Synthesis & Pre-Equalization (输入栅极图拓扑生成与正斜率预加重)",
         "script": "pipeline_stage2_input.py",
+        "summary": "02_input_network/input_summary.json",
         "done": _stage2_done,
         "force": "--force-stage 2"
     },
@@ -153,17 +155,38 @@ STAGES = [
         "n": 3,
         "name": "Layer III: Dual-Network CMA-ES Co-Optimization (双网高维 CMA-ES 非线性协同优化)",
         "script": "pipeline_stage3_joint.py",
+        "summary": "03_joint_evaluation/joint_eval_summary.json",
         "done": _stage3_done,
         "force": "--force-stage 3"
     },
     {
         "n": 4,
-        "name": "Layer IV: Macro-Micro Co-Design & Filleted EM Mapping (宏微协同阶梯与倒圆角 3D 全波终验)",
+        "name": "Layer IV: Output S3P + ADS HB (输出三端口全波与原输入网整机终验)",
         "script": "pipeline_stage4_em_filleted.py",
+        "summary": "04_em_filleted_validation/em_filleted_summary.json",
         "done": _stage4_done,
         "force": "--force-stage 4"
     },
 ]
+
+
+def _license_failure_signature():
+    from license_manager import FAILURE_PATH
+    return FAILURE_PATH.read_bytes() if FAILURE_PATH.is_file() else None
+
+
+def _failure_state(previous, error=None):
+    from license_manager import ADSLicenseError
+    if isinstance(error, ADSLicenseError):
+        return "PAUSED_PRECHECK" if error.kind == "precheck" else "PAUSED_LICENSE"
+    current = _license_failure_signature()
+    if current is not None and current != previous:
+        try:
+            kind = json.loads(current).get("kind", "license")
+            return "PAUSED_PRECHECK" if kind == "precheck" else "PAUSED_LICENSE"
+        except (ValueError, TypeError):
+            pass
+    return "PAUSED"
 
 
 def _run_script(stage: dict, extra_args: list):
@@ -173,10 +196,48 @@ def _run_script(stage: dict, extra_args: list):
     print(f"     命令: {' '.join(cmd)}", flush=True)
     env = dict(os.environ)
     env["PYTHONUNBUFFERED"] = "1"
-    rc = subprocess.call(cmd, cwd=CURRENT_DIR, env=env)
+    env["PYTHONIOENCODING"] = "utf-8:backslashreplace"
+    previous = _license_failure_signature()
+    log_dir = os.path.join(CURRENT_DIR, "work", "v28")
+    os.makedirs(log_dir, exist_ok=True)
+    log_path = os.path.join(log_dir, f"stage{stage['n']}_{datetime.now():%Y%m%d_%H%M%S_%f}.log")
+    from pathlib import Path
+    from version_manager import atomic_write_json
+    summary_path=Path(CURRENT_DIR)/'results'/stage['summary']
+    if summary_path.is_file():
+        Path(log_path).with_suffix('.previous_summary.json').write_bytes(summary_path.read_bytes())
+    atomic_write_json(str(summary_path),dict(state='RUNNING',version='v28',stage=stage['n'],
+        execution_complete=False,solver_valid=False,geometry_valid=None,log=str(log_path)))
+    _write_status("RUNNING",stage["n"],stage["script"])
+    try:
+        with open(log_path, "w", encoding="utf8") as log:
+            log.write(f"command={cmd!r}\ncwd={CURRENT_DIR}\n")
+            with subprocess.Popen(cmd, cwd=CURRENT_DIR, env=env, stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT, text=True, encoding="utf8", errors="strict") as proc:
+                for line in proc.stdout:
+                    print(line, end="", flush=True)
+                    log.write(line)
+                    log.flush()
+                rc = proc.wait()
+    except Exception as exc:
+        with open(log_path, "a", encoding="utf8") as log:
+            log.write(traceback.format_exc())
+        _write_status(_failure_state(previous, exc), stage["n"], f"{exc}; log={log_path}")
+        failed=json.loads(summary_path.read_text(encoding='utf8'))
+        failed.update(state=_failure_state(previous,exc),execution_complete=False,solver_valid=False,error=str(exc))
+        atomic_write_json(str(summary_path),failed)
+        print(f"[PAUSED] 阶段{stage['n']}调用异常，诊断: {log_path}", flush=True)
+        raise
     if rc != 0:
-        print(f"[FATAL] 阶段{stage['n']} 退出码 {rc}, 流水线停滞。", flush=True)
+        _write_status(_failure_state(previous),stage["n"],f"exit={rc}; log={log_path}")
+        failed=json.loads(summary_path.read_text(encoding='utf8'))
+        failed.update(state=_failure_state(previous),execution_complete=False,solver_valid=False,process_exit=rc,log=str(log_path))
+        atomic_write_json(str(summary_path),failed)
+        print(f"[PAUSED] 阶段{stage['n']}退出码 {rc}，停止后续阶段；诊断: {log_path}", flush=True)
         sys.exit(rc)
+    if not stage['done']():
+        _write_status('PAUSED',stage['n'],'子进程结束但结果契约不完整；'+str(summary_path))
+        raise RuntimeError('子进程退出成功不能替代几何、求解与溯源验收')
     print(f"{datetime.now().strftime('%H:%M:%S')} <<< 阶段{stage['n']} 完成", flush=True)
 
 
@@ -205,28 +266,12 @@ def _render_all_pipeline_structures():
         # 2. 渲染输入三端口
         in_net = os.path.abspath(os.path.join(CURRENT_DIR, "results", "02_input_network", "best_input_circuit.net"))
         if not os.path.exists(in_net):
-            in_net = os.path.abspath(os.path.join(CURRENT_DIR, "results", "02_input_network", "best_input_network.net"))
+            in_net = os.path.abspath(os.path.join(CURRENT_DIR, "results", "02_input_network", "best_input_circuit.net"))
         if os.path.exists(in_net):
             in_png = os.path.abspath(os.path.join(CURRENT_DIR, "results", "02_input_network", "best_input_3port_structure.png"))
             renderer.render_from_file(in_net, in_png)
             print(f"  * [输入三端口] 结构图已生成: {in_png}")
 
-        # 3. 刷新 IEEE 三线对标大表与学术雷达图 (并自动同步到 paper_draft)
-        from generate_benchmark_table_image import generate_all_benchmark_figures
-        t_png, r_png = generate_all_benchmark_figures()
-        paper_fig_dirs = [
-            os.path.join(CURRENT_DIR, "..", "paper_draft", "figures"),
-            os.path.join(CURRENT_DIR, "..", "paper_draft", "zh", "figures"),
-            os.path.join(CURRENT_DIR, "..", "paper_draft", "en", "figures")
-        ]
-        for p_dir in paper_fig_dirs:
-            if os.path.exists(p_dir):
-                shutil.copyfile(t_png, os.path.join(p_dir, "fig9_benchmark_table.png"))
-                shutil.copyfile(r_png, os.path.join(p_dir, "Fig10_Radar_Benchmark.png"))
-        print(f"  * [权威对标大表] 已自动生成并同步至手稿: {t_png}")
-        print(f"  * [综合对标雷达图] 已自动生成并同步至手稿: {r_png}")
-
-        print("  [电路结构自动可视化] 双网原理图、物理版图与全套学术对标图纸更新完毕。")
     except Exception as e:
         print(f"  [警告] 自动渲染流水线结构图遇到轻微异常: {e}")
 
@@ -239,11 +284,9 @@ def main():
                     help="强制重跑指定阶段 (无视已完成标记)")
     ap.add_argument("--force-all", action="store_true",
                     help="强制从头完整重跑全部四阶段 (1->2->3->4，无视旧产物)")
-    ap.add_argument("--clean-runs", action="store_true", default=True,
-                    help="自动清空 runs 历史仿真临时缓存 (默认自动开启)")
     ap.add_argument("--skip-target-guard", action="store_true",
                     help="跳过目标真值前置校验 (仅调试用)")
-    ap.add_argument("--version", default=None,
+    ap.add_argument("--version", default="v28",
                     help="显式指定本轮运行的版本号 (缺省自动自增)")
     args = ap.parse_args()
 
@@ -255,12 +298,21 @@ def main():
 {'='*78}"""
     print(banner, flush=True)
 
-    # 自动重置与清理 runs 历史临时缓存
-    if args.clean_runs or args.force_all:
-        clean_runs_workspace()
+    sys.path.insert(0, os.path.join(CURRENT_DIR,"core"))
+    from license_manager import ensure_license, ADSLicenseError
+    try:
+        ensure_license(force_check=True)
+    except Exception as exc:
+        state = "PAUSED_LICENSE" if isinstance(exc, ADSLicenseError) and exc.kind != "precheck" else "PAUSED_PRECHECK"
+        _write_status(state,message=str(exc))
+        print(f"[PAUSED] ADS前置检查未通过，尚未调用求解器：{exc}",flush=True)
+        return 120 if state == "PAUSED_LICENSE" else 2
+
+    _write_status("RUNNING",message="开始目标校验")
 
     # 目标真值前置守卫
     if not args.skip_target_guard:
+        previous = _license_failure_signature()
         try:
             core_dir = os.path.join(CURRENT_DIR, "core")
             if core_dir not in sys.path:
@@ -268,7 +320,11 @@ def main():
             from target_guard import ensure_target
             ensure_target()
         except Exception as e:
-            print(f"[FATAL] 目标真值守卫校验未通过: {e}")
+            log_path = os.path.join(CURRENT_DIR, "work", "v28", "target_guard_failure.log")
+            with open(log_path, "w", encoding="utf8") as log:
+                log.write(traceback.format_exc())
+            _write_status(_failure_state(previous, e),message=f"{e}; log={log_path}")
+            print(f"[PAUSED] 目标真值守卫校验未通过: {e}; 诊断: {log_path}")
             sys.exit(1)
 
     # 阶段过滤与执行
@@ -288,7 +344,9 @@ def main():
 
         _run_script(s, extra)
 
-    # 全链路可视化与对标大表刷新
+    _write_status("DONE",message="所选阶段完成")
+
+    # 全链路结构可视化
     _render_all_pipeline_structures()
 
     print("\n" + "=" * 78)
@@ -297,4 +355,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main() or 0)

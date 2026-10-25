@@ -1,0 +1,447 @@
+##############################################################################
+* Vectorset name: "HB1.HB1.HB"
+* Vectorset number of attributes: 0
+* Independent number of variables: 2
+    0: "RFpower" 0 r
+	number of attributes: 1
+	    "flags" = "type=real indep=yes"
+    1: "freq" 0 r
+	number of attributes: 1
+	    "flags" = "frequency type=real indep=yes mixop=neg"
+* Dependent number of variables: 39
+    0: "Mix[1]" 0 i
+	number of attributes: 1
+	    "flags" = "0	output type=int indep=yes mix=1"
+    1: "N_gate" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    2: "N_drain" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    3: "N_rf_in" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    4: "N_in_probe" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    5: "N_in_mat" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    6: "Vs_low" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    7: "N_gbias_far" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    8: "Vs_high" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    9: "N_vdd_feed" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    10: "N_rf_out" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    11: "N_load_probe" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    12: "Vload" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    13: "EM1" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    14: "EM2" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    15: "EM3" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    16: "EM4" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    17: "EM5" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    18: "EM6" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    19: "IN_EMDC_net_N_src" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    20: "IN_EMDC_net_N_stab" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    21: "DCMID_IN_TL_main_1" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    22: "IN_EMDC_net_N_mid" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    23: "DCMID_IN_TL_main_2" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    24: "DCMID_IN_TL_bias" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    25: "OUT_EMDC_net_N_rf" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    26: "DCMID_OUT_TL_main_1" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    27: "OUT_EMDC_net_N_mid" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    28: "DCMID_OUT_TL_main_2" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    29: "DCMID_OUT_TL_bias" 0 c
+	number of attributes: 2
+	    "flags" = "voltage type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    30: "SRC_VDS.i" 0 c
+	number of attributes: 2
+	    "flags" = "current type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    31: "SRC_VGS.i" 0 c
+	number of attributes: 2
+	    "flags" = "current type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    32: "X1.X2.SRC2.i" 0 c
+	number of attributes: 2
+	    "flags" = "current type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    33: "Iload.i" 0 c
+	number of attributes: 2
+	    "flags" = "current type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    34: "Output_Link.i" 0 c
+	number of attributes: 2
+	    "flags" = "current type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    35: "Is_high.i" 0 c
+	number of attributes: 2
+	    "flags" = "current type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    36: "Is_low.i" 0 c
+	number of attributes: 2
+	    "flags" = "current type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    37: "Input_Link.i" 0 c
+	number of attributes: 2
+	    "flags" = "current type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+    38: "I_input.i" 0 c
+	number of attributes: 2
+	    "flags" = "current type=complex indep=no mixop=conj"
+	    "TraceType" = "Spectral"
+----------
+* Intermediate node name: "DN=2=0"
+* Intermediate node number of attributes: 0
+----------
+* Leaf node name: "DN=2=0,0"
+* Leaf node number of attributes: 0
+* Independent indexing:   0 
+Ivalue 1: "RFpower" = 30
+* Number of dependents: 39
+* Number of points: 6
+0: 0
+0
+(-2.70030692313907, 0)
+(27.996672911941, 0)
+(0, 0)
+(0, 0)
+(0, 0)
+(-2.7, 0)
+(-2.7, 0)
+(28, 0)
+(28, 0)
+(0, 0)
+(0, 0)
+(0, 0)
+(0, 0)
+(0, 0)
+(0, 0)
+(0, 0)
+(0, 0)
+(0, 0)
+(-2.70000081056772, 0)
+(-2.70000081056772, 0)
+(-2.70000081056772, 0)
+(-2.70000081056772, 0)
+(-2.70000081056772, 0)
+(-2.7, 0)
+(27.996672911941, 0)
+(27.996672911941, 0)
+(27.996672911941, 0)
+(27.996672911941, 0)
+(28, 0)
+(-0.884466998495365, 0)
+(-0.000102037523779182, 0)
+(-2.70037370369411e-16, 0)
+(0, 0)
+(0, 0)
+(0.884466998495362, 0)
+(0.000102037523779452, 0)
+(0, 0)
+(0, 0)
+1: 2600000000
+1
+(2.27922683425062, 1.74894565203598)
+(26.1653006855593, 9.83941701001995)
+(6.51576321490569, 5.99363866574473)
+(6.51576321490569, 5.99363866574473)
+(6.51576321490569, 5.99363866574473)
+(0, 0)
+(0, 0)
+(0, 0)
+(0, 0)
+(35.6692930554349, -17.9147174429372)
+(35.6692930554349, -17.9147174429372)
+(35.6692930554349, -17.9147174429372)
+(7.00495153324415, 7.09419401865207)
+(2.69426382874547, 0.549475388045141)
+(-2.11758236813575e-22, 6.61744490042422e-24)
+(26.1653006855593, 9.83941701001995)
+(34.2071310886974, -20.8259709333813)
+(2.27888258758359e-22, 1.39819372915604e-22)
+(7.00495153324415, 7.09419401865207)
+(2.69426382874547, 0.549475388045141)
+(7.00495153324415, 7.09419401865207)
+(3.61111864571975e-18, -3.85185988872398e-18)
+(3.61111864571975e-18, -3.85185988872398e-18)
+(2.69426382874547, 0.549475388045141)
+(34.2071310886974, -20.8259709333813)
+(26.1653006855593, 9.83941701001995)
+(0, 0)
+(0, 0)
+(26.1653006855593, 9.83941701001995)
+(0.0988648284077073, -0.587165041600404)
+(0.0289423054223035, -0.0518112850749611)
+(0.322784770347898, -0.20759296256111)
+(0.713385861108701, -0.358294348858746)
+(0.713385861108705, -0.358294348858748)
+(-0.0988648284077073, 0.587165041600404)
+(-0.0289423054223035, 0.0518112850749611)
+(0.269684735701885, -0.119872773314896)
+(0.269684735701886, -0.119872773314895)
+2: 5200000000
+2
+(-0.170521950229556, -0.251356938617997)
+(-1.39013809582166, 2.1284722480231)
+(-0.314029893785445, 0.501259774090565)
+(-0.314029893785445, 0.501259774090565)
+(-0.314029893785445, 0.501259774090565)
+(0, 0)
+(0, 0)
+(0, 0)
+(0, 0)
+(2.52375283505411, -0.695184915329699)
+(2.52375283505411, -0.695184915329699)
+(2.52375283505411, -0.695184915329699)
+(-0.293574003831691, 0.514075007391738)
+(-0.124739039362951, -0.26720924823527)
+(-6.61744490042422e-24, 3.30872245021211e-24)
+(-1.39013809582166, 2.1284722480231)
+(2.49538306181369, -0.798176643237661)
+(6.46493347498476e-23, -8.50962055163927e-23)
+(-0.293574003831691, 0.514075007391738)
+(-0.124739039362951, -0.26720924823527)
+(-0.293574003831691, 0.514075007391738)
+(4.51389830715758e-20, -6.01853107621011e-20)
+(4.51389830715758e-20, -6.01853107621011e-20)
+(-0.124739039362951, -0.26720924823527)
+(2.49538306181369, -0.798176643237661)
+(-1.39013809582166, 2.1284722480231)
+(0, 0)
+(0, 0)
+(-1.39013809582166, 2.1284722480231)
+(0.0509538622035168, 0.0181553860873365)
+(-0.0043014996137143, 0.00914204984371752)
+(0.0605250224576322, 0.0191338765443831)
+(0.0504750567010825, -0.013903698306594)
+(0.0504750567010827, -0.0139036983065941)
+(-0.0509538622035168, -0.0181553860873365)
+(0.0043014996137143, -0.00914204984371752)
+(0.00628059787570897, -0.0100251954818114)
+(0.00628059787570894, -0.0100251954818113)
+3: 7800000000
+3
+(0.11917159941004, -0.193127178471771)
+(0.607214370084071, -3.99092151248303)
+(-0.124706960460219, 0.0817346566037781)
+(-0.124706960460219, 0.0817346566037781)
+(-0.124706960460219, 0.0817346566037781)
+(0, 0)
+(0, 0)
+(0, 0)
+(0, 0)
+(-0.512711682166586, 1.16513140099953)
+(-0.512711682166586, 1.16513140099953)
+(-0.512711682166586, 1.16513140099953)
+(-0.122483289584935, 0.0851274308251814)
+(0.127528884103477, -0.193520700034977)
+(0, -6.61744490042422e-24)
+(0.607214370084071, -3.99092151248303)
+(-0.481013148522028, 1.17908022127265)
+(-5.82128356084193e-23, 8.49023350603256e-23)
+(-0.122483289584935, 0.0851274308251814)
+(0.127528884103477, -0.193520700034977)
+(-0.122483289584935, 0.0851274308251814)
+(1.01030626040075e-11, -8.82327001216483e-12)
+(1.01030626040075e-11, -8.82327001216483e-12)
+(0.127528884103477, -0.193520700034977)
+(-0.481013148522028, 1.17908022127265)
+(0.607214370084071, -3.99092151248303)
+(0, 0)
+(0, 0)
+(0.607214370084071, -3.99092151248303)
+(0.141110479410602, 0.0169211342657432)
+(0.00126937012836664, 0.000999753799971925)
+(0.060618199488704, 0.0291894662309506)
+(-0.0102542336433318, 0.0233026280199907)
+(-0.0102542336433318, 0.0233026280199908)
+(-0.141110479410602, -0.0169211342657432)
+(-0.00126937012836664, -0.000999753799971925)
+(0.0024941392092044, -0.00163469313207558)
+(0.00249413920920438, -0.00163469313207557)
+4: 10400000000
+4
+(0.316026992198425, 0.182534022861397)
+(-1.78164925296844, 1.51073777991933)
+(-0.145951181104018, -0.110855922398386)
+(-0.145951181104018, -0.110855922398386)
+(-0.145951181104018, -0.110855922398386)
+(0, 0)
+(0, 0)
+(0, 0)
+(0, 0)
+(0.908513074173049, -0.934523510739276)
+(0.908513074173049, -0.934523510739276)
+(0.908513074173049, -0.934523510739276)
+(-0.148213138542571, -0.107877864459565)
+(0.314312571437804, 0.183151096199058)
+(-2.64697796016969e-23, -1.32348898008484e-23)
+(-1.78164925296844, 1.51073777991933)
+(0.88944460799744, -0.953061247485207)
+(2.64863232139479e-21, 8.8930187655576e-21)
+(-0.148213138542571, -0.107877864459565)
+(0.314312571437804, 0.183151096199058)
+(-0.148213138542571, -0.107877864459565)
+(-1.50463276905253e-20, 3.00926553810506e-20)
+(-1.50463276905253e-20, 3.00926553810506e-20)
+(0.314312571437804, 0.183151096199058)
+(0.88944460799744, -0.953061247485207)
+(-1.78164925296844, 1.51073777991933)
+(0, 0)
+(0, 0)
+(-1.78164925296844, 1.51073777991933)
+(-0.0316818800338423, -0.0299030259845178)
+(-0.00269550654658077, 0.00662487675587032)
+(0.0176495837155055, -0.0410869596461637)
+(0.0181702614834611, -0.0186904702147856)
+(0.0181702614834612, -0.0186904702147857)
+(0.0316818800338423, 0.0299030259845178)
+(0.00269550654658077, -0.00662487675587032)
+(0.00291902362208038, 0.00221711844796774)
+(0.00291902362208036, 0.00221711844796773)
+5: 13000000000
+5
+(-0.0262675393014994, 0.0995476495363437)
+(-0.0575170769870179, 0.048437811511585)
+(0.00821443022818346, -0.0354004988298499)
+(0.00821443022818346, -0.0354004988298499)
+(0.00821443022818346, -0.0354004988298499)
+(0, 0)
+(0, 0)
+(0, 0)
+(0, 0)
+(-0.159391097683303, -0.127649943256287)
+(-0.159391097683303, -0.127649943256287)
+(-0.159391097683303, -0.127649943256287)
+(0.00763656721518966, -0.0355345877709267)
+(-0.026771631309049, 0.0998406165275827)
+(0, 3.30872245021211e-24)
+(-0.0575170769870179, 0.048437811511585)
+(-0.161474802242753, -0.125048109299247)
+(-1.01329625037746e-23, -2.59010929305667e-23)
+(0.00763656721518966, -0.0355345877709267)
+(-0.026771631309049, 0.0998406165275827)
+(0.00763656721518966, -0.0355345877709267)
+(-1.82201624377455e-21, -2.63310734584192e-20)
+(-1.82201624377455e-21, -2.63310734584192e-20)
+(-0.026771631309049, 0.0998406165275827)
+(-0.161474802242753, -0.125048109299247)
+(-0.0575170769870179, 0.048437811511585)
+(0, 0)
+(0, 0)
+(-0.0575170769870179, 0.048437811511585)
+(-0.00777659784850826, 0.00459553420901751)
+(0.00149537824213022, 0.000296457502951842)
+(0.00688290078867754, -0.017938234299975)
+(-0.00318782195366608, -0.00255299886512575)
+(-0.0031878219536661, -0.00255299886512576)
+(0.00777659784850826, -0.00459553420901751)
+(-0.00149537824213022, -0.000296457502951842)
+(-0.000164288604563671, 0.000708009976597005)
+(-0.00016428860456367, 0.000708009976597001)
+##############################################################################
+* Vectorset name: "aele_0.HB1"
+* Vectorset number of attributes: 0
+* Independent number of variables: 1
+    0: "RFpower" 0 r
+	number of attributes: 0
+* Dependent number of variables: 6
+    0: "Pdel_W" 0 r
+	number of attributes: 0
+    1: "Pdc" 0 r
+	number of attributes: 0
+    2: "PAE" 0 r
+	number of attributes: 0
+    3: "Gain_Transducer" 0 r
+	number of attributes: 0
+    4: "P_In_Watts" 0 r
+	number of attributes: 0
+    5: "Pdel_dBm" 0 r
+	number of attributes: 0
+----------
+* Leaf node name: "DN=1=1"
+* Leaf node number of attributes: 0
+* Number of dependents: 6
+* Number of points: 1
+0: 30
+0
+0
+0
+0
+0
+0

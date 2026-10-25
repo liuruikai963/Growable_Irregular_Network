@@ -11,14 +11,17 @@ import sys
 import subprocess
 import re
 import math
+import time
 import shutil
 import numpy as np
+import config
 from typing import Optional, List, Dict, Tuple, Sequence
 from dataclasses import dataclass, field
 
 from circuit_graph import CircuitGraph
 from ads_translator import ADSNetlistTranslator
-from license_manager import ensure_license
+from license_manager import ensure_license, ads_environment, check_solver_license, ADSLicenseError
+from ideal_tuner import source_drive_netlist
 
 if sys.stdout:
     try:
@@ -26,8 +29,8 @@ if sys.stdout:
     except Exception:
         pass
 
-# HB 谐波阶数 (netlist 中 MaxOrder=6 => 数据集含 DC + 1..5 次谐波, 共 6 个频点)
-HB_MAX_ORDER = 6
+# Raw spectrum count used for waveform reconstruction: DC plus configured harmonics.
+HB_MAX_ORDER = config.HB_ORDER + 1
 
 
 @dataclass
@@ -40,13 +43,14 @@ class HBSimulationResult:
     pae_percent: List[float] = field(default_factory=list)
     gain_db: List[float] = field(default_factory=list)
     pdc_w: List[float] = field(default_factory=list)
+    pin_accepted_w: List[float] = field(default_factory=list)
     
-    # 标称关键点 (Pin = 33 dBm 或 CW 饱和选优最佳点) 指标
+    # 旧字段名保留供调用端兼容，实际锚点由配置/原始数据集的 Pin 指定。
     pout_at_33: float = 0.0
     pae_at_33: float = 0.0
     gain_at_33: float = 0.0
     pdc_at_33: float = 0.0
-    selected_pin: float = 27.0
+    selected_pin: float = field(default_factory=lambda: float(config.PIN_DBM))
     
     # 峰值指标
     max_pae: float = 0.0
@@ -104,23 +108,6 @@ def reconstruct_waveform_overlap(
     return float(np.mean(np.abs(v * i)) / (vmax * imax))
 
 
-def get_adaptive_gate_conjugate_z(freq_ghz: float) -> complex:
-    """
-    根据工作频率自适应计算 Cree CGH40010F 栅极激励匹配的理想共轭源阻抗 (Z_source = R_src - j*X_src = Z_gate*)
-    基于实测物理高阶模型拟合，消除输入端失配反射，实现全频段零反射理想驱动。
-    实测基准:
-      R_gate(f) = 0.07668*f^2 - 0.10917*f + 1.25005 (Ohm)
-      X_gate(f) = -0.2200*f^2 + 10.0166*f - 19.0968 (Ohm)
-    """
-    f = float(freq_ghz)
-    r_gate = 0.07668 * f * f - 0.10917 * f + 1.25005
-    x_gate = -0.2200 * f * f + 10.0166 * f - 19.0968
-    r_src = max(0.5, r_gate)
-    x_src = -x_gate  # 共轭匹配: X_src = -X_gate
-    return complex(round(r_src, 4), round(x_src, 4))
-
-
-
 class ADSHBSimulator:
     """
     CGH40010F 大信号谐波平衡 (HB) 仿真器
@@ -131,12 +118,12 @@ class ADSHBSimulator:
         cgh40_lib_path: str = r"D:/study/research/project/ADS/demo/F_wrk/CGH40_r6_converted/circuit/models/CGH40_r6.library",
         work_dir: Optional[str] = None,
         rf_freq_ghz: Optional[float] = None,
-        vds: float = 28.0,
-        vgs: float = -2.7,
+        vds: float = config.VDS_VOLTAGE,
+        vgs: float = config.VGS_VOLTAGE,
         pin_start: Optional[float] = None,
         pin_stop: Optional[float] = None,
         pin_step: Optional[float] = None,
-        hb_order: int = 5,
+        hb_order: int = config.HB_ORDER,
         clean_temp: bool = True
     ):
         self.ads_root = ads_root
@@ -175,24 +162,8 @@ class ADSHBSimulator:
         self.hb_order = hb_order
         self.clean_temp = clean_temp
         
-        # 预设环境变量
-        self.env = os.environ.copy()
-        self.env["HPEESOF_DIR"] = ads_root
-        self.env["SIMARCH"] = "win32_64"
-        self.env["PYTHONHOME"] = os.path.join(ads_root, "tools", "win32_64", "python")
-        self.env["PYTHONPATH"] = os.path.join(ads_root, "tools", "win32_64", "python", "Lib")
-        
-        self.env["LM_LICENSE_FILE"] = r"D:\study\scientific research\ADS\license.lic"
-        extra_paths = [
-            os.path.join(ads_root, "bin"),
-            os.path.join(ads_root, "lib", "win32_64"),
-            os.path.join(ads_root, "circuit", "lib.win32_64"),
-            os.path.join(ads_root, "adsptolemy", "lib.win32_64"),
-            os.path.join(ads_root, "adsptolemy", "bin.win32_64"),
-            os.path.join(ads_root, "tools", "win32_64"),
-            os.path.join(ads_root, "tools", "win32_64", "python"),
-        ]
-        self.env["PATH"] = ";".join(extra_paths) + ";" + self.env.get("PATH", "")
+        self.env = ads_environment()
+
         
         # 确保工作目录下有正确的 ADSlibconfig，指向 CGH40_r6
         self._ensure_adslibconfig()
@@ -255,7 +226,7 @@ Short:Is_high Vs_high N_vdd_feed Mode=0 SaveCurrent=yes
 
 Short:I_drain_conn N_drain N_d_net Mode=0 SaveCurrent=yes
 
-model MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=5.813e7 T=0.035 mm TanD=0.0037 Rough=0.0 mm
+model MSub1 MSUB H={config.SUB_H_MM} mm Er={config.SUB_ER} Mur=1 Cond={config.COPPER_COND} T={config.COPPER_T_MM} mm TanD={config.SUB_TAND} Rough=0.0 mm
 
 {elements_netlist}
 
@@ -271,16 +242,16 @@ L:L_drain_choke N_drain_choke N_drain L=1.0 uH
 
 Short:I_drain_conn N_drain N_d_net Mode=0 SaveCurrent=yes
 
-model MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=5.813e7 T=0.035 mm TanD=0.0037 Rough=0.0 mm
+model MSub1 MSUB H={config.SUB_H_MM} mm Er={config.SUB_ER} Mur=1 Cond={config.COPPER_COND} T={config.COPPER_T_MM} mm TanD={config.SUB_TAND} Rough=0.0 mm
 
 {elements_netlist}
 
-C:C_out_block N_rf_out N_load_probe C=1.0 uF
+Short:Output_Link N_rf_out N_load_probe Mode=0
 Short:Iload N_load_probe Vload Mode=0 SaveCurrent=yes
 Port:Term1 Vload 0 Num=2 Z=50 Ohm Noise=no
 """
 
-        z_src = get_adaptive_gate_conjugate_z(self.rf_freq_ghz)
+        source_drive = source_drive_netlist(self.rf_freq_ghz)
 
         netlist = f"""; ======================================================================
 ; ADS Large-Signal HB Netlist for Cree CGH40010F GaN PA
@@ -290,7 +261,7 @@ Port:Term1 Vload 0 Num=2 Z=50 Ohm Noise=no
 
 Options ResourceUsage=yes UseNutmegFormat=no EnableOptim=no TopDesignName="{run_id}" DcopOutputNodeVoltages=yes DcopOutputPinCurrents=yes
 
-RFpower=30
+RFpower={self.pin_start}
 RFfreq={self.rf_freq_ghz} GHz
 Vhigh={self.vds}
 Vlow={self.vgs}
@@ -308,20 +279,13 @@ OutputPlan:HB1_Output \\
       EquationName[5]="PAE" \\
       EquationName[6]="Gain_Transducer"
 
-HB:HB1 MaxOrder=6 Freq[1]=RFfreq Order[1]={self.hb_order} StatusLevel=2 FundOversample=2 MaxIters=100 \\
+HB:HB1 MaxOrder={self.hb_order+1} Freq[1]=RFfreq Order[1]={self.hb_order} StatusLevel=2 FundOversample={config.HB_FUND_OVERSAMPLE} MaxIters=100 \\
 Restart=no UseAllSS_Freqs=yes SweepVar="RFpower" SweepPlan="Plan_Pswp" OutputPlan="HB1_Output"
 
 #uselib "CGH40_r6" , "CGH40010F_r6_CGH40_r6"
 "CGH40010F_r6_CGH40_r6":X1 N_gate N_drain 0 0 tcase=25 crth=5.0
 
-; 频变理想共轭输入源 (零反射驱动)
-Port:PORT1 N_rf_in 0 Num=1 Z={z_src.real:.4f} + ({z_src.imag:.4f})*j P[1]=dbmtow(RFpower) Freq[1]=RFfreq Noise=no
-Short:I_input N_rf_in N_in_probe Mode=0 SaveCurrent=yes
-C:C_in_block N_in_probe N_gate C=10.0 uF
-
-V_Source:SRC_VGS Vs_low 0 Type="V_DC" Vdc=Vlow SaveCurrent=1
-Short:Is_low Vs_low N_gate_choke Mode=0 SaveCurrent=yes
-L:L_gate_choke N_gate_choke N_gate L=1.0 uH
+{source_drive}
 
 {bias_and_output_block}
 
@@ -362,7 +326,7 @@ Short:Is_high Vs_high N_vdd_feed Mode=0 SaveCurrent=yes
 
 Short:I_drain_conn N_drain N_d_net Mode=0 SaveCurrent=yes
 
-model MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=5.813e7 T=0.035 mm TanD=0.0037 Rough=0.0 mm
+model MSub1 MSUB H={config.SUB_H_MM} mm Er={config.SUB_ER} Mur=1 Cond={config.COPPER_COND} T={config.COPPER_T_MM} mm TanD={config.SUB_TAND} Rough=0.0 mm
 
 {elements_netlist}
 
@@ -377,17 +341,17 @@ L:L_drain_choke N_drain_choke N_drain L=1.0 uH
 
 Short:I_drain_conn N_drain N_d_net Mode=0 SaveCurrent=yes
 
-model MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=5.813e7 T=0.035 mm TanD=0.0037 Rough=0.0 mm
+model MSub1 MSUB H={config.SUB_H_MM} mm Er={config.SUB_ER} Mur=1 Cond={config.COPPER_COND} T={config.COPPER_T_MM} mm TanD={config.SUB_TAND} Rough=0.0 mm
 
 {elements_netlist}
 
-C:C_out_block N_rf_out N_load_probe C=1.0 uF
+Short:Output_Link N_rf_out N_load_probe Mode=0
 Short:Iload N_load_probe Vload Mode=0 SaveCurrent=yes
 Port:Term1 Vload 0 Num=2 Z=50 Ohm Noise=no
 """
 
         sim_freq = rf_freq_ghz if rf_freq_ghz is not None else self.rf_freq_ghz
-        z_src = get_adaptive_gate_conjugate_z(sim_freq)
+        source_drive = source_drive_netlist(sim_freq)
 
         netlist = f"""; ======================================================================
 ; ADS Large-Signal HB Netlist for Cree CGH40010F GaN PA
@@ -397,7 +361,7 @@ Port:Term1 Vload 0 Num=2 Z=50 Ohm Noise=no
 
 Options ResourceUsage=yes UseNutmegFormat=no EnableOptim=no TopDesignName="{run_id}" DcopOutputNodeVoltages=yes DcopOutputPinCurrents=yes
 
-RFpower=30
+RFpower={self.pin_start}
 RFfreq={sim_freq} GHz
 Vhigh={self.vds}
 Vlow={self.vgs}
@@ -415,20 +379,13 @@ OutputPlan:HB1_Output \\
       EquationName[5]="PAE" \\
       EquationName[6]="Gain_Transducer"
 
-HB:HB1 MaxOrder=6 Freq[1]=RFfreq Order[1]={self.hb_order} StatusLevel=2 FundOversample=1 \\
+HB:HB1 MaxOrder={self.hb_order+1} Freq[1]=RFfreq Order[1]={self.hb_order} StatusLevel=2 FundOversample={config.HB_FUND_OVERSAMPLE} \\
 Restart=no UseAllSS_Freqs=yes SweepVar="RFpower" SweepPlan="Plan_Pswp" OutputPlan="HB1_Output"
 
 #uselib "CGH40_r6" , "CGH40010F_r6_CGH40_r6"
 "CGH40010F_r6_CGH40_r6":X1 N_gate N_drain 0 0 tcase=25 crth=5.0
 
-; 频变理想共轭输入源 (零反射驱动)
-Port:PORT1 N_rf_in 0 Num=1 Z={z_src.real:.4f} + ({z_src.imag:.4f})*j P[1]=dbmtow(RFpower) Freq[1]=RFfreq Noise=no
-Short:I_input N_rf_in N_in_probe Mode=0 SaveCurrent=yes
-C:C_in_block N_in_probe N_gate C=10.0 uF
-
-V_Source:SRC_VGS Vs_low 0 Type="V_DC" Vdc=Vlow SaveCurrent=1
-Short:Is_low Vs_low N_gate_choke Mode=0 SaveCurrent=yes
-L:L_gate_choke N_gate_choke N_gate L=1.0 uH
+{source_drive}
 
 {bias_and_output_block}
 
@@ -454,8 +411,7 @@ Gain_Transducer=Pdel_dBm-RFpower
     #   管芯 CGH40010F N_gate → N_drain
     #   管芯漏极 → 真实输出三端口 P1 ╴ C_Bypass → 负载;  P3(VDD) → 28V 供电
     #
-    # 与既有 build_hb_netlist_for_netlist_file 的区别: 输入侧不再是理想自适应 LC
-    # (C_in_shunt + L_in_series) + L_gate_choke, 而是真实微带输入网络 + 其自带 λ/4
+    # 与单输出网测试台的区别: 输入侧使用真实微带网络替换临时理想调谐器，保留自带 λ/4
     # 栅偏置谐波终端支路, VGS 直流经该偏置线远端注入。
     # =========================================================================
     @staticmethod
@@ -483,48 +439,17 @@ Gain_Transducer=Pdel_dBm-RFpower
            必须统一加上角色命名空间前缀 (IN_ / OUT_), 杜绝双网内部节点同名碰撞造成的 28V 直流短路倒灌!
         4. 其余参数 (W=..., L=..., C=..., Subst=... 及单位 mm, pF, Ohm 等) 原样保留。
         """
-        prefix = "IN" if role == "in" else "OUT"
-        port_map = (
-            {"N_P1": "N_in_mat", "N_P2": "N_gate"}
-            if role == "in"
-            else {"N_P1": "N_drain", "N_P2": "N_rf_out", "N_P3": "N_vdd_feed"}
-        )
-
-        transformed = []
-        for s in elements:
-            toks = s.split()
-            if not toks:
-                continue
-
-            # 元件实例名加前缀 (防同名元件 flattening 冲突)
-            comp = toks[0]
-            if ":" in comp:
-                typ, name = comp.split(":", 1)
-                if not name.startswith(f"{prefix}_"):
-                    comp = f"{typ}:{prefix}_{name}"
-            new_toks = [comp]
-
-            is_bias_tl = (role == "in" and "TL_bias" in toks[0])
-
-            for t in toks[1:]:
-                # 判断是否为参数表达式、带等号的键值对或单位标识
-                if "=" in t or t in ("mm", "um", "mil", "pF", "nF", "uF", "nH", "uH", "Ohm", "K"):
-                    new_toks.append(t)
-                elif t in port_map:
-                    new_toks.append(port_map[t])
-                elif t == "0":
-                    if is_bias_tl:
-                        new_toks.append("N_gbias_far")
-                    else:
-                        new_toks.append("0")
-                else:
-                    # 内部中间节点: 强制加上前缀隔离命名空间
-                    if not t.startswith(f"{prefix}_"):
-                        new_toks.append(f"{prefix}_{t}")
-                    else:
-                        new_toks.append(t)
-
-            transformed.append(" ".join(new_toks))
+        prefix='IN' if role=='in' else 'OUT'
+        mapping=({'N_P1':'N_in_mat','N_P2':'N_gate','N_P3':'N_gbias_far'} if role=='in'
+                 else {'N_P1':'N_drain','N_P2':'N_rf_out','N_P3':'N_vdd_feed'})
+        transformed=[]
+        for line in elements:
+            toks=line.split()
+            if not toks or ':' not in toks[0]: continue
+            typ,name=toks[0].split(':',1)
+            count=3 if typ.startswith('MTEE') else 2
+            nodes=[mapping.get(n, '0' if n=='0' else prefix+'_'+n) for n in toks[1:count+1]]
+            transformed.append(' '.join([typ+':'+prefix+'_'+name]+nodes+toks[count+1:]))
         return transformed
 
     def build_dual_network_hb_netlist(
@@ -551,7 +476,7 @@ Gain_Transducer=Pdel_dBm-RFpower
 
 Options ResourceUsage=yes UseNutmegFormat=no EnableOptim=no TopDesignName="{run_id}" DcopOutputNodeVoltages=yes DcopOutputPinCurrents=yes
 
-RFpower=30
+RFpower={self.pin_start}
 RFfreq={sim_freq} GHz
 Vhigh={self.vds}
 Vlow={self.vgs}
@@ -569,7 +494,7 @@ OutputPlan:HB1_Output \\
       EquationName[5]="PAE" \\
       EquationName[6]="Gain_Transducer"
 
-HB:HB1 MaxOrder=6 Freq[1]=RFfreq Order[1]={self.hb_order} StatusLevel=2 FundOversample=2 MaxIters=100 \\
+HB:HB1 MaxOrder={self.hb_order+1} Freq[1]=RFfreq Order[1]={self.hb_order} StatusLevel=2 FundOversample={config.HB_FUND_OVERSAMPLE} MaxIters=100 \\
 Restart=no UseAllSS_Freqs=yes SweepVar="RFpower" SweepPlan="Plan_Pswp" OutputPlan="HB1_Output"
 
 #uselib "CGH40_r6" , "CGH40010F_r6_CGH40_r6"
@@ -578,12 +503,12 @@ Restart=no UseAllSS_Freqs=yes SweepVar="RFpower" SweepPlan="Plan_Pswp" OutputPla
 ; ─── 真实输入网络 (源→栅, 用真实微带替换理想自适应 LC) ───
 Port:PORT1 N_rf_in 0 Num=1 Z=50 P[1]=dbmtow(RFpower) Freq[1]=RFfreq Noise=no
 Short:I_input N_rf_in N_in_probe Mode=0 SaveCurrent=yes
-C:C_in_block N_in_probe N_in_mat C=1.0 uF
+Short:Input_Link N_in_probe N_in_mat Mode=0
 
 {in_elem_str}
 
 ; 输入栅偏置: 真实输入网内 λ/4 高阻线远端 N_gbias_far 注入 VGS + 射频旁路(还原物理偏置)
-C:C_gbias_bypass N_gbias_far 0 C=15 pF
+; 输入网内已包含栅偏置旁路电容
 V_Source:SRC_VGS Vs_low 0 Type="V_DC" Vdc=Vlow SaveCurrent=1
 Short:Is_low Vs_low N_gbias_far Mode=0 SaveCurrent=yes
 
@@ -592,11 +517,11 @@ Short:Is_low Vs_low N_gbias_far Mode=0 SaveCurrent=yes
 V_Source:SRC_VDS Vs_high 0 Type="V_DC" Vdc=Vhigh SaveCurrent=1
 Short:Is_high Vs_high N_vdd_feed Mode=0 SaveCurrent=yes
 
-model MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=5.813e7 T=0.035 mm TanD=0.0037 Rough=0.0 mm
+model MSub1 MSUB H={config.SUB_H_MM} mm Er={config.SUB_ER} Mur=1 Cond={config.COPPER_COND} T={config.COPPER_T_MM} mm TanD={config.SUB_TAND} Rough=0.0 mm
 
 {out_elem_str}
 
-C:C_out_block N_rf_out N_load_probe C=1.0 uF
+Short:Output_Link N_rf_out N_load_probe Mode=0
 Short:Iload N_load_probe Vload Mode=0 SaveCurrent=yes
 Port:Term1 Vload 0 Num=2 Z=50 Ohm Noise=no
 
@@ -653,7 +578,7 @@ OutputPlan:HB1_Output \\
       EquationName[5]="PAE" \\
       EquationName[6]="Gain_Transducer"
 
-HB:HB1 MaxOrder=6 Freq[1]=RFfreq Order[1]={self.hb_order} StatusLevel=2 FundOversample=1 MaxIters=100 \\
+HB:HB1 MaxOrder={self.hb_order+1} Freq[1]=RFfreq Order[1]={self.hb_order} StatusLevel=2 FundOversample={config.HB_FUND_OVERSAMPLE} MaxIters=100 \\
 Restart=no UseAllSS_Freqs=yes SweepVar="RFfreq" SweepPlan="Plan_Freq" OutputPlan="HB1_Output"
 
 #uselib "CGH40_r6" , "CGH40010F_r6_CGH40_r6"
@@ -662,12 +587,12 @@ Restart=no UseAllSS_Freqs=yes SweepVar="RFfreq" SweepPlan="Plan_Freq" OutputPlan
 ; ─── 真实输入网络 (源→栅) ───
 Port:PORT1 N_rf_in 0 Num=1 Z=50 P[1]=dbmtow(RFpower) Freq[1]=RFfreq Noise=no
 Short:I_input N_rf_in N_in_probe Mode=0 SaveCurrent=yes
-C:C_in_block N_in_probe N_in_mat C=1.0 uF
+Short:Input_Link N_in_probe N_in_mat Mode=0
 
 {in_elem_str}
 
 ; 输入栅偏置: 真实输入网内 λ/4 高阻线远端 N_gbias_far 注入 VGS + 射频旁路
-C:C_gbias_bypass N_gbias_far 0 C=15 pF
+; 输入网内已包含栅偏置旁路电容
 V_Source:SRC_VGS Vs_low 0 Type="V_DC" Vdc=Vlow SaveCurrent=1
 Short:Is_low Vs_low N_gbias_far Mode=0 SaveCurrent=yes
 
@@ -675,11 +600,11 @@ Short:Is_low Vs_low N_gbias_far Mode=0 SaveCurrent=yes
 V_Source:SRC_VDS Vs_high 0 Type="V_DC" Vdc=Vhigh SaveCurrent=1
 Short:Is_high Vs_high N_vdd_feed Mode=0 SaveCurrent=yes
 
-model MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=5.813e7 T=0.035 mm TanD=0.0037 Rough=0.0 mm
+model MSub1 MSUB H={config.SUB_H_MM} mm Er={config.SUB_ER} Mur=1 Cond={config.COPPER_COND} T={config.COPPER_T_MM} mm TanD={config.SUB_TAND} Rough=0.0 mm
 
 {out_elem_str}
 
-C:C_out_block N_rf_out N_load_probe C=1.0 uF
+Short:Output_Link N_rf_out N_load_probe Mode=0
 Short:Iload N_load_probe Vload Mode=0 SaveCurrent=yes
 Port:Term1 Vload 0 Num=2 Z=50 Ohm Noise=no
 
@@ -694,7 +619,7 @@ Gain_Transducer=Pdel_dBm-RFpower
 
     def build_hb_netlist_for_ideal_baseline(self, run_id: str = "ideal_baseline") -> str:
         """生成用户理想 LC 匹配基准 (OUTMATCH: Series L=1.649 nH, Shunt C=1.681 pF) 网表"""
-        z_src = get_adaptive_gate_conjugate_z(self.rf_freq_ghz)
+        source_drive = source_drive_netlist(self.rf_freq_ghz)
         netlist = f"""; ======================================================================
 ; ADS Large-Signal HB Netlist: Ideal LC OUTMATCH Baseline (62.2% 理论参考)
 ; Generated by ADSHBSimulator
@@ -702,7 +627,7 @@ Gain_Transducer=Pdel_dBm-RFpower
 
 Options ResourceUsage=yes UseNutmegFormat=no EnableOptim=no TopDesignName="{run_id}" DcopOutputNodeVoltages=yes DcopOutputPinCurrents=yes
 
-RFpower=30
+RFpower={self.pin_start}
 RFfreq={self.rf_freq_ghz} GHz
 Vhigh={self.vds}
 Vlow={self.vgs}
@@ -720,20 +645,13 @@ OutputPlan:HB1_Output \\
       EquationName[5]="PAE" \\
       EquationName[6]="Gain_Transducer"
 
-HB:HB1 MaxOrder=6 Freq[1]=RFfreq Order[1]={self.hb_order} StatusLevel=2 FundOversample=2 MaxIters=100 \\
+HB:HB1 MaxOrder={self.hb_order+1} Freq[1]=RFfreq Order[1]={self.hb_order} StatusLevel=2 FundOversample={config.HB_FUND_OVERSAMPLE} MaxIters=100 \\
 Restart=no UseAllSS_Freqs=yes SweepVar="RFpower" SweepPlan="Plan_Pswp" OutputPlan="HB1_Output"
 
 #uselib "CGH40_r6" , "CGH40010F_r6_CGH40_r6"
 "CGH40010F_r6_CGH40_r6":X1 N_gate N_drain 0 0 tcase=25 crth=5.0
 
-; 频变理想共轭输入源 (零反射驱动)
-Port:PORT1 N_rf_in 0 Num=1 Z={z_src.real:.4f} + ({z_src.imag:.4f})*j P[1]=dbmtow(RFpower) Freq[1]=RFfreq Noise=no
-Short:I_input N_rf_in N_in_probe Mode=0 SaveCurrent=yes
-C:C_in_block N_in_probe N_gate C=10.0 uF
-
-V_Source:SRC_VGS Vs_low 0 Type="V_DC" Vdc=Vlow SaveCurrent=1
-Short:Is_low Vs_low N_gate_choke Mode=0 SaveCurrent=yes
-L:L_gate_choke N_gate_choke N_gate L=1.0 uH
+{source_drive}
 
 V_Source:SRC_VDS Vs_high 0 Type="V_DC" Vdc=Vhigh SaveCurrent=1
 Short:Is_high Vs_high N_drain_choke Mode=0 SaveCurrent=yes
@@ -770,23 +688,42 @@ Gain_Transducer=Pdel_dBm-RFpower
         # 物理内核: 挂载 Cree CGH40010F GaN 管芯非线性大信号模型，直接求解饱和 PAE 与 Pout
         # =========================================================================
         ensure_license()
+        stale=os.path.join(self.work_dir,f"{run_id}.ds")
+        if os.path.isfile(stale): os.remove(stale)
         try:
-            proc = subprocess.run(
-                [self.sim_exe, f"{run_id}.net"],
-                cwd=self.work_dir,
-                capture_output=True,
-                text=True,
-                encoding='utf-8',
-                errors='replace',
-                env=self.env,
-                timeout=60
-            )
+            for attempt in range(4):
+                proc = subprocess.run(
+                    [self.sim_exe, f"{run_id}.net"],
+                    cwd=self.work_dir,
+                    capture_output=True,
+                    text=True,
+                    encoding='utf-8',
+                    errors='replace',
+                    env=self.env,
+                    timeout=60
+                )
+                if proc.returncode == 120 or 'license' in (proc.stderr or proc.stdout).lower():
+                    if attempt < 3:
+                        try:
+                            from license_manager import restart_license_daemon
+                            restart_license_daemon()
+                        except Exception:
+                            pass
+                        time.sleep(1.5)
+                        continue
+                break
+            if proc.returncode:
+                from pathlib import Path
+                Path(self.work_dir,run_id+'.stdout.txt').write_text(proc.stdout,encoding='utf8')
+                Path(self.work_dir,run_id+'.stderr.txt').write_text(proc.stderr,encoding='utf8')
+            check_solver_license(proc.returncode, proc.stdout, proc.stderr)
             if proc.returncode != 0:
                 return HBSimulationResult(
                     success=False,
                     error_msg=f"hpeesofsim 求解失败 (code {proc.returncode}): {proc.stderr or proc.stdout}"
                 )
         except Exception as e:
+            if isinstance(e, ADSLicenseError): raise
             return HBSimulationResult(success=False, error_msg=f"调用 hpeesofsim 异常: {e}")
 
         # 2. 检查生成的 .ds 文件
@@ -810,6 +747,7 @@ Gain_Transducer=Pdel_dBm-RFpower
                 return HBSimulationResult(success=False, error_msg=f"dsdump 失败: {ds_proc.stderr}")
             ds_out = ds_proc.stdout
         except Exception as e:
+            if isinstance(e, ADSLicenseError): raise
             return HBSimulationResult(success=False, error_msg=f"调用 dsdump 异常: {e}")
 
         # 4. 解析各变量
@@ -945,6 +883,7 @@ Gain_Transducer=Pdel_dBm-RFpower
         pae_list = []
         gain_list = []
         pdc_list = []
+        pin_accepted_list = []
         z_h2_list = []   # 版本十一 #9: 各 Pin 点漏极 2f₀ 阻抗 (None 表示该点不可得)
         z_h3_list = []   # 版本十一 #9: 各 Pin 点漏极 3f₀ 阻抗
         z_f0_list = []   # 版本十七 #52: 各 Pin 点漏极基波阻抗 (负载线真值)
@@ -954,23 +893,13 @@ Gain_Transducer=Pdel_dBm-RFpower
             fdata = pin_spectral_data[idx]
             
             if FREQ_DC not in fdata or FREQ_F0 not in fdata:
-                pout_list.append(0.0)
-                pae_list.append(0.0)
-                gain_list.append(0.0)
-                pdc_list.append(0.0)
-                ov_list.append(None)
-                continue
+                return HBSimulationResult(success=False,error_msg=f'HB 缺少 Pin={pin_dbm} dBm 的 DC/基波数据')
             
             dc_deps = fdata[FREQ_DC]
             f0_deps = fdata[FREQ_F0]
             
             if len(dc_deps) < num_deps or len(f0_deps) < num_deps:
-                pout_list.append(0.0)
-                pae_list.append(0.0)
-                gain_list.append(0.0)
-                pdc_list.append(0.0)
-                ov_list.append(None)
-                continue
+                return HBSimulationResult(success=False,error_msg=f'HB Pin={pin_dbm} dBm 频谱被截断')
             
             # 基波处的 V/I
             vload_f0   = f0_deps[idx_vload]
@@ -1031,10 +960,9 @@ Gain_Transducer=Pdel_dBm-RFpower
             else:
                 pdel_dbm = -999.0
             
-            if pdc > 0:
-                pae = max(100.0 * (pdel_w - p_in_w) / pdc, 0.0)
-            else:
-                pae = 0.0
+            if not all(math.isfinite(v) for v in (pdel_w,pdc,p_in_w)) or pdc<=0 or pdel_w<=0:
+                return HBSimulationResult(success=False,error_msg='HB功率非有限或DC/输出功率非正，不能形成有效PA指标')
+            pae=100.0*(pdel_w-p_in_w)/pdc
             
             gain = pdel_dbm - pin_dbm
             
@@ -1042,32 +970,20 @@ Gain_Transducer=Pdel_dBm-RFpower
             pae_list.append(pae)
             gain_list.append(gain)
             pdc_list.append(pdc)
+            pin_accepted_list.append(p_in_w)
             z_h2_list.append(z_h2_cur)
             z_h3_list.append(z_h3_cur)
             z_f0_list.append(z_f0_cur)
             ov_list.append(ov_cur)
         
-        # 4. 数据完整性保护：利用科学插值修补 ADS 牛顿迭代在非线性极值区偶发未收敛的点
-        valid_mask = [pae > 0.0 and pout > 0.0 for pae, pout in zip(pae_list, pout_list)]
-        if any(valid_mask) and not all(valid_mask):
-            valid_pins = [p for p, v in zip(pin_values, valid_mask) if v]
-            valid_pae = [pae for pae, v in zip(pae_list, valid_mask) if v]
-            valid_pout = [pout for pout, v in zip(pout_list, valid_mask) if v]
-            valid_gain = [gain for gain, v in zip(gain_list, valid_mask) if v]
-            valid_pdc = [pdc for pdc, v in zip(pdc_list, valid_mask) if v]
-            
-            all_pins = np.array(pin_values)
-            pae_list = list(np.interp(all_pins, valid_pins, valid_pae))
-            pout_list = list(np.interp(all_pins, valid_pins, valid_pout))
-            gain_list = list(np.interp(all_pins, valid_pins, valid_gain))
-            pdc_list = list(np.interp(all_pins, valid_pins, valid_pdc))
-
         try:
             import config
             pin_target = getattr(config, "PIN_DBM", 30.0)
         except Exception:
             pin_target = 30.0
         closest_idx = min(range(len(pin_values)), key=lambda k: abs(pin_values[k] - pin_target))
+        if abs(pin_values[closest_idx]-pin_target)>1e-6:
+            return HBSimulationResult(success=False,error_msg=f'HB缺少配置驱动功率{pin_target} dBm；实际{pin_values}')
 
         # 取 Pin=config.PIN_DBM (标称 30.0 dBm) 标称点的漏极谐波阻抗 (若该点不可得则按邻点非 None 首值兜底)
         z_h2_at33 = z_h2_list[closest_idx] if closest_idx < len(z_h2_list) else None
@@ -1092,10 +1008,12 @@ Gain_Transducer=Pdel_dBm-RFpower
             pae_percent=pae_list,
             gain_db=gain_list,
             pdc_w=pdc_list,
+            pin_accepted_w=pin_accepted_list,
             pout_at_33=pout_list[closest_idx],
             pae_at_33=pae_list[closest_idx],
             gain_at_33=gain_list[closest_idx],
             pdc_at_33=pdc_list[closest_idx],
+            selected_pin=pin_values[closest_idx],
             max_pae=max(pae_list) if pae_list else 0.0,
             max_pout=max(pout_list) if pout_list else 0.0,
             z_drain_h2_ohm=z_h2_at33,
@@ -1115,17 +1033,15 @@ Gain_Transducer=Pdel_dBm-RFpower
         self,
         netlist_path: str,
         run_id: str = "mfreq_hb",
-        pin_dbm: float = 30.0,
+        pin_dbm: float = config.PIN_DBM,
         freq_start_ghz: float = 1.8,
         freq_stop_ghz: float = 3.6,
         freq_step_ghz: float = 0.45,
         pin_window: Optional[Tuple[float, float, float]] = None
     ) -> str:
         """
-        构建多频点 + CW 饱和驱动自动追踪的理想共轭源大信号 HB 仿真网表:
-        1. 栅极驱动采用频变共轭信号源 Z_src(f) = R_src(f) - j*X_src(f) = Z_gate*(f)，全频段零反射理想驱动；
-        2. 采用 ParamSweep 嵌套扫描：内层进行 CW 功率扫描 [Pin-2.0, Pin+2.0]，外层进行频点扫描；
-        3. 自适应追踪每个频点的 CW 饱和峰值 PAE 与对应 Pout。
+        构建多频点固定功率 HB，使用与 load-pull 完全相同的理想源调谐边界。
+        源基波轨迹仅为有偏置器件小信号共轭初值，不声明大信号最优。
         """
         with open(netlist_path, "r", encoding="utf-8") as f:
             lines = f.readlines()
@@ -1153,7 +1069,7 @@ Short:Is_high Vs_high N_vdd_feed Mode=0 SaveCurrent=yes
 
 Short:I_drain_conn N_drain N_d_net Mode=0 SaveCurrent=yes
 
-model MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=5.813e7 T=0.035 mm TanD=0.0037 Rough=0.0 mm
+model MSub1 MSUB H={config.SUB_H_MM} mm Er={config.SUB_ER} Mur=1 Cond={config.COPPER_COND} T={config.COPPER_T_MM} mm TanD={config.SUB_TAND} Rough=0.0 mm
 
 {elements_netlist}
 
@@ -1168,16 +1084,20 @@ L:L_drain_choke N_drain_choke N_drain L=1.0 uH
 
 Short:I_drain_conn N_drain N_d_net Mode=0 SaveCurrent=yes
 
-model MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=5.813e7 T=0.035 mm TanD=0.0037 Rough=0.0 mm
+model MSub1 MSUB H={config.SUB_H_MM} mm Er={config.SUB_ER} Mur=1 Cond={config.COPPER_COND} T={config.COPPER_T_MM} mm TanD={config.SUB_TAND} Rough=0.0 mm
 
 {elements_netlist}
 
-C:C_out_block N_rf_out N_load_probe C=1.0 uF
+Short:Output_Link N_rf_out N_load_probe Mode=0
 Short:Iload N_load_probe Vload Mode=0 SaveCurrent=yes
 Port:Term1 Vload 0 Num=2 Z=50 Ohm Noise=no
 """
 
         f_mid = (freq_start_ghz + freq_stop_ghz) / 2.0
+        from ideal_tuner import source_impedance
+        source_impedance(freq_start_ghz)
+        source_impedance(freq_stop_ghz)
+        source_drive = source_drive_netlist()
         if pin_window is not None:
             p_start, p_stop, p_step = pin_window
         else:
@@ -1193,7 +1113,7 @@ Port:Term1 Vload 0 Num=2 Z=50 Ohm Noise=no
                 p_step = 1.0
 
         netlist = f"""; ======================================================================
-; ADS Large-Signal Multi-Freq HB Netlist with Conjugate Source + CW Saturation Tracking
+; ADS Large-Signal Multi-Freq HB Netlist with shared ideal source tuner
 ; Matching Network: Imported from {os.path.basename(netlist_path)} [3Port={is_3port}]
 ; Sweeping RFfreq: {freq_start_ghz} GHz -> {freq_stop_ghz} GHz (Step {freq_step_ghz} GHz)
 ; CW Pin Sweep Window: [{p_start:.1f} dBm, {p_stop:.1f} dBm] (Step {p_step:.1f} dBm)
@@ -1209,7 +1129,7 @@ Vlow={self.vgs}
 SweepPlan:Plan_Power Start={p_start} Stop={p_stop} Step={p_step}
 SweepPlan:Plan_Freq Start={freq_start_ghz * 1e9} Stop={freq_stop_ghz * 1e9} Step={freq_step_ghz * 1e9}
 
-HB:HB1 MaxOrder=6 Freq[1]=RFfreq Order[1]={self.hb_order} StatusLevel=2 FundOversample=1 MaxIters=100 \\
+HB:HB1 MaxOrder={self.hb_order+1} Freq[1]=RFfreq Order[1]={self.hb_order} StatusLevel=2 FundOversample={config.HB_FUND_OVERSAMPLE} MaxIters=100 \\
 SweepVar="RFpower" SweepPlan="Plan_Power"
 
 ParamSweep:Sweep_Freq SimInstanceName="HB1" SweepVar="RFfreq" SweepPlan="Plan_Freq"
@@ -1217,17 +1137,7 @@ ParamSweep:Sweep_Freq SimInstanceName="HB1" SweepVar="RFfreq" SweepPlan="Plan_Fr
 #uselib "CGH40_r6" , "CGH40010F_r6_CGH40_r6"
 "CGH40010F_r6_CGH40_r6":X1 N_gate N_drain 0 0 tcase=25 crth=5.0
 
-; 频变理想共轭输入信号源 (全频段零反射驱动)
-R_src = 1.25005 + 0.07668*(RFfreq/1e9)*(RFfreq/1e9) - 0.10917*(RFfreq/1e9)
-X_src = -( -19.0968 + 10.0166*(RFfreq/1e9) - 0.2200*(RFfreq/1e9)*(RFfreq/1e9) )
-
-Port:PORT1 N_rf_in 0 Num=1 Z=R_src + X_src*j P[1]=dbmtow(RFpower) Freq[1]=RFfreq Noise=no
-Short:I_input N_rf_in N_in_probe Mode=0 SaveCurrent=yes
-C:C_in_block N_in_probe N_gate C=10.0 uF
-
-V_Source:SRC_VGS Vs_low 0 Type="V_DC" Vdc=Vlow SaveCurrent=1
-Short:Is_low Vs_low N_gate_choke Mode=0 SaveCurrent=yes
-L:L_gate_choke N_gate_choke N_gate L=1.0 uH
+{source_drive}
 
 {bias_and_output_block}
 """
@@ -1256,23 +1166,41 @@ L:L_gate_choke N_gate_choke N_gate L=1.0 uH
             return {f: HBSimulationResult(success=False, error_msg=msg) for f in flist}
 
         ensure_license()
-        try:
-            proc = subprocess.run(
-                [self.sim_exe, f"{run_id}.net"],
-                cwd=self.work_dir,
-                capture_output=True,
-                text=True,
-                encoding='utf-8',
-                errors='replace',
-                env=self.env,
-                timeout=45
-            )
-            if proc.returncode != 0:
-                err = f"hpeesofsim 求解失败 (code {proc.returncode}): {proc.stderr or proc.stdout}"
+        stale=os.path.join(self.work_dir,f"{run_id}.ds")
+        if os.path.isfile(stale): os.remove(stale)
+        for attempt in range(4):
+            try:
+                proc = subprocess.run(
+                    [self.sim_exe, f"{run_id}.net"],
+                    cwd=self.work_dir,
+                    capture_output=True,
+                    text=True,
+                    encoding='utf-8',
+                    errors='replace',
+                    env=self.env,
+                    timeout=45
+                )
+                if proc.returncode == 120 or 'license' in (proc.stderr or proc.stdout).lower():
+                    if attempt < 3:
+                        try:
+                            from license_manager import restart_license_daemon
+                            restart_license_daemon()
+                        except Exception:
+                            pass
+                        time.sleep(1.5)
+                        continue
+                check_solver_license(proc.returncode, proc.stdout, proc.stderr)
+                if proc.returncode != 0:
+                    err = f"hpeesofsim 求解失败 (code {proc.returncode}): {proc.stderr or proc.stdout}"
+                    return _make_err_dict(err)
+                break
+            except Exception as e:
+                if isinstance(e, ADSLicenseError): raise
+                if attempt < 3:
+                    time.sleep(1.0)
+                    continue
+                err = f"调用 hpeesofsim 异常: {e}"
                 return _make_err_dict(err)
-        except Exception as e:
-            err = f"调用 hpeesofsim 异常: {e}"
-            return _make_err_dict(err)
 
         ds_path = os.path.join(self.work_dir, f"{run_id}.ds")
         if not os.path.exists(ds_path):
@@ -1295,6 +1223,7 @@ L:L_gate_choke N_gate_choke N_gate L=1.0 uH
                 return _make_err_dict(err)
             ds_out = ds_proc.stdout
         except Exception as e:
+            if isinstance(e, ADSLicenseError): raise
             err = f"调用 dsdump 异常: {e}"
             return _make_err_dict(err)
 
@@ -1307,7 +1236,7 @@ L:L_gate_choke N_gate_choke N_gate L=1.0 uH
         run_id: Optional[str] = None,
         freq_list: Optional[Sequence[float]] = None
     ) -> Dict[float, HBSimulationResult]:
-        """解析多频点 + CW 功率扫描 HB dsdump 频谱输出，自适应追踪每个频点的 CW 饱和峰值 PAE 与对应 Pout"""
+        """解析多频HB；各频点只选择配置指定的唯一可用输入功率点。"""
         lines = ds_out.splitlines()
         var_indices: Dict[str, int] = {}
         in_hb = False
@@ -1417,7 +1346,9 @@ L:L_gate_choke N_gate_choke N_gate L=1.0 uH
                     pdel_dbm = 10.0 * math.log10(max(pdel_w, 1e-12)) + 30.0 if pdel_w > 0 else -999.0
                     pdc_w = float((vs_high_dc * is_high_dc + vs_low_dc * is_low_dc).real)
                     pin_w = 0.5 * float((vin_fund * np.conj(iin_fund)).real)
-                    pae = max(0.0, 100.0 * (pdel_w - pin_w) / max(pdc_w, 1e-6)) if pdc_w > 0 else 0.0
+                    if not all(math.isfinite(v) for v in (pdel_w,pdc_w,pin_w)) or pdc_w<=0 or pdel_w<=0:
+                        return {f:HBSimulationResult(success=False,error_msg='HB功率无效') for f in freq_list}
+                    pae=100.0*(pdel_w-pin_w)/pdc_w
                     gain = pdel_dbm - pwr_val
 
                     z_h2 = None
@@ -1457,6 +1388,7 @@ L:L_gate_choke N_gate_choke N_gate L=1.0 uH
                         "pae": pae,
                         "gain": gain,
                         "pdc": pdc_w,
+                        "pin_accepted": pin_w,
                         "z_h2": z_h2,
                         "z_h3": z_h3,
                         "z_f0": z_f0,
@@ -1468,13 +1400,15 @@ L:L_gate_choke N_gate_choke N_gate L=1.0 uH
                 continue
             i += 1
 
-        # CW 饱和驱动自动追踪选优
+        # 配置驱动的统一功率锚点，不跨功率择优
         results_by_freq: Dict[float, HBSimulationResult] = {}
         for freq_ghz, recs in records_by_freq.items():
             recs_sorted = sorted(recs, key=lambda x: x["pin"])
-            # 优先选择满足增益门限 (Gain >= 10.5 dB) 的点中 PAE 最高的饱和点
-            gain_qual = [r for r in recs_sorted if r["gain"] >= 10.5]
-            best_rec = max(gain_qual if gain_qual else recs_sorted, key=lambda x: x["pae"])
+            anchors=[r for r in recs_sorted if abs(r['pin']-config.PIN_DBM)<1e-6]
+            if len(anchors)!=1:
+                results_by_freq[freq_ghz]=HBSimulationResult(success=False,error_msg='缺少唯一配置驱动点')
+                continue
+            best_rec=anchors[0]
 
             results_by_freq[freq_ghz] = HBSimulationResult(
                 success=True,
@@ -1483,6 +1417,7 @@ L:L_gate_choke N_gate_choke N_gate L=1.0 uH
                 pae_percent=[r["pae"] for r in recs_sorted],
                 gain_db=[r["gain"] for r in recs_sorted],
                 pdc_w=[r["pdc"] for r in recs_sorted],
+                pin_accepted_w=[r["pin_accepted"] for r in recs_sorted],
                 pout_at_33=best_rec["pout"],
                 pae_at_33=best_rec["pae"],
                 gain_at_33=best_rec["gain"],

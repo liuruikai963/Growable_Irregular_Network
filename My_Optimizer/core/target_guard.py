@@ -26,6 +26,8 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 import config  # noqa: E402  (My_Optimizer/config.py)
+import json
+import math
 from common.target_signature import load_and_validate, extract_trajectory  # noqa: E402
 
 TARGET_PATH = os.path.join(CORE_DIR, config.Z_TRAJECTORY_FILE)
@@ -52,7 +54,62 @@ def target_expectations() -> Dict[str, Any]:
 def check_target(path: Optional[str] = None):
     """只校验不重扫。返回 (ok, reasons, payload)。"""
     p = path or TARGET_PATH
-    return load_and_validate(p, **target_expectations())
+    ok, reasons, payload = load_and_validate(p, **target_expectations())
+    if payload:
+        meta = payload.get('metadata',{})
+        if meta.get('target_type') != 'load_terminal_region' or meta.get('source_boundary') != source_boundary():
+            reasons.append('需要版本28负载区域及一致的理想输入边界')
+        if meta.get('freq_list') != list(config.target_freqs()):
+            reasons.append('目标频点与配置不一致')
+        if any(not p.get('region') for p in payload.get('trajectory',[])):
+            reasons.append('缺少有效负载区域')
+        try:
+            for point in payload.get('trajectory',[]):
+                if point.get('scan_evidence')!=scan_evidence(point['samples_file']):
+                    reasons.append('负载扫描样本或范围归档不一致')
+        except (OSError,KeyError,ValueError):
+            reasons.append('负载原始扫描样本缺失，必须重扫')
+    return ok and not reasons, reasons, payload
+
+
+def scan_evidence(path):
+    """Derive actual sampled bounds/steps from complete raw records, never from a region."""
+    import hashlib
+    from pathlib import Path
+    raw=Path(path).read_bytes();samples=json.loads(raw)
+    phases={}
+    for phase in sorted({s['phase'] for s in samples}):
+        points=[s for s in samples if s['phase']==phase]
+        axes={}
+        for axis in ('r','x'):
+            values=sorted({float(s[axis]) for s in points})
+            axes[axis]=dict(min=min(values),max=max(values),steps=sorted({round(b-a,9) for a,b in zip(values,values[1:])}))
+        phases[phase]=dict(count=len(points),axes=axes,successful=sum(bool(s.get('success')) for s in points))
+    return dict(sha256=hashlib.sha256(raw).hexdigest(),phases=phases)
+
+
+def source_boundary():
+    from ideal_tuner import source_boundary as tuner_boundary
+    import hashlib
+    from pathlib import Path
+    return dict(tuner_boundary(), model_sha256=hashlib.sha256(Path(config.CGH40_LIB_PATH).read_bytes()).hexdigest())
+
+
+def region_from_samples(samples):
+    valid = [s for s in samples if s.get('phase')=='fine' and s.get('success') and
+             all(math.isfinite(float(s[k])) for k in ('r','x','pae','pout','gain')) and
+             0 < s['pae'] <= 100 and s['pout'] >= config.POUT_MIN_FLOOR and
+             s['gain'] >= config.MIN_GAIN_REQUIRED_DB]
+    if not valid:
+        raise RuntimeError('扫描无满足功率/增益底线的区域；保留样本诊断，不伪造目标或降低门限')
+    peak = max(s['pae'] for s in valid)
+    return [s for s in valid if s['pae'] >= peak-config.PULL_REGION_PAE_DROP_PP]
+
+
+def region_distance(z, region):
+    """仅对已验证离散样本求距离，不把未经仿真的包络内部认定为合格。"""
+    gamma = (z-50)/(z+50)
+    return min(abs(gamma-(complex(s['r'],s['x'])-50)/(complex(s['r'],s['x'])+50)) for s in region)
 
 
 def _run_rescan() -> bool:
@@ -73,9 +130,8 @@ def _run_rescan() -> bool:
         print(f"[目标守卫] 执行 {script} ...")
         try:
             proc = subprocess.run(
-                [sys.executable, script],
+                [sys.executable, "-u", script],
                 cwd=LOAD_PULL_DIR,
-                capture_output=True,
                 text=True,
                 timeout=timeout,
             )
@@ -83,7 +139,7 @@ def _run_rescan() -> bool:
             print(f"[目标守卫] {script} 执行异常: {e}")
             return False
         if proc.returncode != 0:
-            tail = (proc.stdout or "")[-1500:]
+            tail = "请查看上方实时求解输出和本轮样本日志"
             print(f"[目标守卫] {script} 失败 (code {proc.returncode}), 输出尾部:\n{tail}")
             return False
         print(f"[目标守卫] {script} 完成。")

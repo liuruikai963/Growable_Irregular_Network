@@ -1,17 +1,5 @@
 # -*- coding: utf-8 -*-
-"""
-pipeline_stage1_output.py —— 阶段穿插式阶梯阻抗 SIS 输出网络自适应自生长引擎 (Output Network Evolution)
-物理机理与阶段演化:
-  - 核心思想: 根部细高阻 (Z1~65Ω) 筑起高频堤坝切断基波漏电 + 末端粗低阻 (Z2~28Ω) 提供充沛谐波短路，
-             在 7.8 GHz 附近激发双传输零点展宽短路带，元件极其紧凑 (总数 7 根微带)。
-  - 演化流程:
-    Step 0: 构建最简 1 根单主干物理骨架 (极简初始物理骨架: 1 主干 + 1 偏置, 2 TL)；
-    Step 1: 偏置低通扼流解析深化 (2 -> 3 TL, Rdc <= 0.3Ω, S31 <= -25dB)；
-    Step 2: 主干第一阶段等 Q 顺延 (3 -> 4 TL, 创生天然内部咬合节点)；
-    Step 3: 阶梯阻抗 SIS 支节免切线咬合挂载 (4 -> 6 TL, 根细+末粗级联生长)；
-    Step 4: 主干第二阶段闭环顺延深化 (6 -> 7 TL, 动态单调重标定)；
-    Step 5: 谐波支节与主干参数拉马克高精微调收敛 (锁定 7 TL)。
-"""
+"""阶段一：单主干起步、偏置/支节/主干生长，末端一轮独立W/L真实HB微调。"""
 
 import os
 import sys
@@ -32,7 +20,8 @@ for _p in (CORE_DIR, TOOLS_DIR, EM_DIR):
 
 from circuit_graph import CircuitGraph, create_3port_skeleton
 from multi_fidelity_evaluator import MultiFidelityEvaluator, MultiFidelityResult
-from lamarckian_tuner import tune_individual_lamarckian, lamarckian_refine
+from lamarckian_tuner import lamarckian_refine
+from network_contract import hb_objective, hb_better, evaluation_record
 from physics_guided_operators import (
     op_grow_bias_lowpass_section,
     op_grow_decoupled_forward_q_contour,
@@ -78,106 +67,24 @@ def _operating_point_text() -> str:
 ADAPTIVE_DESIGN_TARGETS: Dict[str, float] = {}
 
 
-def derive_adaptive_design_targets(traj: List[dict], target_band: Tuple[float, float]) -> Dict[str, float]:
-    """
-    学术终极方案: 物理上限自动锚定法
-    由器件实测 Load-Pull 物理极限与微波无源传输线方程自适应反演全部设计目标门限。
-    彻底消除任何人为经验拍脑袋写死的常数。
-    """
-    f_min, f_max = target_band
-    f_center = math.sqrt(float(f_min) * float(f_max))
-    fbw = (f_max - f_min) / max(0.1, f_center)
-
-    # 1. 提取各频点实测 Load-Pull 效率
-    pae_lp_list = []
-    for p in traj:
-        if "pae_percent" in p:
-            pae_lp_list.append(float(p["pae_percent"]))
-    if not pae_lp_list:
-        pae_lp_list = [65.0]
-
-    mean_pae_lp = sum(pae_lp_list) / len(pae_lp_list)
-    min_pae_lp = min(pae_lp_list)
-
-    # 2. 无源插入损耗折减系数 (由 config.PASSIVE_IL_EST_DB 物理反演)
-    il_db = getattr(config, "PASSIVE_IL_EST_DB", 0.35)
-    eta_pass = 10.0 ** (-il_db / 10.0)
-
-    # 3. 期望加权平均 PAE 目标: 理论均值 * 无源插损折减
-    pae_target = round(mean_pae_lp * eta_pass, 2)
-
-    # 4. 最恶劣点 PAE 底线: 最差频点 Load-Pull 物理下限折减，工业保底 >= 45.0%
-    pae_floor = round(max(45.0, min_pae_lp * 0.85), 2)
-
-    # 5. Bode-Fano 增益带宽积平坦度跨度门限 (与 FBW 线性联动)
-    spread_allowed = round(10.0 + 15.0 * fbw, 2)
-
-    # 6. 额定饱和输出功率门限 (Pin + Gain_req)
-    pin = getattr(config, "PIN_DBM", 27.0)
-    gain_req = getattr(config, "MIN_GAIN_REQUIRED_DB", 10.5)
-    pout_target = round(pin + gain_req, 2)
-
-    targets = {
-        "fbw": round(fbw, 4),
-        "mean_pae_lp": round(mean_pae_lp, 2),
-        "min_pae_lp": round(min_pae_lp, 2),
-        "eta_pass": round(eta_pass, 4),
-        "pae_target": pae_target,
-        "pae_floor": pae_floor,
-        "spread_allowed": spread_allowed,
-        "pout_target": pout_target,
-        "h2_max_ohm": getattr(config, "TARGET_H2_MAX_OHM", 10.0),
-        "waveform_overlap": getattr(config, "TARGET_WAVEFORM_OVERLAP", 0.185),
-    }
-    return targets
+def derive_adaptive_design_targets(traj, target_band):
+    """Measured load-pull reference, not a physical efficiency bound."""
+    from network_contract import band_average
+    ordered=sorted(traj,key=lambda p:float(p['freq_ghz']))
+    return dict(mean_pae_lp=band_average([float(p['freq_ghz']) for p in ordered],
+                    [float(p['pae_percent']) for p in ordered]),
+                min_pae_lp=min(float(p['pae_percent']) for p in ordered),
+                pae_target=config.CO_TUNE_TARGET_PAE,pae_floor=config.HB_PAE_MIN_PERCENT,
+                pout_target=config.POUT_MIN_FLOOR,
+                h2_max_ohm=config.TARGET_H2_MAX_OHM,waveform_overlap=config.TARGET_WAVEFORM_OVERLAP)
 
 
-def compute_aggregate_loss(cand: "OutputCandidate") -> float:
-    """
-    计算基于 IEEE T-MTT 规范的归一化综合聚合损失 (L_agg = L1 + L2 + L3 + L_cv)。
-    L1: 效率损失 (由 Load-Pull 理论上限折减推导的期望 PAE 与最低底线)
-    L2: 平坦度损失 (Bode-Fano FBW 联动门限) + 谐波抑制损失 (带外 2f0 压制深度与反射)
-    L3: 波形整形与功率损失 (时域波形重叠度 + 饱和输出功率最低点)
-    所有阈值门限统一由物理上限自动锚定法动态注入，彻底拒绝人工硬编码。
-    """
-    res = cand.result
-    pae_w = cand.pae_weighted
-    pae_min = cand.pae_band_min
-
-    # 动态提取各频点 PAE 计算带内跨度 (Chen 公式 5: max - min)
-    band_paes = [float(v) for v in res.pae_list if v > 0] if (res and getattr(res, "pae_list", None)) else [pae_w, pae_min]
-    pae_spread = max(band_paes) - min(band_paes)
-
-    out_of_band_h2 = getattr(res, "out_of_band_h2_ohm", 50.0) if res else 50.0
-    waveform_overlap = getattr(res, "waveform_overlap", 0.5) if res else 0.5
-    pout_min = getattr(res, "pout_min", 40.0) if res else 40.0
-
-    # 读取物理上限自动锚定目标 (若尚未初始化则安全兜底)
-    pae_target = ADAPTIVE_DESIGN_TARGETS.get("pae_target", 65.0)
-    pae_floor = ADAPTIVE_DESIGN_TARGETS.get("pae_floor", 45.0)
-    spread_allowed = ADAPTIVE_DESIGN_TARGETS.get("spread_allowed", 15.0)
-    pout_target = ADAPTIVE_DESIGN_TARGETS.get("pout_target", getattr(config, "PIN_DBM", 27.0) + getattr(config, "MIN_GAIN_REQUIRED_DB", 10.5))
-    h2_max = ADAPTIVE_DESIGN_TARGETS.get("h2_max_ohm", getattr(config, "TARGET_H2_MAX_OHM", 10.0))
-    waveform_target = ADAPTIVE_DESIGN_TARGETS.get("waveform_overlap", getattr(config, "TARGET_WAVEFORM_OVERLAP", 0.185))
-
-    # L1: 效率损失 (由 Load-Pull 物理上限自动锚定，强化带内最差点保底权重，防止偏科)
-    loss_l1 = max(0.0, (pae_target - pae_w) / pae_target) + 2.0 * max(0.0, (pae_floor - pae_min) / pae_floor)
-
-    # L2: 平坦度跨度损失 (Bode-Fano 增益带宽积联动) + 谐波抑制损失
-    loss_flat = max(0.0, (pae_spread - spread_allowed) / 8.0)
-    loss_h2 = max(0.0, (out_of_band_h2 - h2_max) / 40.0)
-    loss_l2 = loss_flat + 1.0 * loss_h2
-
-    # L3: 波形整形与功率输出损失 (波形重叠 + 额定饱和输出功率)
-    loss_waveform = max(0.0, (waveform_overlap - waveform_target) / 0.30)
-    loss_pout = max(0.0, (pout_target - pout_min) / 3.0)
-    loss_l3 = loss_waveform + loss_pout
-
-    # 物理违约惩罚
-    cv = getattr(res, "constraint_violation", 0.0) if res else 999.0
-    loss_cv = 0.5 * cv
-
-    return round(loss_l1 + loss_l2 + loss_l3 + loss_cv, 6)
+def compute_aggregate_loss(cand):
+    metrics=getattr(cand.result,'hb_metrics',None)
+    if metrics is None:
+        metrics=dict(pae_mean=cand.pae_weighted,pae_min=cand.pae_band_min,
+                     pout_min=cand.result.pout_min)
+    return hb_objective(metrics)['loss']
 
 
 class OutputCandidate:
@@ -198,11 +105,11 @@ class OutputCandidate:
     def sig(self) -> str:
         return self.graph.get_topology_signature()
 
-    def evaluate(self, evaluator: MultiFidelityEvaluator, run_id: str, gen: int, do_tune: bool = True):
+    def evaluate(self, evaluator: MultiFidelityEvaluator, run_id: str, gen: int):
         self.trunk_tl_count = _count_trunk_tls(self.graph)
-        if do_tune:
-            tune_individual_lamarckian(self.graph, evaluator.sp_simulator, run_id=f"tune_{run_id}", fast_mode=True)
         res = evaluator.evaluate(self.graph, run_id=run_id, generation=gen, max_gen=10)
+        if not res.success or res.fidelity_level!='FULL_HB':
+            raise RuntimeError(f'{run_id}: 输出候选无有效完整HB: {res.error_msg}')
         self.result = res
         self._evaluated = True
 
@@ -224,6 +131,11 @@ class OutputCandidate:
             "f5": -float(pout_min),
         }
         self.aggregate_loss = compute_aggregate_loss(self)
+        m=res.hb_metrics
+        print(f"  [输出HB/理想输入] {run_id} TL={sum(c.comp_type=='TL' for c in self.graph.components.values())} "
+              f"平均PAE={m['pae_mean']:.3f}% 最低PAE={m['pae_min']:.3f}% "
+              f"最低Pout={m['pout_min']:.3f}dBm 实际整机S11=N/A "
+              f"负载区域误差={m.get('load_region',{}).get('max_distance')}",flush=True)
 
 
 def _count_trunk_tls(graph: CircuitGraph) -> int:
@@ -271,10 +183,10 @@ class GraphGrowthEngine:
         print("\n[Gen 0: Scaffold] 初始化无向二部图最简物理骨架...")
         g0 = create_3port_skeleton()
         cur_cand = OutputCandidate(g0, origin_action="极简初始物理骨架", lineage="Det_potential_growth")
-        cur_cand.evaluate(self.evaluator, run_id=f"{self.v_str}_s0", gen=0, do_tune=False)
+        cur_cand.evaluate(self.evaluator, run_id=f"{self.v_str}_s0", gen=0)
         history.append(cur_cand)
         print(f"  初始骨架实测: 主干TL={cur_cand.trunk_tl_count} 总TL={g0.get_component_count()} | "
-              f"Potential={cur_cand.aggregate_loss:.4f} | PAE_w={cur_cand.pae_weighted:.2f}% (最低 {cur_cand.pae_band_min:.2f}%) | "
+              f"Potential={cur_cand.aggregate_loss:.4f} | 平均PAE={cur_cand.pae_weighted:.2f}% (最低 {cur_cand.pae_band_min:.2f}%) | "
               f"波形重叠={getattr(cur_cand.result, 'waveform_overlap', 0.5):.4f} | "
               f"带外2f0={getattr(cur_cand.result, 'out_of_band_h2_ohm', 50.0):.1f}Ω")
 
@@ -285,13 +197,13 @@ class GraphGrowthEngine:
         if not ok_b:
             raise RuntimeError(f"[势能门禁] 偏置低通扼流规则应用失败: {msg_b}")
         cand_b = OutputCandidate(g1, origin_action=f"偏置扼流生长[{msg_b}]", lineage="Det_potential_growth")
-        cand_b.evaluate(self.evaluator, run_id=f"{self.v_str}_s1", gen=1, do_tune=True)
+        cand_b.evaluate(self.evaluator, run_id=f"{self.v_str}_s1", gen=1)
         cur_cand = cand_b
         history.append(cur_cand)
-        sp_res1 = self.evaluator.sp_simulator.simulate(g1)
+        sp_res1 = cur_cand.result.sp_result
         s31_val1 = getattr(sp_res1, 'max_s31_band', -25.0) if sp_res1 else -25.0
         print(f"  偏置扼流生长完成: {msg_b} | 带内最高 S31={s31_val1:.2f}dB | Potential={cur_cand.aggregate_loss:.4f} | "
-              f"PAE_w={cur_cand.pae_weighted:.2f}% (最低 {cur_cand.pae_band_min:.2f}%)")
+              f"平均PAE={cur_cand.pae_weighted:.2f}% (最低 {cur_cand.pae_band_min:.2f}%)")
         if s31_val1 > -20.0:
             print(f"  [警告] 偏置扼流带内最高 S31={s31_val1:.2f}dB 隔离度未达最佳门槛 (-25dB)，需拉马克微调吸收")
 
@@ -302,11 +214,11 @@ class GraphGrowthEngine:
         if not ok_t1:
             raise RuntimeError(f"[势能门禁] 黄金解耦主干生长失败: {msg_t1}")
         cand_t1 = OutputCandidate(g2, origin_action=f"解耦主干生长[{msg_t1}]", lineage="Det_potential_growth")
-        cand_t1.evaluate(self.evaluator, run_id=f"{self.v_str}_s2", gen=2, do_tune=True)
+        cand_t1.evaluate(self.evaluator, run_id=f"{self.v_str}_s2", gen=2)
         cur_cand = cand_t1
         history.append(cur_cand)
         print(f"  前置两阶梯主干展开完成: {msg_t1} | 主干TL={cur_cand.trunk_tl_count} 总TL={g2.get_component_count()} | "
-              f"Potential={cur_cand.aggregate_loss:.4f} | PAE_w={cur_cand.pae_weighted:.2f}% (最低 {cur_cand.pae_band_min:.2f}%)")
+              f"Potential={cur_cand.aggregate_loss:.4f} | 平均PAE={cur_cand.pae_weighted:.2f}% (最低 {cur_cand.pae_band_min:.2f}%)")
 
         # 4. 全自适应谐波支节端面生长产生式 (r_graft)
         print("\n[Gen 3: r_graft] 规则应用: mount_harmonic_stub() 全频段自适应 SIR 谐波支节端面生长与导纳吸收...")
@@ -315,12 +227,12 @@ class GraphGrowthEngine:
         if not ok_h:
             raise RuntimeError(f"[势能门禁] 谐波支节嫁接失败: {msg_h}")
         cand_h = OutputCandidate(g3, origin_action=f"谐波支节嫁接[{msg_h}]", lineage="Det_potential_growth")
-        cand_h.evaluate(self.evaluator, run_id=f"{self.v_str}_s3", gen=3, do_tune=True)
+        cand_h.evaluate(self.evaluator, run_id=f"{self.v_str}_s3", gen=3)
         cur_cand = cand_h
         history.append(cur_cand)
         h2_val3 = getattr(cur_cand.result, 'out_of_band_h2_ohm', 50.0)
         print(f"  谐波支节嫁接完成: {msg_h} | 带外2f0={h2_val3:.1f}Ω | 总TL={g3.get_component_count()} | "
-              f"Potential={cur_cand.aggregate_loss:.4f} | PAE_w={cur_cand.pae_weighted:.2f}% (最低 {cur_cand.pae_band_min:.2f}%)")
+              f"Potential={cur_cand.aggregate_loss:.4f} | 平均PAE={cur_cand.pae_weighted:.2f}% (最低 {cur_cand.pae_band_min:.2f}%)")
 
         # 5. 后级主干向 50Ω 闭合顺延产生式 (r_cascade 后级)
         print("\n[Gen 4: r_cascade] 规则应用: op_grow_forward_q_contour() 后级主干自由 SRFT 阶梯自适应生长闭合至 50Ω...")
@@ -342,86 +254,35 @@ class GraphGrowthEngine:
                 f"[输出断层防御触发] TL_main 尺寸被覆写！G3=(W{w_g3_first}, L{l_g3_first}) vs 当前=(W{w_curr_first}, L{l_curr_first})"
             )
             cand_trial = OutputCandidate(g_curr.clone(), origin_action=f"主干深化第{sec_idx}节[{m_t}]", lineage="Det_potential_growth")
-            cand_trial.evaluate(self.evaluator, run_id=f"{self.v_str}_s4_sec{sec_idx}", gen=4, do_tune=True)
-            print(f"    - 候选阶梯 {sec_idx}: Potential={cand_trial.aggregate_loss:.4f} | PAE_w={cand_trial.pae_weighted:.2f}% (最低 {cand_trial.pae_band_min:.2f}%)")
-            if cand_trial.aggregate_loss < best_cand_s4.aggregate_loss:
+            cand_trial.evaluate(self.evaluator, run_id=f"{self.v_str}_s4_sec{sec_idx}", gen=4)
+            history.append(cand_trial)
+            print(f"    - 候选阶梯 {sec_idx}: Potential={cand_trial.aggregate_loss:.4f} | 平均PAE={cand_trial.pae_weighted:.2f}% (最低 {cand_trial.pae_band_min:.2f}%)")
+            if hb_better(cand_trial.result.hb_metrics,best_cand_s4.result.hb_metrics):
                 best_cand_s4 = cand_trial
                 g4_best = cand_trial.graph.clone()
 
         cur_cand = best_cand_s4
         history.append(cur_cand)
         print(f"  后级主干顺延完成: {cur_cand.origin_action} | 主干TL={cur_cand.trunk_tl_count} 总TL={g4_best.get_component_count()} | "
-              f"Potential={cur_cand.aggregate_loss:.4f} | PAE_w={cur_cand.pae_weighted:.2f}% (最低 {cur_cand.pae_band_min:.2f}%)")
-
-        # 6. 拉马克获得性尺寸精炼 (r_tune / lamarckian_refine)
-        print("\n[Gen 5: r_tune] 规则应用: lamarckian_refine() 全网微带尺寸拉马克高精收敛精炼...")
-        g5 = cur_cand.graph.clone()
-        tune_target_ids = [c for c in g5.components if c.startswith('TL_') and 'bias' not in c.lower()]
-        lamarckian_refine(g5, self.evaluator.sp_simulator, run_id=f"tune_{self.v_str}_s5", fast_mode=False, target_comps=tune_target_ids)
-
-        root_keys = [cid for cid in g5.components if 'sis_root' in cid.lower() and g5.components[cid].comp_type == 'TL']
-        pad_keys = [cid for cid in g5.components if 'sis_pad' in cid.lower() and g5.components[cid].comp_type == 'TL']
-        post_trunk_ids = [
-            cid for cid in g5.components 
-            if cid.startswith('TL_') and any(k in cid.lower() for k in ('fwd', 'step', 'bridge')) 
-            and 'bias' not in cid.lower() and 'sis' not in cid.lower()
-        ]
-        best_cand_s5 = None
-        if pad_keys and root_keys:
-            root_cid = root_keys[0]
-            pad_cid = pad_keys[0]
-            orig_l_root = g5.components[root_cid].params.get('L', 4.0)
-            orig_l_pad = g5.components[pad_cid].params.get('L', 4.0)
-            for s_trunk in ([0.95, 1.00, 1.05] if post_trunk_ids else [1.00]):
-                for d_root in [-0.2, 0.0, 0.2]:
-                    for d_pad in [-0.4, 0.0, 0.4]:
-                        trial_g = g5.clone()
-                        if post_trunk_ids:
-                            for tid in post_trunk_ids:
-                                orig_lt = g5.components[tid].params.get('L', 5.0)
-                                trial_g.components[tid].params['L'] = round(max(1.0, orig_lt * s_trunk), 3)
-                        trial_g.components[root_cid].params['L'] = round(max(1.5, orig_l_root + d_root), 3)
-                        trial_g.components[pad_cid].params['L'] = round(max(2.0, orig_l_pad + d_pad), 3)
-                        trial_c = OutputCandidate(
-                            trial_g,
-                            f"拉马克协同精炼(trunk*{s_trunk:.2f},root{d_root:+.1f}mm,pad{d_pad:+.1f}mm)",
-                            lineage="Det_potential_growth"
-                        )
-                        trial_c.evaluate(self.evaluator, run_id=f"{self.v_str}_s5_t{s_trunk:.2f}_r{d_root}_p{d_pad}", gen=5, do_tune=False)
-                        if best_cand_s5 is None or trial_c.aggregate_loss < best_cand_s5.aggregate_loss:
-                            best_cand_s5 = trial_c
-
-        # 7. 针对首节偏移微带 TL_main 执行窄边界物理微调 (吸收多节阶梯结面电磁突变与谐波相移自适应)
-        if best_cand_s5 is not None and 'TL_main' in best_cand_s5.graph.components:
-            orig_main_l = best_cand_s5.graph.components['TL_main'].params.get('L', 3.55)
-            orig_main_w = best_cand_s5.graph.components['TL_main'].params.get('W', 8.60)
-            best_main_cand = best_cand_s5
-            for dl_main in [-0.2, -0.1, 0.1, 0.2]:
-                for dw_main in [-0.2, 0.0, 0.2]:
-                    trial_g = best_cand_s5.graph.clone()
-                    trial_g.components['TL_main'].params['L'] = round(max(2.0, orig_main_l + dl_main), 3)
-                    trial_g.components['TL_main'].params['W'] = round(max(4.0, orig_main_w + dw_main), 3)
-                    trial_c = OutputCandidate(
-                        trial_g,
-                        f"{best_cand_s5.origin_action}+首节微调(dL{dl_main:+.1f},dW{dw_main:+.1f})",
-                        lineage="Det_potential_growth"
-                    )
-                    trial_c.evaluate(self.evaluator, run_id=f"{self.v_str}_s5_m_l{dl_main}_w{dw_main}", gen=5, do_tune=False)
-                    if trial_c.aggregate_loss < best_main_cand.aggregate_loss:
-                        best_main_cand = trial_c
-                        print(f"    [首节微调推进] dL={dl_main:+.1f}mm, dW={dw_main:+.1f}mm -> Potential={trial_c.aggregate_loss:.4f} | PAE_w={trial_c.pae_weighted:.2f}%")
-            best_cand_s5 = best_main_cand
-
-        champion = best_cand_s5
+              f"Potential={cur_cand.aggregate_loss:.4f} | 平均PAE={cur_cand.pae_weighted:.2f}% (最低 {cur_cand.pae_band_min:.2f}%)")
+        # Fixed terminal budget; reuse the selected growth candidate's exact HB.
+        print("\n[Gen 5: r_tune] 全网独立W/L末端HB微调：固定1轮")
+        g5,best_result,tuning_report=lamarckian_refine(
+            cur_cand.graph,lambda graph,run:self.evaluator.evaluate(graph,run_id=run,generation=4,max_gen=10),
+            cur_cand.result,role='out',run_id=f'{self.v_str}_terminal')
+        champion=OutputCandidate(g5,origin_action='末端真实HB微调1轮',lineage=cur_cand.lineage)
+        # Evaluator cache returns the accepted result; no duplicate HB solve.
+        champion.evaluate(self.evaluator,run_id=f'{self.v_str}_final',gen=4)
+        champion.tuning_report=tuning_report
         history.append(champion)
-        print(f"  高精调谐收敛: Potential={champion.aggregate_loss:.4f} | PAE_w={champion.pae_weighted:.2f}% (最低 {champion.pae_band_min:.2f}%) | "
+        print(f"  高精调谐收敛: Potential={champion.aggregate_loss:.4f} | 平均PAE={champion.pae_weighted:.2f}% (最低 {champion.pae_band_min:.2f}%) | "
               f"Pout_min={getattr(champion.result, 'pout_min', 0.0):.2f}dBm | "
               f"波形重叠={getattr(champion.result, 'waveform_overlap', 0.5):.4f} | "
               f"带外2f0={getattr(champion.result, 'out_of_band_h2_ohm', 50.0):.1f}Ω | "
-              f"微带规模={champion.graph.get_component_count()} 根 [主干 {champion.trunk_tl_count} + 支节 2 + 偏置 2]")
+              f"微带规模={sum(c.comp_type=='TL' for c in champion.graph.components.values())} 根 [主干 {champion.trunk_tl_count}]")
 
         print(f"\n  ★ [Layer I: Output Graph Synthesis] 优胜个体: {champion.origin_action} | "
-              f"Potential={champion.aggregate_loss:.4f} | PAE_w={champion.pae_weighted:.2f}%")
+              f"Potential={champion.aggregate_loss:.4f} | 平均PAE={champion.pae_weighted:.2f}%")
         return champion, history
 
 
@@ -480,18 +341,11 @@ def run_output_evolution(
         print(f"\n[目标守卫][FATAL] {_e}")
         raise
 
-    # 物理上限自动锚定法: 100% 理论推导当前工况下的设计目标
     global ADAPTIVE_DESIGN_TARGETS
-    ADAPTIVE_DESIGN_TARGETS = derive_adaptive_design_targets(_traj, config.TARGET_BAND)
-    print("\n" + "=" * 84)
-    print(f"  [物理上限自动锚定] 100% 物理与微波理论推导设计目标:")
-    print(f"   - 器件实测 Load-Pull 物理极限: 均值 {ADAPTIVE_DESIGN_TARGETS['mean_pae_lp']:.2f}% | 最差频点 {ADAPTIVE_DESIGN_TARGETS['min_pae_lp']:.2f}%")
-    print(f"   - 微带无源插损物理折减: IL={getattr(config, 'PASSIVE_IL_EST_DB', 0.35):.2f}dB => 因子 η_pass={ADAPTIVE_DESIGN_TARGETS['eta_pass']:.4f}")
-    print(f"   - 期望平均 PAE 目标 (PAE_target): {ADAPTIVE_DESIGN_TARGETS['pae_target']:.2f}% (理论上限折减推导)")
-    print(f"   - 最恶劣点 PAE 底线 (PAE_floor):  {ADAPTIVE_DESIGN_TARGETS['pae_floor']:.2f}% (容差与工业安全保底)")
-    print(f"   - 平坦度允许跨度 (Spread_allowed): {ADAPTIVE_DESIGN_TARGETS['spread_allowed']:.2f}% (Bode-Fano FBW={ADAPTIVE_DESIGN_TARGETS['fbw']*100:.1f}% 联动)")
-    print(f"   - 额定最低饱和功率 (Pout_target):  {ADAPTIVE_DESIGN_TARGETS['pout_target']:.2f} dBm (Pin={getattr(config, 'PIN_DBM', 27.0):.1f}dBm + Gain>={getattr(config, 'MIN_GAIN_REQUIRED_DB', 10.5):.1f}dB)")
-    print("=" * 84 + "\n")
+    ADAPTIVE_DESIGN_TARGETS=derive_adaptive_design_targets(_traj,config.TARGET_BAND)
+    print(f"[共同目标] 平均PAE期望{config.CO_TUNE_TARGET_PAE}%（持续奖励）；"
+          f"最低PAE保护{config.HB_PAE_MIN_PERCENT}%；最低Pout {config.POUT_MIN_FLOOR}dBm")
+    print(f"[扫描参考] Load-pull带内积分平均PAE={ADAPTIVE_DESIGN_TARGETS['mean_pae_lp']:.3f}%（不是物理上限）")
 
     ensure_license()
     evaluator = MultiFidelityEvaluator(enable_hb=True)
@@ -513,7 +367,7 @@ def run_output_evolution(
             "Lineage": champion.lineage,
             "Origin Action": champion.origin_action,
             "Architecture": "Potential-Driven Bipartite Circuit Graph Rewriting (Layer I)",
-            "PAE Weighted (%)": f"{champion.pae_weighted:.2f}",
+            "Band Mean PAE (%)": f"{champion.pae_weighted:.2f}",
             "Operating Point": _operating_point_text()
         }
     )
@@ -532,7 +386,7 @@ def run_output_evolution(
         "version": v_str,
         "version_label": v_lbl,
         "architecture": "potential_driven_graph_rewriting_layer1",
-        "caliber": "single_network_ideal_lc_input",
+        "caliber": "single_network_ideal_source_input",
         "champion_lineage": champion.lineage,
         "champion_action": champion.origin_action,
         "trunk_tl_count": champion.trunk_tl_count,
@@ -554,6 +408,9 @@ def run_output_evolution(
         "exceed_base_min": pae_min > BASELINE_PAE_MIN,
     }
 
+    summary['hb_lamarckian']=champion.tuning_report
+    summary['evaluation_history']=[dict(evaluation_record(c.graph,c.result,'out'),
+        action=c.origin_action) for c in history]
     point_details = []
     if best_res:
         pin_def = getattr(config, 'PIN_DBM', 27.0)
@@ -563,7 +420,7 @@ def run_output_evolution(
         pin_list = getattr(best_res, 'pin_selected_list', None) or [pin_def] * len(pae_list)
         freq_list = getattr(best_res, 'freq_list', None) or evaluator.hb_freqs
         zh2_list = getattr(best_res, 'zh2_list', None) or [getattr(best_res, 'out_of_band_h2_ohm', 10.0)] * len(pae_list)
-        for f, pae, pout, pdc, pin_val, zh2_val in zip(freq_list, pae_list, pout_list, pdc_list, pin_list, zh2_list):
+        for f, pae, pout, pdc, pin_val, zh2_val, accepted in zip(freq_list, pae_list, pout_list, pdc_list, pin_list, zh2_list, best_res.pin_accepted_list):
             if pout > 0:
                 pout_w = 10 ** ((pout - 30.0) / 10.0)
                 de = (pout_w / pdc * 100.0) if pdc > 0 else 0.0
@@ -571,7 +428,9 @@ def run_output_evolution(
                 point_details.append({
                     "freq_ghz": round(f, 3),
                     "pin_dbm": round(pin_val, 1),
-                    "pae": round(pae, 2),
+                    "pae": pae,
+                    "pin_accepted_w": accepted,
+                    "pae_available_percent": (pout_w-10**((pin_val-30)/10))/pdc*100,
                     "de": round(de, 2),
                     "pout_dbm": round(pout, 2),
                     "pout_w": round(pout_w, 1),
@@ -581,11 +440,20 @@ def run_output_evolution(
                 })
     summary["point_details"] = point_details
 
+    from version_manager import finish_result
+    summary['version'] = v_str
+    summary['state'] = 'DONE'
+    finish_result(summary, [('out', netlist_path)], [
+        ('平均PAE', pae_w, '>=', config.CO_TUNE_TARGET_PAE, 'performance'),
+        ('最低PAE', pae_min, '>=', config.HB_PAE_MIN_PERCENT, 'performance'),
+        ('最低Pout', getattr(best_res, 'pout_min', 0.0), '>=', config.POUT_MIN_FLOOR, 'required')
+    ])
+
     atomic_write_json(summary_file, summary)
     print(f"  [落盘] 指标摘要 (就地覆盖): {summary_file}")
-    print("  " + json.dumps(summary, ensure_ascii=False, indent=2))
+    print('  '+json.dumps({k:v for k,v in summary.items() if k not in ('evaluation_history','hb_lamarckian')},ensure_ascii=False,indent=2))
     if point_details:
-        print("\n  [五频点饱和选优实测明细 (CW 连续波功率扫描 [25, 33] dBm)]:")
+        print("\n  [配置全频点固定驱动HB明细]:")
         for pt in point_details:
             zh2_val = pt.get('zh2_ohm', 10.0)
             print(f"    - {pt['freq_ghz']:.3f} GHz: Pin={pt['pin_dbm']:.1f} dBm | PAE={pt['pae']:.2f}%, DE={pt['de']:.2f}%, Pout={pt['pout_dbm']:.2f} dBm ({pt['pout_w']:.1f}W), Gain={pt['gain_db']:.2f} dB, 2f0={zh2_val:.2f} Ω")
@@ -604,18 +472,6 @@ def run_output_evolution(
         print(f"  [出图] 300 DPI 结构原理图 (就地覆盖): {img_path}")
     except Exception as e:
         print(f"  [提示] 绘图略过: {e}")
-
-    # 自动刷新三线对标表与雷达图
-    try:
-        from generate_benchmark_table_image import generate_benchmark_table_image, generate_benchmark_radar_image
-        table_img = os.path.join(CURRENT_DIR, "results", "04_reports_and_figures", "benchmark_table_latest.png")
-        generate_benchmark_table_image(table_img)
-        print(f"  [出图] 300 DPI IEEE Transactions 三线对标大表: {table_img}")
-        radar_img = os.path.join(CURRENT_DIR, "results", "04_reports_and_figures", "radar_benchmark_latest.png")
-        generate_benchmark_radar_image(radar_img)
-        print(f"  [出图] 300 DPI 雷达图: {radar_img}")
-    except Exception as e:
-        print(f"  [提示] 图表生成略过: {e}")
 
     return best_graph
 

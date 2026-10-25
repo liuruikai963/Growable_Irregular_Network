@@ -26,7 +26,7 @@ for p in (MY_OPT_DIR, CORE_DIR, PROJECT_ROOT):
         sys.path.insert(0, p)
 
 import config
-from license_manager import ensure_license
+from license_manager import ensure_license,ADSLicenseError
 from common.target_signature import build_metadata
 from ads_loadpull_simulator import ADSLoadPullSimulator, LoadPullPointResult
 
@@ -56,25 +56,17 @@ def select_best_impedance(
     valid_res: List[LoadPullPointResult],
     p_out_min_floor: float = 40.0,
 ) -> LoadPullPointResult:
-    """
-    IEEE 顶刊标准功率扫描饱和负载牵引 (Power-Swept Saturated Load-Pull) 提取准则:
-    1. 门槛约束: 优先保证在功率扫描范围内能够达到额定饱和输出功率 (max_pout >= p_out_min_floor，即 >=10W);
-    2. 目标寻优: 在达标个体中，提取能够释放出的晶体管真实最大饱和效率 max_pae (彻底消除固定 Pin 导致的低频过驱动假象);
-    3. 同步回填: 将该阻抗点在饱和峰值处的 pae 与 pout 赋予 anchor 字段作为黄金靶标。
-    """
-    qualified = [r for r in valid_res if getattr(r, 'max_pout', r.pout_at_anchor_pout) >= p_out_min_floor]
+    """At the same configured available Pin, rank feasible points by efficiency/power."""
+    qualified = [r for r in valid_res if r.pout_at_anchor_pout >= p_out_min_floor]
     candidates = qualified if qualified else valid_res
 
     def _score(r: LoadPullPointResult) -> float:
-        m_pae = getattr(r, 'max_pae', r.pae_at_anchor_pout)
-        m_pout = getattr(r, 'max_pout', r.pout_at_anchor_pout)
+        m_pae = r.pae_at_anchor_pout
+        m_pout = r.pout_at_anchor_pout
         alpha = 0.5 if m_pout >= p_out_min_floor else 8.0
         return m_pae + alpha * (m_pout - p_out_min_floor)
 
     best = max(candidates, key=_score)
-    # 将饱和扫描极值赋给 anchor 字段，供上层流水线读取
-    best.pae_at_anchor_pout = getattr(best, 'max_pae', best.pae_at_anchor_pout)
-    best.pout_at_anchor_pout = getattr(best, 'max_pout', best.pout_at_anchor_pout)
     return best
 
 
@@ -91,13 +83,17 @@ def run_generic_loadpull(
     pin = pin_dbm if pin_dbm is not None else getattr(config, "PIN_DBM", 30.0)
     # 额定输出功率底线：优先读 config，默认 40.0 dBm（10W 额定线）
     floor = p_out_min_floor if p_out_min_floor is not None else getattr(config, "POUT_MIN_FLOOR", 40.0)
-    freq_points = derive_freq_points(band, n_points=5)
+    freq_points = list(config.target_freqs())
+    if tuple(band)!=tuple(config.TARGET_BAND) or float(pin)!=float(config.PIN_DBM):
+        raise ValueError('Load-pull band and Pin must match config and its shared source characterization')
+    if not do_refine or not 0 < refine_step <= config.TARGET_GRID_STEP_MAX_OHM:
+        raise ValueError('Load-pull target requires a fine scan within configured grid precision')
 
     print("=" * 78)
     print(f"  Generic Load-Pull Engine -- {band[0]:.2f} ~ {band[1]:.2f} GHz (v21)")
     print(f"  工况: Pin={pin:.1f} dBm, Vds={config.VDS_VOLTAGE}V, Vgs={config.VGS_VOLTAGE}V ({config.DEVICE_MODEL})")
     print(f"  频点: {freq_points} GHz (共 {len(freq_points)} 点)")
-    print(f"  优选策略: 自适应门槛 = clamp(Pmax-0.5, {floor:.1f}, 40.5) dBm，Pareto 加权最大化 PAE")
+    print(f"  优选策略: 固定 Pin={pin:.1f} dBm，Pout >= {floor:.1f} dBm，保留近优效率区域")
     print("=" * 78)
 
     ensure_license()
@@ -108,11 +104,23 @@ def run_generic_loadpull(
     r_coarse = _frange(6.0, 32.0, 2.0)
     x_coarse = _frange(-10.0, 22.0, 2.0)
 
+    from target_guard import region_from_samples, source_boundary
+    boundary = source_boundary()  # complete characterization before starting concurrent pull calls
     final_trajectory: List[Dict] = []
     total_start = time.time()
 
     for f_idx, f_ghz in enumerate(freq_points):
         f_start = time.time()
+        sample_path = os.path.join(LOAD_PULL_DIR,"runs",f"v28_{f_ghz:.6f}_samples.json")
+        def stop_failed(results, phase, message, error=None):
+            records = [dict(phase=phase,r=r.r_load,x=r.x_load,success=r.success,error=r.error_msg,
+                pae=r.pae_at_anchor_pout,pout=r.pout_at_anchor_pout,
+                gain=r.pout_at_anchor_pout-config.PIN_DBM,pdc=r.pdc_at_anchor_pout) for r in results]
+            prior = samples if phase=='fine' else []
+            with open(sample_path,'w',encoding='utf8') as handle:
+                json.dump(prior+records,handle,ensure_ascii=False,indent=2)
+            if error is not None: raise error
+            raise RuntimeError(f'{f_ghz} GHz ADS失败，扫描暂停；样本 {sample_path}: {message}')
         print(f"\n[{f_idx+1}/{len(freq_points)}] 粗扫频点 f0 = {f_ghz:.2f} GHz ...")
 
         grid_pts = [(r, x, idx) for idx, (r, x) in enumerate([(r, x) for r in r_coarse for x in x_coarse])]
@@ -121,10 +129,16 @@ def run_generic_loadpull(
             fut_map = {executor.submit(simulator.simulate_point, r, x, i, f0_ghz=f_ghz): (r, x) for (r, x, i) in grid_pts}
             for fut in as_completed(fut_map):
                 try:
-                    results.append(fut.result())
-                except Exception as e:
-                    p = fut_map[fut]
-                    results.append(LoadPullPointResult(r_load=p[0], x_load=p[1], success=False, error_msg=str(e)))
+                    result=fut.result()
+                except Exception as exc:
+                    for pending in fut_map: pending.cancel()
+                    r,x=fut_map[fut]
+                    results.append(LoadPullPointResult(r_load=r,x_load=x,success=False,error_msg=str(exc)))
+                    stop_failed(results,'coarse',str(exc),exc)
+                results.append(result)
+                if not result.success:
+                    for pending in fut_map: pending.cancel()
+                    stop_failed(results,'coarse',result.error_msg)
 
         valid_res = [r for r in results if r.success and r.pae_at_anchor_pout > 0]
         if not valid_res:
@@ -133,6 +147,9 @@ def run_generic_loadpull(
         best_coarse = select_best_impedance(valid_res, p_out_min_floor=floor)
         print(f"   -> 粗扫最优: ({best_coarse.r_load:.1f} + j{best_coarse.x_load:.1f}) Ω | PAE={best_coarse.pae_at_anchor_pout:.2f}% | Pout={best_coarse.pout_at_anchor_pout:.2f} dBm")
 
+        samples = [dict(phase="coarse",r=r.r_load, x=r.x_load, success=r.success, error=r.error_msg,
+            pae=r.pae_at_anchor_pout, pout=r.pout_at_anchor_pout,
+            gain=r.pout_at_anchor_pout-config.PIN_DBM, pdc=r.pdc_at_anchor_pout) for r in results]
         # 2. 局部 0.5 Ω 高精二次细化 (若启用)
         best_pt = best_coarse
         grid_step_actual = 2.0
@@ -147,11 +164,20 @@ def run_generic_loadpull(
                 fut_map = {executor.submit(simulator.simulate_point, r, x, i, f0_ghz=f_ghz): (r, x) for (r, x, i) in ref_pts}
                 for fut in as_completed(fut_map):
                     try:
-                        ref_results.append(fut.result())
-                    except Exception as e:
-                        p = fut_map[fut]
-                        ref_results.append(LoadPullPointResult(r_load=p[0], x_load=p[1], success=False, error_msg=str(e)))
+                        result=fut.result()
+                    except Exception as exc:
+                        for pending in fut_map: pending.cancel()
+                        r,x=fut_map[fut]
+                        ref_results.append(LoadPullPointResult(r_load=r,x_load=x,success=False,error_msg=str(exc)))
+                        stop_failed(ref_results,'fine',str(exc),exc)
+                    ref_results.append(result)
+                    if not result.success:
+                        for pending in fut_map: pending.cancel()
+                        stop_failed(ref_results,'fine',result.error_msg)
 
+            samples.extend(dict(phase="fine",r=r.r_load, x=r.x_load, success=r.success, error=r.error_msg,
+                pae=r.pae_at_anchor_pout, pout=r.pout_at_anchor_pout, gain=r.pout_at_anchor_pout-config.PIN_DBM,
+                pdc=r.pdc_at_anchor_pout) for r in ref_results)
             valid_ref = [r for r in ref_results if r.success and r.pae_at_anchor_pout > 0]
             if valid_ref:
                 best_pt = select_best_impedance(valid_ref, p_out_min_floor=floor)
@@ -160,14 +186,20 @@ def run_generic_loadpull(
         f_cost = time.time() - f_start
         print(f"   ✓ 最终收敛: Z_opt = ({best_pt.r_load:.2f} + j{best_pt.x_load:.2f}) Ω | PAE={best_pt.pae_at_anchor_pout:.2f}% | Pout={best_pt.pout_at_anchor_pout:.2f} dBm (耗时 {f_cost:.1f}s)")
 
+        with open(sample_path,"w",encoding="utf8") as handle:
+            json.dump(samples,handle,ensure_ascii=False,indent=2)
+        region = region_from_samples(samples)
+        preferred = max(region,key=lambda point:point['pae'])
         final_trajectory.append({
+            "region": region, "samples_file": sample_path,
+            "scan_evidence": __import__('target_guard').scan_evidence(sample_path),
             "freq_ghz": f_ghz,
-            "r_opt": round(best_pt.r_load, 2),
-            "x_opt": round(best_pt.x_load, 2),
-            "z_opt_str": f"{best_pt.r_load:.2f} + j{best_pt.x_load:.2f} Ohm",
-            "pae_percent": round(best_pt.pae_at_anchor_pout, 2),
-            "pout_dbm": round(best_pt.pout_at_anchor_pout, 2),
-            "pdc_watts": round(best_pt.pdc_at_anchor_pout, 2),
+            "r_opt": round(preferred['r'], 2),
+            "x_opt": round(preferred['x'], 2),
+            "z_opt_str": f"{preferred['r']:.2f} + j{preferred['x']:.2f} Ohm",
+            "pae_percent": round(preferred['pae'], 2),
+            "pout_dbm": round(preferred['pout'], 2),
+            "pdc_watts": round(preferred['pdc'], 2),
         })
 
     # 3. 构造内嵌元数据签名
@@ -183,6 +215,9 @@ def run_generic_loadpull(
         band=band,
     )
 
+    meta.update(target_type="load_terminal_region", reference_plane="package_drain",
+        source_boundary=boundary, hb_order=config.HB_ORDER,
+        region_definition="qualified_samples_within_pae_drop", pae_drop_pp=config.PULL_REGION_PAE_DROP_PP)
     out_obj = {
         "metadata": meta,
         "trajectory": final_trajectory

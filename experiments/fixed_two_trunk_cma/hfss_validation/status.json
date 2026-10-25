@@ -1,0 +1,9 @@
+{
+  "state": "DONE",
+  "sparameter_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\experiments\\fixed_two_trunk_cma\\hfss_validation\\hfss_20261022_232020\\Full_PA_Board.s6p",
+  "pae_weighted": 61.57710713939807,
+  "pae_min": 53.16636473948848,
+  "pout_min": 38.969639638388585,
+  "pae_delta_pp": 0.6629620771441012,
+  "passes_power_gain": false
+}

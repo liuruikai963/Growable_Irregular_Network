@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "D:\study\research\project\HFSS\Growable_Irregular_Network\experiments\fixed_two_trunk_cma\run_hfss.py", line 169, in <module>
+    experiment.WORK=work
+        ^^^^^^
+  File "D:\study\research\project\HFSS\Growable_Irregular_Network\experiments\fixed_two_trunk_cma\run_hfss.py", line 161, in main
+    result=dict(valid=True,records=records)
+                  ^^^^^^^^^^^^^^^^^
+  File "D:\study\research\project\HFSS\Growable_Irregular_Network\experiments\fixed_two_trunk_cma\run_hfss.py", line 144, in solve_hfss
+    if not conv.is_file():raise RuntimeError('HFSS exported no convergence evidence')
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: HFSS exported no convergence evidence

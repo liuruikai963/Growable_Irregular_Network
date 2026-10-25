@@ -1,0 +1,11 @@
+{
+  "state": "DONE",
+  "generations": 15,
+  "evaluations": 166,
+  "solver_calls": 133,
+  "elapsed_seconds": 134.54869340000005,
+  "existing_files_changed": [],
+  "cma_stop": {
+    "maxiter": 15
+  }
+}

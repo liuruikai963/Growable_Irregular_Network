@@ -1,0 +1,8 @@
+{
+  "freq_min_ghz": 2.6,
+  "freq_max_ghz": 20.0,
+  "points": 349,
+  "max_singular_value": 0.9988303142336994,
+  "reciprocity_error": 4.5270585029638317e-13,
+  "solver_folder": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\experiments\\fixed_two_trunk_cma\\hfss_validation\\hfss_20261022_232020"
+}

@@ -1,0 +1,9 @@
+{
+  "state": "RUNNING",
+  "version": "v28",
+  "stage": 4,
+  "execution_complete": false,
+  "solver_valid": false,
+  "geometry_valid": null,
+  "log": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\work\\v28\\stage4_20261025_041612_755383.log"
+}
