@@ -6,7 +6,7 @@ pipeline_stage2_input.py —— 阶段二: 输入三端口匹配网络纯级联�
 核心自生长原则:
 1. 初始骨架极简: 严格从最简 1 根单主干 + 1 根偏置线起步 (2 根微带), 拒斥切比雪夫预制初值;
 2. 0 并联枝节: 严格采用纯串联级联阶梯阻抗线 (Cascade Stepped-Impedance Lines), 杜绝高 Q 枝节窄化带宽;
-3. 节数自发自决: 顺延节数由失配改善率饱和自动裁决, 动态收敛于 3~5 节级联主干 (总微带 5~7 根);
+3. 节数自发自决: 在配置搜索预算内比较各阶完整网络HB，保留实际最佳候选;
 4. 安全护栏定桩: 固化源端隔直 C_block_in + 栅端并联 RC 稳定对 (R_stab // C_stab) + 偏置旁路 C_bypass;
 5. 参数全链路动态指针驱动 (修改点 #36): 门限与 DRC 边界 100% 由 config.py 单一事实源注入;
 6. 双网合体联合大信号终验: 完训后自动挂接阶段一定稿输出网络，闭环实测 5 黄金频点整机 Gain 与 PAE！
@@ -30,7 +30,7 @@ for p in (MY_OPT_DIR, CORE_DIR, TOOLS_DIR):
         sys.path.insert(0, p)
 
 import config
-from version_manager import resolve_version_and_timestamp, version_label
+from version_manager import resolve_version_and_timestamp, version_label, atomic_write_json
 from circuit_graph import CircuitGraph, create_3port_input_skeleton
 from input_network_evaluator import InputNetworkEvaluator, InputNetworkResult, is_input_graph_geometrically_valid
 from physics_guided_operators import (
@@ -234,7 +234,8 @@ def evaluate_joint_stability(
 
 def run_track_input_cascade(
     max_cascade_steps: int = config.MAX_TRUNK_SECTIONS,
-    do_lamarckian: bool = True
+    do_lamarckian: bool = True,
+    version: str = config.ALGORITHM_VERSION
 ) -> Tuple[CircuitGraph, InputNetworkResult]:
     """
     阶段二核心流水线: 纯级联阶梯输入网络自适应生长 (Step 0 -> Step 4)
@@ -300,18 +301,25 @@ def run_track_input_cascade(
     print("\n--> [Step 3] 主干前向 SRFT 等波纹阶梯逐步顺延自发生长 (0 根并联枝节!)...")
     best_cascade_graph = curr_graph.clone()
     best_cascade_res = res2
+    synthesis_history = []
+    correction_file=os.path.join(MY_OPT_DIR,"results","02_input_network","impedance_correction_history.json")
+    atomic_write_json(correction_file,dict(version=version,candidates=synthesis_history))
 
     # 尝试逐步顺延生长到 2, 3, 4, 5 节阶梯，全面评估并自适应裁决最优阶数
     for target_secs in range(2, max_cascade_steps + 1):
         g_candidate = curr_graph.clone()
+        correction_report = {}
         ok_grow, msg_grow = op_grow_gate_matching_cascade_step(
             g_candidate,
             generation=target_secs,
-            target_n_sections=target_secs
+            target_n_sections=target_secs, correction_report=correction_report
         )
         if not ok_grow:
             break
 
+        synthesis_history.append(dict(matching_sections=target_secs, **correction_report))
+        # 在HB前落盘；后续求解中断也能追溯本次校正。
+        atomic_write_json(correction_file,dict(version=version,candidates=synthesis_history))
         cand_res = evaluator.evaluate(g_candidate, run_id=f"step3_cascade_{target_secs}")
         if not cand_res.success:
             print('[保留合法状态] '+cand_res.error_msg,flush=True)
@@ -331,7 +339,7 @@ def run_track_input_cascade(
     curr_res = best_cascade_res
     matching_sections = sum(not curr_graph.components[c].params.get('junction_neck')
                             for c in _get_ordered_gate_trunk_tls(curr_graph))
-    print(f"    --> 级联阶梯生长收敛: 匹配主干={matching_sections}节 (L_agg={curr_res.l_agg:.4f})")
+    print(f"    --> 级联阶梯生长筛选完成: 匹配主干={matching_sections}节 (L_agg={curr_res.l_agg:.4f})")
 
     # --------------------------------------------------------------------------
     # Step 4: 拉马克全维协同微调与可制造性 DRC 校验
@@ -344,7 +352,7 @@ def run_track_input_cascade(
         curr_graph,final_res,tuning_report=lamarckian_refine(
             curr_graph,lambda graph,run:evaluator.evaluate(graph,run_id=run),
             curr_res,role='in',run_id='terminal_input')
-    print(f"    微调收敛指标: TL={final_res.microstrip_count}根 | L_agg={final_res.l_agg:.4f} | 无源50ΩS11={final_res.mean_s11_band}dB (最差={final_res.max_s11_band}dB) | S21={final_res.mean_s21_band}dB | 平坦={final_res.s21_flatness}dB | S31={final_res.max_s31_band}dB | K={final_res.k_min_band}")
+    print(f"    末端单轮微调结果: TL={final_res.microstrip_count}根 | L_agg={final_res.l_agg:.4f} | 无源50ΩS11={final_res.mean_s11_band}dB (最差={final_res.max_s11_band}dB) | S21={final_res.mean_s21_band}dB | 平坦={final_res.s21_flatness}dB | S31={final_res.max_s31_band}dB | K={final_res.k_min_band}")
 
     # --------------------------------------------------------------------------
     # 成果落盘与独立交付物导出
@@ -352,7 +360,7 @@ def run_track_input_cascade(
     out_dir = os.path.join(MY_OPT_DIR, "results", "02_input_network")
     os.makedirs(out_dir, exist_ok=True)
     json_file_path = os.path.join(out_dir, "input_summary.json")
-    v_str, v_lbl, timestamp = resolve_version_and_timestamp(json_file_path, explicit_version="v28", default_start_version="v28")
+    v_str, v_lbl, timestamp = resolve_version_and_timestamp(json_file_path, explicit_version=version, default_start_version=config.ALGORITHM_VERSION)
 
     # 1. 导出 ADS 网表
     translator = ADSNetlistTranslator(
@@ -431,6 +439,8 @@ def run_track_input_cascade(
     summary_data = {
         "hb_lamarckian": tuning_report,
         "evaluation_history": evaluator.history,
+        "impedance_correction_history": synthesis_history,
+        "impedance_correction_file": correction_file,
         "source_region": final_res.source_region,
         "metadata": {
             "title": "Optimal 3-Port Input Matching Network Summary",
@@ -517,4 +527,8 @@ def run_track_input_cascade(
 
 
 if __name__ == '__main__':
-    run_track_input_cascade()
+    import argparse
+    parser=argparse.ArgumentParser(description='阶段二输入网络自生长')
+    parser.add_argument('--version',default=config.ALGORITHM_VERSION)
+    args=parser.parse_args()
+    run_track_input_cascade(version=args.version)

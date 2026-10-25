@@ -10,6 +10,9 @@ My_Optimizer —— Drain–RF–VDD 三端口一体化优化集中参数配置
 # 针对 Cree CGH40010F / MACOM CG2H40010F 功放管
 # 注: 旧版标量 Z_TARGET 已正式废除，系统统一由 Load_Pull_Engine 提取多频点轨迹 Z_TRAJECTORY_FILE
 
+# 负责人确认的运行版本，不自动递增
+ALGORITHM_VERSION = "v29"
+
 # 输出负载阻抗 (标准 50 欧姆天线或负载)
 Z_LOAD = 50.0 + 0j
 
@@ -115,7 +118,7 @@ CO_TUNE_INITIAL_RELATIVE_STEP = 0.10
 # 6. 阶段三双网CMA微调设置 (参数化单一事实源注入 · 拒斥硬编码 · 版本二十一 #40)
 # ======================================================================
 CO_TUNE_TARGET_PAE = 65.0          # PAE 期望目标门限 (%)
-CO_TUNE_CMAES_MAX_ITERS = 30       # CMA-ES 赛道最大迭代代数
+CO_TUNE_CMAES_MAX_ITERS = 23       # 固定代数预算；正常完成不等于收敛
 
 # ======================================================================
 # 7. 阶段四 CSTL 连续不规则微带微观转化与 HFSS 3D 全波验证设置 (参数驱动 · 拒斥硬编码)
@@ -137,6 +140,9 @@ EM_SUBSTRATE_MARGIN_MM = 10.0       # 板框外扩安全距离 (mm)
 EM_AIRBOX_HEIGHT_MM = 15.0          # 辐射吸收空气盒子净空高度 (mm)
 EM_MAX_DELTA_S = 0.02               # HFSS 自适应网格剖分收敛门限
 EM_MAX_PASSES = 12                  # 自适应网格最大迭代步数
+EM_HB_ORDER = 4                    # 仅阶段四；前三阶段与pull仍使用HB_ORDER
+EM_MIN_CONVERGED_PASSES = 1       # 连续达标轮数；Delta S仍由EM_MAX_DELTA_S控制
+EM_INTERPOLATION_TOLERANCE_PERCENT = 0.5  # 插值扫频误差容差（%）
 ENABLE_CSTL = False                 # 阶段四全波流线控制开关 (遵照战略指示: 冲刺 MWTL 短文禁用 CSTL 流线，全面对齐 Chen 阶梯与倒圆角方案)
 CORNER_STYLE = "filleted"           # 微带转角平滑样式: "filleted" (Chen 顶刊实物同款自适应倒圆角) | "stepped" (直角阶梯)
 FILLET_RADIUS_MM = 0.30             # 倒圆角基准半径 (mm)
@@ -159,7 +165,7 @@ BIAS_TUNE_MAX_EVALS = 24
 SYNTH_STEP_FRACTIONS = (0.08, 0.04, 0.02)  # 无源区域综合步长；非末端HB轮数/步长
 HB_TUNE_W_STEP_MM = 0.2
 HB_TUNE_L_STEP_MM = 0.4
-HB_PAE_MIN_PERCENT = 50.0  # 沿用已有最低PAE考核线；低于此线优先减小缺口
+HB_PAE_MIN_PERCENT = 55.0  # 四阶段最低PAE保护/考核线；低于此线优先减小缺口
 HB_COMPARE_TOL = 1e-6  # 软件比较容差，不代表HB截断误差或物理精度
 HB_FUND_OVERSAMPLE = 2  # pull、单网和双网 HB 使用同一数值精度设置
 STUB_INITIAL_CDS_PF = 1.30  # 近似寄生补偿初值，尚非当前器件内部参数识别结果

@@ -14,7 +14,7 @@ from shapely.geometry import Polygon
 from shapely.ops import unary_union
 from board_geometry import draw_copper_polygons,network_layout
 from circuit_schematic_renderer import CircuitSchematicRenderer
-from stage4_plotter import generate_stage4_plots,plot_stage4_fixed_drive_response
+from stage4_plotter import generate_stage4_plots,plot_stage4_power_sweep
 
 STEPPED_OUTPUT='''Port:P1 A 0 Num=1 Z=14
 Port:P2 OUT 0 Num=2 Z=50
@@ -29,6 +29,15 @@ MLIN:TL_sis_pad M OPEN W=3.6 mm L=2 mm
 MTEE_ADS:Tee_0 A J0_P2 J0_P3 W1=5 mm W2=5 mm W3=0.5 mm
 MTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=5 mm W2=3.7 mm W3=1.1 mm
 '''
+
+
+def sweep_fixture(freqs=(2.6,4)):
+    runs=[]
+    for f in freqs:
+        pin=[0,30];pout=[15,40];pdc=[7,20];accepted=[.0005,.5]
+        runs.append(dict(freq_ghz=f,pin=pin,pout=pout,pdc=pdc,pin_accepted_w=accepted,
+            gain=[a-b for a,b in zip(pout,pin)],pae=[100*(10**((a-30)/10)-b)/c for a,b,c in zip(pout,accepted,pdc)]))
+    return dict(freqs_ghz=list(freqs),pin_dbm=[0,30],runs=runs,hb_order=4)
 
 
 class FigureConsistency(unittest.TestCase):
@@ -71,7 +80,7 @@ class FigureConsistency(unittest.TestCase):
             for role in ('input','output'):
                 p=stage3/f'best_joint_{role}_circuit.net';p.write_text(role,encoding='utf8')
                 digest[role+'_sha256']=hashlib.sha256(p.read_bytes()).hexdigest()
-            snp=folder/'Filleted_Stepped_3Port.s3p';snp.write_text('saved S3P',encoding='utf8')
+            snp=attempt/'Filleted_Stepped_3Port.s3p';snp.write_text('saved S3P',encoding='utf8')
             geometry={'polygons':[],'holes':[],'ports':[]}
             for base in (attempt,folder): (base/'board_geometry.json').write_text(json.dumps(geometry),encoding='utf8')
             points=[dict(freq_ghz=f,pin_dbm=30,pae=60,pout=40,gain=10,pdc=15) for f in (2,3)]
@@ -79,22 +88,37 @@ class FigureConsistency(unittest.TestCase):
             (folder/'em_filleted_summary.json').write_text(json.dumps(summary),encoding='utf8')
             (attempt/'ads_points.json').write_text(json.dumps(points),encoding='utf8')
             (folder/'em_dynamic_curves.json').write_text('{"unverified": "old sweep"}',encoding='utf8')
-            with patch('stage4_plotter.plot_stage4_fixed_drive_response') as response,patch('stage4_plotter.plot_filleted_em_layout'):
+            sweep=sweep_fixture((2,3));sweep['source_summary_sha256']=hashlib.sha256((folder/'em_filleted_summary.json').read_bytes()).hexdigest()
+            for index,run in enumerate(sweep['runs']):
+                for key in ('netlist','dataset'):
+                    raw=attempt/f'{index}.{key}';raw.write_text('fixture')
+                    run[key]=str(raw);run[key+'_sha256']=hashlib.sha256(raw.read_bytes()).hexdigest()
+            (folder/'em_power_sweep.json').write_text(json.dumps(sweep))
+            with patch('stage4_plotter.plot_stage4_power_sweep') as response,patch('stage4_plotter.plot_filleted_em_layout'):
                 generate_stage4_plots(folder)
-                self.assertEqual(response.call_args.args[0]['results'],points)
+                self.assertEqual(response.call_args.args[0]['runs'],sweep['runs'])
+                Path(sweep['runs'][0]['dataset']).write_text('changed dataset')
+                with self.assertRaisesRegex(ValueError,'原件指纹'): generate_stage4_plots(folder)
                 (stage3/'best_joint_input_circuit.net').write_text('changed',encoding='utf8')
                 with self.assertRaisesRegex(ValueError,'网表已变化'): generate_stage4_plots(folder)
                 self.assertEqual(response.call_count,1)
 
-    def test_plotted_response_points_equal_saved_results(self):
-        points=[dict(freq_ghz=f,pin_dbm=30,pae=pae,pout=pout,gain=pout-30,pdc=pdc) for f,pae,pout,pdc in ((2.6,62,41,22),(4,55,39,14))]
-        summary=dict(results=points,freqs_ghz=[2.6,4])
-        figures=[]
+    def test_power_axes_and_curves_equal_saved_hb_samples(self):
+        sweep=sweep_fixture();figures=[]
         with patch('matplotlib.figure.Figure.savefig',autospec=True,side_effect=lambda fig,*a,**k:figures.append(fig)):
-            plot_stage4_fixed_drive_response(summary,'unused.png')
-        for ax,key in zip(figures[0].axes,('gain','pae','pout','pdc')):
-            self.assertEqual(list(ax.lines[0].get_xdata()),summary['freqs_ghz'])
-            self.assertEqual(list(ax.lines[0].get_ydata()),[p[key] for p in points])
+            plot_stage4_power_sweep(sweep,'unused.png')
+        for ax,x,y in zip(figures[0].axes,('pout','pout','pin','pout'),('gain','pae','pout','pdc')):
+            for line,run in zip(ax.lines,sweep['runs']):
+                self.assertEqual(list(line.get_xdata()),run[x])
+                self.assertEqual(list(line.get_ydata()),run[y])
+        self.assertEqual(len(figures[0].legends),1)
+        plt.close(figures[0])
+
+    def test_power_sweep_rejects_missing_samples_and_wrong_power_reference(self):
+        sweep=sweep_fixture();sweep['runs'][0]['gain'][0]+=1
+        with self.assertRaisesRegex(ValueError,'原始功率参考'):plot_stage4_power_sweep(sweep,None)
+        sweep=sweep_fixture();sweep['runs'][0]['pdc'].pop()
+        with self.assertRaisesRegex(ValueError,'长度'):plot_stage4_power_sweep(sweep,None)
 
 
 if __name__=='__main__': unittest.main()

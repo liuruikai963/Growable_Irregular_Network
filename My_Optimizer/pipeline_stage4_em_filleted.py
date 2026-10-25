@@ -33,7 +33,8 @@ def write_hfss_script(board,folder,reuse=False):
         'ports':[p for n in board['networks'] for p in n['ports']],
         'bounds':list(board['bounds']),'ground_pads':[p for n in board['networks'] for p in n['ground_pads']]}
     data_path=folder/'board_geometry.json';geometry=json.dumps(data,indent=2)
-    script=r'''import ScriptEnv,json
+    script=r'''import ScriptEnv,json,time
+model_started=time.time()
 ScriptEnv.Initialize("Ansoft.ElectronicsDesktop")
 oDesktop.RestoreWindow()
 project=oDesktop.NewProject()
@@ -99,10 +100,10 @@ box("Air",x0-AIR,y0-AIR,-AIR,x1-x0+2*AIR,y1-y0+2*AIR,H+2*AIR,"air")
 bound.AssignRadiation(["NAME:Radiation","Objects:=",["Air"]])
 analysis=design.GetModule("AnalysisSetup")
 analysis.InsertSetup("HfssDriven",["NAME:Setup1","Frequency:=",str(FMAX)+"GHz","MaxDeltaS:=",DELTA,
-    "MaximumPasses:=",PASSES,"MinimumPasses:=",2,"MinimumConvergedPasses:=",2])
+    "MaximumPasses:=",PASSES,"MinimumPasses:=",2,"MinimumConvergedPasses:=",CONVERGED_PASSES])
 analysis.InsertFrequencySweep("Setup1",["NAME:Sweep1","IsEnabled:=",True,"Type:=","Interpolating",
     "RangeType:=","LinearStep","RangeStart:=",str(FMIN)+"GHz","RangeEnd:=",str(FMAX)+"GHz",
-    "RangeStep:=",str(FSTEP)+"GHz","SaveFields:=",False,"InterpTolerance:=",0.2,"InterpMaxSolns:=",500])
+    "RangeStep:=",str(FSTEP)+"GHz","SaveFields:=",False,"InterpTolerance:=",INTERP_TOL,"InterpMaxSolns:=",500])
 project.SaveAs(PROJECT_PATH,True)
 design.Analyze("Setup1")
 design.ExportConvergence("Setup1","",CONVERGENCE_PATH)
@@ -111,8 +112,10 @@ project.Save()
 '''
     constants=dict(ER=config.SUB_ER,TAND=config.SUB_TAND,H=config.SUB_H_MM,T=config.COPPER_T_MM,
         COND=config.COPPER_COND,MARGIN=config.EM_SUBSTRATE_MARGIN_MM,AIR=max(config.EM_AIRBOX_HEIGHT_MM,299.792458/config.TARGET_BAND[0]/4),
-        FMIN=config.TARGET_BAND[0],FMAX=config.HB_ORDER*config.TARGET_BAND[1],FSTEP=config.F_STEP,
+        FMIN=config.TARGET_BAND[0],FMAX=config.EM_HB_ORDER*config.TARGET_BAND[1],FSTEP=config.F_STEP,
         DELTA=config.EM_MAX_DELTA_S,PASSES=config.EM_MAX_PASSES,DATA_PATH=str(data_path),
+        CONVERGED_PASSES=config.EM_MIN_CONVERGED_PASSES,INTERP_TOL=config.EM_INTERPOLATION_TOLERANCE_PERCENT,
+        TIMING_PATH=str(folder/'hfss_timings.json'),
         PROJECT_NAME=name,PROJECT_PATH=str(folder/(name+'.aedt')),CONVERGENCE_PATH=str(folder/'convergence.csv'),SNP_PATH=str(snp))
     path=folder/('solve_output_3port.py' if name!='Full_PA_Board' else 'solve_full_board.py')
     content='# -*- coding: utf-8 -*-\n'+''.join(k+'='+repr(v)+'\n' for k,v in constants.items())+script
@@ -139,7 +142,7 @@ def validate_touchstone(path,nports):
     size=1+2*nports*nports
     if not tokens or len(tokens)%size: raise ValueError('S参数数据不完整')
     data=np.array(tokens).reshape(-1,size);f=data[:,0]*scale/1e9
-    if f[0]>config.TARGET_BAND[0]+1e-8 or f[-1]<config.HB_ORDER*config.TARGET_BAND[1]-1e-8:
+    if f[0]>config.TARGET_BAND[0]+1e-8 or f[-1]<config.EM_HB_ORDER*config.TARGET_BAND[1]-1e-8:
         raise ValueError('EM数据未覆盖全部HB谐波')
     if np.max(np.diff(f))>config.F_STEP*1.01: raise ValueError('EM扫频密度不足')
     if np.any(np.diff(f)<=0) or not np.isfinite(data).all(): raise ValueError('EM频率或数值无效')
@@ -188,7 +191,8 @@ def stage4_fingerprint(input_path,output_path):
         'HB_FUND_OVERSAMPLE','SUB_ER','SUB_H_MM','SUB_TAND','COPPER_T_MM','COPPER_COND',
         'CORNER_STYLE','FILLET_RADIUS_MAIN_MAX_MM','FILLET_RADIUS_BRANCH_MAX_MM',
         'EM_SUBSTRATE_MARGIN_MM','EM_AIRBOX_HEIGHT_MM','EM_PAD_WIDTH_MM','EM_PAD_LENGTH_MM','EM_PAD_GAP_MM',
-        'EM_MAX_DELTA_S','EM_MAX_PASSES','F_STEP','EM_VERSION','EM_EXE_PATH','CGH40_LIB_PATH',
+        'EM_MAX_DELTA_S','EM_MAX_PASSES','EM_HB_ORDER','EM_MIN_CONVERGED_PASSES',
+        'EM_INTERPOLATION_TOLERANCE_PERCENT','F_STEP','EM_VERSION','EM_EXE_PATH','CGH40_LIB_PATH',
         'JUNCTION_MODEL','JUNCTION_CLEARANCE_MM','JUNCTION_VALIDATE_TO_GHZ','COPPER_MIN_CLEARANCE_MM')
     fingerprint=dict(geometry_scope='output_only_3port',freqs_ghz=list(config.target_freqs()),
         input_sha256=hashlib.sha256(Path(input_path).read_bytes()).hexdigest(),
@@ -224,12 +228,46 @@ def validate_convergence(folder):
         raise RuntimeError('HFSS网格未确认收敛；检查convergence.csv，禁止将未收敛数据标记DONE')
     target=re.search(r'Target Consecutive Passes\s*:\s*(\d+)',text,re.I)
     current=re.search(r'Current Consecutive Passes\s*:\s*(\d+)',text,re.I)
-    if not re.search(r'^\s*Converged\s*:\s*Yes\s*$',text,re.M|re.I) or not target or not current or int(current[1])<int(target[1]):
+    if not re.search(r'^\s*Converged\s*:\s*Yes\s*$',text,re.M|re.I) or not target or not current or int(target[1])!=config.EM_MIN_CONVERGED_PASSES or int(current[1])<config.EM_MIN_CONVERGED_PASSES:
         raise RuntimeError('HFSS收敛状态或连续轮数未确认，禁止将未收敛数据标记DONE')
     return delta_values[-1]
 
 
-def run_em_cstl_pipeline(version='v28',reuse_hfss=None):
+def read_hfss_timings(folder):
+    """读取本次HFSS原生profile，不把总时间猜分成网格和扫频时间。"""
+    result=dict(hfss_modeling_sec=None,hfss_analyze_sec=None,initial_meshing_sec=None,
+                adaptive_meshing_sec=None,frequency_sweep_sec=None,hfss_solution_sec=None)
+    script_times=folder/'hfss_timings.json'
+    if script_times.is_file():
+        try:
+            data=json.loads(script_times.read_text(encoding='utf8'))
+            for key in ('hfss_modeling_sec','hfss_analyze_sec'):
+                value=data.get(key)
+                if isinstance(value,(int,float)) and math.isfinite(value) and value>=0: result[key]=value
+        except (OSError,ValueError):
+            result['timing_note']='HFSS脚本计时文件不完整'
+    profiles=list(folder.glob('*.aedtresults/**/*.profile'))
+    if len(profiles)!=1:
+        result['profile_note']='未取得唯一HFSS profile；缺失项为null，不补估算'
+        return result
+    result['profile_file']=str(profiles[0])
+    try:
+        text=profiles[0].read_text(encoding='utf8',errors='replace')
+    except OSError as exc:
+        result['profile_note']='HFSS profile暂不可读: '+str(exc)
+        return result
+    names={'Initial Meshing':'initial_meshing_sec','Adaptive Meshing':'adaptive_meshing_sec',
+           'Frequency Sweep':'frequency_sweep_sec','Solution Process':'hfss_solution_sec'}
+    for block in re.split(r"\$begin 'ProfileGroup'",text):
+        name=re.search(r"Name='([^']+)'",block)
+        elapsed=re.search(r"I\(1, 'Elapsed Time', '(\d+):(\d{2}):(\d{2})'\)",block)
+        if name and name[1] in names and elapsed:
+            hours,minutes,seconds=map(int,elapsed.groups())
+            if minutes<60 and seconds<60: result[names[name[1]]]=hours*3600+minutes*60+seconds
+    return result
+
+
+def run_em_cstl_pipeline(version=config.ALGORITHM_VERSION,reuse_hfss=None):
     stage3=ROOT/'results/03_joint_evaluation';base=ROOT/'results/04_em_filleted_validation'
     folder=Path(reuse_hfss).resolve() if reuse_hfss else base/'output_3port'/time.strftime('%Y%m%d_%H%M%S')
     folder.mkdir(parents=True,exist_ok=bool(reuse_hfss));start=time.time()
@@ -237,7 +275,14 @@ def run_em_cstl_pipeline(version='v28',reuse_hfss=None):
     summary_path=base/'em_filleted_summary.json'
     if summary_path.is_file():
         (folder/f'previous_summary_{time.time_ns()}.json').write_bytes(summary_path.read_bytes())
-    summary=dict(state='RUNNING',version=version,geometry_scope='output_only_3port',run_dir=str(folder))
+    timing_start=time.perf_counter();hfss_started=None;hb_started=None
+    timings=dict(hfss_reused=bool(reuse_hfss),hfss_process_sec=0.0,ads_hb_sec=0.0,
+        hfss_modeling_sec=None,initial_meshing_sec=None,adaptive_meshing_sec=None,frequency_sweep_sec=None)
+    summary=dict(state='RUNNING',version=version,geometry_scope='output_only_3port',run_dir=str(folder),
+        timings=timings,hb_order=config.EM_HB_ORDER,stage3_hb_order=config.HB_ORDER,
+        hfss_max_frequency_ghz=config.EM_HB_ORDER*config.TARGET_BAND[1],
+        consecutive_passes=config.EM_MIN_CONVERGED_PASSES,
+        interpolation_tolerance_percent=config.EM_INTERPOLATION_TOLERANCE_PERCENT)
     atomic_write_json(str(summary_path),summary)
     try:
         from version_manager import reusable_result
@@ -251,11 +296,13 @@ def run_em_cstl_pipeline(version='v28',reuse_hfss=None):
         board=apply_board_fillets(dict(networks=[output],polygons=output['polygons'],name=name,
             bounds=output['polygons'][0].bounds))
         script,snp=write_hfss_script(board,folder,reuse=bool(reuse_hfss))
+        timings['python_preparation_sec']=time.perf_counter()-timing_start
         if len(output['ports'])!=3: raise ValueError('正式阶段四必须恰好三个输出端口')
         ensure_license()
         log_path=folder/'hfss_solver.log'
         if not reuse_hfss:
             print('[阶段四] 仅输出网络 HFSS S3P；固定阶段三W/L：'+str(script),flush=True)
+            hfss_started=time.perf_counter()
             with log_path.open('w',encoding='utf8') as log:
                 proc=subprocess.Popen([config.EM_EXE_PATH,'-ng','-RunScriptAndExit',str(script)],cwd=folder,
                     stdout=log,stderr=subprocess.STDOUT,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
@@ -269,13 +316,17 @@ def run_em_cstl_pipeline(version='v28',reuse_hfss=None):
                     if proc.poll() is None:
                         subprocess.run(['taskkill','/PID',str(proc.pid),'/T','/F'],capture_output=True)
                     raise
+            timings['hfss_process_sec']=time.perf_counter()-hfss_started
+            timings.update(read_hfss_timings(folder))
             if proc.returncode: raise RuntimeError(f'HFSS退出码{proc.returncode}：{log_path}')
         check_hfss_messages(folder)
         qc=validate_touchstone(snp,3);delta_s=validate_convergence(folder)
         atomic_write_json(str(folder/'hfss_qc.json'),dict(**qc,max_delta_s=delta_s))
+        atomic_write_json(str(folder/'stage4_timings.json'),timings)
         sim=ADSHBSimulator(ads_root=config.ADS_ROOT,cgh40_lib_path=config.CGH40_LIB_PATH,
-            work_dir=str(folder/'ads_runs'),pin_start=config.PIN_DBM,pin_stop=config.PIN_DBM,clean_temp=False)
-        points=[]
+            work_dir=str(folder/'ads_runs'),pin_start=config.PIN_DBM,pin_stop=config.PIN_DBM,
+            hb_order=config.EM_HB_ORDER,clean_temp=False)
+        points=[];hb_started=time.perf_counter()
         for f in config.target_freqs():
             run_id=f'output_em_{f:.6f}'
             net,contract=board_hb_netlist(sim,board,snp,ip,op,f,run_id=run_id)
@@ -292,6 +343,10 @@ def run_em_cstl_pipeline(version='v28',reuse_hfss=None):
                 pae_available_percent=100*(power-10**((config.PIN_DBM-30)/10))/result.pdc_at_33))
             atomic_write_json(str(folder/'ads_points.json'),points)
             print(f'[阶段四] {f:.2f} GHz：PAE={points[-1]["pae"]:.2f}%，Pout={points[-1]["pout"]:.3f} dBm',flush=True)
+        timings['ads_hb_sec']=time.perf_counter()-hb_started
+        hb_started=None
+        timings['elapsed_before_reporting_sec']=time.perf_counter()-timing_start
+        atomic_write_json(str(folder/'stage4_timings.json'),timings)
         if stage4_fingerprint(ip,op)!=fingerprint: raise RuntimeError('求解期间网表或配置发生变化，拒绝混用结果')
         baseline=json.loads((stage3/'joint_eval_summary.json').read_text(encoding='utf8'))
         same_conditions=(baseline.get('state')=='DONE' and baseline.get('freqs_ghz')==list(config.target_freqs())
@@ -305,28 +360,30 @@ def run_em_cstl_pipeline(version='v28',reuse_hfss=None):
             elapsed_sec=time.time()-start,corner_style=config.CORNER_STYLE,solver_log=str(log_path),
             input_sha256=fingerprint['input_sha256'],output_sha256=fingerprint['output_sha256'],
             capacitor_model='unchanged_stage3_ADS_lumped_model; PartNumber_comment_is_not_manufacturer_model',
-            comparison_note='仅输出EM；输入为原ADS网络，未包含输入输出间板级电磁耦合')
+            comparison_note='仅输出EM；输入为原ADS网络，未包含输入输出间板级电磁耦合；阶段四HB阶数单列，差值不能全部归因EM')
         from version_manager import finish_result
         finish_result(summary,[('in',ip),('out',op)],[
             ('整机平均PAE',summary['pae_mean'],'>=',config.CO_TUNE_TARGET_PAE,'performance'),
+            ('最低PAE',summary['pae_min'],'>=',config.HB_PAE_MIN_PERCENT,'performance'),
             ('Pout最低',summary['pout_min'],'>=',config.POUT_MIN_FLOOR,'required'),
             ('Gain最低',summary['gain_min'],'>=',config.MIN_GAIN_REQUIRED_DB,'required')])
         if same_conditions:
             summary['stage3_reference']={k:baseline.get(k) for k in ('timestamp','pae_mean','pae_min','pout_min')}
             summary['pae_delta_pp']=summary['pae_mean']-baseline['pae_mean']
+            summary['hb_order_matches_stage3']=config.EM_HB_ORDER==config.HB_ORDER
         atomic_write_json(str(folder/'em_filleted_summary.json'),summary)
         atomic_write_json(str(summary_path),summary)
 
         # 自动提升最新成果文件至根目录，并自动生成出版级图件
         import shutil
-        for fname in ['convergence.csv', 'board_geometry.json']:
+        for fname in ['convergence.csv', 'board_geometry.json', 'stage4_timings.json']:
             if (folder / fname).is_file():
                 shutil.copy2(folder / fname, base / fname)
         shutil.copy2(snp, base / snp.name)
 
         try:
             from stage4_plotter import generate_stage4_plots
-            generate_stage4_plots(str(base))
+            generate_stage4_plots(str(base),collect_sweep=True)
         except Exception as e:
             print(f"[阶段四出图提示] 自动生成图件略过: {e}", flush=True)
 
@@ -342,6 +399,12 @@ def run_em_cstl_pipeline(version='v28',reuse_hfss=None):
         _write_status('DONE',4,'输出S3P与ADS/HB有效；性能达标='+str(summary['performance_pass']))
         return summary
     except BaseException as exc:
+        if hfss_started is not None and not timings['hfss_process_sec']:
+            timings['hfss_process_sec']=time.perf_counter()-hfss_started
+            timings.update(read_hfss_timings(folder))
+        if hb_started is not None: timings['ads_hb_sec']=time.perf_counter()-hb_started
+        timings['elapsed_before_failure_sec']=time.perf_counter()-timing_start
+        atomic_write_json(str(folder/'stage4_timings.json'),timings)
         summary.update(state='PAUSED',error_type=type(exc).__name__,error=str(exc),elapsed_sec=time.time()-start)
         atomic_write_json(str(folder/'status.json'),summary);atomic_write_json(str(summary_path),summary)
         from pipeline_launch import _write_status
@@ -351,6 +414,6 @@ def run_em_cstl_pipeline(version='v28',reuse_hfss=None):
 
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--version',default='v28')
+    parser=argparse.ArgumentParser();parser.add_argument('--version',default=config.ALGORITHM_VERSION)
     parser.add_argument('--reuse-hfss',type=Path,help='复用同一几何/设置已完成的输出EM，仅执行验收与HB')
     args=parser.parse_args();run_em_cstl_pipeline(args.version,args.reuse_hfss)

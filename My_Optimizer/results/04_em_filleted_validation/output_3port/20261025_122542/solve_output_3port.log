@@ -1,0 +1,12 @@
+ 
+Ansys Electronics Desktop Version 2023.1.0, Build: 2022-11-20 22:10:41
+Location: D:\study\scientific research\HFSS\AnsysEM\v231\Win64\ansysedt.exe
+Batch Script: D:/study/research/project/HFSS/Growable_Irregular_Network/My_Optimizer/results/04_em_filleted_validation/output_3port/20261025_122542/solve_output_3port.py
+Starting Batch Run: 12:25:45 下午  10月 25, 2026
+Running as user: Wizard\27277
+Temp directory: E:\tmp
+Project directory: C:\Users\27277\Documents\Ansoft
+[info] Project:Filleted_Stepped_3Port, Design:Filleted_Stepped_3Port (Hybrid Modal Network), An interpolating frequency sweep with 269 points has been started using HFSS - Solving Distributed. (12:38:48 下午  10月 25, 2026)
+[info] Project:Filleted_Stepped_3Port, Design:Filleted_Stepped_3Port (Hybrid Modal Network), Interpolating frequency sweep complete. Converged. (12:38:48 下午  10月 25, 2026)
+[info] Project:Filleted_Stepped_3Port, Design:Filleted_Stepped_3Port (Hybrid Modal Network), Normal completion of simulation on server: Local Machine. (12:38:48 下午  10月 25, 2026)
+Stopping Batch Run: 12:38:49 下午  10月 25, 2026

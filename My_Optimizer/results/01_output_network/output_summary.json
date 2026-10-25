@@ -1,36 +1,36 @@
 {
-  "timestamp": "2026-10-25 03:32:12",
+  "timestamp": "2026-10-25 11:30:26",
   "state": "DONE",
   "engine": "graph_growth_engine_layer1",
-  "version": "v28",
-  "version_label": "版本二十八",
+  "version": "v29",
+  "version_label": "版本二十九",
   "architecture": "potential_driven_graph_rewriting_layer1",
   "caliber": "single_network_ideal_source_input",
   "champion_lineage": "Det_potential_growth",
   "champion_action": "末端真实HB微调1轮",
   "trunk_tl_count": 5,
   "total_tl_count": 9,
-  "aggregate_loss": -0.6739,
-  "pae_avg": 67.388,
-  "pae_weighted": 67.388,
-  "pae_band_min": 53.102,
-  "pout_min": 41.888,
-  "pdc_max": 28.186,
-  "waveform_overlap": 0.18272,
-  "out_of_band_h2_ohm": 17.726,
-  "mean_s11_band": -18.251,
-  "mean_s21_band": -0.151,
-  "mean_s31_band": -30.146,
+  "aggregate_loss": -0.6699,
+  "pae_avg": 66.993,
+  "pae_weighted": 66.993,
+  "pae_band_min": 55.539,
+  "pout_min": 41.896,
+  "pdc_max": 27.213,
+  "waveform_overlap": 0.17798,
+  "out_of_band_h2_ohm": 17.716,
+  "mean_s11_band": -20.313,
+  "mean_s21_band": -0.132,
+  "mean_s31_band": -30.037,
   "baseline_pae_avg": 58.72,
   "baseline_pae_min": 53.68,
   "exceed_base_avg": true,
-  "exceed_base_min": false,
+  "exceed_base_min": true,
   "hb_lamarckian": {
     "rounds": 1,
     "max_candidates": 36,
     "evaluated": 36,
     "skipped": 0,
-    "accepted": 13,
+    "accepted": 12,
     "single_frequency_hb_calls": 180,
     "trace": [
       {
@@ -139,7 +139,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "5c185185bb8ec26daa4ee049a6dd9e1539e0cbf856ccb1bd9b7158e46cff1207",
+        "evaluation_key": "a3656b425ff5df21b1585ded0294d5264060c8abb092e58838b92784a6a477f3",
         "accepted": true,
         "reason": "better HB rank"
       },
@@ -249,7 +249,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "520cec7d62749fa611c825a61df6ba3772446bb21512ecc949a7086f346cdf1a",
+        "evaluation_key": "02cda3b0cf0acf86a68af6a927c73059be5fe93e4b1cc13bfa265bb218043fe5",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -359,7 +359,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "9ff5a709268096b24b74c363d23eeca8bbfbad0b40bba79334f9083fb62ebc66",
+        "evaluation_key": "7fd8240b76d11228103328a788aec06527674bd661f64e21a63801bae050fb64",
         "accepted": true,
         "reason": "better HB rank"
       },
@@ -469,7 +469,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "66b5d9f58561638fd031bc41bb4b45a0f0b50dfcd4cdf31899f11130d5189818",
+        "evaluation_key": "397b83241836ec8179441f7e95139cd03176a99b1c0ee57ac8ea21d317771f0b",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -579,7 +579,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "332ae34ab20fc94cf9256a41c55a47672a617e8c1b016d0be2ab5919ef456cbd",
+        "evaluation_key": "ec18074c92010df9125db3b6ef6a1b5686f106b08f94ac77c02deaf5f6f48cf0",
         "accepted": true,
         "reason": "better HB rank"
       },
@@ -672,24 +672,24 @@
         },
         "objective": {
           "rank": [
-            0,
-            0.0,
+            1,
+            1.0553885115147779,
             -63.28999549355592,
             -53.94461148848522,
             0.0,
             0.0
           ],
-          "loss": -0.6328999549355592,
+          "loss": 1.5134739761374743,
           "score": 63.28999549355592,
           "gaps": [
             0.0,
             0.0,
-            0.0
+            1.0553885115147779
           ]
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "25bf2e2d91e6083e56bf277545aa1db27f347600fcdf2650081fa5802a1fd1aa",
+        "evaluation_key": "5342d0be9f1b4d913812ad23c54cfc50c8d425e1e011bf8b88dcd2b5b834cf38",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -799,7 +799,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "e4ab3b57a2e6bbdebb3fe828d78dc5914fbe45fe3aef49a006fb62b0f809de8c",
+        "evaluation_key": "4496da6a4f6f85d24815ae52a78f653aff2ae2ac810260c706922012d47c43ca",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -909,7 +909,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "108b8a7619071a0b5526a87bbf27b719316de5df469985c7d16ed1194895d606",
+        "evaluation_key": "293c04700c6ed0c1d8c4d90edc14567550d8f3e82c278b365d58c2f8de6a4a9c",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -1019,7 +1019,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "a278f1cbba0df98afbda62ce1ec2c6a5367deb61934e144005820028b4a09aec",
+        "evaluation_key": "8064903ed176a51aaa40089c62ce8887b20be4fafea340a7cd4f89add538861f",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -1129,7 +1129,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "acffc9cbba4764298db58a5a9ddef7fdeed4d5c8165d50c1d2bd808ed7003617",
+        "evaluation_key": "df4883b5a1e25010bbc2d0ea55964159ed65fd8340514b29d5a010813fa427b6",
         "accepted": true,
         "reason": "better HB rank"
       },
@@ -1239,7 +1239,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "b19415eeab4a3bbd7c8967c7996d3b35d205fc29f77194377232e19867de387b",
+        "evaluation_key": "f500d26c5acf964131e840d0aeae30a0c8d20774cb0a67d3dc202a5b53c29cb7",
         "accepted": true,
         "reason": "better HB rank"
       },
@@ -1349,7 +1349,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "4fe25e5f94df0793ab96f49b4f2bcd842b0ee12b1f322b0190ea1745a0edd515",
+        "evaluation_key": "704ce832f4d0ef8cc469ee81d6dc06e66d0f848fc9ef6d1a0367a583fa02c3da",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -1459,7 +1459,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "4502de5a86c0836b35e87a24ef33df6c4da358312930ac0c07e0f4645d5d66b5",
+        "evaluation_key": "a9eb87d9685dc9beda3ac433137a210b91e9a1cd5859a6b7650e9523a6f0bb65",
         "accepted": true,
         "reason": "better HB rank"
       },
@@ -1569,7 +1569,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "0f443aa5393cb1a5076865a2464c6b95638d4b6ab18427acc4276985eafa3cce",
+        "evaluation_key": "579965f776756b099f0f5216b3974b55982150c87bff0e98bfbfe2c64b6f65e1",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -1679,7 +1679,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "51c22c2533914997acedcdc1ee4cb15e73f537fe42419aea0e263cdc0a4d9016",
+        "evaluation_key": "0c07ac3d4b1409a1d717db333c4455150456460d63f9b974944577c0389d69af",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -1789,7 +1789,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "e1ebf903ac5e6facda5ffe11509d48975052f634f72340fea7d573bc0b6744fa",
+        "evaluation_key": "27168730fef557e76e65446ea0ea65198bf9f66839eb6c975b10a9d08bd8f546",
         "accepted": true,
         "reason": "better HB rank"
       },
@@ -1899,7 +1899,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "d856c67d51ca76a3e4c119f91f8b72692784dce4c4b86859ccc8130f28d48ecd",
+        "evaluation_key": "dd43dc16cf045e979752a0556505b98b70dd33fd2a0459e888a90164597201c3",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -2009,7 +2009,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "fec5543de985768817e5d5d23a8ed694cee5735391d3f0c413eb85445b991828",
+        "evaluation_key": "ec66f463e0ab4ce45d86f1cc6639204d5f9162cbb24d1b3d2aade57b6b3e4216",
         "accepted": true,
         "reason": "better HB rank"
       },
@@ -2119,7 +2119,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "326ace33749b06f2238fadad5161f039da57930e6aec8aa82faf5213d1656c3f",
+        "evaluation_key": "5d52623f9fc1a4967dde76fbd305d3cd9aa3d925bf4ae9458bacb820386e35f4",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -2229,7 +2229,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "0eccb1921a2a3f0b256e0a14f7ef04f7ce055ab7236f7b0812b7dc6a05bcb252",
+        "evaluation_key": "8e6944df37119623f3be1d1593cef3a529926c8fae80ac026fcd925a90a12bb6",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -2339,7 +2339,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "f702c21790aa6645542b274bd4cf3a56e5f9393ca107fca92778e19ecde4704b",
+        "evaluation_key": "8799e8317c4698a738072c147e00cffab0492b7c228044212f28918c92c87c51",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -2449,7 +2449,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "5bba6e59b92528b944319a279cc1fd9f7dacb6db0872c4f4d5e97e49dd822534",
+        "evaluation_key": "bf84d929748ebba70de039c382d4398177b33f597d61e26b0ed15c03f68641ec",
         "accepted": true,
         "reason": "better HB rank"
       },
@@ -2559,7 +2559,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "6cc714babb7ec218bad9eaf3e63207ca87ce1ecf7bfccefe7755f2558242061a",
+        "evaluation_key": "26c2731ac88e69ca8574fe413b569f22a9ca8c114a16fc47c4c2fcf4e29cd2aa",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -2669,7 +2669,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "09632c358695834581da822cce7fedf9247063fd2d5f0c600930aa4c99520388",
+        "evaluation_key": "919faa9907e08f96e145ebba60743bf53aa1e71e31ac3e3b2c2539abd971a815",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -2779,7 +2779,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "fa2c81efd45774ca483e7fc4b9766ba9ddc8031f6fcc7fb71676e8eb98805494",
+        "evaluation_key": "004d8d217332399606d59c674d4912419251b08c40ca23cc620fefe79e4674c5",
         "accepted": true,
         "reason": "better HB rank"
       },
@@ -2889,7 +2889,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "187698d06072d3be0167de33b6de6fd36f92661477b07148d8737afc263014df",
+        "evaluation_key": "983f3fc06abe7f82c933a63cb7c1336bb805707923294ed4f371d4b5f5ee2b4d",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -2999,7 +2999,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "51016674c81dc6a52c351a9bc3f24dc14104a4885883d6c557730b46362a0104",
+        "evaluation_key": "9324ead3cd598f35957a8b93e188ca901990034a895fb6f6d243be364ee20c5a",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -3109,7 +3109,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "3f0a370dca53cc3709e6c3ec5001fa364cdf9c7fce205ece3a8f15e7c0206777",
+        "evaluation_key": "6d6fa90ff14a6567783b895345ca3d9e6320fd320f0042432948c62afc871a01",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -3219,7 +3219,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "9b647efc161dfa76d1c548103838ce9f4d3f2327e3f2ac72321242e14e20b7a5",
+        "evaluation_key": "e60336d0813d4e86569df0368d0a1c73960f692728de314262c0862a9d990fad",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -3312,84 +3312,84 @@
         },
         "objective": {
           "rank": [
-            0,
-            0.0,
+            1,
+            0.4033549398472971,
             -67.07780363891041,
             -54.5966450601527,
             0.0,
             0.0
           ],
-          "loss": -0.670778036389104,
+          "loss": 1.2874218976214151,
           "score": 67.07780363891041,
           "gaps": [
             0.0,
             0.0,
-            0.0
+            0.4033549398472971
           ]
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "0c5c477e319498956b7d8594920e6f129976e1604da607362a9b3f9d8b83f5d8",
-        "accepted": true,
-        "reason": "better HB rank"
+        "evaluation_key": "518c08926078d479201561e9023ad665f3e84c8cc908110d0f1da84f24b234d1",
+        "accepted": false,
+        "reason": "retain best HB rank"
       },
       {
         "component": "TL_fwd_8",
         "param": "L",
         "delta_mm": 0.4,
-        "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 J1_P1 W=6.707100 mm L=2.286814 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=1.231098 mm L=10.810545 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.611789 mm L=2.321490 mm Subst=\"MSub1\"\nMLIN:TL_trunk_bridge_4 J1_P2 net_N_step_fwd_3_9 W=5.391561 mm L=5.121249 mm Subst=\"MSub1\"\nMLIN:TL_sis_root_5 J1_P3 net_N_sis_mid_7 W=0.535706 mm L=2.124891 mm Subst=\"MSub1\"\nMLIN:TL_sis_pad_6 net_N_sis_mid_7 net_N_open_sis_8 W=3.275992 mm L=1.996791 mm Subst=\"MSub1\"\nMLIN:TL_fwd_7 net_N_step_fwd_3_9 net_N_step_fwd_4_10 W=6.316013 mm L=6.609538 mm Subst=\"MSub1\"\nMLIN:TL_fwd_8 net_N_step_fwd_4_10 net_N_step_fwd_5_11 W=3.065630 mm L=8.535180 mm Subst=\"MSub1\"\nMLIN:TL_fwd_9 net_N_step_fwd_5_11 net_N_main_rf W=2.352758 mm L=5.771160 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=6.707100 mm W2=6.707100 mm W3=1.231098 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=6.707100 mm W2=5.391561 mm W3=0.535706 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
-        "netlist_sha256": "47510008a75268753a64b1796f0203290d05793d532b79d32e2ac4711c58105d",
+        "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 J1_P1 W=6.707100 mm L=2.286814 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=1.231098 mm L=10.810545 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.611789 mm L=2.321490 mm Subst=\"MSub1\"\nMLIN:TL_trunk_bridge_4 J1_P2 net_N_step_fwd_3_9 W=5.391561 mm L=5.121249 mm Subst=\"MSub1\"\nMLIN:TL_sis_root_5 J1_P3 net_N_sis_mid_7 W=0.535706 mm L=2.124891 mm Subst=\"MSub1\"\nMLIN:TL_sis_pad_6 net_N_sis_mid_7 net_N_open_sis_8 W=3.275992 mm L=1.996791 mm Subst=\"MSub1\"\nMLIN:TL_fwd_7 net_N_step_fwd_3_9 net_N_step_fwd_4_10 W=6.316013 mm L=6.609538 mm Subst=\"MSub1\"\nMLIN:TL_fwd_8 net_N_step_fwd_4_10 net_N_step_fwd_5_11 W=3.265630 mm L=8.535180 mm Subst=\"MSub1\"\nMLIN:TL_fwd_9 net_N_step_fwd_5_11 net_N_main_rf W=2.352758 mm L=5.771160 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=6.707100 mm W2=6.707100 mm W3=1.231098 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=6.707100 mm W2=5.391561 mm W3=0.535706 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
+        "netlist_sha256": "ec3153c9fdeccffee6bf3030ff48293e040dece3580e962204d4b9477513882c",
         "metrics": {
-          "pae_mean": 66.94685528285012,
-          "pae_min": 54.92621515905661,
-          "pout_min": 41.70821629544306,
-          "gain_mean": 12.3556029792318,
-          "gain_min": 11.708216295443059,
+          "pae_mean": 66.7421312519108,
+          "pae_min": 56.45203523268947,
+          "pout_min": 41.85349083402902,
+          "gain_mean": 12.382508730899145,
+          "gain_min": 11.853490834029017,
           "points": {
             "2.6": {
-              "pae": 54.92621515905661,
-              "pout": 42.07346821550945,
-              "pdc": 27.80585808571195,
-              "gain": 12.07346821550945,
-              "pin_accepted_w": 0.8466184427307195,
+              "pae": 56.45203523268947,
+              "pout": 42.058242372903045,
+              "pdc": 26.95067173066002,
+              "gain": 12.058242372903045,
+              "pin_accepted_w": 0.8487077157379088,
               "pin_dbm": 30.0
             },
             "2.95": {
-              "pae": 70.9336343678104,
-              "pout": 42.76994305858375,
-              "pdc": 25.43694085853493,
-              "gain": 12.769943058583749,
-              "pin_accepted_w": 0.8798414553070291,
+              "pae": 71.22446068523458,
+              "pout": 42.674661367758276,
+              "pdc": 24.750377399489803,
+              "gain": 12.674661367758276,
+              "pin_accepted_w": 0.8842225875549704,
               "pin_dbm": 30.0
             },
             "3.3": {
-              "pae": 69.21176539363317,
-              "pout": 42.62010683431688,
-              "pdc": 25.11682745246326,
-              "gain": 12.620106834316879,
-              "pin_accepted_w": 0.8976521799416692,
+              "pae": 68.4677866491502,
+              "pout": 42.60416252810636,
+              "pdc": 25.283849540322628,
+              "gain": 12.604162528106357,
+              "pin_accepted_w": 0.9031658467284852,
               "pin_dbm": 30.0
             },
             "3.65": {
-              "pae": 67.48074917487145,
-              "pout": 42.141519768550324,
-              "pdc": 22.91572478729877,
-              "gain": 12.141519768550324,
-              "pin_accepted_w": 0.9101913211353453,
+              "pae": 66.78531092233605,
+              "pout": 42.29534442426592,
+              "pdc": 24.033805063087332,
+              "gain": 12.29534442426592,
+              "pin_accepted_w": 0.9131899080112785,
               "pin_dbm": 30.0
             },
             "4.0": {
-              "pae": 65.39632923111432,
-              "pout": 41.70821629544306,
-              "pdc": 21.253837030189704,
-              "gain": 11.708216295443059,
-              "pin_accepted_w": 0.9198639664149062,
+              "pae": 64.52989826915531,
+              "pout": 41.85349083402902,
+              "pdc": 22.32113660733105,
+              "gain": 11.853490834029017,
+              "pin_accepted_w": 0.9193796118027402,
               "pin_dbm": 30.0
             }
           },
           "s11_worst": null,
           "isolation": {
-            "out": -27.95907656615702
+            "out": -27.772937812911344
           },
           "stability": null,
           "stability_gap": 0.0,
@@ -3398,39 +3398,39 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.03869854393881835
+                "distance": 0.026484549015455633
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.014153000595662844
+                "distance": 0.00452929662292113
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.0034173596855704394
+                "distance": 0.007311272225542445
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.003993943344949811
+                "distance": 0.002747616174421378
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.0027819544521924286
+                "distance": 0.004820892540808843
               }
             ],
-            "max_distance": 0.03869854393881835
+            "max_distance": 0.026484549015455633
           }
         },
         "objective": {
           "rank": [
             0,
             0.0,
-            -66.94685528285012,
-            -54.92621515905661,
+            -66.7421312519108,
+            -56.45203523268947,
             0.0,
             0.0
           ],
-          "loss": -0.6694685528285013,
-          "score": 66.94685528285012,
+          "loss": -0.6674213125191081,
+          "score": 66.7421312519108,
           "gaps": [
             0.0,
             0.0,
@@ -3439,7 +3439,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "32bd680623758d4d9cc12e1c023ef142617044c2228213792e83fd8f9f8a8190",
+        "evaluation_key": "ab146ba2cb6ed8bf961a71f7a76f9645987cb158a6b392c4f031b1223290c02b",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -3447,59 +3447,59 @@
         "component": "TL_fwd_8",
         "param": "L",
         "delta_mm": -0.4,
-        "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 J1_P1 W=6.707100 mm L=2.286814 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=1.231098 mm L=10.810545 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.611789 mm L=2.321490 mm Subst=\"MSub1\"\nMLIN:TL_trunk_bridge_4 J1_P2 net_N_step_fwd_3_9 W=5.391561 mm L=5.121249 mm Subst=\"MSub1\"\nMLIN:TL_sis_root_5 J1_P3 net_N_sis_mid_7 W=0.535706 mm L=2.124891 mm Subst=\"MSub1\"\nMLIN:TL_sis_pad_6 net_N_sis_mid_7 net_N_open_sis_8 W=3.275992 mm L=1.996791 mm Subst=\"MSub1\"\nMLIN:TL_fwd_7 net_N_step_fwd_3_9 net_N_step_fwd_4_10 W=6.316013 mm L=6.609538 mm Subst=\"MSub1\"\nMLIN:TL_fwd_8 net_N_step_fwd_4_10 net_N_step_fwd_5_11 W=3.065630 mm L=7.735180 mm Subst=\"MSub1\"\nMLIN:TL_fwd_9 net_N_step_fwd_5_11 net_N_main_rf W=2.352758 mm L=5.771160 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=6.707100 mm W2=6.707100 mm W3=1.231098 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=6.707100 mm W2=5.391561 mm W3=0.535706 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
-        "netlist_sha256": "dd8399a779ffc10cd662b1b34b9c3036934e73bdc5a3baeca83de4ce7cc1b9b3",
+        "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 J1_P1 W=6.707100 mm L=2.286814 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=1.231098 mm L=10.810545 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.611789 mm L=2.321490 mm Subst=\"MSub1\"\nMLIN:TL_trunk_bridge_4 J1_P2 net_N_step_fwd_3_9 W=5.391561 mm L=5.121249 mm Subst=\"MSub1\"\nMLIN:TL_sis_root_5 J1_P3 net_N_sis_mid_7 W=0.535706 mm L=2.124891 mm Subst=\"MSub1\"\nMLIN:TL_sis_pad_6 net_N_sis_mid_7 net_N_open_sis_8 W=3.275992 mm L=1.996791 mm Subst=\"MSub1\"\nMLIN:TL_fwd_7 net_N_step_fwd_3_9 net_N_step_fwd_4_10 W=6.316013 mm L=6.609538 mm Subst=\"MSub1\"\nMLIN:TL_fwd_8 net_N_step_fwd_4_10 net_N_step_fwd_5_11 W=3.265630 mm L=7.735180 mm Subst=\"MSub1\"\nMLIN:TL_fwd_9 net_N_step_fwd_5_11 net_N_main_rf W=2.352758 mm L=5.771160 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=6.707100 mm W2=6.707100 mm W3=1.231098 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=6.707100 mm W2=5.391561 mm W3=0.535706 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
+        "netlist_sha256": "369a4af29c4d55c60fb138f7f8aa6b67a4611178c35f450cf2edb5e569e7cd62",
         "metrics": {
-          "pae_mean": 67.18621682243821,
-          "pae_min": 54.2079542689013,
-          "pout_min": 41.820342905075876,
-          "gain_mean": 12.318912845291209,
-          "gain_min": 11.820342905075876,
+          "pae_mean": 66.98035791970455,
+          "pae_min": 55.54954011133997,
+          "pout_min": 41.95321944867682,
+          "gain_mean": 12.334284537329157,
+          "gain_min": 11.953219448676819,
           "points": {
             "2.6": {
-              "pae": 54.2079542689013,
-              "pout": 42.01731488688676,
-              "pdc": 27.798636510408592,
-              "gain": 12.017314886886759,
-              "pin_accepted_w": 0.8431739949469156,
+              "pae": 55.54954011133997,
+              "pout": 42.005647341162394,
+              "pdc": 27.04771297222438,
+              "gain": 12.005647341162394,
+              "pin_accepted_w": 0.8446742958382293,
               "pin_dbm": 30.0
             },
             "2.95": {
-              "pae": 71.72542753760321,
-              "pout": 42.67837291738819,
-              "pdc": 24.607680400353555,
-              "gain": 12.678372917388188,
-              "pin_accepted_w": 0.8784093114526587,
+              "pae": 72.03558660975328,
+              "pout": 42.574226877378386,
+              "pdc": 23.886974396661188,
+              "gain": 12.574226877378386,
+              "pin_accepted_w": 0.8822164569306832,
               "pin_dbm": 30.0
             },
             "3.3": {
-              "pae": 70.10540244856931,
-              "pout": 42.53609273908141,
-              "pdc": 24.294035102377332,
-              "gain": 12.536092739081411,
-              "pin_accepted_w": 0.8997655893016356,
+              "pae": 69.49080080932258,
+              "pout": 42.510937075277084,
+              "pdc": 24.352578276977304,
+              "gain": 12.510937075277084,
+              "pin_accepted_w": 0.904832257788603,
               "pin_dbm": 30.0
             },
             "3.65": {
-              "pae": 67.2469499597344,
-              "pout": 42.142356828713915,
-              "pdc": 22.995094979906284,
-              "gain": 12.142356828713915,
-              "pin_accepted_w": 0.9135502843179752,
+              "pae": 66.53742862451905,
+              "pout": 42.27254080174155,
+              "pdc": 23.984452694981307,
+              "gain": 12.272540801741549,
+              "pin_accepted_w": 0.916762078275274,
               "pin_dbm": 30.0
             },
             "4.0": {
-              "pae": 65.1262204187906,
-              "pout": 41.820342905075876,
-              "pdc": 21.933152658520477,
-              "gain": 11.820342905075876,
-              "pin_accepted_w": 0.922442575393513,
+              "pae": 64.16569115910666,
+              "pout": 41.95321944867682,
+              "pdc": 22.997705000896943,
+              "gain": 11.953219448676819,
+              "pin_accepted_w": 0.9224930536196975,
               "pin_dbm": 30.0
             }
           },
           "s11_worst": null,
           "isolation": {
-            "out": -28.134885473082996
+            "out": -27.971454445392748
           },
           "stability": null,
           "stability_gap": 0.0,
@@ -3508,39 +3508,39 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.05194783777156006
+                "distance": 0.04381758778959821
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.006034307194020229
+                "distance": 0.006758038709134945
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.004376910033859056
+                "distance": 0.0028112296122456016
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.00540293120130597
+                "distance": 0.0010458273757460621
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.006005110942970123
+                "distance": 0.0061728609368918
               }
             ],
-            "max_distance": 0.05194783777156006
+            "max_distance": 0.04381758778959821
           }
         },
         "objective": {
           "rank": [
             0,
             0.0,
-            -67.18621682243821,
-            -54.2079542689013,
+            -66.98035791970455,
+            -55.54954011133997,
             0.0,
             0.0
           ],
-          "loss": -0.6718621682243822,
-          "score": 67.18621682243821,
+          "loss": -0.6698035791970455,
+          "score": 66.98035791970455,
           "gaps": [
             0.0,
             0.0,
@@ -3549,7 +3549,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "f77355c41bacbfecf3e182518a390c66951fa8bee0f1d4bcbc3e134b3c8d1d32",
+        "evaluation_key": "0187cdd8d32408fcdbebe7dd855979e4d4a3a6674ed3eb91638ec9bf460e8571",
         "accepted": true,
         "reason": "better HB rank"
       },
@@ -3557,59 +3557,59 @@
         "component": "TL_fwd_9",
         "param": "W",
         "delta_mm": 0.2,
-        "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 J1_P1 W=6.707100 mm L=2.286814 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=1.231098 mm L=10.810545 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.611789 mm L=2.321490 mm Subst=\"MSub1\"\nMLIN:TL_trunk_bridge_4 J1_P2 net_N_step_fwd_3_9 W=5.391561 mm L=5.121249 mm Subst=\"MSub1\"\nMLIN:TL_sis_root_5 J1_P3 net_N_sis_mid_7 W=0.535706 mm L=2.124891 mm Subst=\"MSub1\"\nMLIN:TL_sis_pad_6 net_N_sis_mid_7 net_N_open_sis_8 W=3.275992 mm L=1.996791 mm Subst=\"MSub1\"\nMLIN:TL_fwd_7 net_N_step_fwd_3_9 net_N_step_fwd_4_10 W=6.316013 mm L=6.609538 mm Subst=\"MSub1\"\nMLIN:TL_fwd_8 net_N_step_fwd_4_10 net_N_step_fwd_5_11 W=3.065630 mm L=7.735180 mm Subst=\"MSub1\"\nMLIN:TL_fwd_9 net_N_step_fwd_5_11 net_N_main_rf W=2.552758 mm L=5.771160 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=6.707100 mm W2=6.707100 mm W3=1.231098 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=6.707100 mm W2=5.391561 mm W3=0.535706 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
-        "netlist_sha256": "289dc0032375670e250fa5d250c094dae2371ebc830df586bef1073029807e6f",
+        "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 J1_P1 W=6.707100 mm L=2.286814 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=1.231098 mm L=10.810545 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.611789 mm L=2.321490 mm Subst=\"MSub1\"\nMLIN:TL_trunk_bridge_4 J1_P2 net_N_step_fwd_3_9 W=5.391561 mm L=5.121249 mm Subst=\"MSub1\"\nMLIN:TL_sis_root_5 J1_P3 net_N_sis_mid_7 W=0.535706 mm L=2.124891 mm Subst=\"MSub1\"\nMLIN:TL_sis_pad_6 net_N_sis_mid_7 net_N_open_sis_8 W=3.275992 mm L=1.996791 mm Subst=\"MSub1\"\nMLIN:TL_fwd_7 net_N_step_fwd_3_9 net_N_step_fwd_4_10 W=6.316013 mm L=6.609538 mm Subst=\"MSub1\"\nMLIN:TL_fwd_8 net_N_step_fwd_4_10 net_N_step_fwd_5_11 W=3.265630 mm L=7.735180 mm Subst=\"MSub1\"\nMLIN:TL_fwd_9 net_N_step_fwd_5_11 net_N_main_rf W=2.552758 mm L=5.771160 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=6.707100 mm W2=6.707100 mm W3=1.231098 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=6.707100 mm W2=5.391561 mm W3=0.535706 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
+        "netlist_sha256": "2173f0486af92bbc32a6927a25eadf518db677d0139cf923f1061cd134e492fa",
         "metrics": {
-          "pae_mean": 66.80365403741052,
-          "pae_min": 55.175430773768795,
-          "pout_min": 41.73499670417685,
-          "gain_mean": 12.366835349993869,
-          "gain_min": 11.73499670417685,
+          "pae_mean": 66.611461035435,
+          "pae_min": 56.46987134945367,
+          "pout_min": 41.87865861625333,
+          "gain_mean": 12.383800247347635,
+          "gain_min": 11.878658616253333,
           "points": {
             "2.6": {
-              "pae": 55.175430773768795,
-              "pout": 42.04086382879957,
-              "pdc": 27.460422335207486,
-              "gain": 12.040863828799573,
-              "pin_accepted_w": 0.8473558706439115,
+              "pae": 56.46987134945367,
+              "pout": 42.020138131057436,
+              "pdc": 26.693477710507636,
+              "gain": 12.020138131057436,
+              "pin_accepted_w": 0.8488211722878054,
               "pin_dbm": 30.0
             },
             "2.95": {
-              "pae": 70.86246922939974,
-              "pout": 42.75383435160219,
-              "pdc": 25.36136068020947,
-              "gain": 12.753834351602187,
-              "pin_accepted_w": 0.8814424190984755,
+              "pae": 71.15096646403143,
+              "pout": 42.65250132257369,
+              "pdc": 24.642213856293647,
+              "gain": 12.652501322573691,
+              "pin_accepted_w": 0.8851516926869283,
               "pin_dbm": 30.0
             },
             "3.3": {
-              "pae": 68.75299579857315,
-              "pout": 42.642216578374516,
-              "pdc": 25.418320572264086,
-              "gain": 12.642216578374516,
-              "pin_accepted_w": 0.8989023859906685,
+              "pae": 68.16761843649961,
+              "pout": 42.61496501414396,
+              "pdc": 25.46038853925188,
+              "gain": 12.614965014143962,
+              "pin_accepted_w": 0.9040798809718366,
               "pin_dbm": 30.0
             },
             "3.65": {
-              "pae": 67.04898730614461,
-              "pout": 42.18336020351056,
-              "pdc": 23.300761797222616,
-              "gain": 12.18336020351056,
-              "pin_accepted_w": 0.909479592208767,
+              "pae": 66.3895988369445,
+              "pout": 42.3183362790175,
+              "pdc": 24.313408030594545,
+              "gain": 12.318336279017501,
+              "pin_accepted_w": 0.912715325347354,
               "pin_dbm": 30.0
             },
             "4.0": {
-              "pae": 65.92489685728046,
-              "pout": 41.73499670417685,
-              "pdc": 21.225044688038906,
-              "gain": 11.73499670417685,
-              "pin_accepted_w": 0.9181674203779954,
+              "pae": 65.00544945907518,
+              "pout": 41.87865861625333,
+              "pdc": 22.296621242630497,
+              "gain": 11.878658616253333,
+              "pin_accepted_w": 0.9182246383911895,
               "pin_dbm": 30.0
             }
           },
           "s11_worst": null,
           "isolation": {
-            "out": -27.89449244095551
+            "out": -27.738897413695724
           },
           "stability": null,
           "stability_gap": 0.0,
@@ -3618,39 +3618,39 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.033387610688386755
+                "distance": 0.02439973211588054
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.014360898460690988
+                "distance": 0.004575426513539749
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.006247900399630906
+                "distance": 0.013539514449296792
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.004198353242449489
+                "distance": 0.004309311596170588
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.004212892502795366
+                "distance": 0.006189344816029209
               }
             ],
-            "max_distance": 0.033387610688386755
+            "max_distance": 0.02439973211588054
           }
         },
         "objective": {
           "rank": [
             0,
             0.0,
-            -66.80365403741052,
-            -55.175430773768795,
+            -66.611461035435,
+            -56.46987134945367,
             0.0,
             0.0
           ],
-          "loss": -0.6680365403741052,
-          "score": 66.80365403741052,
+          "loss": -0.66611461035435,
+          "score": 66.611461035435,
           "gaps": [
             0.0,
             0.0,
@@ -3659,7 +3659,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "f517e47190ef8777804db0328922187ad12c03e899eac433f72909f09a22ee74",
+        "evaluation_key": "b4bd699af1ef9d61befe394c4a64020d589736c8bf4aae3ea6dfff07ddfa1be8",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -3667,59 +3667,59 @@
         "component": "TL_fwd_9",
         "param": "W",
         "delta_mm": -0.2,
-        "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 J1_P1 W=6.707100 mm L=2.286814 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=1.231098 mm L=10.810545 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.611789 mm L=2.321490 mm Subst=\"MSub1\"\nMLIN:TL_trunk_bridge_4 J1_P2 net_N_step_fwd_3_9 W=5.391561 mm L=5.121249 mm Subst=\"MSub1\"\nMLIN:TL_sis_root_5 J1_P3 net_N_sis_mid_7 W=0.535706 mm L=2.124891 mm Subst=\"MSub1\"\nMLIN:TL_sis_pad_6 net_N_sis_mid_7 net_N_open_sis_8 W=3.275992 mm L=1.996791 mm Subst=\"MSub1\"\nMLIN:TL_fwd_7 net_N_step_fwd_3_9 net_N_step_fwd_4_10 W=6.316013 mm L=6.609538 mm Subst=\"MSub1\"\nMLIN:TL_fwd_8 net_N_step_fwd_4_10 net_N_step_fwd_5_11 W=3.065630 mm L=7.735180 mm Subst=\"MSub1\"\nMLIN:TL_fwd_9 net_N_step_fwd_5_11 net_N_main_rf W=2.152758 mm L=5.771160 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=6.707100 mm W2=6.707100 mm W3=1.231098 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=6.707100 mm W2=5.391561 mm W3=0.535706 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
-        "netlist_sha256": "6c796821b4c1dcee2b5c068d21cd4f8d47a3cdd5067c1a9feb74f3fdf4fe03df",
+        "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 J1_P1 W=6.707100 mm L=2.286814 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=1.231098 mm L=10.810545 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.611789 mm L=2.321490 mm Subst=\"MSub1\"\nMLIN:TL_trunk_bridge_4 J1_P2 net_N_step_fwd_3_9 W=5.391561 mm L=5.121249 mm Subst=\"MSub1\"\nMLIN:TL_sis_root_5 J1_P3 net_N_sis_mid_7 W=0.535706 mm L=2.124891 mm Subst=\"MSub1\"\nMLIN:TL_sis_pad_6 net_N_sis_mid_7 net_N_open_sis_8 W=3.275992 mm L=1.996791 mm Subst=\"MSub1\"\nMLIN:TL_fwd_7 net_N_step_fwd_3_9 net_N_step_fwd_4_10 W=6.316013 mm L=6.609538 mm Subst=\"MSub1\"\nMLIN:TL_fwd_8 net_N_step_fwd_4_10 net_N_step_fwd_5_11 W=3.265630 mm L=7.735180 mm Subst=\"MSub1\"\nMLIN:TL_fwd_9 net_N_step_fwd_5_11 net_N_main_rf W=2.152758 mm L=5.771160 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=6.707100 mm W2=6.707100 mm W3=1.231098 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=6.707100 mm W2=5.391561 mm W3=0.535706 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
+        "netlist_sha256": "bcaa15ac04ee1eb4f7ec095900579de653c17f00fc03f9d6527cff320e88e201",
         "metrics": {
-          "pae_mean": 67.38831521081185,
-          "pae_min": 53.101887574661134,
-          "pout_min": 41.88836927198423,
-          "gain_mean": 12.250482497150422,
-          "gain_min": 11.888369271984232,
+          "pae_mean": 67.171568659296,
+          "pae_min": 54.48941506251302,
+          "pout_min": 41.98607269329854,
+          "gain_mean": 12.264779606848391,
+          "gain_min": 11.986072693298539,
           "points": {
             "2.6": {
-              "pae": 53.101887574661134,
-              "pout": 41.98815726373145,
-              "pdc": 28.185884504244424,
-              "gain": 11.988157263731452,
-              "pin_accepted_w": 0.8385357888771536,
+              "pae": 54.48941506251302,
+              "pout": 41.98607269329854,
+              "pdc": 27.45142757541833,
+              "gain": 11.986072693298539,
+              "pin_accepted_w": 0.8400653845399231,
               "pin_dbm": 30.0
             },
             "2.95": {
-              "pae": 72.4582086834898,
-              "pout": 42.5878532982982,
-              "pdc": 23.836113394723373,
-              "gain": 12.5878532982982,
-              "pin_accepted_w": 0.8749640323383792,
+              "pae": 72.80206846352439,
+              "pout": 42.481591032546696,
+              "pdc": 23.115632881760234,
+              "gain": 12.481591032546696,
+              "pin_accepted_w": 0.8789166674243379,
               "pin_dbm": 30.0
             },
             "3.3": {
-              "pae": 71.34568419128436,
-              "pout": 42.40348110797959,
-              "pdc": 23.11517743155052,
-              "gain": 12.403481107979587,
-              "pin_accepted_w": 0.9002618058266513,
+              "pae": 70.70318222455298,
+              "pout": 42.380846907638954,
+              "pdc": 23.19031144945286,
+              "gain": 12.380846907638954,
+              "pin_accepted_w": 0.9052490334629559,
               "pin_dbm": 30.0
             },
             "3.65": {
-              "pae": 67.13279849686599,
-              "pout": 42.07233231446605,
-              "pdc": 22.638286916207026,
-              "gain": 12.072332314466053,
-              "pin_accepted_w": 0.9173928710536173,
+              "pae": 66.36959500004252,
+              "pout": 42.198210063555535,
+              "pdc": 23.60788533125132,
+              "gain": 12.198210063555535,
+              "pin_accepted_w": 0.9205726454290243,
               "pin_dbm": 30.0
             },
             "4.0": {
-              "pae": 64.13125136855338,
-              "pout": 41.88836927198423,
-              "pdc": 22.640968198467235,
-              "gain": 11.888369271984232,
-              "pin_accepted_w": 0.9268069964839161,
+              "pae": 63.13344283561532,
+              "pout": 42.01086815400622,
+              "pdc": 23.698730893751538,
+              "gain": 12.010868154006218,
+              "pin_accepted_w": 0.9268185843422106,
               "pin_dbm": 30.0
             }
           },
           "s11_worst": null,
           "isolation": {
-            "out": -28.39384911922444
+            "out": -28.221725279885966
           },
           "stability": null,
           "stability_gap": 0.0,
@@ -3728,218 +3728,108 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.07117415549630769
+                "distance": 0.06353317260991483
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.01924872426890843
+                "distance": 0.00046469632654897185
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.0027310038406727485
+                "distance": 0.004971073767331565
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.004181362431927504
+                "distance": 0.005739903072201325
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.0027314696667448657
+                "distance": 0.002613338603530172
               }
             ],
-            "max_distance": 0.07117415549630769
+            "max_distance": 0.06353317260991483
           }
         },
         "objective": {
           "rank": [
-            0,
-            0.0,
-            -67.38831521081185,
-            -53.101887574661134,
+            1,
+            0.510584937486982,
+            -67.171568659296,
+            -54.48941506251302,
             0.0,
             0.0
           ],
-          "loss": -0.6738831521081186,
-          "score": 67.38831521081185,
+          "loss": 1.3380047853094537,
+          "score": 67.171568659296,
           "gaps": [
             0.0,
             0.0,
-            0.0
+            0.510584937486982
           ]
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "cb2e64d24cdc4c366c526041e006776d655d1d94ec1bf63dffff156d014c9c5d",
-        "accepted": true,
-        "reason": "better HB rank"
-      },
-      {
-        "component": "TL_fwd_9",
-        "param": "L",
-        "delta_mm": 0.4,
-        "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 J1_P1 W=6.707100 mm L=2.286814 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=1.231098 mm L=10.810545 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.611789 mm L=2.321490 mm Subst=\"MSub1\"\nMLIN:TL_trunk_bridge_4 J1_P2 net_N_step_fwd_3_9 W=5.391561 mm L=5.121249 mm Subst=\"MSub1\"\nMLIN:TL_sis_root_5 J1_P3 net_N_sis_mid_7 W=0.535706 mm L=2.124891 mm Subst=\"MSub1\"\nMLIN:TL_sis_pad_6 net_N_sis_mid_7 net_N_open_sis_8 W=3.275992 mm L=1.996791 mm Subst=\"MSub1\"\nMLIN:TL_fwd_7 net_N_step_fwd_3_9 net_N_step_fwd_4_10 W=6.316013 mm L=6.609538 mm Subst=\"MSub1\"\nMLIN:TL_fwd_8 net_N_step_fwd_4_10 net_N_step_fwd_5_11 W=3.065630 mm L=7.735180 mm Subst=\"MSub1\"\nMLIN:TL_fwd_9 net_N_step_fwd_5_11 net_N_main_rf W=2.152758 mm L=6.171160 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=6.707100 mm W2=6.707100 mm W3=1.231098 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=6.707100 mm W2=5.391561 mm W3=0.535706 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
-        "netlist_sha256": "2c9c06060f2b7cc5aa060c23442bc57d31a1d9ff4615435ff942d112b3aafc01",
-        "metrics": {
-          "pae_mean": 67.38549205118079,
-          "pae_min": 53.06862704635147,
-          "pout_min": 41.843318442223584,
-          "gain_mean": 12.25468358323851,
-          "gain_min": 11.843318442223584,
-          "points": {
-            "2.6": {
-              "pae": 53.06862704635147,
-              "pout": 42.00535262703306,
-              "pdc": 28.32105142175911,
-              "gain": 12.005352627033062,
-              "pin_accepted_w": 0.8388844295781227,
-              "pin_dbm": 30.0
-            },
-            "2.95": {
-              "pae": 72.24788261447046,
-              "pout": 42.622046787333964,
-              "pdc": 24.104448807697175,
-              "gain": 12.622046787333964,
-              "pin_accepted_w": 0.8746659697052696,
-              "pin_dbm": 30.0
-            },
-            "3.3": {
-              "pae": 71.3372075168157,
-              "pout": 42.424409474785335,
-              "pdc": 23.2373175241374,
-              "gain": 12.424409474785335,
-              "pin_accepted_w": 0.8991027729304931,
-              "pin_dbm": 30.0
-            },
-            "3.65": {
-              "pae": 67.3203051618369,
-              "pout": 42.04794253620642,
-              "pdc": 22.442557587897948,
-              "gain": 12.04794253620642,
-              "pin_accepted_w": 0.9164620997378988,
-              "pin_dbm": 30.0
-            },
-            "4.0": {
-              "pae": 64.20451877684867,
-              "pout": 41.843318442223584,
-              "pdc": 22.367144524788703,
-              "gain": 11.843318442223584,
-              "pin_accepted_w": 0.9266196621104482,
-              "pin_dbm": 30.0
-            }
-          },
-          "s11_worst": null,
-          "isolation": {
-            "out": -28.376208963088377
-          },
-          "stability": null,
-          "stability_gap": 0.0,
-          "load_region": {
-            "reference_plane": "device_drain",
-            "points": [
-              {
-                "freq_ghz": 2.6,
-                "distance": 0.06925451520655784
-              },
-              {
-                "freq_ghz": 2.95,
-                "distance": 0.02150840494938341
-              },
-              {
-                "freq_ghz": 3.3,
-                "distance": 0.003938086607219436
-              },
-              {
-                "freq_ghz": 3.65,
-                "distance": 0.0047214196673625525
-              },
-              {
-                "freq_ghz": 4.0,
-                "distance": 0.0050408785302203446
-              }
-            ],
-            "max_distance": 0.06925451520655784
-          }
-        },
-        "objective": {
-          "rank": [
-            0,
-            0.0,
-            -67.38549205118079,
-            -53.06862704635147,
-            0.0,
-            0.0
-          ],
-          "loss": -0.673854920511808,
-          "score": 67.38549205118079,
-          "gaps": [
-            0.0,
-            0.0,
-            0.0
-          ]
-        },
-        "averaging": "trapezoidal_integral_over_frequency_span",
-        "boundary": "ideal_source_output_only",
-        "evaluation_key": "6398e6afcd313661a0d985184453288f7b031f7eb547bd7758d585d33f72b240",
+        "evaluation_key": "e6cd5b85e8788a6e922de3388ad3213f86ad78a8ffa500c5cc95de86cbd93e7a",
         "accepted": false,
         "reason": "retain best HB rank"
       },
       {
         "component": "TL_fwd_9",
         "param": "L",
-        "delta_mm": -0.4,
-        "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 J1_P1 W=6.707100 mm L=2.286814 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=1.231098 mm L=10.810545 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.611789 mm L=2.321490 mm Subst=\"MSub1\"\nMLIN:TL_trunk_bridge_4 J1_P2 net_N_step_fwd_3_9 W=5.391561 mm L=5.121249 mm Subst=\"MSub1\"\nMLIN:TL_sis_root_5 J1_P3 net_N_sis_mid_7 W=0.535706 mm L=2.124891 mm Subst=\"MSub1\"\nMLIN:TL_sis_pad_6 net_N_sis_mid_7 net_N_open_sis_8 W=3.275992 mm L=1.996791 mm Subst=\"MSub1\"\nMLIN:TL_fwd_7 net_N_step_fwd_3_9 net_N_step_fwd_4_10 W=6.316013 mm L=6.609538 mm Subst=\"MSub1\"\nMLIN:TL_fwd_8 net_N_step_fwd_4_10 net_N_step_fwd_5_11 W=3.065630 mm L=7.735180 mm Subst=\"MSub1\"\nMLIN:TL_fwd_9 net_N_step_fwd_5_11 net_N_main_rf W=2.152758 mm L=5.371160 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=6.707100 mm W2=6.707100 mm W3=1.231098 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=6.707100 mm W2=5.391561 mm W3=0.535706 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
-        "netlist_sha256": "cb6a88c286fded6a4d5b1859e912c381f21ac253ae436b45c75778448ddf9f0f",
+        "delta_mm": 0.4,
+        "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 J1_P1 W=6.707100 mm L=2.286814 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=1.231098 mm L=10.810545 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.611789 mm L=2.321490 mm Subst=\"MSub1\"\nMLIN:TL_trunk_bridge_4 J1_P2 net_N_step_fwd_3_9 W=5.391561 mm L=5.121249 mm Subst=\"MSub1\"\nMLIN:TL_sis_root_5 J1_P3 net_N_sis_mid_7 W=0.535706 mm L=2.124891 mm Subst=\"MSub1\"\nMLIN:TL_sis_pad_6 net_N_sis_mid_7 net_N_open_sis_8 W=3.275992 mm L=1.996791 mm Subst=\"MSub1\"\nMLIN:TL_fwd_7 net_N_step_fwd_3_9 net_N_step_fwd_4_10 W=6.316013 mm L=6.609538 mm Subst=\"MSub1\"\nMLIN:TL_fwd_8 net_N_step_fwd_4_10 net_N_step_fwd_5_11 W=3.265630 mm L=7.735180 mm Subst=\"MSub1\"\nMLIN:TL_fwd_9 net_N_step_fwd_5_11 net_N_main_rf W=2.352758 mm L=6.171160 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=6.707100 mm W2=6.707100 mm W3=1.231098 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=6.707100 mm W2=5.391561 mm W3=0.535706 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
+        "netlist_sha256": "f3e5ba8af9e97a4119e90aeb67013a24203f9715e6cb7dd570c8757d58a0a48a",
         "metrics": {
-          "pae_mean": 67.38448803579027,
-          "pae_min": 53.11095788152449,
-          "pout_min": 41.93058654394295,
-          "gain_mean": 12.243848911300265,
-          "gain_min": 11.930586543942951,
+          "pae_mean": 66.99255555768072,
+          "pae_min": 55.5394821426174,
+          "pout_min": 41.895955981653486,
+          "gain_mean": 12.341974338265633,
+          "gain_min": 11.895955981653486,
           "points": {
             "2.6": {
-              "pae": 53.11095788152449,
-              "pout": 41.971290630827525,
-              "pdc": 28.06650455610413,
-              "gain": 11.971290630827525,
-              "pin_accepted_w": 0.8381174684488257,
+              "pae": 55.5394821426174,
+              "pout": 42.0301707963473,
+              "pdc": 27.21328835359605,
+              "gain": 12.0301707963473,
+              "pin_accepted_w": 0.8452996755207914,
               "pin_dbm": 30.0
             },
             "2.95": {
-              "pae": 72.6675837838907,
-              "pout": 42.55275728723686,
-              "pdc": 23.566201755793006,
-              "gain": 12.552757287236858,
-              "pin_accepted_w": 0.8751442028084352,
+              "pae": 71.77731027183114,
+              "pout": 42.61908793113882,
+              "pdc": 24.23486791751036,
+              "gain": 12.619087931138822,
+              "pin_accepted_w": 0.8820270026075356,
               "pin_dbm": 30.0
             },
             "3.3": {
-              "pae": 71.36686126705418,
-              "pout": 42.379153149019544,
-              "pdc": 22.970694184015574,
-              "gain": 12.379153149019544,
-              "pin_accepted_w": 0.9013274213495215,
+              "pae": 69.46778338486592,
+              "pout": 42.53945128428954,
+              "pdc": 24.53170635110861,
+              "gain": 12.539451284289541,
+              "pin_accepted_w": 0.9034362005390016,
               "pin_dbm": 30.0
             },
             "3.65": {
-              "pae": 66.94822496986538,
-              "pout": 42.09254662155942,
-              "pdc": 22.811537807177757,
-              "gain": 12.092546621559421,
-              "pin_accepted_w": 0.918371627068002,
+              "pae": 66.79344162336706,
+              "pout": 42.24629474863377,
+              "pdc": 23.742194568227823,
+              "gain": 12.246294748633773,
+              "pin_accepted_w": 0.9154944410729636,
               "pin_dbm": 30.0
             },
             "4.0": {
-              "pae": 63.99960636317708,
-              "pout": 41.93058654394295,
-              "pdc": 22.922849754596704,
-              "gain": 11.930586543942951,
-              "pin_accepted_w": 0.9270978410196706,
+              "pae": 64.3238917587001,
+              "pout": 41.895955981653486,
+              "pdc": 22.622301646610868,
+              "gain": 11.895955981653486,
+              "pin_accepted_w": 0.9222059671906271,
               "pin_dbm": 30.0
             }
           },
           "s11_worst": null,
           "isolation": {
-            "out": -28.415816892538807
+            "out": -27.9438292186237
           },
           "stability": null,
           "stability_gap": 0.0,
@@ -3948,39 +3838,39 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.07363931081371825
+                "distance": 0.04037663052125025
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.01862062304221895
+                "distance": 0.0040191133867990714
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.004340980888788372
+                "distance": 0.004805003153115691
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.004083148883886457
+                "distance": 0.006001288642256638
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.001249586142389651
+                "distance": 0.00477230705224906
               }
             ],
-            "max_distance": 0.07363931081371825
+            "max_distance": 0.04037663052125025
           }
         },
         "objective": {
           "rank": [
             0,
             0.0,
-            -67.38448803579027,
-            -53.11095788152449,
+            -66.99255555768072,
+            -55.5394821426174,
             0.0,
             0.0
           ],
-          "loss": -0.6738448803579027,
-          "score": 67.38448803579027,
+          "loss": -0.6699255555768072,
+          "score": 66.99255555768072,
           "gaps": [
             0.0,
             0.0,
@@ -3989,7 +3879,117 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "9497dc57c59628ab3e9f82714722cb29bd26bed67e0f3b63dfe23dde9ef0a4eb",
+        "evaluation_key": "990bed3af9ed95f9c5d5a5925460016a9314202e84387c34f1ac8754471f5dab",
+        "accepted": true,
+        "reason": "better HB rank"
+      },
+      {
+        "component": "TL_fwd_9",
+        "param": "L",
+        "delta_mm": -0.4,
+        "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 J1_P1 W=6.707100 mm L=2.286814 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=1.231098 mm L=10.810545 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.611789 mm L=2.321490 mm Subst=\"MSub1\"\nMLIN:TL_trunk_bridge_4 J1_P2 net_N_step_fwd_3_9 W=5.391561 mm L=5.121249 mm Subst=\"MSub1\"\nMLIN:TL_sis_root_5 J1_P3 net_N_sis_mid_7 W=0.535706 mm L=2.124891 mm Subst=\"MSub1\"\nMLIN:TL_sis_pad_6 net_N_sis_mid_7 net_N_open_sis_8 W=3.275992 mm L=1.996791 mm Subst=\"MSub1\"\nMLIN:TL_fwd_7 net_N_step_fwd_3_9 net_N_step_fwd_4_10 W=6.316013 mm L=6.609538 mm Subst=\"MSub1\"\nMLIN:TL_fwd_8 net_N_step_fwd_4_10 net_N_step_fwd_5_11 W=3.265630 mm L=7.735180 mm Subst=\"MSub1\"\nMLIN:TL_fwd_9 net_N_step_fwd_5_11 net_N_main_rf W=2.352758 mm L=5.371160 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=6.707100 mm W2=6.707100 mm W3=1.231098 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=6.707100 mm W2=5.391561 mm W3=0.535706 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
+        "netlist_sha256": "7d18d49871cb8933732e93546f1e31c363581d2bc0d69d0fa537ca75e9ded24b",
+        "metrics": {
+          "pae_mean": 66.96322102598724,
+          "pae_min": 55.53013102581263,
+          "pout_min": 41.982248328701075,
+          "gain_mean": 12.3237339448401,
+          "gain_min": 11.982248328701075,
+          "points": {
+            "2.6": {
+              "pae": 55.53013102581263,
+              "pout": 41.982248328701075,
+              "pdc": 26.90487837588165,
+              "gain": 11.982248328701075,
+              "pin_accepted_w": 0.8439678402719514,
+              "pin_dbm": 30.0
+            },
+            "2.95": {
+              "pae": 72.29757498074375,
+              "pout": 42.52871157912888,
+              "pdc": 23.539487000015143,
+              "gain": 12.528711579128881,
+              "pin_accepted_w": 0.8822688762958477,
+              "pin_dbm": 30.0
+            },
+            "3.3": {
+              "pae": 69.53180897973928,
+              "pout": 42.47851296917901,
+              "pdc": 24.145686577695688,
+              "gain": 12.478512969179008,
+              "pin_accepted_w": 0.9060970730059229,
+              "pin_dbm": 30.0
+            },
+            "3.65": {
+              "pae": 66.29531096024805,
+              "pout": 42.29369584458093,
+              "pdc": 24.194336768357484,
+              "gain": 12.293695844580931,
+              "pin_accepted_w": 0.9180921550481456,
+              "pin_dbm": 30.0
+            },
+            "4.0": {
+              "pae": 63.9262473406231,
+              "pout": 42.00578244424209,
+              "pdc": 23.38183720751977,
+              "gain": 12.005782444242087,
+              "pin_accepted_w": 0.9229170643193814,
+              "pin_dbm": 30.0
+            }
+          },
+          "s11_worst": null,
+          "isolation": {
+            "out": -28.004165299578403
+          },
+          "stability": null,
+          "stability_gap": 0.0,
+          "load_region": {
+            "reference_plane": "device_drain",
+            "points": [
+              {
+                "freq_ghz": 2.6,
+                "distance": 0.04815785713219805
+              },
+              {
+                "freq_ghz": 2.95,
+                "distance": 0.005738338310424542
+              },
+              {
+                "freq_ghz": 3.3,
+                "distance": 0.0050573703117346306
+              },
+              {
+                "freq_ghz": 3.65,
+                "distance": 0.005151831496938284
+              },
+              {
+                "freq_ghz": 4.0,
+                "distance": 0.007763064632699756
+              }
+            ],
+            "max_distance": 0.04815785713219805
+          }
+        },
+        "objective": {
+          "rank": [
+            0,
+            0.0,
+            -66.96322102598724,
+            -55.53013102581263,
+            0.0,
+            0.0
+          ],
+          "loss": -0.6696322102598724,
+          "score": 66.96322102598724,
+          "gaps": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "averaging": "trapezoidal_integral_over_frequency_span",
+        "boundary": "ideal_source_output_only",
+        "evaluation_key": "87a9e0c6c4d34e3aa6441d54ba728060a97d44bcd7532ac0de6a8699e222a3e2",
         "accepted": false,
         "reason": "retain best HB rank"
       }
@@ -4097,66 +4097,66 @@
       },
       "averaging": "trapezoidal_integral_over_frequency_span",
       "boundary": "ideal_source_output_only",
-      "evaluation_key": "8e7e93640c352d30417292f83b07ad259b64b2ab5f669c0c5b97eee00194e2df"
+      "evaluation_key": "42a6daff8bd47a428b90a3b012c1bfa611cdd8deebfee063c825a40e52737485"
     },
     "step_mm": {
       "W": 0.2,
       "L": 0.4
     },
     "after": {
-      "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 J1_P1 W=6.707100 mm L=2.286814 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=1.231098 mm L=10.810545 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.611789 mm L=2.321490 mm Subst=\"MSub1\"\nMLIN:TL_trunk_bridge_4 J1_P2 net_N_step_fwd_3_9 W=5.391561 mm L=5.121249 mm Subst=\"MSub1\"\nMLIN:TL_sis_root_5 J1_P3 net_N_sis_mid_7 W=0.535706 mm L=2.124891 mm Subst=\"MSub1\"\nMLIN:TL_sis_pad_6 net_N_sis_mid_7 net_N_open_sis_8 W=3.275992 mm L=1.996791 mm Subst=\"MSub1\"\nMLIN:TL_fwd_7 net_N_step_fwd_3_9 net_N_step_fwd_4_10 W=6.316013 mm L=6.609538 mm Subst=\"MSub1\"\nMLIN:TL_fwd_8 net_N_step_fwd_4_10 net_N_step_fwd_5_11 W=3.065630 mm L=7.735180 mm Subst=\"MSub1\"\nMLIN:TL_fwd_9 net_N_step_fwd_5_11 net_N_main_rf W=2.152758 mm L=5.771160 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=6.707100 mm W2=6.707100 mm W3=1.231098 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=6.707100 mm W2=5.391561 mm W3=0.535706 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
-      "netlist_sha256": "6c796821b4c1dcee2b5c068d21cd4f8d47a3cdd5067c1a9feb74f3fdf4fe03df",
+      "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 J1_P1 W=6.707100 mm L=2.286814 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=1.231098 mm L=10.810545 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.611789 mm L=2.321490 mm Subst=\"MSub1\"\nMLIN:TL_trunk_bridge_4 J1_P2 net_N_step_fwd_3_9 W=5.391561 mm L=5.121249 mm Subst=\"MSub1\"\nMLIN:TL_sis_root_5 J1_P3 net_N_sis_mid_7 W=0.535706 mm L=2.124891 mm Subst=\"MSub1\"\nMLIN:TL_sis_pad_6 net_N_sis_mid_7 net_N_open_sis_8 W=3.275992 mm L=1.996791 mm Subst=\"MSub1\"\nMLIN:TL_fwd_7 net_N_step_fwd_3_9 net_N_step_fwd_4_10 W=6.316013 mm L=6.609538 mm Subst=\"MSub1\"\nMLIN:TL_fwd_8 net_N_step_fwd_4_10 net_N_step_fwd_5_11 W=3.265630 mm L=7.735180 mm Subst=\"MSub1\"\nMLIN:TL_fwd_9 net_N_step_fwd_5_11 net_N_main_rf W=2.352758 mm L=6.171160 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=6.707100 mm W2=6.707100 mm W3=1.231098 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=6.707100 mm W2=5.391561 mm W3=0.535706 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
+      "netlist_sha256": "f3e5ba8af9e97a4119e90aeb67013a24203f9715e6cb7dd570c8757d58a0a48a",
       "metrics": {
-        "pae_mean": 67.38831521081185,
-        "pae_min": 53.101887574661134,
-        "pout_min": 41.88836927198423,
-        "gain_mean": 12.250482497150422,
-        "gain_min": 11.888369271984232,
+        "pae_mean": 66.99255555768072,
+        "pae_min": 55.5394821426174,
+        "pout_min": 41.895955981653486,
+        "gain_mean": 12.341974338265633,
+        "gain_min": 11.895955981653486,
         "points": {
           "2.6": {
-            "pae": 53.101887574661134,
-            "pout": 41.98815726373145,
-            "pdc": 28.185884504244424,
-            "gain": 11.988157263731452,
-            "pin_accepted_w": 0.8385357888771536,
+            "pae": 55.5394821426174,
+            "pout": 42.0301707963473,
+            "pdc": 27.21328835359605,
+            "gain": 12.0301707963473,
+            "pin_accepted_w": 0.8452996755207914,
             "pin_dbm": 30.0
           },
           "2.95": {
-            "pae": 72.4582086834898,
-            "pout": 42.5878532982982,
-            "pdc": 23.836113394723373,
-            "gain": 12.5878532982982,
-            "pin_accepted_w": 0.8749640323383792,
+            "pae": 71.77731027183114,
+            "pout": 42.61908793113882,
+            "pdc": 24.23486791751036,
+            "gain": 12.619087931138822,
+            "pin_accepted_w": 0.8820270026075356,
             "pin_dbm": 30.0
           },
           "3.3": {
-            "pae": 71.34568419128436,
-            "pout": 42.40348110797959,
-            "pdc": 23.11517743155052,
-            "gain": 12.403481107979587,
-            "pin_accepted_w": 0.9002618058266513,
+            "pae": 69.46778338486592,
+            "pout": 42.53945128428954,
+            "pdc": 24.53170635110861,
+            "gain": 12.539451284289541,
+            "pin_accepted_w": 0.9034362005390016,
             "pin_dbm": 30.0
           },
           "3.65": {
-            "pae": 67.13279849686599,
-            "pout": 42.07233231446605,
-            "pdc": 22.638286916207026,
-            "gain": 12.072332314466053,
-            "pin_accepted_w": 0.9173928710536173,
+            "pae": 66.79344162336706,
+            "pout": 42.24629474863377,
+            "pdc": 23.742194568227823,
+            "gain": 12.246294748633773,
+            "pin_accepted_w": 0.9154944410729636,
             "pin_dbm": 30.0
           },
           "4.0": {
-            "pae": 64.13125136855338,
-            "pout": 41.88836927198423,
-            "pdc": 22.640968198467235,
-            "gain": 11.888369271984232,
-            "pin_accepted_w": 0.9268069964839161,
+            "pae": 64.3238917587001,
+            "pout": 41.895955981653486,
+            "pdc": 22.622301646610868,
+            "gain": 11.895955981653486,
+            "pin_accepted_w": 0.9222059671906271,
             "pin_dbm": 30.0
           }
         },
         "s11_worst": null,
         "isolation": {
-          "out": -28.39384911922444
+          "out": -27.9438292186237
         },
         "stability": null,
         "stability_gap": 0.0,
@@ -4165,39 +4165,39 @@
           "points": [
             {
               "freq_ghz": 2.6,
-              "distance": 0.07117415549630769
+              "distance": 0.04037663052125025
             },
             {
               "freq_ghz": 2.95,
-              "distance": 0.01924872426890843
+              "distance": 0.0040191133867990714
             },
             {
               "freq_ghz": 3.3,
-              "distance": 0.0027310038406727485
+              "distance": 0.004805003153115691
             },
             {
               "freq_ghz": 3.65,
-              "distance": 0.004181362431927504
+              "distance": 0.006001288642256638
             },
             {
               "freq_ghz": 4.0,
-              "distance": 0.0027314696667448657
+              "distance": 0.00477230705224906
             }
           ],
-          "max_distance": 0.07117415549630769
+          "max_distance": 0.04037663052125025
         }
       },
       "objective": {
         "rank": [
           0,
           0.0,
-          -67.38831521081185,
-          -53.101887574661134,
+          -66.99255555768072,
+          -55.5394821426174,
           0.0,
           0.0
         ],
-        "loss": -0.6738831521081186,
-        "score": 67.38831521081185,
+        "loss": -0.6699255555768072,
+        "score": 66.99255555768072,
         "gaps": [
           0.0,
           0.0,
@@ -4206,9 +4206,9 @@
       },
       "averaging": "trapezoidal_integral_over_frequency_span",
       "boundary": "ideal_source_output_only",
-      "evaluation_key": "cb2e64d24cdc4c366c526041e006776d655d1d94ec1bf63dffff156d014c9c5d"
+      "evaluation_key": "990bed3af9ed95f9c5d5a5925460016a9314202e84387c34f1ac8754471f5dab"
     },
-    "elapsed_sec": 218.1082480000041,
+    "elapsed_sec": 166.8276904999948,
     "stop_reason": "one_round_budget_completed"
   },
   "evaluation_history": [
@@ -4299,23 +4299,23 @@
       "objective": {
         "rank": [
           1,
-          2.7477045726977067,
+          7.747704572697707,
           -48.75382939090129,
           -47.25229542730229,
           0.0,
           0.0
         ],
-        "loss": 1.7331700029705994,
+        "loss": 1.8856842967558505,
         "score": 48.75382939090129,
         "gaps": [
           0.0,
           0.0,
-          2.7477045726977067
+          7.747704572697707
         ]
       },
       "averaging": "trapezoidal_integral_over_frequency_span",
       "boundary": "ideal_source_output_only",
-      "evaluation_key": "41dad28ad420f1cbb3f500cf165feb4ed8c733dea519606041c99e6b892e9046",
+      "evaluation_key": "201a8a3c191844ef6bc8982b7b3585e4a859b1f3e7eefcd7b1fdb10dfa6e679b",
       "action": "极简初始物理骨架"
     },
     {
@@ -4405,23 +4405,23 @@
       "objective": {
         "rank": [
           1,
-          2.7043702841807686,
+          7.704370284180769,
           -49.45533554309897,
           -47.29562971581923,
           0.0,
           0.0
         ],
-        "loss": 1.7300485849726135,
+        "loss": 1.8851151815292844,
         "score": 49.45533554309897,
         "gaps": [
           0.0,
           0.0,
-          2.7043702841807686
+          7.704370284180769
         ]
       },
       "averaging": "trapezoidal_integral_over_frequency_span",
       "boundary": "ideal_source_output_only",
-      "evaluation_key": "ffcbc7b00b0d99110dd146242837fb860909890b7bd2dbe550ac9d39802a0e7b",
+      "evaluation_key": "ba8d4e4dab40507d86d04dcbfa350a79b4feaf378cadb427cf5a0de8204a27e2",
       "action": "偏置扼流生长[偏置低通多节[节2: 保留W=0.90/L=12.49 + 新增W=4.20/L=2.22 @N_bias_lp_6 Gen1]]"
     },
     {
@@ -4511,23 +4511,23 @@
       "objective": {
         "rank": [
           1,
-          9.901720684397333,
+          14.901720684397333,
           -42.961898253329686,
           -40.09827931560267,
           0.0,
           0.0
         ],
-        "loss": 1.9082713611043793,
+        "loss": 1.9371137237380107,
         "score": 42.961898253329686,
         "gaps": [
           0.0,
           0.0,
-          9.901720684397333
+          14.901720684397333
         ]
       },
       "averaging": "trapezoidal_integral_over_frequency_span",
       "boundary": "ideal_source_output_only",
-      "evaluation_key": "1f7cacc3b62d97ce42ca66a1bef7083fc630c2fbd99cadec7539c809feff227a",
+      "evaluation_key": "37776fac3bf89fc364c18fbbbc388e4e916b6fbc9ea363f4b1ba59b163f35b63",
       "action": "解耦主干生长[二次谐波单微带主干自生长[L_offset=2.418mm(θ2f=33.7°,Xseed=10.9Ω): W=7.518mm @N_decouple_stub_mount Gen2]]"
     },
     {
@@ -4617,23 +4617,23 @@
       "objective": {
         "rank": [
           1,
-          15.149928969200928,
+          20.14992896920093,
           -40.68391910718801,
           -34.85007103079907,
           0.0,
           0.0
         ],
-        "loss": 1.9380802230209762,
+        "loss": 1.9527185173313715,
         "score": 40.68391910718801,
         "gaps": [
           0.0,
           0.0,
-          15.149928969200928
+          20.14992896920093
         ]
       },
       "averaging": "trapezoidal_integral_over_frequency_span",
       "boundary": "ideal_source_output_only",
-      "evaluation_key": "129bcc1b9155a9873b0bf2bccdd2266cd6e3def5ee9d4b9072abba39a75cfa33",
+      "evaluation_key": "0bb328b1e9d783c6179be76585aaf5098e3304cac403dc4596515c33b4adc8d8",
       "action": "谐波支节嫁接[阶梯支路公式初值、完整搭接及全网局部综合: residual=0.3671]"
     },
     {
@@ -4722,24 +4722,24 @@
       },
       "objective": {
         "rank": [
-          0,
-          0.0,
+          1,
+          1.1616098558393375,
           -61.59819635083331,
           -53.83839014416066,
           0.0,
           0.0
         ],
-        "loss": -0.6159819635083331,
+        "loss": 1.53738182803959,
         "score": 61.59819635083331,
         "gaps": [
           0.0,
           0.0,
-          0.0
+          1.1616098558393375
         ]
       },
       "averaging": "trapezoidal_integral_over_frequency_span",
       "boundary": "ideal_source_output_only",
-      "evaluation_key": "9c30753c6548683e75ea10fccd67a6db7ea8c13064ff2e9872df898d0d402020",
+      "evaluation_key": "9c9f79324f2e7814a702b7b14060f3d1648a9b4a98b2763aac1a175750159533",
       "action": "主干深化第3节[输出SRFT阶梯顺延[节3/3 最优Gamma=0.124: 锁定前置[TL_main:W6.5071L2.770216mm]->后级节1:33.9Ω(W2.97L5.87)->后级节2:31.3Ω(W3.32L7.97) Gen4]]"
     },
     {
@@ -4845,7 +4845,7 @@
       },
       "averaging": "trapezoidal_integral_over_frequency_span",
       "boundary": "ideal_source_output_only",
-      "evaluation_key": "af75b91c916a87a993d328048de21f1c8a4072e8eca6bdb0e983dd7741fa0023",
+      "evaluation_key": "755f7850cebc8f560c5384fc8f44ac49f812ca108702bdff49decae5e188f0a6",
       "action": "主干深化第4节[输出SRFT阶梯顺延[节4/4 最优Gamma=0.030: 锁定前置[TL_main:W6.5071L2.770216mm]->后级节1:27.5Ω(W3.93L6.31)->后级节2:23.7Ω(W4.77L5.79)->后级节3:38.7Ω(W2.46L9.38) Gen4]]"
     },
     {
@@ -4951,7 +4951,7 @@
       },
       "averaging": "trapezoidal_integral_over_frequency_span",
       "boundary": "ideal_source_output_only",
-      "evaluation_key": "8e7e93640c352d30417292f83b07ad259b64b2ab5f669c0c5b97eee00194e2df",
+      "evaluation_key": "42a6daff8bd47a428b90a3b012c1bfa611cdd8deebfee063c825a40e52737485",
       "action": "主干深化第5节[输出SRFT阶梯顺延[节5/5 最优Gamma=0.013: 锁定前置[TL_main:W6.5071L2.770216mm]->后级节1:23.5Ω(W4.81L5.36)->后级节2:19.4Ω(W6.12L7.18)->后级节3:31.6Ω(W3.27L8.14)->后级节4:39.9Ω(W2.35L5.77) Gen4]]"
     },
     {
@@ -5057,63 +5057,63 @@
       },
       "averaging": "trapezoidal_integral_over_frequency_span",
       "boundary": "ideal_source_output_only",
-      "evaluation_key": "8e7e93640c352d30417292f83b07ad259b64b2ab5f669c0c5b97eee00194e2df",
+      "evaluation_key": "42a6daff8bd47a428b90a3b012c1bfa611cdd8deebfee063c825a40e52737485",
       "action": "主干深化第5节[输出SRFT阶梯顺延[节5/5 最优Gamma=0.013: 锁定前置[TL_main:W6.5071L2.770216mm]->后级节1:23.5Ω(W4.81L5.36)->后级节2:19.4Ω(W6.12L7.18)->后级节3:31.6Ω(W3.27L8.14)->后级节4:39.9Ω(W2.35L5.77) Gen4]]"
     },
     {
-      "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 J1_P1 W=6.707100 mm L=2.286814 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=1.231098 mm L=10.810545 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.611789 mm L=2.321490 mm Subst=\"MSub1\"\nMLIN:TL_trunk_bridge_4 J1_P2 net_N_step_fwd_3_9 W=5.391561 mm L=5.121249 mm Subst=\"MSub1\"\nMLIN:TL_sis_root_5 J1_P3 net_N_sis_mid_7 W=0.535706 mm L=2.124891 mm Subst=\"MSub1\"\nMLIN:TL_sis_pad_6 net_N_sis_mid_7 net_N_open_sis_8 W=3.275992 mm L=1.996791 mm Subst=\"MSub1\"\nMLIN:TL_fwd_7 net_N_step_fwd_3_9 net_N_step_fwd_4_10 W=6.316013 mm L=6.609538 mm Subst=\"MSub1\"\nMLIN:TL_fwd_8 net_N_step_fwd_4_10 net_N_step_fwd_5_11 W=3.065630 mm L=7.735180 mm Subst=\"MSub1\"\nMLIN:TL_fwd_9 net_N_step_fwd_5_11 net_N_main_rf W=2.152758 mm L=5.771160 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=6.707100 mm W2=6.707100 mm W3=1.231098 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=6.707100 mm W2=5.391561 mm W3=0.535706 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
-      "netlist_sha256": "6c796821b4c1dcee2b5c068d21cd4f8d47a3cdd5067c1a9feb74f3fdf4fe03df",
+      "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 J1_P1 W=6.707100 mm L=2.286814 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=1.231098 mm L=10.810545 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.611789 mm L=2.321490 mm Subst=\"MSub1\"\nMLIN:TL_trunk_bridge_4 J1_P2 net_N_step_fwd_3_9 W=5.391561 mm L=5.121249 mm Subst=\"MSub1\"\nMLIN:TL_sis_root_5 J1_P3 net_N_sis_mid_7 W=0.535706 mm L=2.124891 mm Subst=\"MSub1\"\nMLIN:TL_sis_pad_6 net_N_sis_mid_7 net_N_open_sis_8 W=3.275992 mm L=1.996791 mm Subst=\"MSub1\"\nMLIN:TL_fwd_7 net_N_step_fwd_3_9 net_N_step_fwd_4_10 W=6.316013 mm L=6.609538 mm Subst=\"MSub1\"\nMLIN:TL_fwd_8 net_N_step_fwd_4_10 net_N_step_fwd_5_11 W=3.265630 mm L=7.735180 mm Subst=\"MSub1\"\nMLIN:TL_fwd_9 net_N_step_fwd_5_11 net_N_main_rf W=2.352758 mm L=6.171160 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=6.707100 mm W2=6.707100 mm W3=1.231098 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=6.707100 mm W2=5.391561 mm W3=0.535706 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
+      "netlist_sha256": "f3e5ba8af9e97a4119e90aeb67013a24203f9715e6cb7dd570c8757d58a0a48a",
       "metrics": {
-        "pae_mean": 67.38831521081185,
-        "pae_min": 53.101887574661134,
-        "pout_min": 41.88836927198423,
-        "gain_mean": 12.250482497150422,
-        "gain_min": 11.888369271984232,
+        "pae_mean": 66.99255555768072,
+        "pae_min": 55.5394821426174,
+        "pout_min": 41.895955981653486,
+        "gain_mean": 12.341974338265633,
+        "gain_min": 11.895955981653486,
         "points": {
           "2.6": {
-            "pae": 53.101887574661134,
-            "pout": 41.98815726373145,
-            "pdc": 28.185884504244424,
-            "gain": 11.988157263731452,
-            "pin_accepted_w": 0.8385357888771536,
+            "pae": 55.5394821426174,
+            "pout": 42.0301707963473,
+            "pdc": 27.21328835359605,
+            "gain": 12.0301707963473,
+            "pin_accepted_w": 0.8452996755207914,
             "pin_dbm": 30.0
           },
           "2.95": {
-            "pae": 72.4582086834898,
-            "pout": 42.5878532982982,
-            "pdc": 23.836113394723373,
-            "gain": 12.5878532982982,
-            "pin_accepted_w": 0.8749640323383792,
+            "pae": 71.77731027183114,
+            "pout": 42.61908793113882,
+            "pdc": 24.23486791751036,
+            "gain": 12.619087931138822,
+            "pin_accepted_w": 0.8820270026075356,
             "pin_dbm": 30.0
           },
           "3.3": {
-            "pae": 71.34568419128436,
-            "pout": 42.40348110797959,
-            "pdc": 23.11517743155052,
-            "gain": 12.403481107979587,
-            "pin_accepted_w": 0.9002618058266513,
+            "pae": 69.46778338486592,
+            "pout": 42.53945128428954,
+            "pdc": 24.53170635110861,
+            "gain": 12.539451284289541,
+            "pin_accepted_w": 0.9034362005390016,
             "pin_dbm": 30.0
           },
           "3.65": {
-            "pae": 67.13279849686599,
-            "pout": 42.07233231446605,
-            "pdc": 22.638286916207026,
-            "gain": 12.072332314466053,
-            "pin_accepted_w": 0.9173928710536173,
+            "pae": 66.79344162336706,
+            "pout": 42.24629474863377,
+            "pdc": 23.742194568227823,
+            "gain": 12.246294748633773,
+            "pin_accepted_w": 0.9154944410729636,
             "pin_dbm": 30.0
           },
           "4.0": {
-            "pae": 64.13125136855338,
-            "pout": 41.88836927198423,
-            "pdc": 22.640968198467235,
-            "gain": 11.888369271984232,
-            "pin_accepted_w": 0.9268069964839161,
+            "pae": 64.3238917587001,
+            "pout": 41.895955981653486,
+            "pdc": 22.622301646610868,
+            "gain": 11.895955981653486,
+            "pin_accepted_w": 0.9222059671906271,
             "pin_dbm": 30.0
           }
         },
         "s11_worst": null,
         "isolation": {
-          "out": -28.39384911922444
+          "out": -27.9438292186237
         },
         "stability": null,
         "stability_gap": 0.0,
@@ -5122,39 +5122,39 @@
           "points": [
             {
               "freq_ghz": 2.6,
-              "distance": 0.07117415549630769
+              "distance": 0.04037663052125025
             },
             {
               "freq_ghz": 2.95,
-              "distance": 0.01924872426890843
+              "distance": 0.0040191133867990714
             },
             {
               "freq_ghz": 3.3,
-              "distance": 0.0027310038406727485
+              "distance": 0.004805003153115691
             },
             {
               "freq_ghz": 3.65,
-              "distance": 0.004181362431927504
+              "distance": 0.006001288642256638
             },
             {
               "freq_ghz": 4.0,
-              "distance": 0.0027314696667448657
+              "distance": 0.00477230705224906
             }
           ],
-          "max_distance": 0.07117415549630769
+          "max_distance": 0.04037663052125025
         }
       },
       "objective": {
         "rank": [
           0,
           0.0,
-          -67.38831521081185,
-          -53.101887574661134,
+          -66.99255555768072,
+          -55.5394821426174,
           0.0,
           0.0
         ],
-        "loss": -0.6738831521081186,
-        "score": 67.38831521081185,
+        "loss": -0.6699255555768072,
+        "score": 66.99255555768072,
         "gaps": [
           0.0,
           0.0,
@@ -5163,7 +5163,7 @@
       },
       "averaging": "trapezoidal_integral_over_frequency_span",
       "boundary": "ideal_source_output_only",
-      "evaluation_key": "cb2e64d24cdc4c366c526041e006776d655d1d94ec1bf63dffff156d014c9c5d",
+      "evaluation_key": "990bed3af9ed95f9c5d5a5925460016a9314202e84387c34f1ac8754471f5dab",
       "action": "末端真实HB微调1轮"
     }
   ],
@@ -5171,71 +5171,71 @@
     {
       "freq_ghz": 2.6,
       "pin_dbm": 30.0,
-      "pae": 53.101887574661134,
-      "pin_accepted_w": 0.8385357888771536,
-      "pae_available_percent": 52.52903270789788,
-      "de": 56.08,
-      "pout_dbm": 41.99,
-      "pout_w": 15.8,
-      "gain_db": 11.99,
-      "pdc_w": 28.19,
-      "zh2_ohm": 8.18
+      "pae": 55.5394821426174,
+      "pin_accepted_w": 0.8452996755207914,
+      "pae_available_percent": 54.97100867307889,
+      "de": 58.65,
+      "pout_dbm": 42.03,
+      "pout_w": 16.0,
+      "gain_db": 12.03,
+      "pdc_w": 27.21,
+      "zh2_ohm": 8.5
     },
     {
       "freq_ghz": 2.95,
       "pin_dbm": 30.0,
-      "pae": 72.4582086834898,
-      "pin_accepted_w": 0.8749640323383792,
-      "pae_available_percent": 71.93364343415143,
-      "de": 76.13,
-      "pout_dbm": 42.59,
-      "pout_w": 18.1,
-      "gain_db": 12.59,
-      "pdc_w": 23.84,
-      "zh2_ohm": 21.33
+      "pae": 71.77731027183114,
+      "pin_accepted_w": 0.8820270026075356,
+      "pae_available_percent": 71.29051992581397,
+      "de": 75.42,
+      "pout_dbm": 42.62,
+      "pout_w": 18.3,
+      "gain_db": 12.62,
+      "pdc_w": 24.23,
+      "zh2_ohm": 21.31
     },
     {
       "freq_ghz": 3.3,
       "pin_dbm": 30.0,
-      "pae": 71.34568419128436,
-      "pin_accepted_w": 0.9002618058266513,
-      "pae_available_percent": 70.91420061531495,
-      "de": 75.24,
-      "pout_dbm": 42.4,
-      "pout_w": 17.4,
-      "gain_db": 12.4,
-      "pdc_w": 23.12,
-      "zh2_ohm": 0.69
+      "pae": 69.46778338486592,
+      "pin_accepted_w": 0.9034362005390016,
+      "pae_available_percent": 69.07415483706363,
+      "de": 73.15,
+      "pout_dbm": 42.54,
+      "pout_w": 17.9,
+      "gain_db": 12.54,
+      "pdc_w": 24.53,
+      "zh2_ohm": 0.68
     },
     {
       "freq_ghz": 3.65,
       "pin_dbm": 30.0,
-      "pae": 67.13279849686599,
-      "pin_accepted_w": 0.9173928710536173,
-      "pae_available_percent": 66.76789840856804,
-      "de": 71.19,
-      "pout_dbm": 42.07,
-      "pout_w": 16.1,
-      "gain_db": 12.07,
-      "pdc_w": 22.64,
-      "zh2_ohm": 35.65
+      "pae": 66.79344162336706,
+      "pin_accepted_w": 0.9154944410729636,
+      "pae_available_percent": 66.4375117674129,
+      "de": 70.65,
+      "pout_dbm": 42.25,
+      "pout_w": 16.8,
+      "gain_db": 12.25,
+      "pdc_w": 23.74,
+      "zh2_ohm": 34.75
     },
     {
       "freq_ghz": 4.0,
       "pin_dbm": 30.0,
-      "pae": 64.13125136855338,
-      "pin_accepted_w": 0.9268069964839161,
-      "pae_available_percent": 63.80797454189789,
-      "de": 68.22,
-      "pout_dbm": 41.89,
-      "pout_w": 15.4,
-      "gain_db": 11.89,
-      "pdc_w": 22.64,
-      "zh2_ohm": 22.79
+      "pae": 64.3238917587001,
+      "pin_accepted_w": 0.9222059671906271,
+      "pae_available_percent": 63.98000971687867,
+      "de": 68.4,
+      "pout_dbm": 41.9,
+      "pout_w": 15.5,
+      "gain_db": 11.9,
+      "pdc_w": 22.62,
+      "zh2_ohm": 23.34
     }
   ],
   "geometry_sha256": {
-    "out": "eaf4fe90ff90dfd65573b309b90a69829399c51afc2b732bea3fc992d5f5f6c8"
+    "out": "78d18a0c9a33cfcf120fc18595998b2866352851c5be29b1dcc05c32834c7317"
   },
   "execution_complete": true,
   "solver_valid": true,
@@ -5244,7 +5244,7 @@
   "acceptance": [
     {
       "metric": "平均PAE",
-      "value": 67.38831521081184,
+      "value": 66.99255555768072,
       "operator": ">=",
       "threshold": 65.0,
       "passed": true,
@@ -5252,15 +5252,15 @@
     },
     {
       "metric": "最低PAE",
-      "value": 53.101887574661134,
+      "value": 55.5394821426174,
       "operator": ">=",
-      "threshold": 50.0,
+      "threshold": 55.0,
       "passed": true,
       "kind": "performance"
     },
     {
       "metric": "最低Pout",
-      "value": 41.88836927198423,
+      "value": 41.895955981653486,
       "operator": ">=",
       "threshold": 40.5,
       "passed": true,
@@ -5270,7 +5270,7 @@
   "unmet_requirements": [],
   "provenance": {
     "schema": 2,
-    "source_sha256": "dc3798c74453cb885615d480f7e2bbb70b2f477e53af6b17f8f5d022c065bf85",
+    "source_sha256": "283fe7d49df6529d13286e96bc10b4bb11bca7249e7d85d6815c1eed93a1bab2",
     "freqs_ghz": [
       2.6,
       2.95,
@@ -5282,7 +5282,7 @@
     "vds": 28.0,
     "vgs": -2.7,
     "netlists": {
-      "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\01_output_network\\best_3port_circuit.net": "9cb6b719e94f01ce2d48e23db7dda5ac746e3fa58c3327fd5467cfc315078f32"
+      "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\01_output_network\\best_3port_circuit.net": "bc8cb6ba011a9200b6263580ce00e44b713ccac0c1132396af97274699f3385a"
     }
   },
   "averaging": "trapezoidal_integral_over_frequency_span",

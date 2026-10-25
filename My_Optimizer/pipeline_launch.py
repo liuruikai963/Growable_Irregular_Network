@@ -35,12 +35,15 @@ if _core_dir not in sys.path:
     sys.path.insert(0, _core_dir)
 
 
+import config
+
+
 def _write_status(state,stage=None,message=""):
-    path=os.path.join(CURRENT_DIR,"work","v28","pipeline_status.json")
+    path=os.path.join(CURRENT_DIR,"work",config.ALGORITHM_VERSION,"pipeline_status.json")
     os.makedirs(os.path.dirname(path),exist_ok=True)
     with open(path,"w",encoding="utf8") as handle:
         json.dump(dict(state=state,stage=stage,message=message,
-            updated_at=datetime.now().isoformat(),version="v28"),handle,ensure_ascii=False,indent=2)
+            updated_at=datetime.now().isoformat(),version=config.ALGORITHM_VERSION),handle,ensure_ascii=False,indent=2)
 
 
 # ---------------------------------------------------------------------------
@@ -98,7 +101,7 @@ def _stage3_done() -> bool:
             d = json.load(f)
         freqs = d.get("freqs_ghz", [])
         from version_manager import reusable_result
-        if d.get("version") != "v28" or not reusable_result(d): return False
+        if d.get("version") != config.ALGORITHM_VERSION or not reusable_result(d): return False
         if freqs and (abs(freqs[0] - config.TARGET_BAND[0]) > 0.01 or abs(freqs[-1] - config.TARGET_BAND[1]) > 0.01):
             return False
         return True
@@ -116,7 +119,7 @@ def _stage4_done() -> bool:
             d = json.load(f)
         freqs = d.get("freqs_ghz", [])
         from version_manager import reusable_result
-        if d.get("version") != "v28" or not reusable_result(d): return False
+        if d.get("version") != config.ALGORITHM_VERSION or not reusable_result(d): return False
         from pathlib import Path
         import hashlib
         from pipeline_stage4_em_filleted import stage4_fingerprint,validate_touchstone,validate_convergence,check_hfss_messages
@@ -198,7 +201,7 @@ def _run_script(stage: dict, extra_args: list):
     env["PYTHONUNBUFFERED"] = "1"
     env["PYTHONIOENCODING"] = "utf-8:backslashreplace"
     previous = _license_failure_signature()
-    log_dir = os.path.join(CURRENT_DIR, "work", "v28")
+    log_dir = os.path.join(CURRENT_DIR, "work", config.ALGORITHM_VERSION)
     os.makedirs(log_dir, exist_ok=True)
     log_path = os.path.join(log_dir, f"stage{stage['n']}_{datetime.now():%Y%m%d_%H%M%S_%f}.log")
     from pathlib import Path
@@ -206,7 +209,7 @@ def _run_script(stage: dict, extra_args: list):
     summary_path=Path(CURRENT_DIR)/'results'/stage['summary']
     if summary_path.is_file():
         Path(log_path).with_suffix('.previous_summary.json').write_bytes(summary_path.read_bytes())
-    atomic_write_json(str(summary_path),dict(state='RUNNING',version='v28',stage=stage['n'],
+    atomic_write_json(str(summary_path),dict(state='RUNNING',version=config.ALGORITHM_VERSION,stage=stage['n'],
         execution_complete=False,solver_valid=False,geometry_valid=None,log=str(log_path)))
     _write_status("RUNNING",stage["n"],stage["script"])
     try:
@@ -286,8 +289,8 @@ def main():
                     help="强制从头完整重跑全部四阶段 (1->2->3->4，无视旧产物)")
     ap.add_argument("--skip-target-guard", action="store_true",
                     help="跳过目标真值前置校验 (仅调试用)")
-    ap.add_argument("--version", default="v28",
-                    help="显式指定本轮运行的版本号 (缺省自动自增)")
+    ap.add_argument("--version", default=config.ALGORITHM_VERSION,
+                    help="显式指定本轮版本号（默认采用配置，不自动递增）")
     args = ap.parse_args()
 
     banner = f"""
@@ -320,7 +323,7 @@ def main():
             from target_guard import ensure_target
             ensure_target()
         except Exception as e:
-            log_path = os.path.join(CURRENT_DIR, "work", "v28", "target_guard_failure.log")
+            log_path = os.path.join(CURRENT_DIR, "work", config.ALGORITHM_VERSION, "target_guard_failure.log")
             with open(log_path, "w", encoding="utf8") as log:
                 log.write(traceback.format_exc())
             _write_status(_failure_state(previous, e),message=f"{e}; log={log_path}")

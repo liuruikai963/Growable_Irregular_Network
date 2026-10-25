@@ -400,16 +400,21 @@ def synthesize_srft_output_cascade(
 
 
 
-def refine_complete_network(graph, role, points, component_ids=None, max_evals=None):
-    """用完整 ADS 微带/接头网络校正解析级联初值；不把局部级联当作整网。"""
+def refine_complete_network(graph, role, points, component_ids=None, max_evals=None,
+                            *, complete_sweep=False, report=None):
+    """校正完整电路；显式主干集合限制可调对象，不改变偏置加载或永久锁定。"""
+    import hashlib
+    import time
     import config
     from ads_simulator import ADSSimulator
     from network_contract import validate_graph_junctions
     from target_guard import region_distance
     from board_geometry import validate_geometry,geometry_step,prepare_geometry_seed
+    started=time.monotonic()
     try:
         prepare_geometry_seed(graph,role)
     except ValueError as exc:
+        if report is not None: report.update(stop_reason='invalid_geometry',error=str(exc))
         print(f'[几何拒绝] {role}: {exc}',flush=True)
         return float('inf')
     freqs = config.target_freqs()
@@ -419,43 +424,66 @@ def refine_complete_network(graph, role, points, component_ids=None, max_evals=N
     sim.translator.bias_rf_short = True
     ids = list(component_ids) if component_ids is not None else list(graph.components)
     ids = [cid for cid in ids if graph.components[cid].comp_type == 'TL' and not graph.components[cid].is_locked]
-    # 一轮覆盖每个允许 W/L 的正负方向；小预算不能永远只调字典靠前的线段。
+    fractions=config.SYNTH_STEP_FRACTIONS
     sweep_cost = 4 * len(ids)
-    budget = max(max_evals or config.SYNTH_MAX_EVALS, 1 + sweep_cost)
-    evaluations = 0
+    # 阶段二主干三档完整覆盖；其他既有调用保留原预算和停止语义。
+    budget = max(max_evals or config.SYNTH_MAX_EVALS,
+                 1 + sweep_cost * len(fractions) if complete_sweep else 1 + sweep_cost)
+    evaluations = 0; solver_calls=0; cache_hits=0; skipped=0; cache={}
     def cost(candidate):
-        nonlocal evaluations
+        nonlocal evaluations,solver_calls,cache_hits,skipped
+        key=tuple((cid,c.params['W'],c.params['L']) for cid,c in candidate.components.items() if c.comp_type=='TL')
+        if complete_sweep and key in cache:
+            cache_hits+=1
+            return cache[key]
         evaluations += 1
         try:
             validate_geometry(candidate,role)
             validate_graph_junctions(candidate)
             sim.translator.generate_elements(candidate)
         except ValueError:
-            return float('inf')
+            skipped+=1
+            return float('inf'),None
+        solver_calls+=1
         if role=='in':
             from network_contract import source_region_response
-            return source_region_response(candidate,points,
-                lambda model:sim.simulate(model,run_id=f'full_{role}_{evaluations}'))['max_distance']
-        res=sim.simulate(candidate,run_id=f'full_{role}_{evaluations}')
-        if not res.success:
-            raise RuntimeError(f'full_{role}_{evaluations}: ADS求解失败: {res.error_msg}')
-        values=[]
-        for point in points:
-            f=float(point['freq_ghz']); idx=min(range(len(res.freqs_ghz)),key=lambda i:abs(res.freqs_ghz[i]-f))
-            if abs(res.freqs_ghz[idx]-f)>1e-5: raise RuntimeError('完整网络 ADS 响应频点缺失')
-            g=res.s22_complex[idx] if role=='in' else res.s11_complex[idx]
-            z=50*(1+g)/(1-g)
-            value=region_distance(z,point['region'])
-            if not math.isfinite(value): raise RuntimeError('完整网络 ADS 响应/目标区域距离非有限值')
-            values.append(value)
-        return max(values)
+            response=source_region_response(candidate,points,
+                lambda model:sim.simulate(model,run_id=f'full_{role}_{evaluations}'))
+            value=response['max_distance']
+        else:
+            res=sim.simulate(candidate,run_id=f'full_{role}_{evaluations}')
+            if not res.success:
+                raise RuntimeError(f'full_{role}_{evaluations}: ADS求解失败: {res.error_msg}')
+            values=[]
+            for point in points:
+                f=float(point['freq_ghz']); idx=min(range(len(res.freqs_ghz)),key=lambda i:abs(res.freqs_ghz[i]-f))
+                if abs(res.freqs_ghz[idx]-f)>1e-5: raise RuntimeError('完整网络 ADS 响应频点缺失')
+                g=res.s11_complex[idx]
+                z=50*(1+g)/(1-g)
+                value=region_distance(z,point['region'])
+                if not math.isfinite(value): raise RuntimeError('完整网络 ADS 响应/目标区域距离非有限值')
+                values.append(value)
+            value=max(values);response=None
+        answer=value,response
+        if complete_sweep: cache[key]=answer
+        return answer
+    def snapshot(candidate,response):
+        net=sim.translator.generate_sparam_netlist(candidate)
+        return dict(source_region=response,netlist=net,
+                    netlist_sha256=hashlib.sha256(net.encode('utf8')).hexdigest())
     bounds = {(cid, param): parameter_bounds(float(graph.components[cid].params[param]), param)
               for cid in ids for param in ("W", "L")}
-    current=graph.clone(); best=cost(current)
+    current=graph.clone(); best,response=cost(current)
+    if report is not None:
+        report.update(adjustable_components=ids,complete_sweep=complete_sweep,
+                      max_evaluations=budget,before=snapshot(current,response),sweeps=[])
     if not math.isfinite(best): return best
-    for fraction in (0.08,0.04,0.02):
-        if evaluations + sweep_cost > budget: break
-        moved=False
+    stop_reason='step_schedule_completed'
+    for fraction in fractions:
+        if evaluations + sweep_cost > budget:
+            stop_reason='evaluation_budget';break
+        tick=time.monotonic();old=best;calls=solver_calls;hits=cache_hits;invalid=skipped
+        moved=False;accepted=0
         for cid in ids:
             for param in ('W','L'):
                 for sign in (-1,1):
@@ -463,11 +491,22 @@ def refine_complete_network(graph, role, points, component_ids=None, max_evals=N
                     low,high=bounds[cid,param]
                     comp.params[param]=round(min(high,max(low,comp.params[param]*(1+sign*fraction))),6)
                     trial=geometry_step(current,trial,role)
-                    if trial is None: continue
-                    value=cost(trial)
+                    if trial is None:
+                        skipped+=1;continue
+                    value,trial_response=cost(trial)
                     if value<best:
-                        current,best=trial,value;moved=True
-        if not moved: break
+                        current,best,response=trial,value,trial_response;moved=True;accepted+=1
+        if report is not None:
+            report['sweeps'].append(dict(fraction=fraction,solver_calls=solver_calls-calls,
+                skipped=skipped-invalid,cache_hits=cache_hits-hits,accepted=accepted,
+                before_distance=old,after_distance=best,improvement=old-best,
+                elapsed_sec=time.monotonic()-tick))
+        if not moved and not complete_sweep:
+            stop_reason='no_improvement';break
     for cid in ids:
         graph.components[cid].params.update(current.components[cid].params)
+    if report is not None:
+        report.update(after=snapshot(graph,response),evaluations=evaluations,
+                      solver_calls=solver_calls,cache_hits=cache_hits,skipped=skipped,
+                      elapsed_sec=time.monotonic()-started,stop_reason=stop_reason)
     return best

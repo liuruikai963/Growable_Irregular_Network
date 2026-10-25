@@ -1,8 +1,10 @@
-"""Plot saved stage-four results and the exact HFSS geometry; never launch solvers."""
+"""Plot verified power sweeps and HFSS geometry; collect HB only when requested."""
 import hashlib
 import json
 import math
+import sys
 from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
@@ -12,10 +14,10 @@ from board_geometry import draw_copper_polygons
 STYLE={'font.sans-serif':['Microsoft YaHei','SimHei','DejaVu Sans'],'axes.unicode_minus':False}
 
 
-def generate_stage4_plots(results_dir):
-    """Regenerate figures only from the completed attempt and its recorded sources."""
+def generate_stage4_plots(results_dir,source_summary=None,collect_sweep=False):
+    """Use a completed attempt; a paused later attempt cannot supply missing curves."""
     folder=Path(results_dir).resolve()
-    summary_path=folder/'em_filleted_summary.json'
+    summary_path=Path(source_summary).resolve() if source_summary else folder/'em_filleted_summary.json'
     summary=json.loads(summary_path.read_text(encoding='utf8'))
     if summary.get('state')!='DONE' or not summary.get('solver_valid'):
         raise ValueError('阶段四没有有效完成的求解结果，禁止生成性能图')
@@ -28,46 +30,115 @@ def generate_stage4_plots(results_dir):
         net=folder.parent/'03_joint_evaluation'/f'best_joint_{role}_circuit.net'
         if hashlib.sha256(net.read_bytes()).hexdigest()!=summary['fingerprint'][role+'_sha256']:
             raise ValueError(f'{role}网表已变化，不能将旧阶段四结果画作当前结果')
-    snp=folder/'Filleted_Stepped_3Port.s3p'
+    snp=attempt/'Filleted_Stepped_3Port.s3p'
     if hashlib.sha256(snp.read_bytes()).hexdigest()!=summary['sparameter_sha256']:
         raise ValueError('S3P与本次阶段四摘要指纹不一致')
-    geometry_path=folder/'board_geometry.json'
-    if geometry_path.read_bytes()!=(attempt/'board_geometry.json').read_bytes():
-        raise ValueError('展示几何与实际HFSS求解几何不一致')
+    geometry_path=attempt/'board_geometry.json'
     geometry=json.loads(geometry_path.read_text(encoding='utf8'))
-    outputs=[folder/'stage4_fixed_drive_response_4quad.png',folder/'stage4_fixed_drive_response_4quad.pdf',folder/'filleted_em_layout.png']
-    plot_stage4_fixed_drive_response(summary,outputs[0],outputs[1],source=summary_path)
+    source_hash=hashlib.sha256(summary_path.read_bytes()).hexdigest()
+    sweep_path=folder/'em_power_sweep.json'
+    if collect_sweep:
+        collect_stage4_power_sweep(folder,summary,source_hash,snp)
+    sweep=json.loads(sweep_path.read_text(encoding='utf8'))
+    if sweep['source_summary_sha256']!=source_hash:
+        raise ValueError('功率扫描不属于本次完整阶段四结果')
+    for run in sweep['runs']:
+        for key in ('netlist','dataset'):
+            if hashlib.sha256(Path(run[key]).read_bytes()).hexdigest()!=run[key+'_sha256']:
+                raise ValueError('功率扫描原件指纹不匹配')
+    outputs=[folder/'stage4_power_sweep_response_4quad.png',folder/'stage4_power_sweep_response_4quad.pdf',folder/'filleted_em_layout.png']
+    plot_stage4_power_sweep(sweep,outputs[0],outputs[1],source=sweep_path)
     plot_filleted_em_layout(geometry,outputs[2],source=geometry_path)
+    for suffix in ('png','pdf'):
+        (folder/f'stage4_fixed_drive_response_4quad.{suffix}').unlink(missing_ok=True)
     return outputs
 
 
-def plot_stage4_fixed_drive_response(summary,out_png,out_pdf=None,source=None):
-    points=summary['results']
-    if [p['freq_ghz'] for p in points]!=summary['freqs_ghz'] or len(points)<2:
-        raise ValueError('频点与阶段四摘要不一致')
-    pin=points[0]['pin_dbm']
-    for p in points:
-        if not all(math.isfinite(p[k]) for k in ('freq_ghz','pin_dbm','pae','pout','gain','pdc')) or p['pdc']<=0 or not 0<=p['pae']<=100:
-            raise ValueError('性能图包含无效结果点')
-        if p['pin_dbm']!=pin or abs(p['gain']-(p['pout']-pin))>1e-6:
-            raise ValueError('固定驱动或转换增益参考不一致')
-    freqs=[p['freq_ghz'] for p in points]
-    panels=[('gain','转换增益 / dB','(a) 固定驱动转换增益','Gain最低'),('pae','PAE / %','(b) 功率附加效率','整机平均PAE'),('pout','输出功率 / dBm','(c) 固定驱动输出功率','Pout最低'),('pdc','直流功耗 / W','(d) 直流功耗',None)]
-    with plt.rc_context(STYLE):
-        fig,axes=plt.subplots(2,2,figsize=(11,8),layout='constrained')
-        fig.suptitle(f'阶段四 · 输出 HFSS S3P + 原输入 ADS/HB · 固定可用 Pin = {pin:g} dBm',fontsize=15)
-        for ax,(key,ylabel,title,metric) in zip(axes.flat,panels):
-            ax.plot(freqs,[p[key] for p in points],'-o',color='#236283',lw=1.6,ms=5,label='本次保存的 HB 结果点')
-            requirement=next((a for a in summary.get('acceptance',[]) if a['metric']==metric),None)
-            if requirement:
-                prefix='带内平均值目标' if key=='pae' else '设计下限'
-                ax.axhline(requirement['threshold'],ls='--',lw=1,color='#ad3a3a',label=f"{prefix} {requirement['threshold']:g}")
-            ax.set(title=title,xlabel='频率 / GHz',ylabel=ylabel,xticks=freqs)
-            ax.grid(ls=':',alpha=.45);ax.legend(fontsize=8,loc='best')
-        fig.supxlabel('PAE 扣除 PA 输入端净接受 RF 功率；增益 = Pout − 外部可用 Pin。连线仅连接已求解频点。',fontsize=10)
+def collect_stage4_power_sweep(folder,summary,source_hash,snp):
+    """Supplementary 0..nominal Pin sweep; never replace fixed-drive acceptance."""
+    import time
+    import config
+    from ads_hb_simulator import ADSHBSimulator
+    from pipeline_stage4_em_filleted import board_hb_netlist
+    from board_geometry import network_layout
+    from version_manager import atomic_write_json
+    if summary['hb_order']!=config.EM_HB_ORDER:
+        raise ValueError('所选结果的HB阶数与当前阶段四配置不同')
+    # Explicitly bind operating conditions; a saved EM result is not a new optimization.
+    for key in ('PIN_DBM','VDS_VOLTAGE','VGS_VOLTAGE','HB_FUND_OVERSAMPLE','SUB_ER','SUB_H_MM','SUB_TAND','COPPER_T_MM','COPPER_COND'):
+        if summary['fingerprint']['config'][key]!=getattr(config,key):
+            raise ValueError('扫描工况已变化: '+key)
+    ip=folder.parent/'03_joint_evaluation/best_joint_input_circuit.net'
+    op=folder.parent/'03_joint_evaluation/best_joint_output_circuit.net'
+    board=dict(networks=[network_layout(op.read_text(encoding='utf8'),'out',lumped_pads=False)])
+    pin_start=min(0,config.PIN_DBM-1)
+    count=math.ceil(config.PIN_DBM-pin_start);step=(config.PIN_DBM-pin_start)/count
+    sim=ADSHBSimulator(ads_root=config.ADS_ROOT,cgh40_lib_path=config.CGH40_LIB_PATH,
+        vds=config.VDS_VOLTAGE,vgs=config.VGS_VOLTAGE,
+        work_dir=str(folder/'power_sweep_runs'),pin_start=pin_start,pin_stop=config.PIN_DBM,
+        pin_step=step,hb_order=summary['hb_order'],clean_temp=False)
+    started=time.perf_counter();runs=[]
+    sweep=dict(source_summary_sha256=source_hash,hb_order=summary['hb_order'],freqs_ghz=summary['freqs_ghz'],
+        pin_dbm=[pin_start+i*step for i in range(count+1)],sparameter_sha256=summary['sparameter_sha256'],runs=runs,
+        power_reference=summary.get('power_reference'),purpose='supplementary_power_sweep; fixed_drive_acceptance_unchanged')
+    for f in sweep['freqs_ghz']:
+        run_id=f'power_sweep_{f:.6f}'
+        net,_=board_hb_netlist(sim,board,snp,ip,op,f,run_id=run_id)
+        result=sim.simulate_netlist(net,run_id=run_id)
+        if not result.success: raise RuntimeError(f'{f} GHz功率扫描失败: {result.error_msg}')
+        if len(result.pin_dbm)!=len(sweep['pin_dbm']) or any(abs(a-b)>1e-6 for a,b in zip(result.pin_dbm,sweep['pin_dbm'])):
+            raise ValueError('功率扫描点不完整')
+        sweep['pin_dbm']=result.pin_dbm
+        curves=dict(freq_ghz=f,pin=result.pin_dbm,pout=result.pout_dbm,pae=result.pae_percent,
+            gain=result.gain_db,pdc=result.pdc_w,pin_accepted_w=result.pin_accepted_w)
+        for key,suffix in (('netlist','net'),('dataset','ds')):
+            p=Path(sim.work_dir)/f'{run_id}.{suffix}'
+            curves[key]=str(p);curves[key+'_sha256']=hashlib.sha256(p.read_bytes()).hexdigest()
+        anchor=next(p for p in summary['results'] if p['freq_ghz']==f)
+        curves['nominal_delta']=dict(pae_pp=result.pae_percent[-1]-anchor['pae'],pout_db=result.pout_dbm[-1]-anchor['pout'])
+        runs.append(curves)
+        print(f'[功率扫描] {f:.2f} GHz：{len(result.pin_dbm)}个真实HB点；标称驱动点差异 {curves["nominal_delta"]}',flush=True)
+    sweep['elapsed_sec']=time.perf_counter()-started
+    plot_stage4_power_sweep(sweep,None)  # Validate all curves before publishing the dataset.
+    atomic_write_json(str(folder/'em_power_sweep.json'),sweep)
+
+
+def plot_stage4_power_sweep(sweep,out_png,out_pdf=None,source=None):
+    runs=sweep['runs'];pins=sweep['pin_dbm']
+    if [p['freq_ghz'] for p in runs]!=sweep['freqs_ghz'] or len(pins)<2 or any(b<=a for a,b in zip(pins,pins[1:])):
+        raise ValueError('扫描频点或功率坐标不完整')
+    for run in runs:
+        if run['pin']!=pins or any(len(run[k])!=len(pins) for k in ('pae','pout','gain','pdc','pin_accepted_w')):
+            raise ValueError('扫描数据长度或Pin不一致')
+        for i,pin in enumerate(pins):
+            if not all(math.isfinite(run[k][i]) for k in ('pae','pout','gain','pdc','pin_accepted_w')) or run['pdc'][i]<=0:
+                raise ValueError('扫描包含非有限值或非正直流功耗')
+            expected=100*(10**((run['pout'][i]-30)/10)-run['pin_accepted_w'][i])/run['pdc'][i]
+            if abs(run['gain'][i]-(run['pout'][i]-pin))>1e-6 or abs(run['pae'][i]-expected)>1e-6:
+                raise ValueError('扫描PAE或增益与原始功率参考不一致')
+    if out_png is None: return
+    panels=[('pout','gain',r'$P_{\mathrm{out}}$ (dBm)','Gain (dB)',r'(a) Gain vs. $P_{\mathrm{out}}$'),
+        ('pout','pae',r'$P_{\mathrm{out}}$ (dBm)','PAE (%)',r'(b) PAE vs. $P_{\mathrm{out}}$'),
+        ('pin','pout',r'$P_{\mathrm{in}}$ (dBm)',r'$P_{\mathrm{out}}$ (dBm)',r'(c) $P_{\mathrm{out}}$ vs. $P_{\mathrm{in}}$'),
+        ('pout','pdc',r'$P_{\mathrm{out}}$ (dBm)',r'$P_{\mathrm{dc}}$ (W)',r'(d) $P_{\mathrm{dc}}$ vs. $P_{\mathrm{out}}$')]
+    with plt.rc_context({'font.family':'DejaVu Sans','font.size':12,'axes.titlesize':14,'axes.labelsize':13}):
+        fig,axes=plt.subplots(2,2,figsize=(12.8,9.2))
+        colors=['#24547b','#159b8e','#de8d1a','#c74664','#7954b3'];markers=['o','s','^','D','v']
+        for ax,(x,y,xlabel,ylabel,title) in zip(axes.flat,panels):
+            for i,run in enumerate(runs):
+                ax.plot(run[x],run[y],color=colors[i%len(colors)],marker=markers[i%len(markers)],
+                    markevery=max(1,len(pins)//6),ms=5,lw=1.8,label=f'{run["freq_ghz"]:.2f} GHz')
+            ax.set(xlabel=xlabel,ylabel=ylabel,title=title);ax.grid(ls=':',alpha=.35);ax.margins(x=.035,y=.09)
+            ax.tick_params(direction='in',top=True,right=True)
+        handles,labels=axes[0,0].get_legend_handles_labels()
+        fig.legend(handles,labels,loc='upper center',bbox_to_anchor=(.5,.995),ncol=len(runs),frameon=False,fontsize=12)
+        axes[1,0].set_xlim(pins[0],pins[-1])
+        fig.subplots_adjust(left=.09,right=.97,bottom=.12,top=.90,wspace=.30,hspace=.42)
+        fig.text(.5,.035,f'Output-network EM + input-network ADS / HB order {sweep["hb_order"]}; '
+            f'available Pin = {pins[0]:g}–{pins[-1]:g} dBm\nPAE uses net accepted RF input power; lines connect solved HB samples.',ha='center',fontsize=10,color='#56616e')
         meta={'Source':str(source),'SourceSHA256':hashlib.sha256(Path(source).read_bytes()).hexdigest()} if source else {}
-        fig.savefig(out_png,dpi=260,metadata=meta)
-        if out_pdf: fig.savefig(out_pdf,metadata={'Title':'Stage 4 fixed-drive HB results','Subject':json.dumps(meta)})
+        fig.savefig(out_png,dpi=300,metadata=meta)
+        if out_pdf: fig.savefig(out_pdf,metadata={'Title':'Stage 4 five-frequency power sweep','Subject':json.dumps(meta)})
         plt.close(fig)
 
 
@@ -102,4 +173,9 @@ def plot_filleted_em_layout(geo_data,out_png,source=None):
 
 
 if __name__=='__main__':
-    generate_stage4_plots(Path(__file__).resolve().parents[1]/'results/04_em_filleted_validation')
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--source-summary',type=Path,help='明确选择已完成的历史阶段四摘要')
+    parser.add_argument('--collect-sweep',action='store_true',help='仅补跑ADS功率扫描，不调用HFSS')
+    args=parser.parse_args()
+    generate_stage4_plots(Path(__file__).resolve().parents[1]/'results/04_em_filleted_validation',args.source_summary,args.collect_sweep)

@@ -184,7 +184,7 @@ def hb_metrics(points, *, stability=None, s11_worst=None, isolation=None):
 def hb_objective(metrics):
     """Feasibility tiers, then continuous mean PAE; no duplicate gain penalty.
 
-    Existing 50% floor protects troughs. Matching/isolation break efficiency ties
+    The configured minimum PAE floor protects troughs. Matching/isolation break efficiency ties
     and remain separate acceptance checks; they cannot buy away mean efficiency.
     """
     checked=[metrics['pae_mean'],metrics['pae_min'],metrics['pout_min'],metrics.get('stability_gap',0.0),

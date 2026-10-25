@@ -690,7 +690,7 @@ def _get_ordered_gate_trunk_tls(graph: CircuitGraph) -> List[str]:
     return ordered
 
 
-def op_grow_gate_matching_cascade_step(graph,generation=1,target_n_sections=5,r_tee=None,r_source=50.0):
+def op_grow_gate_matching_cascade_step(graph,generation=1,target_n_sections=5,r_tee=None,r_source=50.0,*,correction_report=None):
     from gate_target_guard import extract_gate_z_trajectory
     from srft_synthesizer import synthesize_srft_gate_cascade,refine_complete_network
     from microstrip import w_from_z0,lambda_g_mm
@@ -711,7 +711,8 @@ def op_grow_gate_matching_cascade_step(graph,generation=1,target_n_sections=5,r_
     w,l,_,_=synthesize_srft_gate_cascade(points,first.params['W'],first.params['L'],len(ordered)-1)
     for c,wi,li in zip(ordered[1:],w,l): graph.components[c].params.update(W=wi,L=li)
     prepare_junction_geometry(graph)
-    residual=refine_complete_network(graph,'in',target['trajectory'])
+    residual=refine_complete_network(graph,'in',target['trajectory'],component_ids=ordered,
+        complete_sweep=True,report=correction_report)
     return True,f'输入主干{len(ordered)}节，完整网络区域距离={residual:.4f}'
 
 

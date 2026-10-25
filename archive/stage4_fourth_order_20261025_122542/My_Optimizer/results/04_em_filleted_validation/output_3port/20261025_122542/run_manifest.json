@@ -1,0 +1,77 @@
+{
+  "state": "RUNNING",
+  "version": "v29",
+  "geometry_scope": "output_only_3port",
+  "run_dir": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261025_122542",
+  "timings": {
+    "hfss_reused": false,
+    "hfss_process_sec": 0.0,
+    "ads_hb_sec": 0.0,
+    "hfss_modeling_sec": null,
+    "initial_meshing_sec": null,
+    "adaptive_meshing_sec": null,
+    "frequency_sweep_sec": null
+  },
+  "hb_order": 4,
+  "stage3_hb_order": 5,
+  "hfss_max_frequency_ghz": 16.0,
+  "consecutive_passes": 1,
+  "interpolation_tolerance_percent": 0.5,
+  "fingerprint": {
+    "geometry_scope": "output_only_3port",
+    "freqs_ghz": [
+      2.6,
+      2.95,
+      3.3,
+      3.65,
+      4.0
+    ],
+    "input_sha256": "2db5f09bad21570d3ede2a641ffc841ec247c8e6eca464555ef52462e252f3c1",
+    "output_sha256": "1ce36df54b99cd731278b7ab4a2e0560043fa47101c7f2063b1c518b085221ab",
+    "config": {
+      "TARGET_BAND": [
+        2.6,
+        4.0
+      ],
+      "TARGET_FREQ_COUNT": 5,
+      "PIN_DBM": 30.0,
+      "VDS_VOLTAGE": 28.0,
+      "VGS_VOLTAGE": -2.7,
+      "HB_ORDER": 5,
+      "HB_FUND_OVERSAMPLE": 2,
+      "SUB_ER": 3.66,
+      "SUB_H_MM": 0.762,
+      "SUB_TAND": 0.0037,
+      "COPPER_T_MM": 0.035,
+      "COPPER_COND": 58130000.0,
+      "CORNER_STYLE": "filleted",
+      "FILLET_RADIUS_MAIN_MAX_MM": 0.3,
+      "FILLET_RADIUS_BRANCH_MAX_MM": 0.12,
+      "EM_SUBSTRATE_MARGIN_MM": 10.0,
+      "EM_AIRBOX_HEIGHT_MM": 15.0,
+      "EM_PAD_WIDTH_MM": 0.6,
+      "EM_PAD_LENGTH_MM": 0.6,
+      "EM_PAD_GAP_MM": 0.3,
+      "EM_MAX_DELTA_S": 0.02,
+      "EM_MAX_PASSES": 12,
+      "EM_HB_ORDER": 4,
+      "EM_MIN_CONVERGED_PASSES": 1,
+      "EM_INTERPOLATION_TOLERANCE_PERCENT": 0.5,
+      "F_STEP": 0.05,
+      "EM_VERSION": "2023.1",
+      "EM_EXE_PATH": "D:\\study\\scientific research\\HFSS\\AnsysEM\\v231\\Win64\\ansysedt.exe",
+      "CGH40_LIB_PATH": "D:/study/research/project/ADS/demo/F_wrk/CGH40_r6_converted/circuit/models/CGH40_r6.library",
+      "JUNCTION_MODEL": "MTEE_ADS",
+      "JUNCTION_CLEARANCE_MM": 0.05,
+      "JUNCTION_VALIDATE_TO_GHZ": 20.0,
+      "COPPER_MIN_CLEARANCE_MM": 0.05
+    },
+    "code_sha256": {
+      "pipeline_stage4_em_filleted.py": "1aebbafa8513c5f9e11b77b4089eeb25cb3083c95f95ac4751ad2bdee7c97095",
+      "core\\board_geometry.py": "44afde82d7703784b8169ca42b3b05306e86042b9e3ea7955913e852955b73c3",
+      "core\\network_contract.py": "2668a8302bf125b3bd84020cefdd637473bf2488990439bdc599b9df1a73b989",
+      "core\\ads_hb_simulator.py": "b580bca3c92ee1c9ccc1d2adaaa21ea2511e3bc5307f3fba95c8e4dfef84b71d",
+      "core\\version_manager.py": "4d2f2d8da04cb4bc96a33c7f9f383fb9b3eceb14d73d7f86141a8b4b64f52c4f"
+    }
+  }
+}

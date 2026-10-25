@@ -1,13 +1,13 @@
 ; ===========================================================================
 ; Circuit: Optimal 3-Port Output Matching Network (Layer I)
-; Version: v28 (版本二十八)
-; Timestamp: 2026-10-25 03:32:12
+; Version: v29 (版本二十九)
+; Timestamp: 2026-10-25 11:30:26
 ; Optimization: Autonomous Growth & Directed Synthesis
 ; Substrate: Rogers RO4350B (H=0.762mm, Er=3.66, Mur=1.0)
 ; Lineage: Det_potential_growth
 ; Origin Action: 末端真实HB微调1轮
 ; Architecture: Potential-Driven Bipartite Circuit Graph Rewriting (Layer I)
-; Band Mean PAE (%): 67.39
+; Band Mean PAE (%): 66.99
 ; Operating Point: Pin=30.0dBm, VDS=28.0V, VGS=-2.7V, Band=2.6-4.0GHz
 ; ===========================================================================
 ; ===========================================================
@@ -33,8 +33,8 @@ MLIN:TL_trunk_bridge_4 J1_P2 net_N_step_fwd_3_9 W=5.391561 mm L=5.121249 mm Subs
 MLIN:TL_sis_root_5 J1_P3 net_N_sis_mid_7 W=0.535706 mm L=2.124891 mm Subst="MSub1"
 MLIN:TL_sis_pad_6 net_N_sis_mid_7 net_N_open_sis_8 W=3.275992 mm L=1.996791 mm Subst="MSub1"
 MLIN:TL_fwd_7 net_N_step_fwd_3_9 net_N_step_fwd_4_10 W=6.316013 mm L=6.609538 mm Subst="MSub1"
-MLIN:TL_fwd_8 net_N_step_fwd_4_10 net_N_step_fwd_5_11 W=3.065630 mm L=7.735180 mm Subst="MSub1"
-MLIN:TL_fwd_9 net_N_step_fwd_5_11 net_N_main_rf W=2.152758 mm L=5.771160 mm Subst="MSub1"
+MLIN:TL_fwd_8 net_N_step_fwd_4_10 net_N_step_fwd_5_11 W=3.265630 mm L=7.735180 mm Subst="MSub1"
+MLIN:TL_fwd_9 net_N_step_fwd_5_11 net_N_main_rf W=2.352758 mm L=6.171160 mm Subst="MSub1"
 MTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=6.707100 mm W2=6.707100 mm W3=1.231098 mm Subst="MSub1"
 MTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=6.707100 mm W2=5.391561 mm W3=0.535706 mm Subst="MSub1"
 

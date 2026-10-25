@@ -14,6 +14,7 @@ import sys
 import json
 import math
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Optional, List, Dict, Tuple
 
 MY_OPT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -88,7 +89,8 @@ class InputNetworkEvaluator:
             f_step_ghz=(freqs[-1]-freqs[0])/(len(freqs)-1),target_band=config.TARGET_BAND,
             z_port1=50,z_port2=50,clean_temp=clean_temp)
         self.hb=ADSHBSimulator(ads_root=config.ADS_ROOT,cgh40_lib_path=config.CGH40_LIB_PATH,
-            vds=config.VDS_VOLTAGE,vgs=config.VGS_VOLTAGE,clean_temp=clean_temp)
+            vds=config.VDS_VOLTAGE,vgs=config.VGS_VOLTAGE,clean_temp=False)
+        # 候选优劣在整组HB后才知道；阶段二保留每个候选的原始HB证据。
 
     def evaluate(self,graph,run_id='in_eval'):
         from ads_translator import ADSNetlistTranslator
@@ -116,9 +118,11 @@ class InputNetworkEvaluator:
         path=os.path.join(self.hb.work_dir,run_id+'_input.net')
         with open(path,'w',encoding='utf8') as handle:
             handle.write(ADSNetlistTranslator().generate_sparam_netlist(graph))
-        paes=[];pouts=[];gains=[];points={}
+        paes=[];pouts=[];gains=[];points={};hb_runs=[]
         for i,freq in enumerate(config.target_freqs()):
             run=f'{run_id}_hb_{i}'
+            hb_runs.append({suffix:str(Path(self.hb.work_dir,run+suffix))
+                            for suffix in ('.net','.ds','.log','.stdout.txt','.stderr.txt')})
             net=self.hb.build_dual_network_hb_netlist(path,str(self.output_path),run,rf_freq_ghz=freq)
             result=self.hb.simulate_netlist(net,run)
             if not result.success:
@@ -156,7 +160,7 @@ class InputNetworkEvaluator:
             lambda model:source_sim.simulate(model,run_id=run_id+'_source_plane'))
         self._eval_cache[key]=copy.deepcopy(answer)
         record=evaluation_record(graph,answer,'in')
-        record.update(run_id=run_id,source_region=answer.source_region)
+        record.update(run_id=run_id,source_region=answer.source_region,hb_runs=hb_runs)
         self.history.append(record)
         print(f"  [整机HB] {run_id} TL={count} 平均PAE={metrics['pae_mean']:.3f}% "
               f"最低PAE={metrics['pae_min']:.3f}% 最低Pout={metrics['pout_min']:.3f}dBm "

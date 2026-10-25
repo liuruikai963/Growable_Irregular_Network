@@ -96,7 +96,7 @@ class TerminalHB(unittest.TestCase):
         self.assertEqual(hb_objective(dict(m,gain_min=-100)),hb_objective(m))
         tiny_matching=dict(m,pae_mean=69.9,s11_worst=-7.5)
         self.assertFalse(hb_better(tiny_matching,dict(m,s11_worst=-3)))
-        # Protect already feasible power and the configurable 50% trough floor.
+        # Protect already feasible power and the configured trough floor.
         self.assertFalse(hb_better(dict(m,pae_mean=80,pout_min=40),m))
         self.assertFalse(hb_better(dict(m,pae_mean=80,pae_min=49),m))
         self.assertFalse(hb_better(dict(m,stability_gap=.1),m))

@@ -318,7 +318,7 @@ def run_output_evolution(
     os.makedirs(os.path.join(out_dir, "checkpoints"), exist_ok=True)
 
     summary_file = os.path.join(out_dir, "output_summary.json")
-    v_str, v_lbl, timestamp = resolve_version_and_timestamp(summary_file, explicit_version=version, default_start_version="v20")
+    v_str, v_lbl, timestamp = resolve_version_and_timestamp(summary_file, explicit_version=version or config.ALGORITHM_VERSION, default_start_version=config.ALGORITHM_VERSION)
 
     print("=" * 84)
     print(f"  My_Optimizer —— [Layer I: Output Graph Synthesis] 势能导向二部图自适应重写引擎")
@@ -479,7 +479,7 @@ def run_output_evolution(
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description="可生长三端口输出网络物理确定性自生长主引擎")
-    parser.add_argument("--version", default="v20", help="显式指定版本号 (如 v20)，缺省自动从既有成果自增")
+    parser.add_argument("--version", default=config.ALGORITHM_VERSION, help="运行版本号（默认采用配置，不自动递增）")
     parser.add_argument("--out-dir", default=None, help="输出目录，缺省锁定为 results/01_output_network")
     args = parser.parse_args()
 

@@ -96,6 +96,8 @@ def _inject_vector_to_netlists(x_vec: List[float], var_meta: List[Dict[str, Any]
     cur_in = in_text
     cur_out = out_text
 
+    if not all(math.isfinite(float(value)) for value in x_vec):
+        raise ValueError('CMA向量包含非有限尺寸')
     if len(x_vec)!=len(var_meta):
         raise ValueError('CMA向量维数与独立W/L映射不一致')
     for value,meta in zip(x_vec,var_meta):
@@ -204,14 +206,16 @@ def run_track_a_cmaes(
     in_net_path: str,
     out_net_path: str,
     work_dir: str,
-    max_iters: int = 30
+    max_iters: int = config.CO_TUNE_CMAES_MAX_ITERS
 ) -> Dict[str, Any]:
     """赛道 A: 复刻滑铁卢 Chen 等人顶刊标准思路 (全网 2N 维高斯椭球自适应优化)"""
     print("\n" + "=" * 86)
     print("  ★ [赛道 A] 启动 Chen 顶刊原生方案: 官方 CMA-ES 全网高斯协方差自适应优化")
-    print(f"  机理: 拓扑冻结，对全网微带 (W, L) 启动 2N 维协方差椭球自适应采样，最大代数: {max_iters}")
+    print(f"  机理: 拓扑冻结，对全网微带 (W, L) 启动 2N 维协方差椭球自适应采样，固定代数预算: {max_iters}")
     print("=" * 86)
 
+    if not isinstance(max_iters,int) or max_iters<1:
+        raise ValueError("CMA固定代数必须为正整数")
     t_start = time.time()
     ensure_license()
     os.makedirs(work_dir, exist_ok=True)
@@ -244,6 +248,10 @@ def run_track_a_cmaes(
         "bounds": [lb, ub],
         "popsize": popsize,
         "maxiter": max_iters,
+        # 每代ordinal没有跨代目标幅度含义；固定代数，不以停滞/小步认定收敛。
+        "tolfun": 0, "tolfunhist": 0, "tolfunrel": 0,
+        "tolstagnation": 0, "tolflatfitness": float("inf"),
+        "tolx": 0, "tolxstagnation": False,
         "CMA_stds": stds,
         "verbose": -9,
         "seed": 42
@@ -272,59 +280,74 @@ def run_track_a_cmaes(
     trace_path=Path(work_dir)/'cma_evaluation_history.jsonl'
     trace_path.write_text(json.dumps(dict(run_id='base',accepted=True,input_netlist=orig_in_text,
         output_netlist=orig_out_text,**base_eval),ensure_ascii=False)+'\n',encoding='utf8')
-    generation = 0
-    while not es.stop():
-        generation += 1
-        candidates = es.ask()
-        fitnesses = []
-        ranks = []
+    status_path=Path(work_dir)/'cma_status.json'
+    completed_generations=0
+    atomic_write_json(str(status_path),dict(state='RUNNING',generations=0,
+        planned_generations=max_iters,stop_reason=None))
+    try:
+        for generation in range(1,max_iters+1):
+            candidates = es.ask()
+            fitnesses = []
+            ranks = []
 
-        print(f"  --- [CMA-ES] Generation {generation}/{max_iters} (种群采样 λ={len(candidates)}) ---")
-        for idx, normalized_x in enumerate(candidates):
-            cand_x = [low+float(value)*scale for low,value,scale in zip(lb,normalized_x,scales)]
-            c_in, c_out = _inject_vector_to_netlists(cand_x, var_meta, orig_in_text, orig_out_text)
-            proposed_vectors+=1
-            c_eval = _eval_joint_circuit(c_in, c_out, work_dir, f"cma_g{generation}_i{idx}")
-            for retry in range(config.CO_TUNE_GEOMETRY_RETRIES):
-                if c_eval['success']: break
-                rejected_geometry+=1;proposed_vectors+=1
-                normalized_x=es.ask(1)[0]
-                candidates[idx]=normalized_x
-                cand_x=[low+float(value)*scale for low,value,scale in zip(lb,normalized_x,scales)]
-                c_in,c_out=_inject_vector_to_netlists(cand_x,var_meta,orig_in_text,orig_out_text)
-                c_eval=_eval_joint_circuit(c_in,c_out,work_dir,f'cma_g{generation}_i{idx}_r{retry}')
-            if c_eval['success']: sim_calls += 1
-            else: rejected_geometry+=1
-            loss_val = c_eval["loss"]
-            fitnesses.append(loss_val)
-            ranks.append(tuple(c_eval['objective']['rank']) if c_eval['success'] else (float('inf'),))
+            print(f"  --- [CMA-ES] Generation {generation}/{max_iters} (种群采样 λ={len(candidates)}) ---")
+            for idx, normalized_x in enumerate(candidates):
+                cand_x = [low+float(value)*scale for low,value,scale in zip(lb,normalized_x,scales)]
+                c_in, c_out = _inject_vector_to_netlists(cand_x, var_meta, orig_in_text, orig_out_text)
+                proposed_vectors+=1
+                c_eval = _eval_joint_circuit(c_in, c_out, work_dir, f"cma_g{generation}_i{idx}")
+                for retry in range(config.CO_TUNE_GEOMETRY_RETRIES):
+                    if c_eval['success']: break
+                    rejected_geometry+=1;proposed_vectors+=1
+                    normalized_x=es.ask(1)[0]
+                    candidates[idx]=normalized_x
+                    cand_x=[low+float(value)*scale for low,value,scale in zip(lb,normalized_x,scales)]
+                    c_in,c_out=_inject_vector_to_netlists(cand_x,var_meta,orig_in_text,orig_out_text)
+                    c_eval=_eval_joint_circuit(c_in,c_out,work_dir,f'cma_g{generation}_i{idx}_r{retry}')
+                if c_eval['success']: sim_calls += 1
+                else: rejected_geometry+=1
+                loss_val = c_eval["loss"]
+                fitnesses.append(loss_val)
+                ranks.append(tuple(c_eval['objective']['rank']) if c_eval['success'] else (float('inf'),))
 
-            accepted=c_eval['success'] and hb_better(c_eval['hb_metrics'],best_eval['hb_metrics'])
-            with trace_path.open('a',encoding='utf8') as trace:
-                trace.write(json.dumps(dict(run_id=f'g{generation}_i{idx}',accepted=accepted,
-                    input_netlist=c_in,output_netlist=c_out,**c_eval),ensure_ascii=False)+'\n')
-            if accepted:
-                best_eval=c_eval
-                best_score = c_eval["score"]
-                best_loss = loss_val
-                best_pae_mean = c_eval["pae_mean"]
-                best_pae_min = c_eval["pae_min"]
-                best_pout_min = c_eval["pout_min"]
-                best_gain_mean = c_eval["gain_mean"]
-                best_x = cand_x
-                from network_contract import refresh_netlist_junctions
-                best_in_text = refresh_netlist_junctions(c_in,'in')
-                best_out_text = refresh_netlist_junctions(c_out,'out')
-                print(f"    ★ [新突破] 样本 #{idx} 冲出更高效用: Score = {best_score} | 平均 PAE = {best_pae_mean:.2f}% | 最低 Pout = {best_pout_min:.2f} dBm")
+                accepted=c_eval['success'] and hb_better(c_eval['hb_metrics'],best_eval['hb_metrics'])
+                with trace_path.open('a',encoding='utf8') as trace:
+                    trace.write(json.dumps(dict(run_id=f'g{generation}_i{idx}',accepted=accepted,
+                        input_netlist=c_in,output_netlist=c_out,**c_eval),ensure_ascii=False)+'\n')
+                if accepted:
+                    best_eval=c_eval
+                    best_score = c_eval["score"]
+                    best_loss = loss_val
+                    best_pae_mean = c_eval["pae_mean"]
+                    best_pae_min = c_eval["pae_min"]
+                    best_pout_min = c_eval["pout_min"]
+                    best_gain_mean = c_eval["gain_mean"]
+                    best_x = cand_x
+                    from network_contract import refresh_netlist_junctions
+                    best_in_text = refresh_netlist_junctions(c_in,'in')
+                    best_out_text = refresh_netlist_junctions(c_out,'out')
+                    print(f"    ★ [新突破] 样本 #{idx} 冲出更高效用: Score = {best_score} | 平均 PAE = {best_pae_mean:.2f}% | 最低 Pout = {best_pout_min:.2f} dBm")
 
-        # CMA-ES depends on ordering, not loss magnitude. Use the exact common
-        # feasibility/efficiency ranking, including continuous PAE below floors.
-        order={rank:i for i,rank in enumerate(sorted(set(ranks)))}
-        es.tell(candidates, [order[rank] for rank in ranks])
-        print(f"  [代际汇总] Gen {generation} 最佳 Loss = {min(fitnesses):.2f} | 全程最佳 Score = {best_score:.2f} (PAE={best_pae_mean:.2f}%)")
+            # 排名只用于CMA分布更新；结束由固定代数及独立数值保护决定。
+            order={rank:i for i,rank in enumerate(sorted(set(ranks)))}
+            es.tell(candidates, [order[rank] for rank in ranks])
+            print(f"  [代际汇总] Gen {generation} 最佳 Loss = {min(fitnesses):.2f} | 全程最佳 Score = {best_score:.2f} (PAE={best_pae_mean:.2f}%)")
 
-        if generation >= max_iters:
-            break
+            completed_generations=generation
+            numerical_stops={key:value for key,value in es.stop().items() if key!='maxiter'}
+            atomic_write_json(str(status_path),dict(state='RUNNING',generations=completed_generations,
+                planned_generations=max_iters,stop_reason=None,best_objective=best_eval['objective']))
+            if numerical_stops:
+                raise RuntimeError('CMA数值/安全条件触发，未完成固定预算: '+repr(numerical_stops))
+
+    except (Exception,KeyboardInterrupt) as exc:
+        atomic_write_json(str(status_path),dict(state='PAUSED',generations=completed_generations,
+            planned_generations=max_iters,stop_reason=type(exc).__name__+': '+str(exc),
+            best_objective=best_eval['objective'],evaluation_history=str(trace_path)))
+        raise
+    atomic_write_json(str(status_path),dict(state='DONE',generations=completed_generations,
+        planned_generations=max_iters,stop_reason='fixed_generation_budget_completed',
+        best_objective=best_eval['objective']))
 
     elapsed_sec = round(time.time() - t_start, 2)
     cma_in_file = os.path.join(work_dir, "best_cmaes_input_circuit.net")
@@ -349,7 +372,10 @@ def run_track_a_cmaes(
         "objective": best_eval["objective"],
         "in_net": cma_in_file,
         "out_net": cma_out_file,
-        "generations": generation,
+        "generations": completed_generations,
+        "planned_generations": max_iters,
+        "stop_reason": "fixed_generation_budget_completed",
+        "status_file": str(status_path),
         "sim_calls": sim_calls,
         "elapsed_sec": elapsed_sec,
         "base_pae_mean": base_eval["pae_mean"],
@@ -376,7 +402,8 @@ def run_joint_eval(
     output_net_path: Optional[str] = None,
     out_dir: Optional[str] = None,
     freqs_ghz: Optional[Tuple[float, ...]] = None,
-    enable_cotune: bool = True
+    enable_cotune: bool = True,
+    version: str = config.ALGORITHM_VERSION
 ) -> Optional[Dict[str, Any]]:
     """双网合体协同微调与整机大信号终验全流程 (默认锁定 CMA-ES 连续协同微调)"""
     if out_dir is None:
@@ -496,10 +523,12 @@ def run_joint_eval(
     report_lines.append("")
 
     if track_a_res:
-        report_lines.append("【阶段三: CMA-ES 协同微调收敛指标 (默认微调引擎)】")
+        report_lines.append("【阶段三: CMA-ES 固定预算微调结果 (默认微调引擎)】")
         report_lines.append(f"  微调方案                  : Track A (Chen 原生 CMA-ES 连续协方差协同微调)")
+        report_lines.append(f"  完成代数 / 计划代数     : {track_a_res['generations']} / {track_a_res['planned_generations']}")
+        report_lines.append(f"  结束原因                   : {track_a_res['stop_reason']}")
         report_lines.append(f"  候选网络评价次数        : {track_a_res.get('sim_calls', 0)}")
-        report_lines.append(f"  端到端收敛耗时            : {track_a_res.get('elapsed_sec', 0):.1f} s")
+        report_lines.append(f"  端到端微调耗时            : {track_a_res.get('elapsed_sec', 0):.1f} s")
         report_lines.append(f"  微调前平均 PAE            : {track_a_res.get('base_pae_mean', 0):.2f} %")
         report_lines.append(f"  微调后平均 PAE            : {track_a_res.get('tuned_pae_mean', 0):.2f} % (Δ = {track_a_res.get('delta_pae_mean', 0):+.2f} %)")
         report_lines.append(f"  微调后最劣频点 PAE        : {track_a_res.get('tuned_pae_min', 0):.2f} %")
@@ -580,7 +609,7 @@ def run_joint_eval(
     if len(all_pae)!=len(freqs_ghz) or len(ss_results)!=len(freqs_ghz):
         raise RuntimeError('阶段三终验频点不完整，不能写入完成摘要')
     summary['state']='DONE'
-    summary['version']='v28'
+    summary['version']=version
     in_band=[p for p in stab_res['points'] if config.TARGET_BAND[0]<=p['freq_ghz']<=config.TARGET_BAND[1]]
     final_s11=max(20*math.log10(max(p['s11_mag'],1e-15)) for p in in_band)
     summary['hb_objective']=hb_objective(hb_metrics(hb_cw_sat,stability=stab_res,
@@ -615,7 +644,7 @@ def run_joint_eval(
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description="双网合体全动态自适应协同微调与整机终验 (默认锁定 CMA-ES)")
-    parser.add_argument("--version",default="v28")
+    parser.add_argument("--version",default=config.ALGORITHM_VERSION)
     parser.add_argument("--input-net", default=None, help="输入网表路径")
     parser.add_argument("--output-net", default=None, help="输出网表路径")
     parser.add_argument("--out-dir", default=None, help="输出目录")
@@ -623,4 +652,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     run_joint_eval(input_net_path=args.input_net,output_net_path=args.output_net,
-                   out_dir=args.out_dir,enable_cotune=not args.no_cotune)
+                   out_dir=args.out_dir,enable_cotune=not args.no_cotune,version=args.version)

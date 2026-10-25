@@ -1,0 +1,14 @@
+{
+  "hfss_reused": false,
+  "hfss_process_sec": 2145.3732713000063,
+  "ads_hb_sec": 2.8401425999909407,
+  "hfss_modeling_sec": null,
+  "initial_meshing_sec": 10,
+  "adaptive_meshing_sec": 313,
+  "frequency_sweep_sec": 1778,
+  "python_preparation_sec": 0.02010320000408683,
+  "hfss_analyze_sec": null,
+  "hfss_solution_sec": 2102,
+  "profile_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261025_144100\\Filleted_Stepped_3Port.aedtresults\\Filleted_Stepped_3Port.results\\DV23_S20_V0.profile",
+  "elapsed_before_failure_sec": 2154.8126734000107
+}

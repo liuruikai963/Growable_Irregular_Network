@@ -1,0 +1,89 @@
+
+hpeesofsim (*) 510.shp Jul 22 2019, MINT version 5
+    (64-bit windows built: Mon Jul 22, 2019 22:53:59 +0000)
+
+Parsing the netlist ...
+Flattening the netlist ...
+
+Warning detected by hpeesofsim during netlist flattening.
+    Resistor `X1.X2.R2' is shorted.
+
+
+Warning detected by hpeesofsim during netlist flattening.
+    Capacitor `X1.X2.C8' is shorted.
+
+
+4 spare nodes and 4 spare devices are removed.
+The details can be found in file 'D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\04_em_filleted_validation\output_3port\20261025_144100\ads_runs\.\output_em_2.950000_data\spare_removal.txt'.
+
+
+Warning detected by hpeesofsim in topology check during circuit set up.
+    Number of nodes with no DC path to ground (topology corrected): 1
+
+
+HB HB1[1] <try_MaxIters.net>   RFpower=30
+Pt DC convergence is used.
+.
+Warning detected by hpeesofsim during AC Analysis 'HB1'.
+    UserValue(10.084934) > MaxRecommendValue(5.000000) for 'Wlargest/Wsmallest' in `IN_Tee_0'
+
+
+Warning detected by hpeesofsim during AC Analysis `HB1'.
+    A virtual resistance of 1 TOhms was added between each node and ground,
+    during AC/SP analysis at 2.95 GHz.
+
+Warning detected by hpeesofsim during HB analysis `HB1'.
+    A virtual resistance of 10e+15Ohms was added to each node.
+
+Warning detected by hpeesofsim during HB analysis `HB1'.
+
+Warning detected by hpeesofsim during HB analysis `HB1'.
+    'HB1[1]' ( RFpower=30 ) did not converge -- associated data will be identified with '<invalid>' flag in the dataset.
+
+--------------------------
+Solver convergence summary:
+--------------------------
+RHS:
+3.877e-05  A at node EM_DC_OUT_TL_fwd_9.i, harmonic index (0)
+1.455e-11  A at node X1._net257, harmonic index (0)
+1.455e-11  A at node N_drain, harmonic index (0)
+
+Update:
+1.378      V at node OUT_net_net_N_step_fwd_5_11, harmonic index (1)
+1.378      V at node DCMID_OUT_TL_fwd_9, harmonic index (1)
+3.877e-05  V at node OUT_net_net_N_main_rf, harmonic index (0)
+
+Solution:
+28         V at node Vs_high, harmonic index (0)
+28         V at node N_vdd_feed, harmonic index (0)
+28         V at node DCMID_OUT_TL_bias_lp_3, harmonic index (0)
+--------------------------
+
+
+Warning detected by hpeesofsim during HB analysis `HB1'.
+    Convergence hints:
+    o Enable Regenerate Initial Guess for ParamSweep.
+    o Try TAHB (transient assisted HB).
+    o Set Matrix Re-use to Robust with the direct solver.
+    o Select the Krylov solver.
+    o Check the circuit/devices around the nodes in solver convergence summary.
+    o Act upon warning messages and topology errors.
+
+Warning detected by hpeesofsim during HB analysis `HB1'.
+    Error evaluating `Pdel_W':  Undefined variable `Vload' ( used by expression `Pdel_W' defined in the top circuit ).
+
+Warning detected by hpeesofsim during HB analysis `HB1'.
+    Output variable `Pdel_W' does not evaluate to a real or
+    complex number, or to a string; 0.0 is used.
+
+Warning detected by hpeesofsim during HB analysis `HB1'.
+    Error evaluating `Pdc':  Undefined variable `Vload' ( used by expression `Pdel_W' defined in the top circuit ).
+        Undefined variable `Vs_high' ( used by expression `Pdc' defined in the top circuit ).
+
+Checking for unresolved variables ...
+Flushing data (please wait) ...
+     ... data flush done.
+
+Resource usage:
+  Total stopwatch time     =     0.42 seconds.
+

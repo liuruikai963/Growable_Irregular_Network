@@ -174,8 +174,14 @@ class ADSHBSimulator:
         with open(cfg_path, "w", encoding="utf-8") as f:
             f.write(f"CGH40_r6\t{self.cgh40_lib_path}\n")
 
-    def _cleanup_temp_files(self, run_id: str):
-        """自动清理中间临时仿真缓存 (保护最优结果与胜出个体)"""
+    def _cleanup_temp_files(self, run_id: str, results=()):
+        """仅清理合格临时结果；失败/性能缺口原件保留用于复核。"""
+        for result in results:
+            if (not result.success or not result.pae_percent or not result.pout_dbm
+                    or not all(math.isfinite(x) for x in result.pae_percent+result.pout_dbm)
+                    or min(result.pae_percent)<config.HB_PAE_MIN_PERCENT
+                    or min(result.pout_dbm)<config.POUT_MIN_FLOOR):
+                return
         if not self.clean_temp:
             return
         protect_keywords = ("winner", "best", "optimal", "champion", "final", "hold")
@@ -187,7 +193,9 @@ class ADSHBSimulator:
         log_path = os.path.join(self.work_dir, f"{run_id}.log")
         data_dir = os.path.join(self.work_dir, f"{run_id}_data")
 
-        for f_path in (net_path, ds_path, log_path):
+        for f_path in (net_path, ds_path, log_path,
+                       os.path.join(self.work_dir,run_id+".stdout.txt"),
+                       os.path.join(self.work_dir,run_id+".stderr.txt")):
             if os.path.exists(f_path):
                 try:
                     os.remove(f_path)
@@ -712,10 +720,9 @@ Gain_Transducer=Pdel_dBm-RFpower
                         time.sleep(1.5)
                         continue
                 break
-            if proc.returncode:
-                from pathlib import Path
-                Path(self.work_dir,run_id+'.stdout.txt').write_text(proc.stdout,encoding='utf8')
-                Path(self.work_dir,run_id+'.stderr.txt').write_text(proc.stderr,encoding='utf8')
+            from pathlib import Path
+            Path(self.work_dir,run_id+'.stdout.txt').write_text(proc.stdout,encoding='utf8')
+            Path(self.work_dir,run_id+'.stderr.txt').write_text(proc.stderr,encoding='utf8')
             check_solver_license(proc.returncode, proc.stdout, proc.stderr)
             if proc.returncode != 0:
                 return HBSimulationResult(
@@ -1021,7 +1028,7 @@ Gain_Transducer=Pdel_dBm-RFpower
             z_drain_f0_ohm=z_f0_at33,
             waveform_overlap=ov_at33
         )
-        self._cleanup_temp_files(run_id)
+        self._cleanup_temp_files(run_id,(res,))
         return res
 
     # =========================================================================
@@ -1189,6 +1196,9 @@ ParamSweep:Sweep_Freq SimInstanceName="HB1" SweepVar="RFfreq" SweepPlan="Plan_Fr
                             pass
                         time.sleep(1.5)
                         continue
+                from pathlib import Path
+                Path(self.work_dir,run_id+'.stdout.txt').write_text(proc.stdout,encoding='utf8')
+                Path(self.work_dir,run_id+'.stderr.txt').write_text(proc.stderr,encoding='utf8')
                 check_solver_license(proc.returncode, proc.stdout, proc.stderr)
                 if proc.returncode != 0:
                     err = f"hpeesofsim 求解失败 (code {proc.returncode}): {proc.stderr or proc.stdout}"
@@ -1432,6 +1442,6 @@ ParamSweep:Sweep_Freq SimInstanceName="HB1" SweepVar="RFfreq" SweepPlan="Plan_Fr
             )
 
         if run_id:
-            self._cleanup_temp_files(run_id)
+            self._cleanup_temp_files(run_id,results_by_freq.values())
         return results_by_freq
 
