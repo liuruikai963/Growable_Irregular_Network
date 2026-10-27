@@ -21,6 +21,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
+from matplotlib.transforms import Affine2D
 
 plt.rcParams['font.sans-serif'] = ['Microsoft YaHei', 'Arial', 'DejaVu Sans']
 plt.rcParams['mathtext.fontset'] = 'cm'
@@ -44,12 +45,79 @@ C_COPPER = '#D97706'        # 质感覆铜琥珀金
 C_COPPER_NEW = '#F59E0B'    # 新生微带亮琥珀金
 C_COPPER_EDGE = '#78350F'   # 覆铜边界暗金
 
+
+def draw_operator_schematic(ax, kind):
+    """Local operator correspondence, not a scaled PCB or final network."""
+    ax.set(xlim=(0,10),ylim=(0,10));ax.axis('off')
+    title=ax.text(5,9.7,'电路原理图（局部示意）',fontsize=7.2,weight='bold',va='top',ha='center',color=C_TEXT)
+    def center_group():
+        transform=Affine2D().translate(1.8 if kind==0 else -.1,0)+ax.transData
+        for artist in [*ax.lines,*ax.patches,*ax.texts]:
+            if artist is not title and artist is not arrow:
+                artist.set_transform(transform)
+    def wire(points):
+        ax.plot(*zip(*points),color=C_LINE,lw=1.2,zorder=2)
+    def tl(x,y,name,vertical=False,height=.6):
+        w,h=(.55,1.15) if vertical else (1.6,.6)
+        if not vertical: h=height
+        ax.add_patch(patches.Rectangle((x-w/2,y-h/2),w,h,fc='#FFF8E8',ec='#E28A22',lw=1.1,zorder=4))
+        ax.text(x+.45 if vertical else x,y if vertical else y+.65,name,fontsize=6.3,
+                ha='left' if vertical else 'center',va='center',color='#176CA4')
+    def main(y,two=False,tee=False):
+        if two:
+            if tee:
+                wire([(4.3,y),(4.55,y)]);wire([(5.45,y),(5.9,y)])
+            else:
+                wire([(4.3,y),(5.9,y)])
+            tl(3.5,y,r'$\mathrm{TL}_1$',height=.77 if kind==2 else .6);tl(6.7,y,r'$\mathrm{TL}_2$',height=.36 if kind==2 else .42)
+        else:
+            center=3.5 if kind==2 else 3.4
+            if tee: wire([(2.15,y),(center-.8,y)])
+            tl(center,y,r'$\mathrm{TL}_1$',height=.77 if kind==2 else .6)
+        if tee:
+            x=5 if two else 1.7
+            ax.add_patch(patches.Polygon([(x-.45,y-.17),(x+.45,y-.17),(x+.45,y+.17),
+                (x+.15,y+.17),(x+.15,y+.5),(x-.15,y+.5),(x-.15,y+.17),(x-.45,y+.17)],
+                fc='#EEF0FA',ec='#4B50B2',lw=1,zorder=5))
+            ax.text(x,y-.6,'MTEE',fontsize=5.8,ha='center',color='#4B50B2')
+            return x
+    top,bottom=(7.5,1.8) if kind==2 else (8.2,1.4)
+    main(top,two=False)
+    arrow_x=5.2 if kind==0 else 3.4
+    arrow_bottom,arrow_top=(4.5,5.55) if kind==2 else (6.25,7.3)
+    arrow=ax.annotate('',xy=(arrow_x,arrow_bottom),xytext=(arrow_x,arrow_top),arrowprops=dict(arrowstyle='-|>',color=C_ACCENT_BLUE,lw=1.5,mutation_scale=9,shrinkA=0,shrinkB=0))
+    if kind==2:
+        main(bottom,two=True)
+        center_group()
+        return
+    if kind==1:
+        tl(3.4,bottom,r'$\mathrm{TL}_1$')
+        wire([(4.2,bottom),(4.55,bottom)])
+        x=5.0
+        ax.add_patch(patches.Polygon([(x-.45,bottom-.17),(x+.45,bottom-.17),(x+.45,bottom+.17),
+            (x+.15,bottom+.17),(x+.15,bottom+.5),(x-.15,bottom+.5),(x-.15,bottom+.17),(x-.45,bottom+.17)],
+            fc='#EEF0FA',ec='#4B50B2',lw=1,zorder=5))
+        ax.text(x,bottom-.6,'MTEE',fontsize=5.8,ha='center',color='#4B50B2')
+    else:
+        x=main(bottom,tee=True)
+    wire([(x,bottom+.5),(x,2.925 if kind==1 else 5.5)])
+    tl(x,3.5,r'$\mathrm{TL}_b$' if kind==0 else r'$\mathrm{TL}_s$',vertical=True)
+    if kind==0:
+        ax.plot(x,5.5,'o',mfc='white',mec='#8E24AA',ms=4)
+        ax.text(x-.45,5.5,'P3',fontsize=6,ha='right',va='center',color='#8E24AA')
+        wire([(x,5.5),(x+2.0,5.5),(x+2.0,5.05)])
+        for y in (5.05,4.8):wire([(x+1.65,y),(x+2.35,y)])
+        wire([(x+2.0,4.8),(x+2.0,4.45)])
+        for dy,w in ((0,.4),(-.16,.27),(-.32,.13)):wire([(x+2.0-w,4.45+dy),(x+2.0+w,4.45+dy)])
+        ax.text(x+2.6,4.95,r'$C_{\mathrm{bp}}$',fontsize=6,va='center',color='#176CA4')
+    center_group()
+
 def generate_stacked_fig02():
     # 3行2列，高度 4.8 英寸，宽度严格 3.5 英寸 (88.9 mm)，消除大面积空白
-    fig, axes = plt.subplots(3, 2, figsize=(3.5, 4.8), dpi=300)
+    fig, axes = plt.subplots(3, 2, figsize=(5.2, 7.3), dpi=300)
     fig.patch.set_facecolor('#FFFFFF')
     # 极紧凑边距，将内容推满四周边界
-    fig.subplots_adjust(left=0.01, right=0.99, top=0.96, bottom=0.02, hspace=0.20, wspace=0.04)
+    fig.subplots_adjust(left=0.01, right=0.99, top=0.96, bottom=0.02, hspace=0.25, wspace=0.04)
 
     for r_idx in range(3):
         for c_idx in range(2):
@@ -81,13 +149,13 @@ def generate_stacked_fig02():
     ax_a1.text(xs_a[2], y_before_a, 'N2', fontsize=6.2, fontweight='bold', color='#FFFFFF', ha='center', va='center', zorder=5)
 
     # 导向箭头 (短粗饱满)
-    ax_a1.annotate('', xy=(7.2, 3.8), xytext=(7.2, 6.6),
-                   arrowprops=dict(arrowstyle='-|> ,head_width=0.26,head_length=0.38', color=C_ACCENT_BLUE, lw=1.6))
+    ax_a1.annotate('', xy=(5.0, 6.25), xytext=(5.0, 7.3),
+                   arrowprops=dict(arrowstyle='-|>', color=C_ACCENT_BLUE, lw=1.5, mutation_scale=9, shrinkA=0, shrinkB=0))
 
     # 生长后状态
     y_after_a = 1.4
-    y_tl_b = 3.8
-    y_p3 = 6.2
+    y_tl_b = 3.45
+    y_p3 = 5.5
     x_c = 1.5
     x_cbp = 3.7
     x_gnd = 5.8
@@ -114,58 +182,7 @@ def generate_stacked_fig02():
     ax_a1.add_patch(patches.Circle((x_gnd, y_p3), r_node - 0.1, facecolor='#334155', edgecolor='#0F172A', lw=1.1, zorder=4))
     ax_a1.text(x_gnd, y_p3, 'GND', fontsize=4.6, fontweight='bold', color='#FFFFFF', ha='center', va='center', zorder=5)
 
-    # --- 右侧 (a) 微带版图域 ---
-    ax_a2.set_xlim(0, 10.0)
-    ax_a2.set_ylim(0, 10.0)
-    ax_a2.text(0.1, 9.7, "微带物理实体", fontsize=7.2, fontweight='bold', color=C_TEXT, va='top', ha='left')
-
-    # 生长前微带 TL1
-    l_m1 = 7.5
-    w_m1 = 1.3
-    x_m1 = 1.2
-    ax_a2.add_patch(patches.Rectangle((x_m1, y_before_a - w_m1/2), l_m1, w_m1,
-                                      facecolor=C_COPPER, edgecolor=C_COPPER_EDGE, lw=1.2, zorder=3))
-    ax_a2.text(x_m1 + l_m1/2, y_before_a, r'$\mathrm{TL}_1$', fontsize=7.5, fontweight='bold', color='#FFFFFF', ha='center', va='center', zorder=5)
-
-    ax_a2.annotate('', xy=(7.2, 3.8), xytext=(7.2, 6.6),
-                   arrowprops=dict(arrowstyle='-|> ,head_width=0.26,head_length=0.38', color=C_ACCENT_BLUE, lw=1.6))
-
-    # 生长后微带与偏置分支
-    ax_a2.add_patch(patches.Rectangle((x_m1, y_after_a - w_m1/2), l_m1, w_m1,
-                                      facecolor=C_COPPER, edgecolor=C_COPPER_EDGE, lw=1.2, zorder=3))
-    ax_a2.text(x_m1 + l_m1/2, y_after_a, r'$\mathrm{TL}_1$', fontsize=7.5, fontweight='bold', color='#FFFFFF', ha='center', va='center', zorder=5)
-
-    w_b1 = 0.55
-    l_b1 = 3.2
-    x_b1 = x_m1 + 0.35
-    y_b1 = y_after_a + w_m1/2
-    ax_a2.add_patch(patches.Rectangle((x_b1, y_b1), w_b1, l_b1,
-                                      facecolor=C_COPPER_NEW, edgecolor=C_COPPER_EDGE, lw=1.2, zorder=4))
-
-    w_b2 = 1.1
-    l_b2 = 2.5
-    x_b2 = x_b1
-    y_b2 = y_b1 + l_b1
-    ax_a2.add_patch(patches.Rectangle((x_b2, y_b2), l_b2, w_b2,
-                                      facecolor=C_COPPER_NEW, edgecolor=C_COPPER_EDGE, lw=1.2, zorder=4))
-
-    # 电容与过孔
-    x_cap = x_b2 + l_b2
-    y_cap = y_b2 - 0.1
-    w_cap = 1.3
-    h_cap = 1.3
-    ax_a2.add_patch(patches.Rectangle((x_cap, y_cap), w_cap, h_cap,
-                                      facecolor='#E2E8F0', edgecolor='#64748B', lw=1.1, zorder=4))
-    ax_a2.text(x_cap + w_cap/2, y_cap + h_cap/2, r'$C_{\mathrm{bp}}$',
-               fontsize=6.0, fontweight='bold', color='#1E293B', ha='center', va='center', zorder=6)
-
-    r_via = 0.36
-    x_via = x_cap + w_cap/2
-    y_via = y_cap - 0.9
-    ax_a2.plot([x_via, x_via], [y_cap, y_via], color='#64748B', lw=1.2, zorder=3)
-    ax_a2.add_patch(patches.Circle((x_via, y_via), r_via, facecolor='#334155', edgecolor='#0F172A', lw=1.1, zorder=5))
-    ax_a2.text(x_via + 0.6, y_via, 'GND', fontsize=5.0, fontweight='bold', color='#334155', va='center')
-
+    draw_operator_schematic(axes[0, 1], 0)
 
     # =========================================================================
     # 第二行: (b) 谐波与去电抗支路定向挂载
@@ -178,24 +195,24 @@ def generate_stacked_fig02():
     ax_b1.text(0.1, 9.7, "(b) 谐波支节 (二部图)", fontsize=7.2, fontweight='bold', color=C_TEXT, va='top', ha='left')
 
     y_before_b = 8.0
-    xs_hb = [1.2, 3.7, 6.2, 8.8]
-    ax_b1.plot([xs_hb[0], xs_hb[-1]], [y_before_b, y_before_b], color=C_LINE, lw=1.8, zorder=2)
+    xs_hb = [1.0, 3.0, 5.0, 7.0, 9.0]
+    ax_b1.plot([xs_hb[0], xs_hb[2]], [y_before_b, y_before_b], color=C_LINE, lw=1.8, zorder=2)
     for idx, (x_pos, name, col) in enumerate([(xs_hb[0], 'N1', C_NODE_NET), (xs_hb[1], 'TL1', C_NODE_TL),
-                                              (xs_hb[2], 'N2', C_NODE_NET), (xs_hb[3], 'TL2', C_NODE_TL)]):
+                                              (xs_hb[2], 'N2', C_NODE_NET)]):
         ax_b1.add_patch(patches.Circle((x_pos, y_before_b), r_node, facecolor=col, edgecolor='#0F172A' if col==C_NODE_TL else '#9F1239', lw=1.1, zorder=4))
         ax_b1.text(x_pos, y_before_b, name, fontsize=5.6, fontweight='bold', color='#FFFFFF', ha='center', va='center', zorder=5)
 
-    ax_b1.annotate('', xy=(3.7, 3.8), xytext=(3.7, 6.4),
-                   arrowprops=dict(arrowstyle='-|> ,head_width=0.26,head_length=0.38', color=C_ACCENT_BLUE, lw=1.6))
+    ax_b1.annotate('', xy=(3.0, 6.15), xytext=(3.0, 7.20),
+                   arrowprops=dict(arrowstyle='-|>', color=C_ACCENT_BLUE, lw=1.5, mutation_scale=9, shrinkA=0, shrinkB=0))
 
     y_after_b = 1.4
-    y_stub_tl = 3.8
-    y_stub_net = 6.0
-    ax_b1.plot([xs_hb[0], xs_hb[-1]], [y_after_b, y_after_b], color=C_LINE, lw=1.8, zorder=2)
+    y_stub_tl = 3.4
+    y_stub_net = 5.4
+    ax_b1.plot([xs_hb[0], xs_hb[2]], [y_after_b, y_after_b], color=C_LINE, lw=1.8, zorder=2)
     ax_b1.plot([xs_hb[2], xs_hb[2]], [y_after_b, y_stub_net], color=C_LINE, lw=1.8, zorder=2)
 
     for idx, (x_pos, name, col) in enumerate([(xs_hb[0], 'N1', C_NODE_NET), (xs_hb[1], 'TL1', C_NODE_TL),
-                                              (xs_hb[2], 'N2', C_NODE_NET), (xs_hb[3], 'TL2', C_NODE_TL)]):
+                                              (xs_hb[2], 'N2', C_NODE_NET)]):
         ax_b1.add_patch(patches.Circle((x_pos, y_after_b), r_node, facecolor=col, edgecolor='#0F172A' if col==C_NODE_TL else '#9F1239', lw=1.1, zorder=4))
         ax_b1.text(x_pos, y_after_b, name, fontsize=5.6, fontweight='bold', color='#FFFFFF', ha='center', va='center', zorder=5)
 
@@ -203,44 +220,7 @@ def generate_stacked_fig02():
     ax_b1.text(xs_hb[2], y_stub_tl, r'$\mathrm{TL}_s$', fontsize=5.5, fontweight='bold', color='#FFFFFF', ha='center', va='center', zorder=5)
     ax_b1.add_patch(patches.Circle((xs_hb[2], y_stub_net), 0.40, facecolor='#475569', edgecolor='#1E293B', lw=1.1, zorder=4))
 
-    # --- 右侧 (b) 微带版图域 ---
-    ax_b2.set_xlim(0, 10.0)
-    ax_b2.set_ylim(0, 10.0)
-    ax_b2.text(0.1, 9.7, "微带物理实体", fontsize=7.2, fontweight='bold', color=C_TEXT, va='top', ha='left')
-
-    x_hm1 = 1.0
-    l_hm1 = 4.0
-    w_hm1 = 1.5
-    x_hm2 = x_hm1 + l_hm1
-    l_hm2 = 4.0
-    w_hm2 = 1.1
-
-    ax_b2.add_patch(patches.Rectangle((x_hm1, y_before_b - w_hm1/2), l_hm1, w_hm1,
-                                      facecolor=C_COPPER, edgecolor=C_COPPER_EDGE, lw=1.2, zorder=3))
-    ax_b2.text(x_hm1 + l_hm1/2, y_before_b, r'$\mathrm{TL}_1$', fontsize=7.5, fontweight='bold', color='#FFFFFF', ha='center', va='center', zorder=5)
-    ax_b2.add_patch(patches.Rectangle((x_hm2, y_before_b - w_hm2/2), l_hm2, w_hm2,
-                                      facecolor=C_COPPER, edgecolor=C_COPPER_EDGE, lw=1.2, zorder=3))
-    ax_b2.text(x_hm2 + l_hm2/2, y_before_b, r'$\mathrm{TL}_2$', fontsize=7.5, fontweight='bold', color='#FFFFFF', ha='center', va='center', zorder=5)
-
-    ax_b2.annotate('', xy=(3.7, 3.8), xytext=(3.7, 6.4),
-                   arrowprops=dict(arrowstyle='-|> ,head_width=0.26,head_length=0.38', color=C_ACCENT_BLUE, lw=1.6))
-
-    ax_b2.add_patch(patches.Rectangle((x_hm1, y_after_b - w_hm1/2), l_hm1, w_hm1,
-                                      facecolor=C_COPPER, edgecolor=C_COPPER_EDGE, lw=1.2, zorder=3))
-    ax_b2.text(x_hm1 + l_hm1/2, y_after_b, r'$\mathrm{TL}_1$', fontsize=7.5, fontweight='bold', color='#FFFFFF', ha='center', va='center', zorder=5)
-    ax_b2.add_patch(patches.Rectangle((x_hm2, y_after_b - w_hm2/2), l_hm2, w_hm2,
-                                      facecolor=C_COPPER, edgecolor=C_COPPER_EDGE, lw=1.2, zorder=3))
-    ax_b2.text(x_hm2 + l_hm2/2, y_after_b, r'$\mathrm{TL}_2$', fontsize=7.5, fontweight='bold', color='#FFFFFF', ha='center', va='center', zorder=5)
-
-    # 挂载垂直谐波支节
-    w_s = 1.0
-    l_s = 3.6
-    x_s = x_hm2 - w_s/2
-    y_s = y_after_b + w_hm1/2
-    ax_b2.add_patch(patches.Rectangle((x_s, y_s), w_s, l_s,
-                                      facecolor=C_COPPER_NEW, edgecolor=C_COPPER_EDGE, lw=1.3, zorder=4))
-    ax_b2.text(x_s + w_s/2, y_s + l_s/2, r'$\mathrm{TL}_s$', fontsize=7.5, fontweight='bold', color='#FFFFFF', ha='center', va='center', zorder=5)
-
+    draw_operator_schematic(axes[1, 1], 1)
 
     # =========================================================================
     # 第三行: (c) 主干阻抗阶梯自由顺延
@@ -253,13 +233,13 @@ def generate_stacked_fig02():
     ax_c1.text(0.1, 9.7, "(c) 主干顺延 (二部图)", fontsize=7.2, fontweight='bold', color=C_TEXT, va='top', ha='left')
 
     y_before_c = 7.5
-    ax_c1.plot([2.5, 7.5], [y_before_c, y_before_c], color=C_LINE, lw=1.8, zorder=2)
-    for x_pos, name, col in [(2.5, 'N1', C_NODE_NET), (5.0, 'TL1', C_NODE_TL), (7.5, 'N2', C_NODE_NET)]:
+    ax_c1.plot([1.0, 5.0], [y_before_c, y_before_c], color=C_LINE, lw=1.8, zorder=2)
+    for x_pos, name, col in [(1.0, 'N1', C_NODE_NET), (3.0, 'TL1', C_NODE_TL), (5.0, 'N2', C_NODE_NET)]:
         ax_c1.add_patch(patches.Circle((x_pos, y_before_c), r_node, facecolor=col, edgecolor='#0F172A' if col==C_NODE_TL else '#9F1239', lw=1.1, zorder=4))
         ax_c1.text(x_pos, y_before_c, name, fontsize=5.6, fontweight='bold', color='#FFFFFF', ha='center', va='center', zorder=5)
 
-    ax_c1.annotate('', xy=(5.0, 3.2), xytext=(5.0, 5.8),
-                   arrowprops=dict(arrowstyle='-|> ,head_width=0.26,head_length=0.38', color=C_ACCENT_BLUE, lw=1.6))
+    ax_c1.annotate('', xy=(3.0, 4.5), xytext=(3.0, 5.55),
+                   arrowprops=dict(arrowstyle='-|>', color=C_ACCENT_BLUE, lw=1.5, mutation_scale=9, shrinkA=0, shrinkB=0))
 
     y_after_c = 1.8
     xs_c = [1.0, 3.0, 5.0, 7.0, 9.0]
@@ -270,31 +250,7 @@ def generate_stacked_fig02():
         ax_c1.add_patch(patches.Circle((x_pos, y_after_c), r_node + (0.05 if col==C_COPPER_NEW else 0), facecolor=col, edgecolor=edge_c, lw=1.2, zorder=4))
         ax_c1.text(x_pos, y_after_c, name, fontsize=5.6, fontweight='bold', color='#FFFFFF', ha='center', va='center', zorder=5)
 
-    # --- 右侧 (c) 微带版图域 ---
-    ax_c2.set_xlim(0, 10.0)
-    ax_c2.set_ylim(0, 10.0)
-    ax_c2.text(0.1, 9.7, "微带物理实体", fontsize=7.2, fontweight='bold', color=C_TEXT, va='top', ha='left')
-
-    w1_h = 1.5
-    l1_w = 4.8
-    x1_start = 2.6
-    ax_c2.add_patch(patches.Rectangle((x1_start, y_before_c - w1_h/2), l1_w, w1_h,
-                                      facecolor=C_COPPER, edgecolor=C_COPPER_EDGE, lw=1.2, zorder=3))
-    ax_c2.text(x1_start + l1_w/2, y_before_c, r'$\mathrm{TL}_1$', fontsize=7.5, fontweight='bold', color='#FFFFFF', ha='center', va='center', zorder=5)
-
-    ax_c2.annotate('', xy=(5.0, 3.2), xytext=(5.0, 5.8),
-                   arrowprops=dict(arrowstyle='-|> ,head_width=0.26,head_length=0.38', color=C_ACCENT_BLUE, lw=1.6))
-
-    w2_h = 1.05
-    l2_w = 4.0
-    x1_after = 0.8
-    x2_start = x1_after + l1_w
-    ax_c2.add_patch(patches.Rectangle((x1_after, y_after_c - w1_h/2), l1_w, w1_h,
-                                      facecolor=C_COPPER, edgecolor=C_COPPER_EDGE, lw=1.2, zorder=3))
-    ax_c2.text(x1_after + l1_w/2, y_after_c, r'$\mathrm{TL}_1$', fontsize=7.5, fontweight='bold', color='#FFFFFF', ha='center', va='center', zorder=5)
-    ax_c2.add_patch(patches.Rectangle((x2_start, y_after_c - w2_h/2), l2_w, w2_h,
-                                      facecolor=C_COPPER_NEW, edgecolor=C_COPPER_EDGE, lw=1.3, zorder=3))
-    ax_c2.text(x2_start + l2_w/2, y_after_c, r'$\mathrm{TL}_2$', fontsize=7.5, fontweight='bold', color='#FFFFFF', ha='center', va='center', zorder=5)
+    draw_operator_schematic(axes[2, 1], 2)
 
     # 保存文件
     png_path = OUT_DIR / "Fig02_Growth_Operators_Stacked.png"
@@ -303,11 +259,7 @@ def generate_stacked_fig02():
     plt.savefig(pdf_path, bbox_inches='tight', facecolor='#FFFFFF')
     plt.close()
 
-    shutil.copy2(png_path, ZH_FIG_DIR / "Fig02_Growth_Operators_Stacked.png")
-    shutil.copy2(pdf_path, ZH_FIG_DIR / "Fig02_Growth_Operators_Stacked.pdf")
-    shutil.copy2(png_path, PAPER_FIG_DIR / "Fig02_Growth_Operators_Stacked.png")
-    shutil.copy2(pdf_path, PAPER_FIG_DIR / "Fig02_Growth_Operators_Stacked.pdf")
-    print(f"[成功] 满版紧凑消白单栏垂直三联图 Fig02 已重构并部署全库: {png_path}")
+    print(f"[预览] {png_path}")
 
 if __name__ == '__main__':
     generate_stacked_fig02()

@@ -125,6 +125,7 @@ h1.paper-title {
 
 .two-column-body {
     column-count: 2;
+    column-fill: auto;
     column-gap: 4.8mm;
     text-align: justify;
     width: 100%;
@@ -191,6 +192,7 @@ h4.ieee-h3 {
 
 .fig-single {
     width: 100%;
+    float: right;
     margin: 3.5pt 0 2.0pt 0;
     text-align: center;
     break-inside: avoid;
@@ -199,12 +201,22 @@ h4.ieee-h3 {
 .fig-single img {
     width: 100%;
     height: auto;
-    max-height: 85mm;
+    max-height: none;
     object-fit: contain;
-    border: 0.5pt solid #cbd5e1;
+    border: none;
     display: block;
     margin: 0 auto 2.0pt auto;
     background: #ffffff;
+}
+
+.fig-single img[src*="Fig01_Growth_Scope_Lifecycle"],
+.fig-single img[src*="Fig03_Growth_Operators"] {
+    width: 100%;
+    max-height: none;
+}
+
+.fig-single img[src*="Fig02_Target_Regions_Smith"] {
+    width: 80%;
 }
 
 .fig-wide {
@@ -367,6 +379,10 @@ def parse_markdown_to_ieee_html(md_path: str, lang: str = 'zh') -> str:
     with open(md_path, 'r', encoding='utf-8') as f:
         content = f.read()
 
+    # Keep display formulas together for the existing line-based Markdown reader.
+    content = re.sub(r'\$\$(.*?)\$\$', lambda m: '$$' + ' '.join(m.group(1).splitlines()) + '$$', content, flags=re.DOTALL)
+    # Use the existing detailed caption once, inside its original figure block.
+    content = re.sub(r'!\[[^\]]*\]\(([^)]+)\)[ \t]*\n+\*([^*\n]+)\*', lambda m: '![' + m.group(2) + '](' + m.group(1) + ')', content)
     lines = content.splitlines()
 
     title = ''
@@ -440,10 +456,10 @@ def parse_markdown_to_ieee_html(md_path: str, lang: str = 'zh') -> str:
             continue
 
         # 检测表格标题
-        if s.startswith('**表 ') or s.startswith('**TABLE '):
+        if re.match(r'^\*\*表\s*[IVX0-9]', s) or s.startswith('**TABLE '):
             table_caption = re.sub(r'^\*\*(表\s*[I|V|X|0-9]+[.:\s]|TABLE\s*[I|V|X|0-9]+[.:\s])\*\*\s*', r'\1 ', s)
             table_caption = table_caption.replace('**', '')
-            is_wide_table = ('横向' in s or '对标' in s or 'COMPILATION' in s.upper() or 'TABLE I' in s.upper())
+            is_wide_table = ('横向' in s or '对标' in s or 'COMPILATION' in s.upper() or 'TABLE I' in s.upper() or '表I' in s)
             continue
 
         # 检测 Markdown 表格行
@@ -511,7 +527,7 @@ def parse_markdown_to_ieee_html(md_path: str, lang: str = 'zh') -> str:
             src = img_match.group(2)
             # 转换为相对 HTML 路径
             if not src.startswith('http') and not os.path.isabs(src):
-                src = os.path.join("..", src).replace('\\', '/')
+                src = os.path.relpath(os.path.join(os.path.dirname(md_path), src), ZH_DIR).replace('\\', '/')
             # 版本二十五：全部插图严格锁定为单栏排版 (fig-single，宽度 3.5 英寸 / 88.9 mm)，绝不横跨两栏
             fig_cls = "fig-single"
             col_break_style = ' style="break-before: column;"' if force_col_break else ''
@@ -532,6 +548,10 @@ def parse_markdown_to_ieee_html(md_path: str, lang: str = 'zh') -> str:
             ref_idx = ref_match.group(1)
             ref_content = ref_match.group(2)
             body_html.append(f'<div class="ref-list"><li>[{ref_idx}] {replace_math_expressions(ref_content)}</li></div>')
+            continue
+
+        if s.startswith('$$') and s.endswith('$$'):
+            body_html.append(replace_math_expressions(s).replace('class="math-display"', 'class="math-display" style="overflow: visible;"'))
             continue
 
         # 段落处理
@@ -636,6 +656,10 @@ def html_to_pdf(html_path: str, target_pdf: str) -> str:
         print(f"[错误] 未找到 Edge 浏览器: {EDGE_EXE}")
         return None
 
+    final_pdf = target_pdf
+    target_pdf = final_pdf + '.pending.pdf'
+    if os.path.exists(target_pdf):
+        os.remove(target_pdf)
     cmd = [
         EDGE_EXE,
         "--headless",
@@ -648,6 +672,8 @@ def html_to_pdf(html_path: str, target_pdf: str) -> str:
     try:
         proc = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=45)
         if proc.returncode == 0 and os.path.exists(target_pdf):
+            os.replace(target_pdf, final_pdf)
+            target_pdf = final_pdf
             size_kb = os.path.getsize(target_pdf) / 1024.0
             print(f"[成功] MWTL 双栏 PDF 已生成: {target_pdf} ({size_kb:.1f} KB)")
             return target_pdf

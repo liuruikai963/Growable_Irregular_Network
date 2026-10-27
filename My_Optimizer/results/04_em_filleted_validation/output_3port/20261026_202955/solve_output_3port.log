@@ -1,0 +1,9 @@
+ 
+Ansys Electronics Desktop Version 2023.1.0, Build: 2022-11-20 22:10:41
+Location: D:\study\scientific research\HFSS\AnsysEM\v231\Win64\ansysedt.exe
+Batch Script: D:/study/research/project/HFSS/Growable_Irregular_Network/My_Optimizer/results/04_em_filleted_validation/output_3port/20261026_202955/solve_output_3port.py
+Starting Batch Run: 8:29:57 下午  10月 26, 2026
+Running as user: Wizard\CodexSandboxOffline
+[error] Unable to detect installed products. Please make sure that config/admin.xml exists in your installation directory and is syntactically correct.
+[Exiting application]
+[error] Unable to detect installed products. Please make sure that config/admin.xml exists in your installation directory and is syntactically correct.

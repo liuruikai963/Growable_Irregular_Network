@@ -1,0 +1,14 @@
+{
+  "hfss_reused": false,
+  "hfss_process_sec": 15.106052200018894,
+  "ads_hb_sec": 0.0,
+  "hfss_modeling_sec": null,
+  "initial_meshing_sec": null,
+  "adaptive_meshing_sec": null,
+  "frequency_sweep_sec": null,
+  "python_preparation_sec": 0.02633110000169836,
+  "hfss_analyze_sec": null,
+  "hfss_solution_sec": null,
+  "profile_note": "未取得唯一HFSS profile；缺失项为null，不补估算",
+  "elapsed_before_failure_sec": 15.257663600001251
+}

@@ -4,7 +4,7 @@ pipeline_stage2_input.py —— 阶段二: 输入三端口匹配网络纯级联�
 严格对标 IEEE 顶刊规范、Bode-Fano 变比极限与导师 EFJ3 工程实战架构
 
 核心自生长原则:
-1. 初始骨架极简: 严格从最简 1 根单主干 + 1 根偏置线起步 (2 根微带), 拒斥切比雪夫预制初值;
+1. 初始骨架极简: 从 1 根单主干起步，首次评价前由算子一次构建完整阶梯偏置，拒斥预制匹配阶梯初值;
 2. 0 并联枝节: 严格采用纯串联级联阶梯阻抗线 (Cascade Stepped-Impedance Lines), 杜绝高 Q 枝节窄化带宽;
 3. 节数自发自决: 在配置搜索预算内比较各阶完整网络HB，保留实际最佳候选;
 4. 安全护栏定桩: 固化源端隔直 C_block_in + 栅端并联 RC 稳定对 (R_stab // C_stab) + 偏置旁路 C_bypass;
@@ -34,7 +34,7 @@ from version_manager import resolve_version_and_timestamp, version_label, atomic
 from circuit_graph import CircuitGraph, create_3port_input_skeleton
 from input_network_evaluator import InputNetworkEvaluator, InputNetworkResult, is_input_graph_geometrically_valid
 from physics_guided_operators import (
-    op_grow_gate_bias_lowpass_section,
+    op_seed_gate_bias_ladder,
     op_grow_gate_matching_cascade_step,
     _get_ordered_gate_trunk_tls
 )
@@ -232,6 +232,61 @@ def evaluate_joint_stability(
     }
 
 
+def _input_physical_residuals(graph, result, source_target):
+    from physical_growth_dispatch import normalized_region_deficit
+    step=float(source_target['metadata']['grid_step_ohm'])
+    region=normalized_region_deficit(result.source_region['points'],
+        source_target['trajectory'],step)
+    isolation=float(result.max_s31_band)
+    return dict(
+        delta_isolation_db=max(0.0,isolation-config.IN_S31_ISOLATION_MIN_DB),
+        delta_source_region_gamma=region['max_normalized_excess'],
+        source_region=region,
+        bias_tl_count=sum(c.comp_type=='TL' and any(k in cid.lower() for k in ('bias','vgs'))
+                          for cid,c in graph.components.items()),
+        matching_sections=sum(not graph.components[c].params.get('junction_neck')
+                              for c in _get_ordered_gate_trunk_tls(graph)))
+
+
+def _check_input_bias_isolation(result, version, run_tag, checkpoint, previous_checks=()):
+    """Apply the same finite worst-band S31 gate after construction and correction."""
+    raw_s31=getattr(result,'max_s31_band',None)
+    s31_max=float(raw_s31) if raw_s31 is not None else math.nan
+    s31_limit=float(config.IN_S31_ISOLATION_MIN_DB)
+    passed=math.isfinite(s31_max) and s31_max<=s31_limit
+    check=dict(checkpoint=checkpoint,status='PASS' if passed else 'FAIL',
+        max_s31_db=s31_max if math.isfinite(s31_max) else None,
+        threshold_db=s31_limit,passed=passed,sections=2)
+    gate=dict(check,checks=[*previous_checks,check])
+    if not passed:
+        failure=dict(timestamp=run_tag,state='FAILED_BIAS_ISOLATION',version=version,
+            stage=2,execution_complete=False,solver_valid=False,bias_startup_gate=gate)
+        atomic_write_json(os.path.join(MY_OPT_DIR,'results','02_input_network','input_summary.json'),failure)
+        raise RuntimeError(f'BIAS_ISOLATION_FAIL: stage=2; checkpoint={checkpoint}; max_s31_db={s31_max}; limit_db={s31_limit}')
+    return gate
+
+
+def input_growth_decision(graph, result, source_target, max_cascade_steps,
+                          attempted_sections=(), correction_done=False):
+    """Finish initial full-network correction once, then route mainline growth by residuals."""
+    residuals=_input_physical_residuals(graph,result,source_target)
+    source_needed=residuals['delta_source_region_gamma']>0
+    next_sections=residuals['matching_sections']+1
+    section_available=(next_sections<=max_cascade_steps and next_sections not in attempted_sections)
+    eligible=[int(not correction_done),
+              int(source_needed and correction_done and section_available)]
+    action=next((name for name,ok in zip(('initial_network_correction','trunk'),eligible) if ok),None)
+    if action is not None:
+        stop_reason=None
+    elif source_needed and correction_done and not section_available:
+        stop_reason='source_region_miss_search_budget_exhausted'
+    else:
+        stop_reason='measured_source_region_and_isolation_residuals_satisfied'
+    return dict(action=action,eligible=eligible,residuals=residuals,
+                next_trunk_sections=next_sections if section_available else None,
+                correction_done=bool(correction_done),stop_reason=stop_reason)
+
+
 def run_track_input_cascade(
     max_cascade_steps: int = config.MAX_TRUNK_SECTIONS,
     do_lamarckian: bool = True,
@@ -242,7 +297,7 @@ def run_track_input_cascade(
     """
     print("\n" + "=" * 78)
     print("  阶段二启动: 3端口输入匹配网络纯级联阶梯自生长引擎 (版本二十一 · 修改点 #36 彻底切除硬编码)")
-    print("  架构: 纯串联等Q阶梯阻抗变换线 + 双阶低通偏置扼流 (0 并联枝节!)")
+    print("  架构: 单主干起点 + 一次构建阶梯偏置；偏置/初始全网校正后自适应延伸主干")
     print(f"  工况: Band={config.TARGET_BAND}GHz, Pin={config.PIN_DBM}dBm, Vds={config.VDS_VOLTAGE}V, Vgs={config.VGS_VOLTAGE}V")
     print("=" * 78 + "\n")
 
@@ -255,91 +310,107 @@ def run_track_input_cascade(
     from srft_synthesizer import refine_complete_network
     source_target=extract_gate_z_trajectory(verbose=True)
 
-    evaluator = InputNetworkEvaluator(clean_temp=True)
+    run_tag=datetime.now().strftime('%Y%m%d_%H%M%S')
+    evaluator = InputNetworkEvaluator(clean_temp=False)
 
     # --------------------------------------------------------------------------
-    # Step 0: 极简初始物理骨架构建 (2 TL, 固化 C_block_in + R_stab//C_stab + C_bypass)
+    # Step 0: single-trunk seed, then one-shot complete bias-ladder construction.
     # --------------------------------------------------------------------------
-    print("--> [Step 0] 极简初始物理骨架构建 (Genesis)...")
-    curr_graph = create_3port_input_skeleton()
-    res0 = evaluator.evaluate(curr_graph, run_id="step0_genesis")
+    print("--> [Step 0] 单主干骨架与一次性阶梯偏置启动...")
+    curr_graph = create_3port_input_skeleton(include_bias=False)
+    bias_ok,bias_message=op_seed_gate_bias_ladder(curr_graph,generation=0)
+    if not bias_ok:
+        raise RuntimeError('阶段二启动偏置算子失败: '+bias_message)
+    res0 = evaluator.evaluate(curr_graph, run_id=f"{run_tag}_step0_genesis")
     if not res0.success: raise ValueError('输入初始骨架非法: '+res0.error_msg)
+    bias_startup_gate=_check_input_bias_isolation(res0,version,run_tag,'constructed')
+    growth_trace=[dict(action='bias_bootstrap',operator='op_seed_gate_bias_ladder',
+        mandatory=True,operator_success=True,operator_message=bias_message,
+        isolation_gate=bias_startup_gate)]
     print(f"    初始骨架建立: TL={res0.microstrip_count}根 | L_agg={res0.l_agg:.4f} | 无源50ΩS11={res0.mean_s11_band}dB | S21={res0.mean_s21_band}dB | S31={res0.max_s31_band}dB")
 
-    # --------------------------------------------------------------------------
-    # Step 1: 偏置低通扼流解析深化 (2 -> 3 TL, 锁定 S31 <= -25 dB)
-    # --------------------------------------------------------------------------
-    print("\n--> [Step 1] 栅偏置低通扼流阶梯深化 (2 -> 3 TL)...")
-    g_step1 = curr_graph.clone()
-    ok_bias, msg_bias = op_grow_gate_bias_lowpass_section(g_step1, generation=1)
-    if ok_bias:
-        bias_ids=[c for c in g_step1.components if 'bias' in c.lower() and g_step1.components[c].comp_type=='TL']
-        refine_complete_network(g_step1,'in',source_target['trajectory'],bias_ids,config.BIAS_TUNE_MAX_EVALS)
-        res1 = evaluator.evaluate(g_step1, run_id="step1_bias_choke")
-        print(f"    {msg_bias}")
-        print(f"    评估指标: TL={res1.microstrip_count}根 | L_agg={res1.l_agg:.4f} | 无源50ΩS11={res1.mean_s11_band}dB | S21={res1.mean_s21_band}dB | S31={res1.max_s31_band}dB")
-        if res1.success: curr_graph = g_step1
-        else: print("[保留合法状态] "+res1.error_msg,flush=True)
-    else:
-        print(f"    偏置深化跳过: {msg_bias}")
+    curr_res=res0
+    best_graph=curr_graph.clone();best_res=res0
 
-    # --------------------------------------------------------------------------
-    # Step 2: 栅端超低阻电纳斜率补偿去电抗化 (Step 2: 闭式解析首段微带特性阻抗反解健康线宽与自适应长度微调)
-    # --------------------------------------------------------------------------
-    print("\n--> [Step 2] 栅端电纳斜率补偿去电抗化 (3 TL: 首段微带健康物理反解与自适应长度微调)...")
-    g_step2 = curr_graph.clone()
-    refine_complete_network(g_step2,'in',source_target['trajectory'])
+    # Restore v29's bias-only source-region correction before the initial full-network fit.
+    proposal=curr_graph.clone()
+    bias_ids=[cid for cid,c in proposal.components.items()
+              if c.comp_type=='TL' and any(k in cid.lower() for k in ('bias','vgs'))]
+    bias_report={}
+    residual=refine_complete_network(proposal,'in',source_target['trajectory'],
+        component_ids=bias_ids,max_evals=config.BIAS_TUNE_MAX_EVALS,
+        report=bias_report,run_prefix=f'{run_tag}_bias_correction')
+    if not math.isfinite(residual):
+        raise RuntimeError('阶段二偏置尺寸校正失败：区域距离非有限')
+    candidate=evaluator.evaluate(proposal,run_id=f'{run_tag}_bias_correction')
+    if not candidate.success:
+        raise RuntimeError('阶段二偏置校正评价失败: '+candidate.error_msg)
+    bias_startup_gate=_check_input_bias_isolation(candidate,version,run_tag,
+        'bias_correction',bias_startup_gate['checks'])
+    growth_trace.append(dict(action='bias_correction',correction_report=bias_report,
+        isolation_gate=bias_startup_gate,operator_success=True,
+        evaluation=dict(pae_mean=candidate.hb_metrics['pae_mean'],
+            pae_min=candidate.hb_metrics['pae_min'],pout_min=candidate.hb_metrics['pout_min'])))
+    if hb_better(candidate.hb_metrics,best_res.hb_metrics):
+        best_graph=proposal.clone();best_res=candidate
+    curr_graph=proposal;curr_res=candidate
 
-    res2 = evaluator.evaluate(g_step2, run_id="step2_gate_absorb")
-    if not res2.success: raise ValueError('输入合法初值综合后失效: '+res2.error_msg)
-    print(f"    评估指标: TL={res2.microstrip_count}根 | L_agg={res2.l_agg:.4f} | 无源50ΩS11={res2.mean_s11_band}dB | S21={res2.mean_s21_band}dB")
-    curr_graph = g_step2
-
-    # --------------------------------------------------------------------------
-    # Step 3: 主干前向 SRFT 等波纹阶梯逐步自发生长 (纯串联级联向 50Ω 源端平滑顺延, 0 枝节!)
-    # --------------------------------------------------------------------------
-    print("\n--> [Step 3] 主干前向 SRFT 等波纹阶梯逐步顺延自发生长 (0 根并联枝节!)...")
-    best_cascade_graph = curr_graph.clone()
-    best_cascade_res = res2
-    synthesis_history = []
+    attempted_sections=set();correction_done=False
+    synthesis_history=[]
     correction_file=os.path.join(MY_OPT_DIR,"results","02_input_network","impedance_correction_history.json")
     atomic_write_json(correction_file,dict(version=version,candidates=synthesis_history))
+    while True:
+        decision=input_growth_decision(curr_graph,curr_res,source_target,max_cascade_steps,
+            attempted_sections,correction_done)
+        growth_trace.append(decision)
+        print('[阶段二物理判决] '+json.dumps(decision,ensure_ascii=False),flush=True)
+        action=decision['action']
+        if action is None: break
+        proposal=curr_graph.clone()
+        run_prefix=f'{run_tag}_{action}'
+        if action=='initial_network_correction':
+            report={}
+            residual=refine_complete_network(proposal,'in',source_target['trajectory'],
+                report=report,run_prefix=run_prefix)
+            correction_done=True
+            ok=math.isfinite(residual)
+            message=f'初始全网source-region校正 residual={residual:.6g}'
+            decision['correction_report']=report
+        else:
+            target_secs=decision['next_trunk_sections']
+            attempted_sections.add(target_secs)
+            report={}
+            ok,message=op_grow_gate_matching_cascade_step(proposal,generation=target_secs,
+                target_n_sections=target_secs,correction_report=report,run_prefix=run_prefix)
+            if ok:
+                synthesis_history.append(dict(matching_sections=target_secs,**report))
+                atomic_write_json(correction_file,dict(version=version,candidates=synthesis_history))
+        decision.update(operator_success=bool(ok),operator_message=message)
+        if not ok:
+            if action=='trunk':
+                continue
+            raise RuntimeError(f'阶段二生长算子 {action} 失败: {message}')
+        candidate=evaluator.evaluate(proposal,run_id=f'{run_tag}_stage2_{action}_{len(growth_trace)}')
+        if not candidate.success:
+            raise RuntimeError(f'阶段二候选 {action} 评价失败: {candidate.error_msg}')
+        if action=='initial_network_correction':
+            bias_startup_gate=_check_input_bias_isolation(candidate,version,run_tag,
+                action,bias_startup_gate['checks'])
+            decision['isolation_gate']=bias_startup_gate
+        decision['evaluation']=dict(pae_mean=candidate.hb_metrics['pae_mean'],
+            pae_min=candidate.hb_metrics['pae_min'],pout_min=candidate.hb_metrics['pout_min'],
+            max_s31_db=candidate.max_s31_band,source_region=candidate.source_region)
+        if hb_better(candidate.hb_metrics,best_res.hb_metrics):
+            best_graph=proposal.clone();best_res=candidate
+        curr_graph=proposal;curr_res=candidate
+        if action=='initial_network_correction':
+            decision['correction_applied']=True
 
-    # 尝试逐步顺延生长到 2, 3, 4, 5 节阶梯，全面评估并自适应裁决最优阶数
-    for target_secs in range(2, max_cascade_steps + 1):
-        g_candidate = curr_graph.clone()
-        correction_report = {}
-        ok_grow, msg_grow = op_grow_gate_matching_cascade_step(
-            g_candidate,
-            generation=target_secs,
-            target_n_sections=target_secs, correction_report=correction_report
-        )
-        if not ok_grow:
-            break
-
-        synthesis_history.append(dict(matching_sections=target_secs, **correction_report))
-        # 在HB前落盘；后续求解中断也能追溯本次校正。
-        atomic_write_json(correction_file,dict(version=version,candidates=synthesis_history))
-        cand_res = evaluator.evaluate(g_candidate, run_id=f"step3_cascade_{target_secs}")
-        if not cand_res.success:
-            print('[保留合法状态] '+cand_res.error_msg,flush=True)
-            continue
-        delta_l = best_cascade_res.l_agg - cand_res.l_agg
-        print(f"    阶梯顺延 [{target_secs}节主干]: TL={cand_res.microstrip_count}根 | L_agg={cand_res.l_agg:.4f} (ΔL={delta_l:+.4f}) | 无源50ΩS11={cand_res.mean_s11_band}dB (最差={cand_res.max_s11_band}dB) | S21={cand_res.mean_s21_band}dB | 平坦={cand_res.s21_flatness}dB")
-
-        # 跟踪全局最优拓扑候选
-        if hb_better(cand_res.hb_metrics,best_cascade_res.hb_metrics):
-            best_cascade_res = cand_res
-            best_cascade_graph = g_candidate.clone()
-            
-        # 保持图拓扑持续递进生长，探索更高阶梯变比潜力
-        curr_graph = g_candidate
-
-    curr_graph = best_cascade_graph
-    curr_res = best_cascade_res
-    matching_sections = sum(not curr_graph.components[c].params.get('junction_neck')
-                            for c in _get_ordered_gate_trunk_tls(curr_graph))
-    print(f"    --> 级联阶梯生长筛选完成: 匹配主干={matching_sections}节 (L_agg={curr_res.l_agg:.4f})")
+    curr_graph=best_graph
+    curr_res=best_res
+    matching_sections=sum(not curr_graph.components[c].params.get('junction_neck')
+                          for c in _get_ordered_gate_trunk_tls(curr_graph))
+    print(f"    --> 自适应生长完成: 匹配主干={matching_sections}节 | HB平均PAE={curr_res.hb_metrics['pae_mean']:.4f}%")
 
     # --------------------------------------------------------------------------
     # Step 4: 拉马克全维协同微调与可制造性 DRC 校验
@@ -351,7 +422,7 @@ def run_track_input_cascade(
         print('    全网独立W/L末端真实整机HB：固定1轮，复用生长最佳评价')
         curr_graph,final_res,tuning_report=lamarckian_refine(
             curr_graph,lambda graph,run:evaluator.evaluate(graph,run_id=run),
-            curr_res,role='in',run_id='terminal_input')
+            curr_res,role='in',run_id=f'{run_tag}_terminal_input')
     print(f"    末端单轮微调结果: TL={final_res.microstrip_count}根 | L_agg={final_res.l_agg:.4f} | 无源50ΩS11={final_res.mean_s11_band}dB (最差={final_res.max_s11_band}dB) | S21={final_res.mean_s21_band}dB | 平坦={final_res.s21_flatness}dB | S31={final_res.max_s31_band}dB | K={final_res.k_min_band}")
 
     # --------------------------------------------------------------------------
@@ -437,8 +508,19 @@ def run_track_input_cascade(
 
     # 4. 导出 JSON 汇总元数据 (含动态门限、五频点大信号指标及完整稳定性分析)
     summary_data = {
+        "bias_startup_gate": bias_startup_gate,
         "hb_lamarckian": tuning_report,
         "evaluation_history": evaluator.history,
+        "growth_dispatch": {
+            "policy": "measured_deficit_guided_stage2",
+            "action_order": ["bias_correction", "initial_network_correction", "srft_trunk_extension"],
+            "bias_startup_gate": bias_startup_gate,
+            "residual_vector": ["delta_isolation_db", "delta_source_region_gamma"],
+            "gamma_tolerance": "half-cell source-pull R/X grid mapped to Gamma",
+            "trace": growth_trace,
+            "stop_reason": growth_trace[-1]['stop_reason'],
+            "run_tag": run_tag
+        },
         "impedance_correction_history": synthesis_history,
         "impedance_correction_file": correction_file,
         "source_region": final_res.source_region,
@@ -449,7 +531,7 @@ def run_track_input_cascade(
             "timestamp": timestamp,
             "target_band_ghz": list(config.TARGET_BAND),
             "substrate": "Rogers RO4350B (H=0.762mm, Er=3.66)",
-            "architecture": "Cascade Stepped-Impedance Lines (0 Stub) + Dual Low-Pass Bias",
+            "architecture": "One-Shot Bias Ladder + Bias/Initial Network Correction + Measured-Deficit-Guided Mainline Growth (0 Stub)",
             "components_count": curr_graph.get_component_count(),
             "microstrip_count": final_res.microstrip_count
             ,"matching_trunk_count": matching_sections

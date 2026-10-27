@@ -1,12 +1,12 @@
 ; ===========================================================================
 ; Circuit: Optimal 3-Port Output Matching Network (Layer I)
 ; Version: v29 (版本二十九)
-; Timestamp: 2026-10-25 11:30:26
+; Timestamp: 2026-10-26 16:54:40
 ; Optimization: Autonomous Growth & Directed Synthesis
 ; Substrate: Rogers RO4350B (H=0.762mm, Er=3.66, Mur=1.0)
 ; Lineage: Det_potential_growth
 ; Origin Action: 末端真实HB微调1轮
-; Architecture: Potential-Driven Bipartite Circuit Graph Rewriting (Layer I)
+; Architecture: Measured-Deficit-Guided Graph Growth (Layer I)
 ; Band Mean PAE (%): 66.99
 ; Operating Point: Pin=30.0dBm, VDS=28.0V, VGS=-2.7V, Band=2.6-4.0GHz
 ; ===========================================================================

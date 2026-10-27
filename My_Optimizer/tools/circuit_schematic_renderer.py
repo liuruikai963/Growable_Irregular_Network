@@ -72,7 +72,21 @@ class CircuitSchematicRenderer:
             if comp.comp_type == 'Port': params['Num'] = port_ids.index(cid)+1
             components.append(CircuitComponentData(cid,comp.comp_type,params,list(graph.comp_to_nets[cid])))
         name = re.search(r'CircuitGraph:\s*(.*)',text)
+        components.extend(CircuitSchematicRenderer._parse_tees(text))
         return components, name[1].strip() if name else 'Evolved_Network'
+
+    @staticmethod
+    def _parse_tees(text):
+        # 三通在图分析中归并节点，但显示信息必须保留原网表实例和端口顺序。
+        components = []
+        for m in re.finditer(r'^\s*(MTEE(?:_ADS)?):(\S+)\s+(\S+)\s+(\S+)\s+(\S+)([^\r\n]*)', text, re.M):
+            params = {f'W{i}': float(re.search(rf'\bW{i}=([\d.eE+-]+)', m[6])[1]) for i in (1, 2, 3)}
+            params['model'] = m[1]
+            params['ports'] = list(m.group(3, 4, 5))
+            params['attached'] = [next((line.split()[0].split(':')[1] for line in text.splitlines()
+                if line.startswith('MLIN:') and n in line.split()[1:3]), None) for n in params['ports']]
+            components.append(CircuitComponentData(m[2], 'MTEE', params, [m[3]]))
+        return components
 
     @staticmethod
     def extract_from_graph(graph) -> Tuple[List[CircuitComponentData], str]:
@@ -93,6 +107,13 @@ class CircuitSchematicRenderer:
                     if c_id in ids: params['Num']=num
             components.append(CircuitComponentData(c_id, c_type, params, nets))
 
+        for tee in CircuitSchematicRenderer._parse_tees(elements):
+            neighbors = [set(graph.comp_to_nets[cid]) for cid in tee.params['attached'] if cid]
+            shared = set.intersection(*neighbors)
+            if len(shared) != 1:
+                raise ValueError(f'{tee.comp_id}: 三通图节点不唯一')
+            tee.nets = [shared.pop()]
+            components.append(tee)
         return components, circuit_name
 
     @staticmethod
@@ -163,7 +184,7 @@ class CircuitSchematicRenderer:
         # 构建邻接表 (忽略直流地 0，防止路径通过地线短路)
         adj: Dict[str, List[Tuple[str, CircuitComponentData]]] = {}
         for c in components:
-            if c.comp_type == 'Port':
+            if c.comp_type in ('Port', 'MTEE'):
                 continue
             n1, n2 = c.nets[0], c.nets[1]
             if n1 != '0' and n2 != '0':
@@ -290,6 +311,7 @@ class CircuitSchematicRenderer:
             'main_stubs': main_stubs,
             'bias_stubs': bias_stubs,
             'unassigned_stubs': unassigned_stubs
+            ,'tees': [c for c in components if c.comp_type == 'MTEE']
         }
 
     def render(
@@ -310,6 +332,8 @@ class CircuitSchematicRenderer:
         from board_geometry import network_layout
         graph=CircuitGraph(circuit_name)
         for c in components:
+            if c.comp_type == 'MTEE':
+                continue
             graph.add_component(ComponentNode(c.comp_id,c.comp_type,dict(c.params)))
             for node in c.nets:
                 if node not in graph.nets: graph.add_net(NetNode(node,node=='0'))
@@ -382,6 +406,9 @@ class CircuitSchematicRenderer:
         ax.set_facecolor('#FFFFFF')
         ax.axis('off')
 
+        if topo.get('tees'):
+            self._render_tee_schematic(ax, topo)
+            return
         if topo.get('is_input', False):
             self._render_input_schematic_view(ax, topo)
             return
@@ -577,6 +604,7 @@ class CircuitSchematicRenderer:
 
         # 左下角 MSUB 基板卡
         self._draw_msub_box(ax, -0.6, -3.2)
+        self._draw_tees(ax, topo, node_coords)
         ax.set_xlim(-1.2, 17.5)
         ax.set_ylim(-3.8, 11.5)
 
@@ -626,6 +654,113 @@ class CircuitSchematicRenderer:
         ax.set_title('View (b) 共享几何模型 · 按比例',fontsize=12,color='#20364b',pad=18)
         ax.grid(color='#e8edf1',lw=.5)
         for spine in ax.spines.values(): spine.set_color('#c7d1da')
+
+    def _render_tee_schematic(self, ax, topo):
+        """为真实三通分配独立器件槽位；所有坐标仅用于不按比例原理图。"""
+        y = 3.2
+        tees = {t.nets[0]: t for t in topo['tees']}
+        coords = {}
+        x = 1.8
+        def wire(a, b):
+            ax.plot([a[0],b[0]],[a[1],b[1]],color='#455A64',lw=1.5,zorder=2)
+        def line_symbol(tl, start, end, vertical=False):
+            cx,cy=(start[0]+end[0])/2,(start[1]+end[1])/2
+            w,h=(.6,1.1) if vertical else (1.15,.55)
+            wire(start,(cx,cy-h/2) if vertical else (cx-w/2,cy))
+            wire((cx,cy+h/2) if vertical else (cx+w/2,cy),end)
+            ax.add_patch(patches.Rectangle((cx-w/2,cy-h/2),w,h,fc='#FFF9E6',ec='#D98120',lw=1.2,zorder=4))
+            label=f"{tl.comp_id}\nW={tl.params['W']:.3f} mm\nL={tl.params.get('netlist_L',tl.params['L']):.3f} mm"
+            bias = vertical and tl in topo['bias_tls']
+            ax.text(cx-.5 if bias else cx+.5 if vertical else cx,cy if vertical else cy+.55,label,
+                    ha='right' if bias else 'left' if vertical else 'center',va='center' if vertical else 'bottom',fontsize=6.4,color='#176ca4')
+        # 独立预留三通左右引脚空间，微带符号不得占用该空间。
+        for i,node in enumerate(topo['main_nodes']):
+            if node in tees:
+                coords[node]=x+.65
+                x+=1.3
+            else: coords[node]=x
+            if i < len(topo['main_nodes'])-1:
+                nxt=topo['main_nodes'][i+1]
+                tl=next((c for c in topo['main_tls'] if node in c.nets and nxt in c.nets),None)
+                if tl:
+                    line_symbol(tl,(x,y),(x+2.4,y))
+                    x+=2.4
+        # 三通两侧连线只到器件引脚；器件内部不以普通节点短接符号表示。
+        for node,cx in coords.items():
+            if node in tees:
+                wire((cx-.65,y),(cx-.42,y));wire((cx+.42,y),(cx+.65,y))
+        left=min(coords.values())-.65 if topo['main_nodes'][0] in tees else min(coords.values())
+        right=max(coords.values())+.65 if topo['main_nodes'][-1] in tees else max(coords.values())
+        self._draw_port_symbol(ax,left-1.5,y,'Port 1','RF 输入 · 50 Ω' if topo['is_input'] else 'Drain','#1976D2','left')
+        if topo['is_input'] and topo['c_block']:
+            self._draw_capacitor_symbol(ax,left-.75,y,topo['c_block'].comp_id,topo['c_block'].params['C'])
+            wire((left-1.18,y),(left-.875,y));wire((left-.625,y),(left,y))
+        else: wire((left-1.18,y),(left,y))
+        if topo['is_input']:
+            wire((right,y),(right+2,y))
+            self._draw_parallel_rc_symbol(ax,right+2,right+5,y,topo['r_stab'],topo['c_stab'])
+            right+=5
+        elif topo['c_block']:
+            wire((right,y),(right+.875,y))
+            self._draw_capacitor_symbol(ax,right+1,y,topo['c_block'].comp_id,topo['c_block'].params['C'])
+            right+=1.125
+        wire((right,y),(right+1.0,y))
+        self._draw_port_symbol(ax,right+1.32,y,'Port 2','Gate' if topo['is_input'] else 'RF 输出 · 50 Ω','#388E3C','right')
+        ymax,ymin=7.0,-1.8
+        for node,tee in tees.items():
+            cx=coords[node]
+            chains=topo['main_stubs'].get(node,[])
+            branch = next((c for c in topo['bias_tls'] if node in c.nets),None)
+            chain=topo['bias_tls'] if branch else (chains[0] if chains else [])
+            direction=1 if branch else -1
+            by=y+direction*.9
+            wire((cx,y+direction*.45),(cx,by))
+            for tl in chain:
+                end=by+direction*2.0
+                line_symbol(tl,(cx,by),(cx,end),True);by=end
+            if branch:
+                wire((cx,by),(cx,by+.9))
+                self._draw_port_symbol(ax,cx,by+1.2,'Port 3','VGS' if topo['is_input'] else 'VDD','#8E24AA','top')
+                if topo['c_bypass']:
+                    wire((cx,by),(cx+1.5,by));wire((cx+1.5,by),(cx+1.5,by-.35))
+                    self._draw_capacitor_symbol(ax,cx+1.5,by-.5,topo['c_bypass'].comp_id,topo['c_bypass'].params['C'],'vertical')
+                    wire((cx+1.5,by-.65),(cx+1.5,by-1));self._draw_ground_symbol(ax,cx+1.5,by-1)
+                ymax=max(ymax,by+2)
+            else:
+                ax.plot(cx,by-.2,'o',mfc='white',mec='#B64A35',ms=4)
+                wire((cx,by),(cx,by-.16));ax.text(cx,by-.5,'开路',ha='center',fontsize=7,color='#B64A35')
+                ymin=min(ymin,by-.9)
+        self._draw_tees(ax,topo,coords)
+        ax.text(left-2,ymax+.6,'View (a) 网表原理图 · 独立 MTEE 器件（不按比例）',fontsize=11,weight='bold',color='#263238')
+        ax.set_xlim(left-2.5,right+3);ax.set_ylim(ymin-1,ymax+1.3)
+
+    def _draw_tees(self, ax, topo, node_coords):
+        """仅显示网表中存在的三通；符号不代表新增铜箔或额外器件。"""
+        for tee in topo.get('tees', []):
+            if tee.nets[0] not in node_coords:
+                raise ValueError(f'{tee.comp_id}: 无法定位原网表三通，停止出图')
+            x, y = node_coords[tee.nets[0]], 3.2
+            direction = -1 if any(topo['main_stubs'].get(tee.nets[0], [])) else 1
+            vertices = [(x-.42,y-.17),(x+.42,y-.17),(x+.42,y+.17),
+                        (x+.16,y+.17),(x+.16,y+.45),(x-.16,y+.45),
+                        (x-.16,y+.17),(x-.42,y+.17)]
+            if direction < 0: vertices = [(a, 2*y-b) for a,b in vertices]
+            ax.add_patch(patches.Polygon(vertices,fc='#E8EAF6',ec='#3949AB',lw=1.2,zorder=12))
+            label = f"{tee.params['model']}\n{tee.comp_id}\n" + '\n'.join(f"W{i}={tee.params[f'W{i}']:.3f} mm" for i in (1,2,3))
+            ax.text(x,y- .55 if direction>0 else y+.7,label,
+                    ha='center',va='top' if direction>0 else 'bottom',fontsize=6.4,color='#3949AB',zorder=13)
+            # 端口编号依据原网表端子，不用相邻线宽重推。
+            index = topo['main_nodes'].index(tee.nets[0])
+            before = [c for c in topo['main_tls'] if tee.nets[0] in c.nets
+                      and topo['main_nodes'][index-1] in c.nets] if index else []
+            offsets = []
+            for i, cid in enumerate(tee.params['attached']):
+                if i == 2: offsets.append((0,.42*direction))
+                elif cid in [c.comp_id for c in before]: offsets.append((-.30,0))
+                elif cid is not None: offsets.append((.30,0))
+                else: offsets.append((-.30 if index == 0 else .30,0))
+            for i, (dx,dy) in enumerate(offsets,1):
+                ax.text(x+dx,y+dy,str(i),fontsize=5.5,color='#3949AB',ha='center',va='center',zorder=13)
 
     def _draw_capacitor_symbol(self, ax, cx, cy, name, c_val, orientation='horizontal'):
         plate_len = 0.7
@@ -749,6 +884,7 @@ class CircuitSchematicRenderer:
         seg_len = main_span / n_main
         curr_x = feed_x
 
+        node_coords = {topo['main_nodes'][0]: curr_x}
         for idx, tl in enumerate(main_tls):
             next_x = curr_x + seg_len
             cx = (curr_x + next_x) / 2.0
@@ -766,6 +902,9 @@ class CircuitSchematicRenderer:
             va = 'bottom' if idx % 2 == 0 else 'top'
             ax.text(cx, lbl_y, f"{tl.comp_id}\nW={w:.2f}\nL={l:.2f}", ha='center', va=va, fontsize=7.0, fontweight='bold', color='#0277BD')
             curr_x = next_x
+            for node in tl.nets:
+                if node not in node_coords:
+                    node_coords[node] = next_x
 
         # curr_x 此时处于 net_net_tee11 (栅端分流汇聚点)
         tee_x = curr_x
@@ -821,5 +960,6 @@ class CircuitSchematicRenderer:
 
         # 左下角 MSUB 基板卡
         self._draw_msub_box(ax, -0.6, -3.2)
+        self._draw_tees(ax, topo, node_coords)
         ax.set_xlim(-1.2, 18.5)
         ax.set_ylim(-3.8, 11.5)

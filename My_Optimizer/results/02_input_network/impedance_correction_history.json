@@ -69,7 +69,7 @@
           "before_distance": 0.6174402058371383,
           "after_distance": 0.5742331607743707,
           "improvement": 0.043207045062767624,
-          "elapsed_sec": 6.100020600002608
+          "elapsed_sec": 6.108158899995033
         },
         {
           "fraction": 0.04,
@@ -80,7 +80,7 @@
           "before_distance": 0.5742331607743707,
           "after_distance": 0.5573216067854896,
           "improvement": 0.01691155398888111,
-          "elapsed_sec": 5.982332400002633
+          "elapsed_sec": 6.259148399985861
         },
         {
           "fraction": 0.02,
@@ -91,7 +91,7 @@
           "before_distance": 0.5573216067854896,
           "after_distance": 0.5487040523137492,
           "improvement": 0.008617554471740396,
-          "elapsed_sec": 5.916558500000974
+          "elapsed_sec": 6.139892800012603
         }
       ],
       "after": {
@@ -148,7 +148,7 @@
       "solver_calls": 25,
       "cache_hits": 0,
       "skipped": 0,
-      "elapsed_sec": 18.727357300012955,
+      "elapsed_sec": 19.288049800001318,
       "stop_reason": "step_schedule_completed"
     },
     {
@@ -220,7 +220,7 @@
           "before_distance": 0.6284061026013116,
           "after_distance": 0.5635651223616654,
           "improvement": 0.06484098023964613,
-          "elapsed_sec": 9.355908099998487
+          "elapsed_sec": 9.287759300001198
         },
         {
           "fraction": 0.04,
@@ -231,7 +231,7 @@
           "before_distance": 0.5635651223616654,
           "after_distance": 0.5313023497098258,
           "improvement": 0.03226277265183963,
-          "elapsed_sec": 9.178031600007671
+          "elapsed_sec": 9.080638100014767
         },
         {
           "fraction": 0.02,
@@ -242,7 +242,7 @@
           "before_distance": 0.5313023497098258,
           "after_distance": 0.5238280945629997,
           "improvement": 0.007474255146826092,
-          "elapsed_sec": 9.00674149999395
+          "elapsed_sec": 9.047283099993365
         }
       ],
       "after": {
@@ -299,7 +299,7 @@
       "solver_calls": 37,
       "cache_hits": 0,
       "skipped": 0,
-      "elapsed_sec": 28.371118499999284,
+      "elapsed_sec": 28.157190400001127,
       "stop_reason": "step_schedule_completed"
     },
     {
@@ -372,7 +372,7 @@
           "before_distance": 0.6177671528504585,
           "after_distance": 0.5026235742523442,
           "improvement": 0.1151435785981143,
-          "elapsed_sec": 11.89173980000487
+          "elapsed_sec": 12.026330099994084
         },
         {
           "fraction": 0.04,
@@ -383,7 +383,7 @@
           "before_distance": 0.5026235742523442,
           "after_distance": 0.48910725151786566,
           "improvement": 0.013516322734478503,
-          "elapsed_sec": 12.191388600011123
+          "elapsed_sec": 12.105692899989663
         },
         {
           "fraction": 0.02,
@@ -394,7 +394,7 @@
           "before_distance": 0.48910725151786566,
           "after_distance": 0.4817669176273879,
           "improvement": 0.007340333890477779,
-          "elapsed_sec": 12.332248899998376
+          "elapsed_sec": 12.752407600026345
         }
       ],
       "after": {
@@ -451,7 +451,7 @@
       "solver_calls": 49,
       "cache_hits": 0,
       "skipped": 0,
-      "elapsed_sec": 37.145899900002405,
+      "elapsed_sec": 37.61703619998298,
       "stop_reason": "step_schedule_completed"
     },
     {
@@ -525,7 +525,7 @@
           "before_distance": 0.5547171033206876,
           "after_distance": 0.45980726026173624,
           "improvement": 0.09490984305895134,
-          "elapsed_sec": 15.43553420000535
+          "elapsed_sec": 15.587880799983395
         },
         {
           "fraction": 0.04,
@@ -536,7 +536,7 @@
           "before_distance": 0.45980726026173624,
           "after_distance": 0.44090848215588224,
           "improvement": 0.018898778105853997,
-          "elapsed_sec": 15.368329599994468
+          "elapsed_sec": 15.455242800002452
         },
         {
           "fraction": 0.02,
@@ -547,7 +547,7 @@
           "before_distance": 0.44090848215588224,
           "after_distance": 0.43094967303183745,
           "improvement": 0.009958809124044787,
-          "elapsed_sec": 15.354034000003594
+          "elapsed_sec": 15.67217060000985
         }
       ],
       "after": {
@@ -604,7 +604,7 @@
       "solver_calls": 61,
       "cache_hits": 0,
       "skipped": 0,
-      "elapsed_sec": 46.899414800005616,
+      "elapsed_sec": 47.4628262000042,
       "stop_reason": "step_schedule_completed"
     }
   ]

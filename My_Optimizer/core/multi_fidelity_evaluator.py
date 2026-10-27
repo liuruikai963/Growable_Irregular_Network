@@ -69,6 +69,7 @@ class MultiFidelityResult:
     pin_accepted_list: List[float] = field(default_factory=list)
     freq_list: List[float] = field(default_factory=list)
     zh2_list: List[float] = field(default_factory=list)
+    zh2_valid_list: List[bool] = field(default_factory=list)
     
     # 物理反哺标志
     harmonic_trap_needed: bool = False
@@ -317,11 +318,12 @@ class MultiFidelityEvaluator:
 
         # 5 频点 2f0 谐波阻抗提取
         zh2_vals = []
+        zh2_valid = []
         for r in hb_point_results:
-            if r.success and r.z_drain_h2_ohm is not None:
-                zh2_vals.append(r.z_drain_h2_ohm)
-            else:
-                zh2_vals.append(50.0)
+            z2 = getattr(r, 'z_drain_h2_ohm', None) if r.success else None
+            is_valid = z2 is not None and math.isfinite(float(z2))
+            zh2_valid.append(is_valid)
+            zh2_vals.append(float(z2) if is_valid else 50.0)
 
         zh2_weighted = sum(w * z for w, z in zip(weights, zh2_vals))
 
@@ -361,7 +363,8 @@ class MultiFidelityEvaluator:
         for p,r in zip(target['trajectory'],hb_point_results):
             z=r.z_drain_f0_ohm
             load_distances.append(dict(freq_ghz=float(p['freq_ghz']),
-                distance=region_distance(z,p['region']) if z is not None else None))
+                distance=region_distance(z,p['region']) if z is not None else None,
+                z_actual=[float(z.real),float(z.imag)] if z is not None else None))
         metrics['load_region']=dict(reference_plane='device_drain',points=load_distances,
             max_distance=max((p['distance'] for p in load_distances if p['distance'] is not None),default=None))
         objective=hb_objective(metrics)
@@ -415,7 +418,8 @@ class MultiFidelityEvaluator:
             pin_selected_list=[r.selected_pin for r in hb_point_results],
             pin_accepted_list=[r.pin_accepted_w[0] for r in hb_point_results],
             freq_list=list(self.hb_freqs),
-            zh2_list=zh2_vals
+            zh2_list=zh2_vals,
+            zh2_valid_list=zh2_valid
         )
         final_res.hb_solver_calls=len(self.hb_freqs)
         final_res.hb_metrics=metrics

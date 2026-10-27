@@ -14,7 +14,7 @@ from board_geometry import draw_copper_polygons
 STYLE={'font.sans-serif':['Microsoft YaHei','SimHei','DejaVu Sans'],'axes.unicode_minus':False}
 
 
-def generate_stage4_plots(results_dir,source_summary=None,collect_sweep=False):
+def generate_stage4_plots(results_dir,source_summary=None,collect_sweep=False,frequency_count=None,result_band=None):
     """Use a completed attempt; a paused later attempt cannot supply missing curves."""
     folder=Path(results_dir).resolve()
     summary_path=Path(source_summary).resolve() if source_summary else folder/'em_filleted_summary.json'
@@ -38,7 +38,7 @@ def generate_stage4_plots(results_dir,source_summary=None,collect_sweep=False):
     source_hash=hashlib.sha256(summary_path.read_bytes()).hexdigest()
     sweep_path=folder/'em_power_sweep.json'
     if collect_sweep:
-        collect_stage4_power_sweep(folder,summary,source_hash,snp)
+        collect_stage4_power_sweep(folder,summary,source_hash,snp,frequency_count,result_band)
     sweep=json.loads(sweep_path.read_text(encoding='utf8'))
     if sweep['source_summary_sha256']!=source_hash:
         raise ValueError('功率扫描不属于本次完整阶段四结果')
@@ -54,7 +54,7 @@ def generate_stage4_plots(results_dir,source_summary=None,collect_sweep=False):
     return outputs
 
 
-def collect_stage4_power_sweep(folder,summary,source_hash,snp):
+def collect_stage4_power_sweep(folder,summary,source_hash,snp,frequency_count=None,result_band=None,frequency_list=None):
     """Supplementary 0..nominal Pin sweep; never replace fixed-drive acceptance."""
     import time
     import config
@@ -78,7 +78,22 @@ def collect_stage4_power_sweep(folder,summary,source_hash,snp):
         work_dir=str(folder/'power_sweep_runs'),pin_start=pin_start,pin_stop=config.PIN_DBM,
         pin_step=step,hb_order=summary['hb_order'],clean_temp=False)
     started=time.perf_counter();runs=[]
-    sweep=dict(source_summary_sha256=source_hash,hb_order=summary['hb_order'],freqs_ghz=summary['freqs_ghz'],
+    frequencies=summary['freqs_ghz']
+    if frequency_list is not None:
+        frequencies=list(map(float,frequency_list))
+        if (len(frequencies)<2 or any(not math.isfinite(f) for f in frequencies)
+                or any(b<=a for a,b in zip(frequencies,frequencies[1:]))
+                or min(frequencies)<min(summary['freqs_ghz']) or max(frequencies)>max(summary['freqs_ghz'])):
+            raise ValueError('补扫频点必须递增且位于已验证阶段四频段内')
+        if frequency_count is not None or result_band is not None:
+            raise ValueError('显式频点与等距扫描选项不能同时指定')
+    if frequency_count is not None:
+        if frequency_count<2: raise ValueError('结果评价至少需要两个频点')
+        lo,hi=result_band if result_band else (min(frequencies),max(frequencies))
+        if not min(frequencies)<=lo<hi<=max(frequencies):
+            raise ValueError('结果扫描频段必须位于已验证阶段四频段内')
+        frequencies=[round(lo+i*(hi-lo)/(frequency_count-1),9) for i in range(frequency_count)]
+    sweep=dict(source_summary_sha256=source_hash,hb_order=summary['hb_order'],freqs_ghz=frequencies,
         pin_dbm=[pin_start+i*step for i in range(count+1)],sparameter_sha256=summary['sparameter_sha256'],runs=runs,
         power_reference=summary.get('power_reference'),purpose='supplementary_power_sweep; fixed_drive_acceptance_unchanged')
     for f in sweep['freqs_ghz']:
@@ -94,8 +109,8 @@ def collect_stage4_power_sweep(folder,summary,source_hash,snp):
         for key,suffix in (('netlist','net'),('dataset','ds')):
             p=Path(sim.work_dir)/f'{run_id}.{suffix}'
             curves[key]=str(p);curves[key+'_sha256']=hashlib.sha256(p.read_bytes()).hexdigest()
-        anchor=next(p for p in summary['results'] if p['freq_ghz']==f)
-        curves['nominal_delta']=dict(pae_pp=result.pae_percent[-1]-anchor['pae'],pout_db=result.pout_dbm[-1]-anchor['pout'])
+        anchor=next((p for p in summary['results'] if abs(p['freq_ghz']-f)<1e-8),None)
+        curves['nominal_delta']=dict(pae_pp=result.pae_percent[-1]-anchor['pae'],pout_db=result.pout_dbm[-1]-anchor['pout']) if anchor else None
         runs.append(curves)
         print(f'[功率扫描] {f:.2f} GHz：{len(result.pin_dbm)}个真实HB点；标称驱动点差异 {curves["nominal_delta"]}',flush=True)
     sweep['elapsed_sec']=time.perf_counter()-started
@@ -123,7 +138,7 @@ def plot_stage4_power_sweep(sweep,out_png,out_pdf=None,source=None):
         ('pout','pdc',r'$P_{\mathrm{out}}$ (dBm)',r'$P_{\mathrm{dc}}$ (W)',r'(d) $P_{\mathrm{dc}}$ vs. $P_{\mathrm{out}}$')]
     with plt.rc_context({'font.family':'DejaVu Sans','font.size':12,'axes.titlesize':14,'axes.labelsize':13}):
         fig,axes=plt.subplots(2,2,figsize=(12.8,9.2))
-        colors=['#24547b','#159b8e','#de8d1a','#c74664','#7954b3'];markers=['o','s','^','D','v']
+        colors=list(plt.get_cmap('tab20').colors)[::2]+list(plt.get_cmap('tab20').colors)[1::2];markers=['o','s','^','D','v','P','X','<','>','h','*','p']
         for ax,(x,y,xlabel,ylabel,title) in zip(axes.flat,panels):
             for i,run in enumerate(runs):
                 ax.plot(run[x],run[y],color=colors[i%len(colors)],marker=markers[i%len(markers)],
@@ -131,14 +146,14 @@ def plot_stage4_power_sweep(sweep,out_png,out_pdf=None,source=None):
             ax.set(xlabel=xlabel,ylabel=ylabel,title=title);ax.grid(ls=':',alpha=.35);ax.margins(x=.035,y=.09)
             ax.tick_params(direction='in',top=True,right=True)
         handles,labels=axes[0,0].get_legend_handles_labels()
-        fig.legend(handles,labels,loc='upper center',bbox_to_anchor=(.5,.995),ncol=len(runs),frameon=False,fontsize=12)
+        fig.legend(handles,labels,loc='upper center',bbox_to_anchor=(.5,.995),ncol=min(5,len(runs)),frameon=False,fontsize=11)
         axes[1,0].set_xlim(pins[0],pins[-1])
-        fig.subplots_adjust(left=.09,right=.97,bottom=.12,top=.90,wspace=.30,hspace=.42)
+        fig.subplots_adjust(left=.09,right=.97,bottom=.12,top=.85 if len(runs)>10 else .90,wspace=.30,hspace=.42)
         fig.text(.5,.035,f'Output-network EM + input-network ADS / HB order {sweep["hb_order"]}; '
             f'available Pin = {pins[0]:g}–{pins[-1]:g} dBm\nPAE uses net accepted RF input power; lines connect solved HB samples.',ha='center',fontsize=10,color='#56616e')
         meta={'Source':str(source),'SourceSHA256':hashlib.sha256(Path(source).read_bytes()).hexdigest()} if source else {}
-        fig.savefig(out_png,dpi=300,metadata=meta)
-        if out_pdf: fig.savefig(out_pdf,metadata={'Title':'Stage 4 five-frequency power sweep','Subject':json.dumps(meta)})
+        fig.savefig(out_png,dpi=300,metadata=meta,bbox_inches='tight',pad_inches=.02)
+        if out_pdf: fig.savefig(out_pdf,metadata={'Title':'Stage 4 power sweep','Subject':json.dumps(meta)},bbox_inches='tight',pad_inches=.02)
         plt.close(fig)
 
 
@@ -177,5 +192,7 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--source-summary',type=Path,help='明确选择已完成的历史阶段四摘要')
     parser.add_argument('--collect-sweep',action='store_true',help='仅补跑ADS功率扫描，不调用HFSS')
+    parser.add_argument('--frequency-count',type=int,help='独立结果扫描频点数，不改变优化配置')
+    parser.add_argument('--result-band',type=float,nargs=2,help='结果补扫频段GHz，不改变优化配置')
     args=parser.parse_args()
-    generate_stage4_plots(Path(__file__).resolve().parents[1]/'results/04_em_filleted_validation',args.source_summary,args.collect_sweep)
+    generate_stage4_plots(Path(__file__).resolve().parents[1]/'results/04_em_filleted_validation',args.source_summary,args.collect_sweep,args.frequency_count,args.result_band)

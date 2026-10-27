@@ -401,7 +401,7 @@ def synthesize_srft_output_cascade(
 
 
 def refine_complete_network(graph, role, points, component_ids=None, max_evals=None,
-                            *, complete_sweep=False, report=None):
+                            *, complete_sweep=False, report=None, run_prefix=None):
     """校正完整电路；显式主干集合限制可调对象，不改变偏置加载或永久锁定。"""
     import hashlib
     import time
@@ -420,7 +420,7 @@ def refine_complete_network(graph, role, points, component_ids=None, max_evals=N
     freqs = config.target_freqs()
     sim = ADSSimulator(ads_root=config.ADS_ROOT, f_start_ghz=freqs[0], f_stop_ghz=freqs[-1],
         f_step_ghz=(freqs[-1]-freqs[0])/(len(freqs)-1), target_band=config.TARGET_BAND,
-        z_port1=50, z_port2=50, clean_temp=True)
+        z_port1=50, z_port2=50, clean_temp=False)
     sim.translator.bias_rf_short = True
     ids = list(component_ids) if component_ids is not None else list(graph.components)
     ids = [cid for cid in ids if graph.components[cid].comp_type == 'TL' and not graph.components[cid].is_locked]
@@ -430,6 +430,7 @@ def refine_complete_network(graph, role, points, component_ids=None, max_evals=N
     budget = max(max_evals or config.SYNTH_MAX_EVALS,
                  1 + sweep_cost * len(fractions) if complete_sweep else 1 + sweep_cost)
     evaluations = 0; solver_calls=0; cache_hits=0; skipped=0; cache={}
+    run_prefix = f'{run_prefix}_' if run_prefix else ''
     def cost(candidate):
         nonlocal evaluations,solver_calls,cache_hits,skipped
         key=tuple((cid,c.params['W'],c.params['L']) for cid,c in candidate.components.items() if c.comp_type=='TL')
@@ -448,12 +449,12 @@ def refine_complete_network(graph, role, points, component_ids=None, max_evals=N
         if role=='in':
             from network_contract import source_region_response
             response=source_region_response(candidate,points,
-                lambda model:sim.simulate(model,run_id=f'full_{role}_{evaluations}'))
+                lambda model:sim.simulate(model,run_id=f'{run_prefix}full_{role}_{evaluations}'))
             value=response['max_distance']
         else:
-            res=sim.simulate(candidate,run_id=f'full_{role}_{evaluations}')
+            res=sim.simulate(candidate,run_id=f'{run_prefix}full_{role}_{evaluations}')
             if not res.success:
-                raise RuntimeError(f'full_{role}_{evaluations}: ADS求解失败: {res.error_msg}')
+                raise RuntimeError(f'{run_prefix}full_{role}_{evaluations}: ADS求解失败: {res.error_msg}')
             values=[]
             for point in points:
                 f=float(point['freq_ghz']); idx=min(range(len(res.freqs_ghz)),key=lambda i:abs(res.freqs_ghz[i]-f))

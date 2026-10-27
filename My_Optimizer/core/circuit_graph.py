@@ -442,7 +442,20 @@ class CircuitGraph:
         return "\n".join(lines)
 
 
-def create_3port_skeleton() -> CircuitGraph:
+def initial_output_bias_params(freq_ghz: Optional[float] = None) -> Dict[str, float]:
+    """Return the existing quarter-guided-wavelength output bias seed dimensions."""
+    try:
+        import config
+        from microstrip import lambda_g_mm
+        import math
+        band = getattr(config, "TARGET_BAND", (3.2, 4.3))
+        f_center = float(freq_ghz) if freq_ghz is not None else math.sqrt(float(band[0]) * float(band[1]))
+        return {"W": 0.90, "L": round(lambda_g_mm(f_center, 0.90) * 0.250, 2)}
+    except Exception:
+        return {"W": 0.90, "L": 16.80}
+
+
+def create_3port_skeleton(include_bias: bool = True) -> CircuitGraph:
     """
     创建创新点二核心：Drain–RF–VDD 三端口最简初始一体化骨架
     遵循《算法纯粹自生长与拒斥人为干预铁律》:
@@ -457,7 +470,7 @@ def create_3port_skeleton() -> CircuitGraph:
         - C_Block: 隔直电容 (串联在 N_main_rf 与 N_rf_out 之间, 锁定)
         - C_Bypass: 射频旁路电容 (并联在 N_vdd_in 与 N_GND 之间, 锁定)
         - TL_main: 单根最简主 RF 微带线 (连接 N_drain_net 与 N_main_rf, 供算法自主裂变)
-        - TL_bias: 偏置高阻微带线 (连接 N_drain_net 与 N_vdd_in)
+        - TL_bias: 可选偏置高阻微带线；阶段一使用 include_bias=False，由启动偏置算子接入
     """
     g = CircuitGraph("3Port_Drain_RF_VDD_Skeleton")
 
@@ -481,25 +494,23 @@ def create_3port_skeleton() -> CircuitGraph:
         f_center = math.sqrt(float(band[0]) * float(band[1]))
         # 主干单根初始骨架: 设定为约 35° 电长度 (~0.10 λg)
         l_main = round(lambda_g_mm(f_center, 4.02) * 0.100, 2)
-        # 偏置初值: 严格定锚基波中心频点四分之一波长 (~0.250 λg, 90° 电长度，保证物理射频开路)
-        l_bias = round(lambda_g_mm(f_center, 0.90) * 0.250, 2)
     except Exception:
         cap_pn = "GRM1555C1H150GA01"
         c_block_val = 15.0
         c_bypass_val = 15.0
         l_main = 4.20
-        l_bias = 16.80
 
     c_block = ComponentNode(node_id="C_Block", comp_type="C", params={"C": c_block_val, "part_number": cap_pn, "package": "0402"}, is_locked=True)
     c_bypass = ComponentNode(node_id="C_Bypass", comp_type="C", params={"C": c_bypass_val, "part_number": cap_pn, "package": "0402"}, is_locked=True)
     g.add_component(c_block)
     g.add_component(c_bypass)
 
-    # 3. 最简单主干与偏置微带 (遵照铁律从最简单主干自主生长，波长根据中心频点自适应缩放)
+    # 3. 单主干种子；偏置线可由阶段一启动算子随后接入
     tl_main = ComponentNode(node_id="TL_main", comp_type="TL", params={"W": 4.02, "L": l_main})
-    tl_bias = ComponentNode(node_id="TL_bias", comp_type="TL", params={"W": 0.90, "L": l_bias})
     g.add_component(tl_main)
-    g.add_component(tl_bias)
+    if include_bias:
+        g.add_component(ComponentNode(node_id="TL_bias", comp_type="TL",
+                                      params=initial_output_bias_params()))
 
     # 4. 网络连接点
     n_drain_net = NetNode("N_drain_net")
@@ -516,14 +527,16 @@ def create_3port_skeleton() -> CircuitGraph:
     # 5. 拓扑连线
     g.connect("P_Drain", "N_drain_net")
     g.connect("TL_main", "N_drain_net")
-    g.connect("TL_bias", "N_drain_net")
+    if include_bias:
+        g.connect("TL_bias", "N_drain_net")
 
     g.connect("TL_main", "N_main_rf")
     g.connect("C_Block", "N_main_rf")
     g.connect("C_Block", "N_rf_out")
     g.connect("P_RF_Out", "N_rf_out")
 
-    g.connect("TL_bias", "N_vdd_in")
+    if include_bias:
+        g.connect("TL_bias", "N_vdd_in")
     g.connect("P_VDD", "N_vdd_in")
     g.connect("C_Bypass", "N_vdd_in")
     g.connect("C_Bypass", "N_GND")
@@ -535,11 +548,11 @@ def create_3port_skeleton() -> CircuitGraph:
     return g
 
 
-def create_3port_input_skeleton() -> CircuitGraph:
+def create_3port_input_skeleton(include_bias: bool = True) -> CircuitGraph:
     """
     版本二十一: 输入匹配网络三端口自生长初始骨架 (Source–Gate–Vgs)
     严格遵循《算法纯粹自生长与拒斥人为干预铁律》:
-    初始骨架严格由最简 1 根单主干 + 1 根单偏置线起步 (2 根微带)，绝不预制多节阶梯阻抗变换器！
+    初始匹配骨架为最简单主干；include_bias=False时，偏置由启动算子完整构建。
     
     外围定桩 (严格对标导师工程 EFJ3 黄金实战参数 · 修改点 #37 物料归一化 · 破局点二低热损稳定网络):
       - C_Block_In = 15.0 pF (村田 GRM1555C1H150GA01 0402)
@@ -548,7 +561,7 @@ def create_3port_input_skeleton() -> CircuitGraph:
       
     核心自生长微带:
       - TL_main: 1 根单主干微带 (连接 net_src_rf 与 net_tee11, 供算法逐步顺延阶梯生长)
-      - TL_bias: 1 根偏置微带 (连接 net_tee11 与 net_P_VGS, 供算法深化为双阶低通扼流)
+      - TL_bias: 可选兼容项；主流程从空偏置接口调用一次阶梯偏置启动算子
     """
     g = CircuitGraph("3Port_Source_Gate_VGS_Skeleton")
 
@@ -595,9 +608,10 @@ def create_3port_input_skeleton() -> CircuitGraph:
 
     # 3. 初始自生长微带 (严格 2 根微带起步, 拒斥预制阶梯初值)
     tl_main = ComponentNode(node_id="TL_main", comp_type="TL", params={"W": 1.66, "L": l_main_in})
-    tl_bias = ComponentNode(node_id="TL_bias", comp_type="TL", params={"W": 0.60, "L": l_bias_in})
     g.add_component(tl_main)
-    g.add_component(tl_bias)
+    if include_bias:
+        g.add_component(ComponentNode(node_id="TL_bias", comp_type="TL",
+                                      params={"W": 0.60, "L": l_bias_in}))
 
     # 4. 网络连接节点
     net_src = NetNode("net_P_Source")
@@ -620,9 +634,10 @@ def create_3port_input_skeleton() -> CircuitGraph:
     g.connect("TL_main", "net_src_rf")
     g.connect("TL_main", "net_tee11")
 
-    # 偏置微带 TL_bias: net_tee11 -> net_P_VGS
-    g.connect("TL_bias", "net_tee11")
-    g.connect("TL_bias", "net_P_VGS")
+    # Optional legacy single-line bias; the production stage seeds this through its ladder operator.
+    if include_bias:
+        g.connect("TL_bias", "net_tee11")
+        g.connect("TL_bias", "net_P_VGS")
 
     # 偏置口与旁路电容: net_P_VGS -> P_VGS & C_Bypass -> 地
     g.connect("P_VGS", "net_P_VGS")

@@ -249,6 +249,12 @@ h4.ieee-h3 {
     max-height: 48mm;
 }
 
+.fig-wide img[src*="Growth_Scope_Lifecycle"] {
+    width: 96%;
+    height: auto;
+    max-height: 110mm;
+}
+
 .fig-wide img[src*="Decision_Flowchart"] {
     width: 82%;
     height: auto;
@@ -698,6 +704,7 @@ def parse_markdown_to_ieee_html(md_path: str, lang: str = 'zh') -> str:
     first_p_of_intro = False  # 严格锁定：只有 Section I 的第一段才允许 Drop Cap
 
     wide_figures = [
+        'Fig01_Growth_Scope_Lifecycle.png',
         'Fig01_Lifecycle_Dual_Domain.png',
         'Fig02_Skeleton_Growth_Decision_Flowchart.png',
         'Fig03_Lifecycle_Dual_Domain.png',

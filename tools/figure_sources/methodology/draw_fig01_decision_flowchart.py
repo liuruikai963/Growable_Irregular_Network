@@ -47,7 +47,7 @@ C_STAGE4_HDR = '#9F1239'     # 阶段 4 标题色
 
 def draw_skeleton_growth_decision_flowchart():
     # 尺寸设定为标准 IEEE Transactions 跨双栏规格：宽 7.1 英寸，高 2.2 英寸
-    fig, ax = plt.subplots(figsize=(7.1, 2.25), dpi=300)
+    fig, ax = plt.subplots(figsize=(9.0, 2.9), dpi=300)
     fig.subplots_adjust(left=0.015, right=0.985, top=0.96, bottom=0.04)
 
     ax.set_xlim(0, 10.0)
@@ -79,7 +79,7 @@ def draw_skeleton_growth_decision_flowchart():
                                         boxstyle="round,pad=0.02,rounding_size=0.08",
                                         facecolor=C_STAGE1_BG, edgecolor=C_STAGE1_BORDER, lw=1.2, zorder=1))
     # 阶段顶部徽标
-    ax.text(x_s1 + w_s1/2, y_card_top - 0.22, "1. 实时状态感知",
+    ax.text(x_s1 + w_s1/2, y_card_top - 0.22, "1. 网络状态与启动",
             fontsize=8.2, fontweight='bold', color=C_STAGE1_HDR, ha='center', va='center', zorder=3)
 
     # 子模块 1-A: 漏极输出网络
@@ -89,7 +89,7 @@ def draw_skeleton_growth_decision_flowchart():
                                         boxstyle="round,pad=0.01,rounding_size=0.06",
                                         facecolor='#FFFFFF', edgecolor='#94A3B8', lw=1.0, zorder=2))
     ax.text(x_s1 + w_s1/2, y_m1a + 0.52, "漏极输出网络", fontsize=7.2, fontweight='bold', color=C_TEXT_MAIN, ha='center', va='center', zorder=4)
-    ax.text(x_s1 + w_s1/2, y_m1a + 0.24, "Drain OMN", fontsize=6.0, color=C_TEXT_MUTED, ha='center', va='center', zorder=4)
+    ax.text(x_s1 + w_s1/2, y_m1a + 0.24, "单主干起点 · Drain OMN", fontsize=6.0, color=C_TEXT_MUTED, ha='center', va='center', zorder=4)
 
     # 子模块 1-B: 栅极输入网络
     y_m1b = 0.78
@@ -97,7 +97,7 @@ def draw_skeleton_growth_decision_flowchart():
                                         boxstyle="round,pad=0.01,rounding_size=0.06",
                                         facecolor='#FFFFFF', edgecolor='#94A3B8', lw=1.0, zorder=2))
     ax.text(x_s1 + w_s1/2, y_m1b + 0.52, "栅极输入网络", fontsize=7.2, fontweight='bold', color=C_TEXT_MAIN, ha='center', va='center', zorder=4)
-    ax.text(x_s1 + w_s1/2, y_m1b + 0.24, "Gate IMN", fontsize=6.0, color=C_TEXT_MUTED, ha='center', va='center', zorder=4)
+    ax.text(x_s1 + w_s1/2, y_m1b + 0.24, "单主干起点 · Gate IMN", fontsize=6.0, color=C_TEXT_MUTED, ha='center', va='center', zorder=4)
 
     # =========================================================================
     # 阶段 2：目标牵引 (Target Pull Trajectory)
@@ -112,15 +112,15 @@ def draw_skeleton_growth_decision_flowchart():
     ax.add_patch(patches.FancyBboxPatch((x_s2 + 0.12, y_m1a), w_s2 - 0.24, h_m1,
                                         boxstyle="round,pad=0.01,rounding_size=0.06",
                                         facecolor='#FFFFFF', edgecolor='#38BDF8', lw=1.0, zorder=2))
-    ax.text(x_s2 + w_s2/2, y_m1a + 0.54, "漏极阻抗牵引", fontsize=7.2, fontweight='bold', color='#0284C7', ha='center', va='center', zorder=4)
-    ax.text(x_s2 + w_s2/2, y_m1a + 0.24, r'$Z_{\mathrm{opt}}(f) \in \mathbb{C}^5$', fontsize=6.6, color=C_TEXT_MAIN, ha='center', va='center', zorder=4)
+    ax.text(x_s2 + w_s2/2, y_m1a + 0.54, "Load-pull 目标区域", fontsize=7.2, fontweight='bold', color='#0284C7', ha='center', va='center', zorder=4)
+    ax.text(x_s2 + w_s2/2, y_m1a + 0.24, r'$Z_L(f_i)\in\mathcal{R}_L(f_i)$', fontsize=6.6, color=C_TEXT_MAIN, ha='center', va='center', zorder=4)
 
     # 子模块 2-B: 栅极目标牵引
     ax.add_patch(patches.FancyBboxPatch((x_s2 + 0.12, y_m1b), w_s2 - 0.24, h_m1,
                                         boxstyle="round,pad=0.01,rounding_size=0.06",
                                         facecolor='#FFFFFF', edgecolor='#38BDF8', lw=1.0, zorder=2))
-    ax.text(x_s2 + w_s2/2, y_m1b + 0.54, "栅极复共轭匹配", fontsize=7.2, fontweight='bold', color='#0284C7', ha='center', va='center', zorder=4)
-    ax.text(x_s2 + w_s2/2, y_m1b + 0.24, r'$\Gamma_{\mathrm{match}}(f) \in \mathbb{C}^5$', fontsize=6.6, color=C_TEXT_MAIN, ha='center', va='center', zorder=4)
+    ax.text(x_s2 + w_s2/2, y_m1b + 0.54, "Source-pull 目标区域", fontsize=7.2, fontweight='bold', color='#0284C7', ha='center', va='center', zorder=4)
+    ax.text(x_s2 + w_s2/2, y_m1b + 0.24, r'$Z_S(f_i)\in\mathcal{R}_S(f_i)$', fontsize=6.6, color=C_TEXT_MAIN, ha='center', va='center', zorder=4)
 
     # 阶段 1 -> 阶段 2 导向箭头 (水平平行)
     ax.annotate('', xy=(x_s2, y_m1a + h_m1/2), xytext=(x_s1 + w_s1, y_m1a + h_m1/2),
@@ -146,22 +146,22 @@ def draw_skeleton_growth_decision_flowchart():
     ax.add_patch(patches.FancyBboxPatch((x_s3 + 0.12, y_m3a), w_s3 - 0.24, h_m3,
                                         boxstyle="round,pad=0.01,rounding_size=0.05",
                                         facecolor='#FFFFFF', edgecolor='#F59E0B', lw=1.0, zorder=2))
-    ax.text(x_s3 + 0.22, y_m3a + h_m3/2, r'$\Delta\epsilon_{\mathrm{dc}} > 0$', fontsize=6.8, fontweight='bold', color='#B45309', va='center', zorder=4)
-    ax.text(x_s3 + w_s3 - 0.20, y_m3a + h_m3/2, "偏置缺失", fontsize=6.6, color=C_TEXT_MAIN, ha='right', va='center', zorder=4)
+    ax.text(x_s3 + w_s3/2, y_m3a + .36, "偏置算子启动与隔离判定", fontsize=6.3, fontweight="bold", color=C_STAGE3_HDR, ha="center", va="center", zorder=4)
+    ax.text(x_s3 + w_s3/2, y_m3a + .14, "", fontsize=5.4, color=C_TEXT_MUTED, ha="center", va="center", zorder=4)
 
     # 判据 2：谐波超标
     ax.add_patch(patches.FancyBboxPatch((x_s3 + 0.12, y_m3b), w_s3 - 0.24, h_m3,
                                         boxstyle="round,pad=0.01,rounding_size=0.05",
                                         facecolor='#FFFFFF', edgecolor='#F59E0B', lw=1.0, zorder=2))
-    ax.text(x_s3 + 0.22, y_m3b + h_m3/2, r'$\Delta\epsilon_{\mathrm{harm}} > \epsilon_{\mathrm{h}}$', fontsize=6.8, fontweight='bold', color='#B45309', va='center', zorder=4)
-    ax.text(x_s3 + w_s3 - 0.20, y_m3b + h_m3/2, "谐波超标", fontsize=6.6, color=C_TEXT_MAIN, ha='right', va='center', zorder=4)
+    ax.text(x_s3 + w_s3/2, y_m3b + .36, "输出：谐波 / 负载区域缺口", fontsize=6.3, fontweight="bold", color=C_STAGE3_HDR, ha="center", va="center", zorder=4)
+    ax.text(x_s3 + w_s3/2, y_m3b + .14, "结合结构状态与剩余预算", fontsize=5.4, color=C_TEXT_MUTED, ha="center", va="center", zorder=4)
 
     # 判据 3：基波失配
     ax.add_patch(patches.FancyBboxPatch((x_s3 + 0.12, y_m3c), w_s3 - 0.24, h_m3,
                                         boxstyle="round,pad=0.01,rounding_size=0.05",
                                         facecolor='#FFFFFF', edgecolor='#F59E0B', lw=1.0, zorder=2))
-    ax.text(x_s3 + 0.22, y_m3c + h_m3/2, r'$\Delta\epsilon_{\mathrm{match}} > \epsilon_{\mathrm{m}}$', fontsize=6.8, fontweight='bold', color='#B45309', va='center', zorder=4)
-    ax.text(x_s3 + w_s3 - 0.20, y_m3c + h_m3/2, "基波失配", fontsize=6.6, color=C_TEXT_MAIN, ha='right', va='center', zorder=4)
+    ax.text(x_s3 + w_s3/2, y_m3c + .36, "输入：先校正，再判源区域", fontsize=6.3, fontweight="bold", color=C_STAGE3_HDR, ha="center", va="center", zorder=4)
+    ax.text(x_s3 + w_s3/2, y_m3c + .14, "区域偏差驱动主干延伸", fontsize=5.4, color=C_TEXT_MUTED, ha="center", va="center", zorder=4)
 
     # 阶段 2 -> 阶段 3 汇聚导向箭头
     ax.annotate('', xy=(x_s3, 1.70), xytext=(x_s2 + w_s2, 1.70),
@@ -180,22 +180,22 @@ def draw_skeleton_growth_decision_flowchart():
     ax.add_patch(patches.FancyBboxPatch((x_s4 + 0.12, y_m3a), w_s4 - 0.24, h_m3,
                                         boxstyle="round,pad=0.01,rounding_size=0.05",
                                         facecolor='#FFFFFF', edgecolor='#E11D48', lw=1.0, zorder=2))
-    ax.text(x_s4 + w_s4/2, y_m3a + 0.35, "偏置低通扼流算法", fontsize=6.8, fontweight='bold', color='#BE123C', ha='center', va='center', zorder=4)
-    ax.text(x_s4 + w_s4/2, y_m3a + 0.15, "高阻线 + 滤波电容", fontsize=5.6, color=C_TEXT_MUTED, ha='center', va='center', zorder=4)
+    ax.text(x_s4 + w_s4/2, y_m3a + 0.35, "物理导向偏置生长算子", fontsize=6.8, fontweight='bold', color='#BE123C', ha='center', va='center', zorder=4)
+    ax.text(x_s4 + w_s4/2, y_m3a + 0.15, "频段驱动尺寸生成 · 带内隔离校验", fontsize=5.6, color=C_TEXT_MUTED, ha='center', va='center', zorder=4)
 
     # 算法 2：谐波短路支节
     ax.add_patch(patches.FancyBboxPatch((x_s4 + 0.12, y_m3b), w_s4 - 0.24, h_m3,
                                         boxstyle="round,pad=0.01,rounding_size=0.05",
                                         facecolor='#FFFFFF', edgecolor='#E11D48', lw=1.0, zorder=2))
-    ax.text(x_s4 + w_s4/2, y_m3b + 0.35, "谐波短路支节算法", fontsize=6.8, fontweight='bold', color='#BE123C', ha='center', va='center', zorder=4)
-    ax.text(x_s4 + w_s4/2, y_m3b + 0.15, "黄金解耦面并联反解", fontsize=5.6, color=C_TEXT_MUTED, ha='center', va='center', zorder=4)
+    ax.text(x_s4 + w_s4/2, y_m3b + 0.35, "输出：偏移 / 支节 / 主干", fontsize=6.8, fontweight='bold', color='#BE123C', ha='center', va='center', zorder=4)
+    ax.text(x_s4 + w_s4/2, y_m3b + 0.15, "开路阶梯支节 · 多频综合", fontsize=5.6, color=C_TEXT_MUTED, ha='center', va='center', zorder=4)
 
     # 算法 3：主干前向顺延
     ax.add_patch(patches.FancyBboxPatch((x_s4 + 0.12, y_m3c), w_s4 - 0.24, h_m3,
                                         boxstyle="round,pad=0.01,rounding_size=0.05",
                                         facecolor='#FFFFFF', edgecolor='#E11D48', lw=1.0, zorder=2))
-    ax.text(x_s4 + w_s4/2, y_m3c + 0.35, "主干前向顺延算法", fontsize=6.8, fontweight='bold', color='#BE123C', ha='center', va='center', zorder=4)
-    ax.text(x_s4 + w_s4/2, y_m3c + 0.15, "等 Q 阶梯阻抗闭合", fontsize=5.6, color=C_TEXT_MUTED, ha='center', va='center', zorder=4)
+    ax.text(x_s4 + w_s4/2, y_m3c + 0.35, "输入：校正 + 主干综合", fontsize=6.8, fontweight='bold', color='#BE123C', ha='center', va='center', zorder=4)
+    ax.text(x_s4 + w_s4/2, y_m3c + 0.15, "偏置校正 → 全网校正 → 顺延", fontsize=5.6, color=C_TEXT_MUTED, ha='center', va='center', zorder=4)
 
     # 阶段 3 -> 阶段 4 严格平行的三对分支箭头
     ax.annotate('', xy=(x_s4, y_m3a + h_m3/2), xytext=(x_s3 + w_s3, y_m3a + h_m3/2),
@@ -219,7 +219,7 @@ def draw_skeleton_growth_decision_flowchart():
                 arrowprops=dict(arrowstyle='-|> ,head_width=0.20,head_length=0.30', color=C_ARROW_LOOP, lw=1.3, ls='--'))
 
     # 回环注释文字（极简居中）
-    ax.text(5.0, y_loop + 0.12, "大信号 HB 仿真代际反馈 (HB Feedback Loop)",
+    ax.text(5.0, y_loop + 0.12, "ADS/HB 评价与择优反馈 · 末端全网 W/L 微调",
             fontsize=6.2, color=C_TEXT_MUTED, ha='center', va='bottom', zorder=4)
 
     # 保存文件

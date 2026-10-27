@@ -178,7 +178,16 @@ def _license_failure_signature():
     return FAILURE_PATH.read_bytes() if FAILURE_PATH.is_file() else None
 
 
-def _failure_state(previous, error=None):
+def _failure_state(previous, error=None, log_path=None):
+    if error is not None and 'BIAS_ISOLATION_FAIL:' in str(error):
+        return 'FAILED_BIAS_ISOLATION'
+    if log_path:
+        try:
+            from pathlib import Path
+            if 'BIAS_ISOLATION_FAIL:' in Path(log_path).read_text(encoding='utf-8', errors='replace'):
+                return 'FAILED_BIAS_ISOLATION'
+        except OSError:
+            pass
     from license_manager import ADSLicenseError
     if isinstance(error, ADSLicenseError):
         return "PAUSED_PRECHECK" if error.kind == "precheck" else "PAUSED_LICENSE"
@@ -225,18 +234,24 @@ def _run_script(stage: dict, extra_args: list):
     except Exception as exc:
         with open(log_path, "a", encoding="utf8") as log:
             log.write(traceback.format_exc())
-        _write_status(_failure_state(previous, exc), stage["n"], f"{exc}; log={log_path}")
+        failure_state=_failure_state(previous, exc)
+        _write_status(failure_state, stage["n"], f"{exc}; log={log_path}")
         failed=json.loads(summary_path.read_text(encoding='utf8'))
-        failed.update(state=_failure_state(previous,exc),execution_complete=False,solver_valid=False,error=str(exc))
+        failed.update(state=failure_state,execution_complete=False,solver_valid=False,error=str(exc))
         atomic_write_json(str(summary_path),failed)
-        print(f"[PAUSED] 阶段{stage['n']}调用异常，诊断: {log_path}", flush=True)
+        prefix='FAILED' if failure_state.startswith('FAILED') else 'PAUSED'
+        print(f"[{prefix}] 阶段{stage['n']}调用异常，诊断: {log_path}", flush=True)
         raise
     if rc != 0:
-        _write_status(_failure_state(previous),stage["n"],f"exit={rc}; log={log_path}")
+        failure_state=_failure_state(previous,log_path=log_path)
+        _write_status(failure_state,stage["n"],f"exit={rc}; log={log_path}")
         failed=json.loads(summary_path.read_text(encoding='utf8'))
-        failed.update(state=_failure_state(previous),execution_complete=False,solver_valid=False,process_exit=rc,log=str(log_path))
+        failed.update(state=failure_state,execution_complete=False,solver_valid=False,process_exit=rc,log=str(log_path))
+        if failure_state=='FAILED_BIAS_ISOLATION':
+            failed['error']='BIAS_ISOLATION_FAIL'
         atomic_write_json(str(summary_path),failed)
-        print(f"[PAUSED] 阶段{stage['n']}退出码 {rc}，停止后续阶段；诊断: {log_path}", flush=True)
+        prefix='FAILED' if failure_state.startswith('FAILED') else 'PAUSED'
+        print(f"[{prefix}] 阶段{stage['n']}退出码 {rc}，停止后续阶段；诊断: {log_path}", flush=True)
         sys.exit(rc)
     if not stage['done']():
         _write_status('PAUSED',stage['n'],'子进程结束但结果契约不完整；'+str(summary_path))

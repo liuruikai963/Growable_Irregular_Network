@@ -23,10 +23,7 @@ from multi_fidelity_evaluator import MultiFidelityEvaluator, MultiFidelityResult
 from lamarckian_tuner import lamarckian_refine
 from network_contract import hb_objective, hb_better, evaluation_record
 from physics_guided_operators import (
-    op_grow_bias_lowpass_section,
-    op_grow_decoupled_forward_q_contour,
     op_grow_forward_q_contour,
-    op_mount_stepped_harmonic_stub,
     grow_bias_choke,
     grow_trunk_step,
     mount_harmonic_stub,
@@ -149,15 +146,144 @@ def _count_trunk_tls(graph: CircuitGraph) -> int:
 
 
 
-# ============================================================
-# 势能场驱动的二部电路图自适应重写引擎 (GraphGrowthEngine)
-# 严格遵循六大顶层抽象准则与马尾辫工程哲学:
-# 1. 动宾短语学术规范: grow_bias_choke, grow_trunk_step, mount_harmonic_stub, lamarckian_refine
-# 2. 势能极小化循环: while potential > TOL and iter < MAX_ITER
-# 3. 底层微波物理 100% 保真，零多余抽象
-# ============================================================
+GROWTH_ACTIONS = ('branch', 'trunk')
+
+
+def _output_physical_residuals(cand, load_trajectory, grid_step_ohm):
+    from physical_growth_dispatch import normalized_region_deficit
+    metrics = cand.result.hb_metrics
+    sp_result = getattr(cand.result, 'sp_result', None)
+    s31_max_db = None
+    if sp_result is not None and getattr(sp_result, 'success', False):
+        frequencies = list(getattr(sp_result, 'freqs_ghz', ()) or ())
+        samples = list(getattr(sp_result, 's31_db', ()) or ())
+        f_min, f_max = map(float, config.TARGET_BAND)
+        try:
+            pairs = [(float(f), float(v)) for f, v in zip(frequencies, samples)]
+        except (TypeError, ValueError):
+            pairs = []
+        if len(frequencies) == len(samples) and all(
+                math.isfinite(f) and math.isfinite(v) for f, v in pairs):
+            in_band = [(f, v) for f, v in pairs if f_min - 1e-4 <= f <= f_max + 1e-4]
+            if (len(in_band) >= 2 and abs(in_band[0][0] - f_min) <= 1e-4
+                    and abs(in_band[-1][0] - f_max) <= 1e-4):
+                s31_max_db = max(v for _, v in in_band)
+    if s31_max_db is None:
+        s31_max_db = metrics.get('isolation', {}).get('out')
+    try:
+        s31_max_db = float(s31_max_db)
+    except (TypeError, ValueError):
+        s31_max_db = math.nan
+    if not math.isfinite(s31_max_db):
+        raise ValueError('阶段一偏置判决缺少有效的带内最差S31，不能判定偏置是否需要生长')
+    s31_limit_db = float(config.IN_S31_ISOLATION_MIN_DB)
+    # S31[dB] is a power-wave transfer metric: this ratio compares worst-band
+    # RF leakage against the configured isolation budget without changing it.
+    leakage_budget_ratio = 10.0 ** ((s31_max_db - s31_limit_db) / 10.0)
+    bias_leakage_excess = max(0.0, leakage_budget_ratio - 1.0)
+
+    frequencies = list(getattr(cand.result, 'freq_list', ()) or ())
+    z2_values = list(getattr(cand.result, 'zh2_list', ()) or ())
+    z2_valid = list(getattr(cand.result, 'zh2_valid_list', ()) or ())
+    out_of_band = [i for i, f in enumerate(frequencies)
+                   if 2.0 * float(f) > float(config.TARGET_BAND[1])]
+    if (out_of_band and len(z2_values) == len(frequencies) and
+            len(z2_valid) == len(frequencies) and all(z2_valid[i] for i in out_of_band)):
+        h2_max = max(float(z2_values[i]) for i in out_of_band)
+        h2_deficit = max(0.0, h2_max / float(config.TARGET_H2_MAX_OHM) - 1.0)
+    else:
+        h2_max = h2_deficit = None
+
+    load_response = metrics.get('load_region', {}).get('points', [])
+    match = normalized_region_deficit(load_response, load_trajectory, grid_step_ohm)
+    return dict(delta_bias_leakage_ratio=bias_leakage_excess,
+                bias_leakage_budget_ratio=leakage_budget_ratio,
+                isolation_max_s31_db=s31_max_db,
+                isolation_limit_s31_db=s31_limit_db,
+                delta_harmonic_ratio=h2_deficit,
+                h2_max_observed_ohm=h2_max,
+                h2_reference='engineering_limit_only; no measured harmonic load-pull',
+                delta_load_region_gamma=match['max_normalized_excess'],
+                load_region=match)
+
+
+def output_growth_decision(cand, attempted_sections=(), attempted_actions=(),
+                           load_trajectory=None, grid_step_ohm=None):
+    """Choose existing output operators from measured physical deficits.
+
+    The residual vector selects operator eligibility/order; existing operators
+    retain their original geometry/SRFT equations and HB still ranks candidates.
+    """
+    graph = cand.graph
+    if any(c.comp_type == 'TL' and len(graph.comp_to_nets[cid]) != 2
+           for cid,c in graph.components.items()):
+        raise ValueError('生长判决拒绝微带端点不完整的图')
+    valid, reason, _ = graph.check_topological_invariants()
+    if not valid:
+        raise ValueError(f'生长判决拒绝无效图: {reason}')
+    dc_path = graph.get_dc_path_components()
+    bias = [cid for cid in dc_path if graph.components[cid].comp_type == 'TL'
+            and any(k in cid.lower() for k in ('bias', 'vdd', 'choke'))]
+    b = int(bool(bias))
+    mount = 'N_decouple_stub_mount'
+    trunk_at_mount = [cid for cid in graph.net_to_comps.get(mount, [])
+                      if graph.components[cid].comp_type == 'TL'
+                      and not any(k in cid.lower() for k in ('bias','sis','stub','trap','harm'))]
+    o = int(len(trunk_at_mount) == 2)
+    roots = [cid for cid in graph.components if 'sis_root' in cid.lower()]
+    pads = [cid for cid in graph.components if 'sis_pad' in cid.lower()]
+    h = int(bool(roots or pads))
+    if h:
+        if len(roots) != 1 or len(pads) != 1:
+            raise ValueError('阶梯开路支路不完整，禁止重复挂载或继续主干生长')
+        root_nets = set(graph.comp_to_nets[roots[0]])
+        pad_nets = set(graph.comp_to_nets[pads[0]])
+        ends = pad_nets - root_nets
+        if (mount not in root_nets or len(root_nets & pad_nets) != 1 or len(ends) != 1
+                or len(graph.net_to_comps[next(iter(ends))]) != 1):
+            raise ValueError('阶梯支路接点或开路端不符合构建契约')
+    if h and not o:
+        raise ValueError('谐波支路缺少解耦偏移节点，禁止继续生长')
+    # b records the mandatory seed bias line; S31 remains a diagnostic/HB tie-breaker,
+    # while subsequent dispatch is limited to branch and trunk construction.
+    activation = [b, o, h]
+    if load_trajectory is None:
+        from target_guard import ensure_target
+        load_trajectory = ensure_target(verbose=False)
+    if grid_step_ohm is None:
+        grid_step_ohm = config.PULL_FINE_STEP_OHM
+    residuals = _output_physical_residuals(cand, load_trajectory, grid_step_ohm)
+    n = _count_trunk_tls(graph)
+    next_n = next((k for k in range(n+1, config.MAX_TRUNK_SECTIONS+1)
+                   if k not in attempted_sections), None)
+    harmonic_needed = residuals['delta_harmonic_ratio'] is not None and residuals['delta_harmonic_ratio'] > 0
+    match_needed = residuals['delta_load_region_gamma'] > 0
+    offset_eligible = (harmonic_needed and not o and n == 1 and mount not in graph.nets
+                       and 'offset' not in attempted_actions)
+    stub_eligible = (harmonic_needed and bool(o) and not h and 'stub' not in attempted_actions)
+    branch_operator = 'offset' if offset_eligible else 'stub' if stub_eligible else None
+    eligible = [int(branch_operator is not None), int(match_needed and next_n is not None)]
+    action = next((name for name, enabled in zip(GROWTH_ACTIONS, eligible) if enabled), None)
+    if action:
+        stop_reason = None
+    elif match_needed and next_n is None:
+        stop_reason = 'mainline_match_search_budget_exhausted'
+    elif harmonic_needed and branch_operator is None:
+        stop_reason = 'harmonic_deficit_without_eligible_structure'
+    elif residuals['delta_bias_leakage_ratio'] > 0:
+        stop_reason = 'bias_isolation_excess_after_mandatory_seed'
+    elif residuals['delta_harmonic_ratio'] is None:
+        stop_reason = 'no_measured_out_of_band_harmonic_response'
+    else:
+        stop_reason = 'measured_physical_residuals_satisfied'
+    return dict(action=action, construction_state=dict(b=b,o=o,h=h),
+                activation=activation, eligible=eligible, branch_operator=branch_operator,
+                next_trunk_sections=next_n,
+                residuals=residuals, stop_reason=stop_reason)
+
+
 class GraphGrowthEngine:
-    """微波物理势能场驱动的二部电路图自适应重写引擎 (Layer I: Output Graph Synthesis)"""
+    """图状态激活算子，物理公式生成尺寸，真实HB选择候选。"""
 
     def __init__(self, evaluator: MultiFidelityEvaluator, v_str: str, v_lbl: str, timestamp: str):
         self.evaluator = evaluator
@@ -166,114 +292,118 @@ class GraphGrowthEngine:
         self.timestamp = timestamp
         band = getattr(config, "TARGET_BAND", (1.8, 3.6))
         self.f_center = math.sqrt(band[0] * band[1])
-
-    def eval_potential(self, cand: OutputCandidate) -> float:
-        """微波物理特征残差势能范数评估 ||Φ(G)||"""
-        return cand.aggregate_loss
+        from target_guard import ensure_target
+        self.load_trajectory = ensure_target(verbose=False)
+        self.grid_step_ohm = float(config.PULL_FINE_STEP_OHM)
+        self.run_tag = ''.join(ch for ch in timestamp if ch.isdigit())
 
     def evolve(self) -> Tuple[OutputCandidate, List[OutputCandidate]]:
-        """执行势能驱动的自适应图重写循环"""
+        """按子图依赖激活生长算子，保留原主干搜索与末端HB预算。"""
         history: List[OutputCandidate] = []
 
         print("\n" + "=" * 84)
-        print("  >>> [Layer I: Output Graph Synthesis] 启动微波势能驱动二部电路图自适应重写引擎")
+        print("  >>> [Layer I: Output Graph Synthesis] 启动图状态判决与物理尺寸驱动生长引擎")
         print("=" * 84)
 
-        # 1. 初始脚手架 (Scaffold): 最简 1 根单主干物理骨架 (1 主干 + 1 偏置, 2 TL)
-        print("\n[Gen 0: Scaffold] 初始化无向二部图最简物理骨架...")
-        g0 = create_3port_skeleton()
-        cur_cand = OutputCandidate(g0, origin_action="极简初始物理骨架", lineage="Det_potential_growth")
-        cur_cand.evaluate(self.evaluator, run_id=f"{self.v_str}_s0", gen=0)
+        # 1. Single-trunk seed, then one-shot complete bias-ladder construction.
+        print("\n[Gen 0: Scaffold] 初始化单主干种子，并由偏置算子一次构建完整阶梯偏置...")
+        g0 = create_3port_skeleton(include_bias=False)
+        bias_ok, bias_message = grow_bias_choke(g0, generation=0, freq_ghz=self.f_center)
+        if not bias_ok:
+            raise RuntimeError(f'阶段一启动偏置算子失败: {bias_message}')
+        cur_cand = OutputCandidate(g0, origin_action="单主干种子+偏置算子启动接入", lineage="Det_potential_growth")
+        cur_cand.evaluate(self.evaluator, run_id=f"{self.v_str}_{self.run_tag}_s0", gen=0)
         history.append(cur_cand)
+        best_growth = cur_cand
+        s31_max = float(getattr(getattr(cur_cand.result, 'sp_result', None), 'max_s31_band', math.nan))
+        s31_limit = float(config.IN_S31_ISOLATION_MIN_DB)
+        gate_passed = math.isfinite(s31_max) and s31_max <= s31_limit
+        self.bias_startup_gate = dict(status='PASS' if gate_passed else 'FAIL',
+            max_s31_db=s31_max if math.isfinite(s31_max) else None,
+            threshold_db=s31_limit, passed=gate_passed, sections=2)
+        self.growth_trace = [dict(action='bias_bootstrap', operator='grow_bias_choke', mandatory=True,
+                                  operator_success=True, operator_message=bias_message,
+                                  isolation_gate=self.bias_startup_gate)]
+        if not gate_passed:
+            failure = dict(timestamp=self.timestamp, state='FAILED_BIAS_ISOLATION', version=self.v_str,
+                stage=1, execution_complete=False, solver_valid=False,
+                bias_startup_gate=self.bias_startup_gate, operator_message=bias_message)
+            atomic_write_json(os.path.join(CURRENT_DIR, 'results', '01_output_network', 'output_summary.json'), failure)
+            raise RuntimeError(f"BIAS_ISOLATION_FAIL: stage=1; max_s31_db={s31_max}; limit_db={s31_limit}")
         print(f"  初始骨架实测: 主干TL={cur_cand.trunk_tl_count} 总TL={g0.get_component_count()} | "
               f"Potential={cur_cand.aggregate_loss:.4f} | 平均PAE={cur_cand.pae_weighted:.2f}% (最低 {cur_cand.pae_band_min:.2f}%) | "
               f"波形重叠={getattr(cur_cand.result, 'waveform_overlap', 0.5):.4f} | "
               f"带外2f0={getattr(cur_cand.result, 'out_of_band_h2_ohm', 50.0):.1f}Ω")
 
-        # 2. 偏置直流低通扼流子图产生式 (r_choke)
-        print("\n[Gen 1: r_choke] 规则应用: grow_bias_choke() 直流低通扼流子图生长...")
-        g1 = cur_cand.graph.clone()
-        ok_b, msg_b = grow_bias_choke(g1, generation=1, freq_ghz=self.f_center)
-        if not ok_b:
-            raise RuntimeError(f"[势能门禁] 偏置低通扼流规则应用失败: {msg_b}")
-        cand_b = OutputCandidate(g1, origin_action=f"偏置扼流生长[{msg_b}]", lineage="Det_potential_growth")
-        cand_b.evaluate(self.evaluator, run_id=f"{self.v_str}_s1", gen=1)
-        cur_cand = cand_b
+        # Recompute physical deficits and graph eligibility after every evaluated rewrite.
+        attempted_sections = set()
+        attempted_actions = set()
+        operators = dict(offset=grow_trunk_step, stub=mount_harmonic_stub,
+                         trunk=op_grow_forward_q_contour)
+        labels = dict(offset='支路前置偏移', stub='谐波支节嫁接', trunk='主干深化')
+        generations = dict(offset=2,stub=3,trunk=4)
+        while True:
+            decision = output_growth_decision(cur_cand, attempted_sections, attempted_actions,
+                                              self.load_trajectory, self.grid_step_ohm)
+            self.growth_trace.append(decision)
+            action = decision['action']
+            print('[生长判决] '+json.dumps(decision,ensure_ascii=False),flush=True)
+            if action is None:
+                break
+            operator_action = decision['branch_operator'] if action == 'branch' else action
+            decision['operator_action'] = operator_action
+            gen = generations[operator_action]
+            kwargs = dict(generation=gen,freq_ghz=self.f_center)
+            section = decision['next_trunk_sections']
+            attempted_actions.add(operator_action)
+            if operator_action == 'trunk':
+                attempted_sections.add(section)
+                # Offset construction intentionally redefines the pre-stage; protect the
+                # dimensions of the current graph immediately before each SRFT extension.
+                pre_dimensions = tuple(cur_cand.graph.components['TL_main'].params[p] for p in ('W','L'))
+                kwargs['target_n_sections'] = section
+                kwargs['run_prefix'] = f'{self.run_tag}_s4_sec{section}'
+            elif operator_action == 'stub':
+                kwargs['run_prefix'] = f'{self.run_tag}_s3'
+            proposal = cur_cand.graph.clone()
+            ok, message = operators[operator_action](proposal, **kwargs)
+            decision['operator_success'] = bool(ok)
+            decision['operator_message'] = message
+            if not ok:
+                if operator_action == 'trunk':
+                    continue  # discard partial mutation; try remaining section budgets
+                raise RuntimeError(f'生长算子 {operator_action} 失败: {message}')
+            if operator_action == 'trunk':
+                actual = tuple(proposal.components['TL_main'].params[p] for p in ('W','L'))
+                if pre_dimensions is not None and any(abs(a-b) >= 1e-6 for a,b in zip(actual,pre_dimensions)):
+                    raise RuntimeError('主干SRFT覆写前置段尺寸')
+                if _count_trunk_tls(proposal) != section:
+                    raise RuntimeError('主干算子未生成所请求阶数')
+            origin = (f'主干深化第{section}节[{message}]' if operator_action == 'trunk'
+                      else f'{labels[operator_action]}[{message}]')
+            trial = OutputCandidate(proposal,origin_action=origin,lineage='Det_potential_growth')
+            run = f'{self.v_str}_{self.run_tag}_s4_sec{section}' if operator_action == 'trunk' else f'{self.v_str}_{self.run_tag}_s{gen}'
+            trial.evaluate(self.evaluator,run_id=run,gen=gen)
+            history.append(trial)
+            cur_cand = trial
+            decision['evaluation'] = evaluation_record(trial.graph,trial.result,'out')
+            if hb_better(trial.result.hb_metrics,best_growth.result.hb_metrics):
+                best_growth = trial
+            decision['retained_best'] = best_growth is trial
+        cur_cand = best_growth
+        if cur_cand is None:
+            raise RuntimeError('无完成前置构建的有效HB候选')
         history.append(cur_cand)
-        sp_res1 = cur_cand.result.sp_result
-        s31_val1 = getattr(sp_res1, 'max_s31_band', -25.0) if sp_res1 else -25.0
-        print(f"  偏置扼流生长完成: {msg_b} | 带内最高 S31={s31_val1:.2f}dB | Potential={cur_cand.aggregate_loss:.4f} | "
-              f"平均PAE={cur_cand.pae_weighted:.2f}% (最低 {cur_cand.pae_band_min:.2f}%)")
-        if s31_val1 > -20.0:
-            print(f"  [警告] 偏置扼流带内最高 S31={s31_val1:.2f}dB 隔离度未达最佳门槛 (-25dB)，需拉马克微调吸收")
-
-        # 3. 前置两阶梯主干生长产生式 (r_cascade 前置: 定位至二次谐波端面)
-        print("\n[Gen 2: r_cascade] 规则应用: grow_trunk_step() 前置阶梯主干生长 (定位至二次谐波端面)...")
-        g2 = cur_cand.graph.clone()
-        ok_t1, msg_t1 = grow_trunk_step(g2, generation=2, freq_ghz=self.f_center)
-        if not ok_t1:
-            raise RuntimeError(f"[势能门禁] 黄金解耦主干生长失败: {msg_t1}")
-        cand_t1 = OutputCandidate(g2, origin_action=f"解耦主干生长[{msg_t1}]", lineage="Det_potential_growth")
-        cand_t1.evaluate(self.evaluator, run_id=f"{self.v_str}_s2", gen=2)
-        cur_cand = cand_t1
-        history.append(cur_cand)
-        print(f"  前置两阶梯主干展开完成: {msg_t1} | 主干TL={cur_cand.trunk_tl_count} 总TL={g2.get_component_count()} | "
-              f"Potential={cur_cand.aggregate_loss:.4f} | 平均PAE={cur_cand.pae_weighted:.2f}% (最低 {cur_cand.pae_band_min:.2f}%)")
-
-        # 4. 全自适应谐波支节端面生长产生式 (r_graft)
-        print("\n[Gen 3: r_graft] 规则应用: mount_harmonic_stub() 全频段自适应 SIR 谐波支节端面生长与导纳吸收...")
-        g3 = cur_cand.graph.clone()
-        ok_h, msg_h = mount_harmonic_stub(g3, generation=3, freq_ghz=self.f_center)
-        if not ok_h:
-            raise RuntimeError(f"[势能门禁] 谐波支节嫁接失败: {msg_h}")
-        cand_h = OutputCandidate(g3, origin_action=f"谐波支节嫁接[{msg_h}]", lineage="Det_potential_growth")
-        cand_h.evaluate(self.evaluator, run_id=f"{self.v_str}_s3", gen=3)
-        cur_cand = cand_h
-        history.append(cur_cand)
-        h2_val3 = getattr(cur_cand.result, 'out_of_band_h2_ohm', 50.0)
-        print(f"  谐波支节嫁接完成: {msg_h} | 带外2f0={h2_val3:.1f}Ω | 总TL={g3.get_component_count()} | "
-              f"Potential={cur_cand.aggregate_loss:.4f} | 平均PAE={cur_cand.pae_weighted:.2f}% (最低 {cur_cand.pae_band_min:.2f}%)")
-
-        # 5. 后级主干向 50Ω 闭合顺延产生式 (r_cascade 后级)
-        print("\n[Gen 4: r_cascade] 规则应用: op_grow_forward_q_contour() 后级主干自由 SRFT 阶梯自适应生长闭合至 50Ω...")
-        current_trunk = _count_trunk_tls(cur_cand.graph)
-        best_cand_s4 = cur_cand
-        g4_best = cur_cand.graph.clone()
-        w_g3_first = g3.components['TL_main'].params['W']
-        l_g3_first = g3.components['TL_main'].params['L']
-        max_trunk_sections = getattr(config, "MAX_TRUNK_SECTIONS", 4)
-        g_curr = cur_cand.graph.clone()
-        for sec_idx in range(current_trunk + 1, max_trunk_sections + 1):
-            ok_t2, m_t = op_grow_forward_q_contour(g_curr, generation=4, target_n_sections=sec_idx, freq_ghz=self.f_center)
-            if not ok_t2:
-                continue
-            # 硬性静态断言守卫 (Fixed Pre-Stage Protection): 确保首节解耦微带绝对未被覆写！
-            w_curr_first = g_curr.components['TL_main'].params['W']
-            l_curr_first = g_curr.components['TL_main'].params['L']
-            assert abs(w_curr_first - w_g3_first) < 1e-6 and abs(l_curr_first - l_g3_first) < 1e-6, (
-                f"[输出断层防御触发] TL_main 尺寸被覆写！G3=(W{w_g3_first}, L{l_g3_first}) vs 当前=(W{w_curr_first}, L{l_curr_first})"
-            )
-            cand_trial = OutputCandidate(g_curr.clone(), origin_action=f"主干深化第{sec_idx}节[{m_t}]", lineage="Det_potential_growth")
-            cand_trial.evaluate(self.evaluator, run_id=f"{self.v_str}_s4_sec{sec_idx}", gen=4)
-            history.append(cand_trial)
-            print(f"    - 候选阶梯 {sec_idx}: Potential={cand_trial.aggregate_loss:.4f} | 平均PAE={cand_trial.pae_weighted:.2f}% (最低 {cand_trial.pae_band_min:.2f}%)")
-            if hb_better(cand_trial.result.hb_metrics,best_cand_s4.result.hb_metrics):
-                best_cand_s4 = cand_trial
-                g4_best = cand_trial.graph.clone()
-
-        cur_cand = best_cand_s4
-        history.append(cur_cand)
-        print(f"  后级主干顺延完成: {cur_cand.origin_action} | 主干TL={cur_cand.trunk_tl_count} 总TL={g4_best.get_component_count()} | "
-              f"Potential={cur_cand.aggregate_loss:.4f} | 平均PAE={cur_cand.pae_weighted:.2f}% (最低 {cur_cand.pae_band_min:.2f}%)")
         # Fixed terminal budget; reuse the selected growth candidate's exact HB.
         print("\n[Gen 5: r_tune] 全网独立W/L末端HB微调：固定1轮")
         g5,best_result,tuning_report=lamarckian_refine(
             cur_cand.graph,lambda graph,run:self.evaluator.evaluate(graph,run_id=run,generation=4,max_gen=10),
-            cur_cand.result,role='out',run_id=f'{self.v_str}_terminal')
+            cur_cand.result,role='out',run_id=f'{self.v_str}_{self.run_tag}_terminal')
         champion=OutputCandidate(g5,origin_action='末端真实HB微调1轮',lineage=cur_cand.lineage)
         # Evaluator cache returns the accepted result; no duplicate HB solve.
-        champion.evaluate(self.evaluator,run_id=f'{self.v_str}_final',gen=4)
+        champion.evaluate(self.evaluator,run_id=f'{self.v_str}_{self.run_tag}_final',gen=4)
         champion.tuning_report=tuning_report
+        champion.bias_startup_gate=self.bias_startup_gate
         history.append(champion)
         print(f"  高精调谐收敛: Potential={champion.aggregate_loss:.4f} | 平均PAE={champion.pae_weighted:.2f}% (最低 {champion.pae_band_min:.2f}%) | "
               f"Pout_min={getattr(champion.result, 'pout_min', 0.0):.2f}dBm | "
@@ -296,7 +426,9 @@ def run_track_sis_interleaved(
     """向后兼容层: 封装调用 GraphGrowthEngine"""
     os.makedirs(track_dir, exist_ok=True)
     engine = GraphGrowthEngine(evaluator, v_str, v_lbl, timestamp)
-    return engine.evolve()
+    champion, history = engine.evolve()
+    champion.growth_trace = engine.growth_trace
+    return champion, history
 
 
 # ============================================================
@@ -309,7 +441,7 @@ def run_output_evolution(
 ) -> CircuitGraph:
     """
     可生长三端口输出网络自适应物理确定性自生长主入口。
-    默认输出路径锁定为 results/01_output_network/，自动自增版本号与时间戳并原子化就地覆盖。
+    默认输出路径为 results/01_output_network/，沿用配置版本号并原子化保存摘要。
     采用全局最优基准: 阶梯阻抗单支节 SIS 阶段穿插共生自适应演化架构。
     """
     if out_dir is None:
@@ -321,7 +453,7 @@ def run_output_evolution(
     v_str, v_lbl, timestamp = resolve_version_and_timestamp(summary_file, explicit_version=version or config.ALGORITHM_VERSION, default_start_version=config.ALGORITHM_VERSION)
 
     print("=" * 84)
-    print(f"  My_Optimizer —— [Layer I: Output Graph Synthesis] 势能导向二部图自适应重写引擎")
+    print(f"  My_Optimizer —— [Layer I: Output Graph Synthesis] 图状态判决与物理尺寸驱动生长引擎")
     print(f"  版本代号: {v_str} ({v_lbl})  |  执行时间: {timestamp}")
     print(f"  工况配置: {_operating_point_text()}")
     print(f"  对标基线: 历史双网基线 (PAE_avg {BASELINE_PAE_AVG}% / PAE_min {BASELINE_PAE_MIN}%)")
@@ -348,7 +480,8 @@ def run_output_evolution(
     print(f"[扫描参考] Load-pull带内积分平均PAE={ADAPTIVE_DESIGN_TARGETS['mean_pae_lp']:.3f}%（不是物理上限）")
 
     ensure_license()
-    evaluator = MultiFidelityEvaluator(enable_hb=True)
+    # Keep this run's ADS artifacts so the stage rerun can be audited against its baseline.
+    evaluator = MultiFidelityEvaluator(enable_hb=True, clean_temp=False)
 
     champion, history = run_track_sis_interleaved(out_dir, evaluator, v_str, v_lbl, timestamp)
 
@@ -366,7 +499,7 @@ def run_output_evolution(
         extra_meta={
             "Lineage": champion.lineage,
             "Origin Action": champion.origin_action,
-            "Architecture": "Potential-Driven Bipartite Circuit Graph Rewriting (Layer I)",
+            "Architecture": "Measured-Deficit-Guided Graph Growth (Layer I)",
             "Band Mean PAE (%)": f"{champion.pae_weighted:.2f}",
             "Operating Point": _operating_point_text()
         }
@@ -385,7 +518,8 @@ def run_output_evolution(
         "engine": "graph_growth_engine_layer1",
         "version": v_str,
         "version_label": v_lbl,
-        "architecture": "potential_driven_graph_rewriting_layer1",
+        "architecture": "one_shot_bias_ladder_then_measured_branch_trunk_growth",
+        "bias_startup_gate": champion.bias_startup_gate,
         "caliber": "single_network_ideal_source_input",
         "champion_lineage": champion.lineage,
         "champion_action": champion.origin_action,
@@ -408,6 +542,12 @@ def run_output_evolution(
         "exceed_base_min": pae_min > BASELINE_PAE_MIN,
     }
 
+    summary['growth_dispatch'] = dict(policy='measured_physical_deficit_priority',
+        action_order=list(GROWTH_ACTIONS),
+        residual_vector=['delta_bias_leakage_ratio','delta_harmonic_ratio','delta_load_region_gamma'],
+        gamma_tolerance='half-cell target R/X grid mapped to Gamma; H2 limit is an engineering reference',
+        trace=champion.growth_trace,
+        stop_reason=champion.growth_trace[-1]['stop_reason'])
     summary['hb_lamarckian']=champion.tuning_report
     summary['evaluation_history']=[dict(evaluation_record(c.graph,c.result,'out'),
         action=c.origin_action) for c in history]

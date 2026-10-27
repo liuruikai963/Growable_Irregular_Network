@@ -12,7 +12,7 @@
       4.0
     ],
     "grid_step_ohm": 0.5,
-    "scan_time": "2026-10-25T11:44:54.471011",
+    "scan_time": "2026-10-26T17:12:45.796614",
     "generating_script": "gate_target_guard.py",
     "band": [
       2.6,
@@ -28,7 +28,7 @@
       0.035,
       0.0037
     ],
-    "output_sha256": "bc8cb6ba011a9200b6263580ce00e44b713ccac0c1132396af97274699f3385a",
+    "output_sha256": "4eb3d5110cf2a908988c788cf962c2db03919eecebc2aed1f7f9c174aa9646a0",
     "output_network_source": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\01_output_network\\best_3port_circuit.net",
     "freq_points_ghz": [
       2.6,
@@ -1198,7 +1198,7 @@
           "pin_delivered_w": 0.8769450976473792
         }
       ],
-      "samples_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\load_pull\\runs\\source_bc8cb6ba011a9200\\2.600000_samples.json",
+      "samples_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\load_pull\\runs\\source_4eb3d5110cf2a908\\2.600000_samples.json",
       "scan_evidence": {
         "sha256": "5c16e7a7bbb8e1f10c02d81efb4a9df556b41909c758e8e7ab1752b68afd6d50",
         "phases": {
@@ -2311,7 +2311,7 @@
           "pin_delivered_w": 0.8660920931067686
         }
       ],
-      "samples_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\load_pull\\runs\\source_bc8cb6ba011a9200\\2.950000_samples.json",
+      "samples_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\load_pull\\runs\\source_4eb3d5110cf2a908\\2.950000_samples.json",
       "scan_evidence": {
         "sha256": "b440641062e44a16475e3c67d43ded583a4846bf3ef82a94d62f688d366c6d77",
         "phases": {
@@ -3424,7 +3424,7 @@
           "pin_delivered_w": 0.8607117672769142
         }
       ],
-      "samples_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\load_pull\\runs\\source_bc8cb6ba011a9200\\3.300000_samples.json",
+      "samples_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\load_pull\\runs\\source_4eb3d5110cf2a908\\3.300000_samples.json",
       "scan_evidence": {
         "sha256": "d663ee54ad9c730503b681059d35aa8b1e8299c2a49cc8de0997ab37ad283304",
         "phases": {
@@ -4537,7 +4537,7 @@
           "pin_delivered_w": 0.8583757678468036
         }
       ],
-      "samples_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\load_pull\\runs\\source_bc8cb6ba011a9200\\3.650000_samples.json",
+      "samples_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\load_pull\\runs\\source_4eb3d5110cf2a908\\3.650000_samples.json",
       "scan_evidence": {
         "sha256": "1beee91da9392e42dceca3cd05c31b58105358ff979d76e5c1b6b98584a39690",
         "phases": {
@@ -5650,7 +5650,7 @@
           "pin_delivered_w": 0.8524837680743467
         }
       ],
-      "samples_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\load_pull\\runs\\source_bc8cb6ba011a9200\\4.000000_samples.json",
+      "samples_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\load_pull\\runs\\source_4eb3d5110cf2a908\\4.000000_samples.json",
       "scan_evidence": {
         "sha256": "e6f6cc3ba90db0abf31ea356a5f92b42558df4799ee448c374605d6b19f6a391",
         "phases": {

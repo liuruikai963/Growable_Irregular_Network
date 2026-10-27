@@ -1,0 +1,43 @@
+; ===========================================================================
+; Circuit: Optimal 3-Port Input Matching Network
+; Version: v29 (版本二十九 · 参数化闭环)
+; Timestamp: 2026-10-25 20:57:07
+; Optimization: Autonomous Pure Cascade Stepped-Impedance Growth (0 Stub)
+; Substrate: Rogers RO4350B (H=0.762mm, Er=3.66, Mur=1.0)
+; Operating Band: 2.6 - 4.0 GHz (5G NR n77)
+; Mean S11: -7.66 dB (Worst: -5.53 dB)
+; Mean S21: -1.148 dB (Flatness: 1.026 dB)
+; Max S31 Isolation: -27.52 dB
+; Passive input-network S parameters; active PA stability measured separately
+; Total Microstrips: 6 TL
+; ===========================================================================
+
+; ===========================================================
+; ADS Netlist generated from CircuitGraph: 3Port_Source_Gate_VGS_Skeleton
+; Automated Broadband PA Design via Circuit-Graph Evolution
+; ===========================================================
+
+; --- 1. 微带基板定义 (MSUB) ---
+model MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm
+
+; --- 2. 端口定义 (Port) ---
+Port:P1 N_P1 0 Num=1 Z=50.0000
+Port:P2 N_P2 0 Num=2 Z=50.0000
+Port:P3 N_P3 0 Num=3 Z=50.0
+
+; --- 3. 微带与电容元件 (MLIN, C) ---
+C:C_Block_In N_P1 net_net_src_rf C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
+C:C_Bypass_Gate N_P3 0 C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
+R:R_Stab net_net_tee11 N_P2 R=3.000 ; Package="0402"
+C:C_Stab net_net_tee11 N_P2 C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
+MLIN:TL_main J0_P2 net_gate_step_7 W=3.476381 mm L=8.689483 mm Subst="MSub1"
+MLIN:TL_bias J0_P3 N_P3 W=0.400000 mm L=14.640000 mm Subst="MSub1"
+MLIN:TL_in_cascade_3 net_gate_step_7 net_gate_step_8 W=2.292784 mm L=5.145042 mm Subst="MSub1"
+MLIN:TL_in_cascade_4 net_gate_step_8 net_gate_step_9 W=1.304956 mm L=4.766945 mm Subst="MSub1"
+MLIN:TL_in_cascade_5 net_gate_step_9 net_gate_step_10 W=2.209448 mm L=7.747050 mm Subst="MSub1"
+MLIN:TL_in_cascade_6 net_gate_step_10 net_net_src_rf W=1.413528 mm L=4.966232 mm Subst="MSub1"
+MTEE_ADS:Tee_0 net_net_tee11 J0_P2 J0_P3 W1=3.476381 mm W2=3.476381 mm W3=0.400000 mm Subst="MSub1"
+
+; --- 4. 仿真控制器 (S_Param) ---
+SweepPlan:Plan1 Start=2.25 GHz Stop=4.35 GHz Step=0.05 GHz
+S_Param:SP1 SweepPlan="Plan1"

@@ -12,7 +12,7 @@ import math
 import sys
 from typing import Dict, List, Optional, Tuple
 
-from circuit_graph import CircuitGraph, ComponentNode, NetNode
+from circuit_graph import CircuitGraph, ComponentNode, NetNode, initial_output_bias_params
 from network_contract import prepare_junction_geometry, place_stub_on_uniform_trunk
 
 if sys.stdout:
@@ -99,102 +99,43 @@ def classify_mismatch_profile(
     return 'FLAT'
 
 
-def op_grow_bias_lowpass_section(
+def op_seed_output_bias_ladder(
     graph: CircuitGraph,
-    generation: int = 1,
-    max_sections: int = 4,
-    **kwargs
+    generation: int = 0,
+    freq_ghz: Optional[float] = None,
 ) -> Tuple[bool, str]:
-    """版本十八 #68: 偏置多节阶梯阻抗低通扼流器 (谐振点自由化)。
-    把当前最长的偏置段裂变为"窄段(串联电感) + 宽段(分布并联电容)"交替级联的多节低通结构,
-    产生多个传输零点覆盖 2f0 频点, 使偏置线兼职 2f0 短路器 (传统设计的常规做法)。
-    节数与各节长宽完全自由演化, 不写死谐振点、不引入额外集总电容 (纯微带, 保持图元素纯度)。
-    直流连通性不受影响 (仅插入一个中间节点), 且带 'bias' 命名的节全部享有绝对免死保护。
-    """
-    if 'n_sections' in kwargs:
-        max_sections = int(kwargs['n_sections'])
-    bias_ids = [
-        c_id for c_id, comp in graph.components.items()
-        if comp.comp_type == 'TL' and any(k in c_id.lower() for k in ('bias', 'vdd', 'choke'))
-    ]
-    if not bias_ids:
-        return False, "无偏置微带可裂变"
-    if len(bias_ids) >= max_sections:
-        return False, f"偏置已达 {max_sections} 节上限"
+    """Atomically construct the existing two-section output-bias ladder."""
+    if any(c.comp_type == "TL" and any(k in cid.lower() for k in ("bias", "vdd", "choke"))
+           for cid, c in graph.components.items()):
+        return False, "启动偏置已存在；阶梯偏置只允许一次完整构建"
+    required = {"P_Drain", "P_VDD", "TL_main", "C_Bypass"}
+    if not required.issubset(graph.components) or not {"N_drain_net", "N_vdd_in"}.issubset(graph.nets):
+        return False, "单主干种子缺少输出偏置接口"
 
-    # 选最长的一节作为裂变对象 (长段电长度冗余大, 裂变后仍可制造)
-    target = max(bias_ids, key=lambda c: graph.components[c].params.get('L', 0.0))
-    comp = graph.components[target]
-    nets = graph.comp_to_nets.get(target, [])
-    if len(nets) != 2:
-        return False, "偏置串联段端口异常"
-    old_l = comp.params.get('L', 16.0)
-    old_w = comp.params.get('W', 0.9)
-    if old_l < 4.0:
-        return False, "偏置段过短不宜再裂"
-
-    # 交替高低阻低通扼流: 高阻细线 (大串联感抗) + 低阻宽线 (分布低通电容接地去耦)
-    # 严格遵循微波四分之一波长谐振定理: 总电长度围绕 λg/4 (90°) 展开，绝不原地切分萎缩
     import config
-    from microstrip import lambda_g_mm, w_from_z0
+    from microstrip import lambda_g_mm
     band = getattr(config, "TARGET_BAND", (3.2, 4.3))
-    f_c = kwargs.get('freq_ghz') or math.sqrt(float(band[0]) * float(band[1]))
-
-    w_high = 0.90   # 高阻细微带 (~70Ω)
-    w_low = 4.20    # 低阻宽微带 (~28Ω)
-    lam_high = lambda_g_mm(f_c, w_high)
-    lam_low = lambda_g_mm(f_c, w_low)
-
-    # 经典低通滤波偏置尺寸: 高阻段占 ~80° 电长度 (~0.22 λg)，低阻滤波段占 ~15° 电长度 (~0.04 λg)
-    # 综合实现端面理想射频开路，同时在 2f0 附近提供极宽低通抑制
-    l_high_calc = round(lam_high * 0.222, 2)
-    l_low_calc = round(lam_low * 0.042, 2)
-
-    is_highz = old_w <= 1.6
-    if is_highz:
-        w_keep = w_high
-        l_keep = l_high_calc
-        w_new = w_low
-        l_new = l_low_calc
-    else:
-        w_keep = w_low
-        l_keep = l_low_calc
-        w_new = w_high
-        l_new = l_high_calc
-
-    comp.params['W'] = w_keep
-    comp.params['L'] = l_keep
-    comp.birth_generation = generation
-
-    mid_id = graph.new_net_id("N_bias_lp")
-    graph.add_net(NetNode(mid_id))
-    new_id = graph.new_comp_id("TL_bias_lp")
-    graph.add_component(ComponentNode(new_id, "TL", params={"W": w_new, "L": l_new}, birth_generation=generation))
-
-    # 重连: 原两端中取"远管芯"那一端外移, 保持近管芯端不动 (DC 连通不变)
-    anchor = 'N_drain_net' if 'N_drain_net' in graph.nets else (
-        'N_P1' if 'N_P1' in graph.nets else 'N_drain')
-    dist = {anchor: 0}
-    q = [anchor]
-    while q:
-        cur = q.pop(0)
-        d = dist[cur]
-        for c_id in graph.net_to_comps.get(cur, []):
-            for nxt in graph.comp_to_nets.get(c_id, []):
-                if nxt not in dist:
-                    dist[nxt] = d + 1
-                    q.append(nxt)
-    net_a, net_b = nets[0], nets[1]
-    net_sys = net_b if dist.get(net_a, 999) <= dist.get(net_b, 999) else net_a
-
-    graph.disconnect(target, net_sys)
-    graph.connect(target, mid_id)
-    graph.connect(new_id, mid_id)
-    graph.connect(new_id, net_sys)
-
+    f_center = float(freq_ghz) if freq_ghz is not None else math.sqrt(float(band[0]) * float(band[1]))
+    w_high, w_low = 0.90, 4.20
+    l_high = round(lambda_g_mm(f_center, w_high) * 0.222, 2)
+    l_low = round(lambda_g_mm(f_center, w_low) * 0.042, 2)
+    mid = graph.new_net_id("N_bias_lp")
+    graph.add_net(NetNode(mid))
+    graph.add_component(ComponentNode("TL_bias", "TL", params={"W": w_high, "L": l_high},
+                                      birth_generation=generation))
+    low_id = graph.new_comp_id("TL_bias_lp")
+    graph.add_component(ComponentNode(low_id, "TL", params={"W": w_low, "L": l_low},
+                                      birth_generation=generation))
+    graph.connect("TL_bias", "N_drain_net")
+    graph.connect("TL_bias", mid)
+    graph.connect(low_id, mid)
+    graph.connect(low_id, "N_vdd_in")
+    # Preserve the established supply-terminal ordering used by ADS export.
+    graph.net_to_comps["N_vdd_in"] = [low_id] + [
+        cid for cid in graph.net_to_comps["N_vdd_in"] if cid != low_id]
     prepare_junction_geometry(graph)
-    return True, (f"偏置低通多节[节{len(bias_ids)+1}: 保留W={w_keep:.2f}/L={l_keep:.2f} + "
-                  f"新增W={w_new:.2f}/L={l_new:.2f} @{mid_id} Gen{generation}]")
+    return True, (f"输出阶梯偏置一次构建[高阻W={w_high:.2f}/L={l_high:.2f} mm + "
+                  f"低阻W={w_low:.2f}/L={l_low:.2f} mm]")
 
 
 def _get_ordered_trunk_tls(graph: CircuitGraph) -> List[str]:
@@ -239,7 +180,8 @@ def op_grow_forward_q_contour(
     target_n_sections: int = 6,
     freq_ghz: Optional[float] = None,
     r_drain: Optional[float] = None,
-    r_load: float = 50.0
+    r_load: float = 50.0,
+    *, run_prefix: Optional[str] = None
 ) -> Tuple[bool, str]:
     """
     版本二十终极主干生长: Load-Pull 实测大信号复阻抗驱动 + 自适应等 Q 顺延生长算子 (含全链动态重标定)。
@@ -380,7 +322,8 @@ def op_grow_forward_q_contour(
 
         prepare_junction_geometry(graph)
         from srft_synthesizer import refine_complete_network
-        best_g=refine_complete_network(graph,'out',ensure_target(),component_ids=post_tls)
+        best_g=refine_complete_network(graph,'out',ensure_target(),component_ids=post_tls,
+                                       run_prefix=run_prefix)
         return True, f"输出SRFT阶梯顺延[节{next_step}/{target_n_sections} 最优Gamma={best_g:.3f}: {'->'.join(rescaled_info)} Gen{generation}]"
 
     prepare_junction_geometry(graph)
@@ -498,7 +441,8 @@ def op_grow_decoupled_forward_q_contour(
 def op_mount_stepped_harmonic_stub(
     graph: CircuitGraph,
     generation: int = 3,
-    freq_ghz: Optional[float] = None
+    freq_ghz: Optional[float] = None,
+    *, run_prefix: Optional[str] = None
 ) -> Tuple[bool, str]:
     """
     【全频段自适应阶梯阻抗 SIS 谐波支节挂载算子 (废除硬编码 + 端面自然生长)】
@@ -579,7 +523,7 @@ def op_mount_stepped_harmonic_stub(
     prepare_junction_geometry(graph)
     from srft_synthesizer import refine_complete_network
     from target_guard import ensure_target
-    residual=refine_complete_network(graph,'out',ensure_target())
+    residual=refine_complete_network(graph,'out',ensure_target(),run_prefix=run_prefix)
     prepare_junction_geometry(graph)
     return True, f"阶梯支路公式初值、完整搭接及全网局部综合: residual={residual:.4f}"
 
@@ -589,68 +533,41 @@ def op_mount_stepped_harmonic_stub(
 # 严格遵循《算法纯粹自生长与拒斥人为干预铁律》+《0 枝节纯级联阶梯架构》
 # ==============================================================================
 
-def op_grow_gate_bias_lowpass_section(
+def op_seed_gate_bias_ladder(
     graph: CircuitGraph,
-    generation: int = 1,
-    max_sections: int = 2
+    generation: int = 0,
 ) -> Tuple[bool, str]:
-    """
-    阶段二 Step 1: 栅极偏置线低通扼流阶梯深化算子。
-    将单根 TL_bias 裂变为双阶低通扼流微带 (高阻细线 + 低阻粗线),
-    形成极宽带射频扼流，带内 S31 <= -25.0 dB，随后锁定偏置支路。
-    """
-    bias_ids = [
-        c_id for c_id, comp in graph.components.items()
-        if comp.comp_type == 'TL' and any(k in c_id.lower() for k in ('bias', 'vgs'))
-    ]
-    if not bias_ids:
-        return False, "无栅偏置微带可裂变"
-    if len(bias_ids) >= max_sections:
-        return False, f"栅偏置微带已达 {max_sections} 节上限"
+    """Atomically construct the existing two-section gate-bias low-pass ladder."""
+    if any(c.comp_type == "TL" and any(k in cid.lower() for k in ("bias", "vgs"))
+           for cid, c in graph.components.items()):
+        return False, "启动偏置已存在；阶梯偏置只允许一次完整构建"
+    if not {"TL_main", "P_VGS"}.issubset(graph.components) or not {"net_tee11", "net_P_VGS"}.issubset(graph.nets):
+        return False, "单主干种子缺少栅极偏置接口"
 
-    target_id = bias_ids[0]
-    comp = graph.components[target_id]
-    nets = graph.comp_to_nets.get(target_id, [])
-    if len(nets) != 2:
-        return False, "栅偏置微带端口连接异常"
-
-    net_near_tee = "net_tee11" if "net_tee11" in nets else nets[0]
-    net_near_vgs = "net_P_VGS" if "net_P_VGS" in nets else nets[1]
-    # 动态根据当前工作频段中心频点反解微带导波长，总电长度围绕 λg/4 (90°)
     import config
     from microstrip import lambda_g_mm
     band = getattr(config, "TARGET_BAND", (3.2, 4.3))
     f_c = math.sqrt(float(band[0]) * float(band[1]))
-
-    # 第 1 节: 靠近 Tee11 的高阻细线 (提供大串联电感扼流, ~80° 电长度)
-    w_high = 0.45  # 高阻细微带 (~90Ω)
-    lam_high = lambda_g_mm(f_c, w_high)
-    l_high = round(lam_high * 0.222, 2)
-
-    # 第 2 节: 靠近 VGS 端口的低阻粗线 (并联低通分布电容, ~15° 电长度)
-    w_low = 4.00   # 低阻粗微带 (~28Ω)
-    lam_low = lambda_g_mm(f_c, w_low)
-    l_low = round(lam_low * 0.042, 2)
-
-    comp.params['W'] = w_high
-    comp.params['L'] = l_high
-    comp.birth_generation = generation
-
-    mid_net_id = graph.new_net_id("net_bias_lp")
-    graph.add_net(NetNode(mid_net_id))
-
-    new_bias_id = graph.new_comp_id("TL_bias_lp")
-    new_comp = ComponentNode(new_bias_id, "TL", params={"W": w_low, "L": l_low}, birth_generation=generation)
-    graph.add_component(new_comp)
-
-    # 拓扑重连: net_near_tee -> TL_bias -> mid_net_id -> TL_bias_lp -> net_near_vgs
-    graph.disconnect(target_id, net_near_vgs)
-    graph.connect(target_id, mid_net_id)
-    graph.connect(new_bias_id, mid_net_id)
-    graph.connect(new_bias_id, net_near_vgs)
+    w_high, w_low = 0.45, 4.00
+    l_high = round(lambda_g_mm(f_c, w_high) * 0.222, 2)
+    l_low = round(lambda_g_mm(f_c, w_low) * 0.042, 2)
+    mid = graph.new_net_id("net_bias_lp")
+    graph.add_net(NetNode(mid))
+    low_id = graph.new_comp_id("TL_bias_lp")
+    graph.add_component(ComponentNode("TL_bias", "TL", {"W": w_high, "L": l_high},
+                                      birth_generation=generation))
+    graph.add_component(ComponentNode(low_id, "TL", {"W": w_low, "L": l_low},
+                                      birth_generation=generation))
+    graph.connect("TL_bias", "net_tee11")
+    graph.connect("TL_bias", mid)
+    graph.connect(low_id, mid)
+    graph.connect(low_id, "net_P_VGS")
+    graph.net_to_comps["net_P_VGS"] = [low_id] + [
+        cid for cid in graph.net_to_comps["net_P_VGS"] if cid != low_id]
 
     prepare_junction_geometry(graph)
-    return True, f"栅偏置低通扼流阶梯深化[高阻W={w_high}/L={l_high}mm + 低阻W={w_low}/L={l_low}mm Gen{generation}]"
+    return True, (f"输入阶梯偏置一次构建[高阻W={w_high:.2f}/L={l_high:.2f} mm + "
+                  f"低阻W={w_low:.2f}/L={l_low:.2f} mm]")
 
 
 def _get_ordered_gate_trunk_tls(graph: CircuitGraph) -> List[str]:
@@ -690,7 +607,7 @@ def _get_ordered_gate_trunk_tls(graph: CircuitGraph) -> List[str]:
     return ordered
 
 
-def op_grow_gate_matching_cascade_step(graph,generation=1,target_n_sections=5,r_tee=None,r_source=50.0,*,correction_report=None):
+def op_grow_gate_matching_cascade_step(graph,generation=1,target_n_sections=5,r_tee=None,r_source=50.0,*,correction_report=None,run_prefix=None):
     from gate_target_guard import extract_gate_z_trajectory
     from srft_synthesizer import synthesize_srft_gate_cascade,refine_complete_network
     from microstrip import w_from_z0,lambda_g_mm
@@ -712,7 +629,7 @@ def op_grow_gate_matching_cascade_step(graph,generation=1,target_n_sections=5,r_
     for c,wi,li in zip(ordered[1:],w,l): graph.components[c].params.update(W=wi,L=li)
     prepare_junction_geometry(graph)
     residual=refine_complete_network(graph,'in',target['trajectory'],component_ids=ordered,
-        complete_sweep=True,report=correction_report)
+        complete_sweep=True,report=correction_report,run_prefix=run_prefix)
     return True,f'输入主干{len(ordered)}节，完整网络区域距离={residual:.4f}'
 
 
@@ -721,8 +638,8 @@ def op_grow_gate_matching_cascade_step(graph,generation=1,target_n_sections=5,r_
 # 严格遵守马尾辫准则: 就地复用底层已验证物理计算，不增加冗余中间层
 # ==============================================================================
 def grow_bias_choke(graph: CircuitGraph, generation: int = 1, freq_ghz: Optional[float] = None) -> Tuple[bool, str]:
-    """规则 r_choke: 偏置直流低通扼流子图自适应生长"""
-    return op_grow_bias_lowpass_section(graph, generation=generation, freq_ghz=freq_ghz)
+    """规则 r_choke: 从单主干种子一次构建完整的两段输出偏置阶梯。"""
+    return op_seed_output_bias_ladder(graph, generation=generation, freq_ghz=freq_ghz)
 
 
 def grow_trunk_step(graph: CircuitGraph, generation: int = 2, freq_ghz: Optional[float] = None) -> Tuple[bool, str]:
@@ -730,6 +647,8 @@ def grow_trunk_step(graph: CircuitGraph, generation: int = 2, freq_ghz: Optional
     return op_grow_decoupled_forward_q_contour(graph, generation=generation, freq_ghz=freq_ghz)
 
 
-def mount_harmonic_stub(graph: CircuitGraph, generation: int = 3, freq_ghz: Optional[float] = None) -> Tuple[bool, str]:
+def mount_harmonic_stub(graph: CircuitGraph, generation: int = 3, freq_ghz: Optional[float] = None,
+                        *, run_prefix: Optional[str] = None) -> Tuple[bool, str]:
     """规则 r_graft: 谐波调谐短路支节免切线咬合挂载与导纳吸收"""
-    return op_mount_stepped_harmonic_stub(graph, generation=generation, freq_ghz=freq_ghz)
+    return op_mount_stepped_harmonic_stub(graph, generation=generation, freq_ghz=freq_ghz,
+                                          run_prefix=run_prefix)

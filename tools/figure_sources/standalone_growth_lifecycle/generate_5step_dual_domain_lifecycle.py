@@ -383,11 +383,7 @@ def draw_5step_dual_domain_lifecycle():
     plt.subplots_adjust(left=0.01, right=0.99, top=0.98, bottom=0.02, hspace=0.04)
 
     # 导出至独立评审与论文图库目录
-    target_dirs = [
-        Path(r"d:\study\research\project\HFSS\Growable_Irregular_Network\tools\figure_sources\standalone_growth_lifecycle"),
-        Path(r"d:\study\research\project\HFSS\Growable_Irregular_Network\paper_draft\figures"),
-        Path(r"d:\study\research\project\HFSS\Growable_Irregular_Network\paper_draft\zh\figures")
-    ]
+    target_dirs = [Path(__file__).resolve().parent]
 
     for d in target_dirs:
         d.mkdir(parents=True, exist_ok=True)

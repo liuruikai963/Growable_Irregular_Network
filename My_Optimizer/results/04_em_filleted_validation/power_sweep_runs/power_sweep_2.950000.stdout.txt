@@ -64,5 +64,5 @@ Flushing data (please wait) ...
      ... data flush done.
 
 Resource usage:
-  Total stopwatch time     =     0.41 seconds.
+  Total stopwatch time     =     0.42 seconds.
 

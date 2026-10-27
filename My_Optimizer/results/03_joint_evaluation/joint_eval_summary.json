@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-10-25 12:25:38",
+  "timestamp": "2026-10-26 20:29:34",
   "input_version": "v29",
   "output_version": "v29",
   "input_netlist": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\03_joint_evaluation\\best_joint_input_circuit.net",
@@ -19,9 +19,9 @@
   "winner_track": "Track A (CMA-ES)",
   "track_a_cmaes": {
     "track": "Track A (Chen CMA-ES)",
-    "proposed_vectors": 322,
+    "proposed_vectors": 420,
     "rejected_geometry": 0,
-    "evaluated_hb_networks": 323,
+    "evaluated_hb_networks": 421,
     "evaluation_history": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\runs\\joint_cma\\cma_evaluation_history.jsonl",
     "objective": {
       "rank": [
@@ -42,12 +42,12 @@
     },
     "in_net": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\runs\\joint_cma\\best_cmaes_input_circuit.net",
     "out_net": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\runs\\joint_cma\\best_cmaes_output_circuit.net",
-    "generations": 23,
-    "planned_generations": 23,
+    "generations": 30,
+    "planned_generations": 30,
     "stop_reason": "fixed_generation_budget_completed",
     "status_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\runs\\joint_cma\\cma_status.json",
-    "sim_calls": 323,
-    "elapsed_sec": 2058.58,
+    "sim_calls": 421,
+    "elapsed_sec": 2702.83,
     "base_pae_mean": 59.680079215747114,
     "base_pae_min": 50.86840166877686,
     "tuned_pae_mean": 66.43647914425898,
@@ -7046,7 +7046,7 @@
   ],
   "provenance": {
     "schema": 2,
-    "source_sha256": "8f5cd4af838a0861151e81ce97b70de699bad95fc55f99e58a2850a17149424b",
+    "source_sha256": "3315103cf5f9820d200b0abf65632aad05300263e492e563d3c58b91c918fd77",
     "freqs_ghz": [
       2.6,
       2.95,

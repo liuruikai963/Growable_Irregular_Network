@@ -1,10 +1,17 @@
 {
-  "timestamp": "2026-10-25 11:30:26",
+  "timestamp": "2026-10-26 16:54:40",
   "state": "DONE",
   "engine": "graph_growth_engine_layer1",
   "version": "v29",
   "version_label": "版本二十九",
-  "architecture": "potential_driven_graph_rewriting_layer1",
+  "architecture": "one_shot_bias_ladder_then_measured_branch_trunk_growth",
+  "bias_startup_gate": {
+    "status": "PASS",
+    "max_s31_db": -26.179256435666403,
+    "threshold_db": -25.0,
+    "passed": true,
+    "sections": 2
+  },
   "caliber": "single_network_ideal_source_input",
   "champion_lineage": "Det_potential_growth",
   "champion_action": "末端真实HB微调1轮",
@@ -25,6 +32,1083 @@
   "baseline_pae_min": 53.68,
   "exceed_base_avg": true,
   "exceed_base_min": true,
+  "growth_dispatch": {
+    "policy": "measured_physical_deficit_priority",
+    "action_order": [
+      "branch",
+      "trunk"
+    ],
+    "residual_vector": [
+      "delta_bias_leakage_ratio",
+      "delta_harmonic_ratio",
+      "delta_load_region_gamma"
+    ],
+    "gamma_tolerance": "half-cell target R/X grid mapped to Gamma; H2 limit is an engineering reference",
+    "trace": [
+      {
+        "action": "bias_bootstrap",
+        "operator": "grow_bias_choke",
+        "mandatory": true,
+        "operator_success": true,
+        "operator_message": "输出阶梯偏置一次构建[高阻W=0.90/L=12.49 mm + 低阻W=4.20/L=2.22 mm]",
+        "isolation_gate": {
+          "status": "PASS",
+          "max_s31_db": -26.179256435666403,
+          "threshold_db": -25.0,
+          "passed": true,
+          "sections": 2
+        }
+      },
+      {
+        "action": "branch",
+        "construction_state": {
+          "b": 1,
+          "o": 0,
+          "h": 0
+        },
+        "activation": [
+          1,
+          0,
+          0
+        ],
+        "eligible": [
+          1,
+          1
+        ],
+        "branch_operator": "offset",
+        "next_trunk_sections": 2,
+        "residuals": {
+          "delta_bias_leakage_ratio": 0.0,
+          "bias_leakage_budget_ratio": 0.7622094982785843,
+          "isolation_max_s31_db": -26.179256435666403,
+          "isolation_limit_s31_db": -25.0,
+          "delta_harmonic_ratio": 0.5809672576150646,
+          "h2_max_observed_ohm": 15.809672576150646,
+          "h2_reference": "engineering_limit_only; no measured harmonic load-pull",
+          "delta_load_region_gamma": 48.495715868573214,
+          "load_region": {
+            "max_normalized_excess": 48.495715868573214,
+            "grid_step_ohm": 0.5,
+            "tolerance": "half-cell R/X grid mapped to Gamma using |dGamma/dZ|",
+            "points": [
+              {
+                "freq_ghz": 2.6,
+                "distance_gamma": 0.3465223399044627,
+                "resolution_tolerance_gamma": 0.0070010572394707685,
+                "normalized_excess": 48.495715868573214
+              },
+              {
+                "freq_ghz": 2.95,
+                "distance_gamma": 0.3463761907685761,
+                "resolution_tolerance_gamma": 0.0070010572394707685,
+                "normalized_excess": 48.474840573473124
+              },
+              {
+                "freq_ghz": 3.3,
+                "distance_gamma": 0.32886298364243677,
+                "resolution_tolerance_gamma": 0.007424472713004489,
+                "normalized_excess": 43.294456502804564
+              },
+              {
+                "freq_ghz": 3.65,
+                "distance_gamma": 0.27870219353713976,
+                "resolution_tolerance_gamma": 0.007424472713004489,
+                "normalized_excess": 36.538314747789855
+              },
+              {
+                "freq_ghz": 4.0,
+                "distance_gamma": 0.23373326534828712,
+                "resolution_tolerance_gamma": 0.007860235451162156,
+                "normalized_excess": 28.736165894843396
+              }
+            ]
+          }
+        },
+        "stop_reason": null,
+        "operator_action": "offset",
+        "operator_success": true,
+        "operator_message": "二次谐波单微带主干自生长[L_offset=2.418mm(θ2f=33.7°,Xseed=10.9Ω): W=7.518mm @N_decouple_stub_mount Gen2]",
+        "evaluation": {
+          "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 net_N_decouple_stub_mount W=7.518000 mm L=1.968000 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=0.900000 mm L=12.490000 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.200000 mm L=2.220000 mm Subst=\"MSub1\"\nMLIN:TL_trunk_bridge_4 net_N_decouple_stub_mount net_N_main_rf W=3.748000 mm L=5.313000 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=7.518000 mm W2=7.518000 mm W3=0.900000 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
+          "netlist_sha256": "8abd42cb11e68d3fab5efc56a337c70007403480fc20919499720d2863a533ec",
+          "metrics": {
+            "pae_mean": 42.961898253329686,
+            "pae_min": 40.09827931560267,
+            "pout_min": 41.72571465699749,
+            "gain_mean": 11.860077662941789,
+            "gain_min": 11.72571465699749,
+            "points": {
+              "2.6": {
+                "pae": 45.24623350386016,
+                "pout": 42.10215529137977,
+                "pdc": 33.9070703266072,
+                "gain": 12.102155291379773,
+                "pin_accepted_w": 0.8844793815525392,
+                "pin_dbm": 30.0
+              },
+              "2.95": {
+                "pae": 40.09827931560267,
+                "pout": 41.72571465699749,
+                "pdc": 34.890785907396186,
+                "gain": 11.72571465699749,
+                "pin_accepted_w": 0.8883171645210218,
+                "pin_dbm": 30.0
+              },
+              "3.3": {
+                "pae": 41.29463011875713,
+                "pout": 41.73544223916348,
+                "pdc": 33.94493056286138,
+                "gain": 11.735442239163483,
+                "pin_accepted_w": 0.8948524653115795,
+                "pin_dbm": 30.0
+              },
+              "3.65": {
+                "pae": 43.75230698647245,
+                "pout": 41.88709060625682,
+                "pdc": 33.23965617928008,
+                "gain": 11.88709060625682,
+                "pin_accepted_w": 0.8990795940062865,
+                "pin_dbm": 30.0
+              },
+              "4.0": {
+                "pae": 48.158519681112864,
+                "pout": 42.08197100731897,
+                "pdc": 31.65902398453615,
+                "gain": 12.08197100731897,
+                "pin_accepted_w": 0.9043965589983003,
+                "pin_dbm": 30.0
+              }
+            },
+            "s11_worst": null,
+            "isolation": {
+              "out": -26.83614505406797
+            },
+            "stability": null,
+            "stability_gap": 0.0,
+            "load_region": {
+              "reference_plane": "device_drain",
+              "points": [
+                {
+                  "freq_ghz": 2.6,
+                  "distance": 0.3750654153565167,
+                  "z_actual": [
+                    20.35416493105271,
+                    -16.23365747927063
+                  ]
+                },
+                {
+                  "freq_ghz": 2.95,
+                  "distance": 0.3803517153859865,
+                  "z_actual": [
+                    16.597082790606486,
+                    -14.91320823821294
+                  ]
+                },
+                {
+                  "freq_ghz": 3.3,
+                  "distance": 0.33471231534589135,
+                  "z_actual": [
+                    13.986156354429896,
+                    -13.346683269699371
+                  ]
+                },
+                {
+                  "freq_ghz": 3.65,
+                  "distance": 0.27031421077453754,
+                  "z_actual": [
+                    12.13603725154958,
+                    -11.782573390606757
+                  ]
+                },
+                {
+                  "freq_ghz": 4.0,
+                  "distance": 0.19888340470650945,
+                  "z_actual": [
+                    10.796701978463009,
+                    -10.312772425687204
+                  ]
+                }
+              ],
+              "max_distance": 0.3803517153859865
+            }
+          },
+          "objective": {
+            "rank": [
+              1,
+              14.901720684397333,
+              -42.961898253329686,
+              -40.09827931560267,
+              0.0,
+              0.0
+            ],
+            "loss": 1.9371137237380107,
+            "score": 42.961898253329686,
+            "gaps": [
+              0.0,
+              0.0,
+              14.901720684397333
+            ]
+          },
+          "averaging": "trapezoidal_integral_over_frequency_span",
+          "boundary": "ideal_source_output_only",
+          "evaluation_key": "7e8997b54f9947d508afc5885bf30c98726b2018fb1f2faea3baa8ff9bb67ea8"
+        },
+        "retained_best": false
+      },
+      {
+        "action": "branch",
+        "construction_state": {
+          "b": 1,
+          "o": 1,
+          "h": 0
+        },
+        "activation": [
+          1,
+          1,
+          0
+        ],
+        "eligible": [
+          1,
+          1
+        ],
+        "branch_operator": "stub",
+        "next_trunk_sections": 3,
+        "residuals": {
+          "delta_bias_leakage_ratio": 0.0,
+          "bias_leakage_budget_ratio": 0.6552175094292957,
+          "isolation_max_s31_db": -26.83614505406797,
+          "isolation_limit_s31_db": -25.0,
+          "delta_harmonic_ratio": 0.7393092192045543,
+          "h2_max_observed_ohm": 17.393092192045543,
+          "h2_reference": "engineering_limit_only; no measured harmonic load-pull",
+          "delta_load_region_gamma": 53.32775399144408,
+          "load_region": {
+            "max_normalized_excess": 53.32775399144408,
+            "grid_step_ohm": 0.5,
+            "tolerance": "half-cell R/X grid mapped to Gamma using |dGamma/dZ|",
+            "points": [
+              {
+                "freq_ghz": 2.6,
+                "distance_gamma": 0.3750654153565167,
+                "resolution_tolerance_gamma": 0.0070010572394707685,
+                "normalized_excess": 52.57268231460269
+              },
+              {
+                "freq_ghz": 2.95,
+                "distance_gamma": 0.3803517153859865,
+                "resolution_tolerance_gamma": 0.0070010572394707685,
+                "normalized_excess": 53.32775399144408
+              },
+              {
+                "freq_ghz": 3.3,
+                "distance_gamma": 0.33471231534589135,
+                "resolution_tolerance_gamma": 0.007874240325017231,
+                "normalized_excess": 41.5072516878203
+              },
+              {
+                "freq_ghz": 3.65,
+                "distance_gamma": 0.27031421077453754,
+                "resolution_tolerance_gamma": 0.008629567746967874,
+                "normalized_excess": 30.324188962942717
+              },
+              {
+                "freq_ghz": 4.0,
+                "distance_gamma": 0.19888340470650945,
+                "resolution_tolerance_gamma": 0.008748614675985741,
+                "normalized_excess": 21.73313113817079
+              }
+            ]
+          }
+        },
+        "stop_reason": null,
+        "operator_action": "stub",
+        "operator_success": true,
+        "operator_message": "阶梯支路公式初值、完整搭接及全网局部综合: residual=0.3671",
+        "evaluation": {
+          "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 J1_P1 W=6.507100 mm L=1.886814 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=1.031098 mm L=10.810545 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.811789 mm L=1.921490 mm Subst=\"MSub1\"\nMLIN:TL_trunk_bridge_4 J1_P2 net_N_main_rf W=4.293949 mm L=5.719060 mm Subst=\"MSub1\"\nMLIN:TL_sis_root_5 J1_P3 net_N_sis_mid_7 W=0.735706 mm L=2.124891 mm Subst=\"MSub1\"\nMLIN:TL_sis_pad_6 net_N_sis_mid_7 net_N_open_sis_8 W=3.475992 mm L=1.996791 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=6.507100 mm W2=6.507100 mm W3=1.031098 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=6.507100 mm W2=4.293949 mm W3=0.735706 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
+          "netlist_sha256": "e55b149ebda13102b87cfb151a403804081bdfee36cd7d9c4e701d365561b7da",
+          "metrics": {
+            "pae_mean": 40.68391910718801,
+            "pae_min": 34.85007103079907,
+            "pout_min": 41.14703832903632,
+            "gain_mean": 11.415976271818678,
+            "gain_min": 11.14703832903632,
+            "points": {
+              "2.6": {
+                "pae": 36.2364779131643,
+                "pout": 41.44140160261607,
+                "pdc": 36.12193704750996,
+                "gain": 11.441401602616068,
+                "pin_accepted_w": 0.8467471629186857,
+                "pin_dbm": 30.0
+              },
+              "2.95": {
+                "pae": 36.39477411053054,
+                "pout": 41.27648013266815,
+                "pdc": 34.53359950303775,
+                "gain": 11.276480132668148,
+                "pin_accepted_w": 0.8483456555133346,
+                "pin_dbm": 30.0
+              },
+              "3.3": {
+                "pae": 34.85007103079907,
+                "pout": 41.14703832903632,
+                "pdc": 34.93879765501699,
+                "gain": 11.14703832903632,
+                "pin_accepted_w": 0.8465880689010418,
+                "pin_dbm": 30.0
+              },
+              "3.65": {
+                "pae": 46.22762145720806,
+                "pout": 41.85608382254479,
+                "pdc": 31.355998797404713,
+                "gain": 11.85608382254479,
+                "pin_accepted_w": 0.8372054865211412,
+                "pin_dbm": 30.0
+              },
+              "4.0": {
+                "pae": 54.28994174726439,
+                "pout": 41.32720400343483,
+                "pdc": 23.4290780171328,
+                "gain": 11.32720400343483,
+                "pin_accepted_w": 0.8547596236703369,
+                "pin_dbm": 30.0
+              }
+            },
+            "s11_worst": null,
+            "isolation": {
+              "out": -26.636783290432426
+            },
+            "stability": null,
+            "stability_gap": 0.0,
+            "load_region": {
+              "reference_plane": "device_drain",
+              "points": [
+                {
+                  "freq_ghz": 2.6,
+                  "distance": 0.3670949203912849,
+                  "z_actual": [
+                    12.490576944407781,
+                    -12.030022496433949
+                  ]
+                },
+                {
+                  "freq_ghz": 2.95,
+                  "distance": 0.3463595601336166,
+                  "z_actual": [
+                    9.888372228428079,
+                    -9.68098088472105
+                  ]
+                },
+                {
+                  "freq_ghz": 3.3,
+                  "distance": 0.26833536451411705,
+                  "z_actual": [
+                    8.207496461729894,
+                    -7.48592230621165
+                  ]
+                },
+                {
+                  "freq_ghz": 3.65,
+                  "distance": 0.20536164118445624,
+                  "z_actual": [
+                    7.069341276256048,
+                    -5.455962568942238
+                  ]
+                },
+                {
+                  "freq_ghz": 4.0,
+                  "distance": 0.16220014365450558,
+                  "z_actual": [
+                    6.2600982141101476,
+                    -3.5452836229494693
+                  ]
+                }
+              ],
+              "max_distance": 0.3670949203912849
+            }
+          },
+          "objective": {
+            "rank": [
+              1,
+              20.14992896920093,
+              -40.68391910718801,
+              -34.85007103079907,
+              0.0,
+              0.0
+            ],
+            "loss": 1.9527185173313715,
+            "score": 40.68391910718801,
+            "gaps": [
+              0.0,
+              0.0,
+              20.14992896920093
+            ]
+          },
+          "averaging": "trapezoidal_integral_over_frequency_span",
+          "boundary": "ideal_source_output_only",
+          "evaluation_key": "9077ebb91d125e97ecdcff431926daca590b4bad49fdb0cb0f6cbafc6cdef7bc"
+        },
+        "retained_best": false
+      },
+      {
+        "action": "trunk",
+        "construction_state": {
+          "b": 1,
+          "o": 1,
+          "h": 1
+        },
+        "activation": [
+          1,
+          1,
+          1
+        ],
+        "eligible": [
+          0,
+          1
+        ],
+        "branch_operator": null,
+        "next_trunk_sections": 3,
+        "residuals": {
+          "delta_bias_leakage_ratio": 0.0,
+          "bias_leakage_budget_ratio": 0.6859961383488725,
+          "isolation_max_s31_db": -26.636783290432426,
+          "isolation_limit_s31_db": -25.0,
+          "delta_harmonic_ratio": 1.9467045544797412,
+          "h2_max_observed_ohm": 29.46704554479741,
+          "h2_reference": "engineering_limit_only; no measured harmonic load-pull",
+          "delta_load_region_gamma": 44.32184869784821,
+          "load_region": {
+            "max_normalized_excess": 44.32184869784821,
+            "grid_step_ohm": 0.5,
+            "tolerance": "half-cell R/X grid mapped to Gamma using |dGamma/dZ|",
+            "points": [
+              {
+                "freq_ghz": 2.6,
+                "distance_gamma": 0.3670949203912849,
+                "resolution_tolerance_gamma": 0.008099734034210167,
+                "normalized_excess": 44.32184869784821
+              },
+              {
+                "freq_ghz": 2.95,
+                "distance_gamma": 0.3463595601336166,
+                "resolution_tolerance_gamma": 0.008350339881749498,
+                "normalized_excess": 40.47849848490838
+              },
+              {
+                "freq_ghz": 3.3,
+                "distance_gamma": 0.26833536451411705,
+                "resolution_tolerance_gamma": 0.008765967658669157,
+                "normalized_excess": 29.611037476135923
+              },
+              {
+                "freq_ghz": 3.65,
+                "distance_gamma": 0.20536164118445624,
+                "resolution_tolerance_gamma": 0.00890562696708498,
+                "normalized_excess": 22.059762321447867
+              },
+              {
+                "freq_ghz": 4.0,
+                "distance_gamma": 0.16220014365450558,
+                "resolution_tolerance_gamma": 0.00934214270295346,
+                "normalized_excess": 16.362199316782753
+              }
+            ]
+          }
+        },
+        "stop_reason": null,
+        "operator_action": "trunk",
+        "operator_success": true,
+        "operator_message": "输出SRFT阶梯顺延[节3/3 最优Gamma=0.124: 锁定前置[TL_main:W6.5071L2.770216mm]->后级节1:33.9Ω(W2.97L5.87)->后级节2:31.3Ω(W3.32L7.97) Gen4]",
+        "evaluation": {
+          "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 J1_P1 W=6.507100 mm L=1.886814 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=1.031098 mm L=10.810545 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.811789 mm L=1.921490 mm Subst=\"MSub1\"\nMLIN:TL_trunk_bridge_4 J1_P2 net_N_step_fwd_3_9 W=3.264880 mm L=5.969241 mm Subst=\"MSub1\"\nMLIN:TL_sis_root_5 J1_P3 net_N_sis_mid_7 W=0.735706 mm L=2.124891 mm Subst=\"MSub1\"\nMLIN:TL_sis_pad_6 net_N_sis_mid_7 net_N_open_sis_8 W=3.475992 mm L=1.996791 mm Subst=\"MSub1\"\nMLIN:TL_fwd_7 net_N_step_fwd_3_9 net_N_main_rf W=3.522707 mm L=7.495090 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=6.507100 mm W2=6.507100 mm W3=1.031098 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=6.507100 mm W2=3.264880 mm W3=0.735706 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
+          "netlist_sha256": "998660df53b48c5f9b9d7042e4627aaed072ed11c8bb8c876f0c44bc818e98ca",
+          "metrics": {
+            "pae_mean": 61.59819635083331,
+            "pae_min": 53.83839014416066,
+            "pout_min": 42.26097528012919,
+            "gain_mean": 12.567970339824521,
+            "gain_min": 12.260975280129188,
+            "points": {
+              "2.6": {
+                "pae": 53.83839014416066,
+                "pout": 42.56394710954627,
+                "pdc": 31.926919421621815,
+                "gain": 12.56394710954627,
+                "pin_accepted_w": 0.8576322452455892,
+                "pin_dbm": 30.0
+              },
+              "2.95": {
+                "pae": 67.39110117039387,
+                "pout": 42.99626178261298,
+                "pdc": 28.266609046380147,
+                "gain": 12.996261782612983,
+                "pin_accepted_w": 0.8862770918130509,
+                "pin_dbm": 30.0
+              },
+              "3.3": {
+                "pae": 59.864933679734875,
+                "pout": 42.26097528012919,
+                "pdc": 26.602812393702923,
+                "gain": 12.260975280129188,
+                "pin_accepted_w": 0.9047637616540282,
+                "pin_dbm": 30.0
+              },
+              "3.65": {
+                "pae": 63.64609607333051,
+                "pout": 42.550598824012816,
+                "pdc": 26.80900958683406,
+                "gain": 12.550598824012816,
+                "pin_accepted_w": 0.9283016853627739,
+                "pin_dbm": 30.0
+              },
+              "4.0": {
+                "pae": 57.14291881558731,
+                "pout": 42.36414383553993,
+                "pdc": 28.530172383958224,
+                "gain": 12.364143835539927,
+                "pin_accepted_w": 0.9321496145138324,
+                "pin_dbm": 30.0
+              }
+            },
+            "s11_worst": null,
+            "isolation": {
+              "out": -27.990156458976536
+            },
+            "stability": null,
+            "stability_gap": 0.0,
+            "load_region": {
+              "reference_plane": "device_drain",
+              "points": [
+                {
+                  "freq_ghz": 2.6,
+                  "distance": 0.12445407516976165,
+                  "z_actual": [
+                    15.138319184683505,
+                    -2.30649405074311
+                  ]
+                },
+                {
+                  "freq_ghz": 2.95,
+                  "distance": 0.09135889736823197,
+                  "z_actual": [
+                    16.01284286032544,
+                    -0.9853848046977525
+                  ]
+                },
+                {
+                  "freq_ghz": 3.3,
+                  "distance": 0.04741428786554784,
+                  "z_actual": [
+                    17.921811595855644,
+                    -1.1890922367464056
+                  ]
+                },
+                {
+                  "freq_ghz": 3.65,
+                  "distance": 0.06336954605209495,
+                  "z_actual": [
+                    19.316705566801744,
+                    -4.01972038181097
+                  ]
+                },
+                {
+                  "freq_ghz": 4.0,
+                  "distance": 0.11632210473845979,
+                  "z_actual": [
+                    17.0470030111404,
+                    -8.270028479374993
+                  ]
+                }
+              ],
+              "max_distance": 0.12445407516976165
+            }
+          },
+          "objective": {
+            "rank": [
+              1,
+              1.1616098558393375,
+              -61.59819635083331,
+              -53.83839014416066,
+              0.0,
+              0.0
+            ],
+            "loss": 1.53738182803959,
+            "score": 61.59819635083331,
+            "gaps": [
+              0.0,
+              0.0,
+              1.1616098558393375
+            ]
+          },
+          "averaging": "trapezoidal_integral_over_frequency_span",
+          "boundary": "ideal_source_output_only",
+          "evaluation_key": "113f0d9b1b5ab2ca3ed7848ff42024819faeba86a6d5988b3199b8994c313b0c"
+        },
+        "retained_best": true
+      },
+      {
+        "action": "trunk",
+        "construction_state": {
+          "b": 1,
+          "o": 1,
+          "h": 1
+        },
+        "activation": [
+          1,
+          1,
+          1
+        ],
+        "eligible": [
+          0,
+          1
+        ],
+        "branch_operator": null,
+        "next_trunk_sections": 4,
+        "residuals": {
+          "delta_bias_leakage_ratio": 0.0,
+          "bias_leakage_budget_ratio": 0.5023244924488647,
+          "isolation_max_s31_db": -27.990156458976536,
+          "isolation_limit_s31_db": -25.0,
+          "delta_harmonic_ratio": 2.8546700625556802,
+          "h2_max_observed_ohm": 38.5467006255568,
+          "h2_reference": "engineering_limit_only; no measured harmonic load-pull",
+          "delta_load_region_gamma": 14.13375905618531,
+          "load_region": {
+            "max_normalized_excess": 14.13375905618531,
+            "grid_step_ohm": 0.5,
+            "tolerance": "half-cell R/X grid mapped to Gamma using |dGamma/dZ|",
+            "points": [
+              {
+                "freq_ghz": 2.6,
+                "distance_gamma": 0.12445407516976165,
+                "resolution_tolerance_gamma": 0.008223606224185002,
+                "normalized_excess": 14.13375905618531
+              },
+              {
+                "freq_ghz": 2.95,
+                "distance_gamma": 0.09135889736823197,
+                "resolution_tolerance_gamma": 0.007978637869523807,
+                "normalized_excess": 10.450437889554772
+              },
+              {
+                "freq_ghz": 3.3,
+                "distance_gamma": 0.04741428786554784,
+                "resolution_tolerance_gamma": 0.007644397634449162,
+                "normalized_excess": 5.202488427849084
+              },
+              {
+                "freq_ghz": 3.65,
+                "distance_gamma": 0.06336954605209495,
+                "resolution_tolerance_gamma": 0.007424472713004489,
+                "normalized_excess": 7.535225126640806
+              },
+              {
+                "freq_ghz": 4.0,
+                "distance_gamma": 0.11632210473845979,
+                "resolution_tolerance_gamma": 0.007860235451162156,
+                "normalized_excess": 13.798806659317217
+              }
+            ]
+          }
+        },
+        "stop_reason": null,
+        "operator_action": "trunk",
+        "operator_success": true,
+        "operator_message": "输出SRFT阶梯顺延[节4/4 最优Gamma=0.030: 锁定前置[TL_main:W6.5071L2.770216mm]->后级节1:27.5Ω(W3.93L6.31)->后级节2:23.7Ω(W4.77L5.79)->后级节3:38.7Ω(W2.46L9.38) Gen4]",
+        "evaluation": {
+          "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 J1_P1 W=6.507100 mm L=1.886814 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=1.031098 mm L=10.810545 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.811789 mm L=1.921490 mm Subst=\"MSub1\"\nMLIN:TL_trunk_bridge_4 J1_P2 net_N_step_fwd_3_9 W=4.243166 mm L=6.072509 mm Subst=\"MSub1\"\nMLIN:TL_sis_root_5 J1_P3 net_N_sis_mid_7 W=0.735706 mm L=2.124891 mm Subst=\"MSub1\"\nMLIN:TL_sis_pad_6 net_N_sis_mid_7 net_N_open_sis_8 W=3.475992 mm L=1.996791 mm Subst=\"MSub1\"\nMLIN:TL_fwd_7 net_N_step_fwd_3_9 net_N_step_fwd_4_10 W=5.467100 mm L=5.792900 mm Subst=\"MSub1\"\nMLIN:TL_fwd_8 net_N_step_fwd_4_10 net_N_main_rf W=2.462180 mm L=10.540109 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=6.507100 mm W2=6.507100 mm W3=1.031098 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=6.507100 mm W2=4.243166 mm W3=0.735706 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
+          "netlist_sha256": "88ba1c4e804da227cca609726a3ab35e12cbee143c4ee0ec867812d18222f11f",
+          "metrics": {
+            "pae_mean": 63.89281115961696,
+            "pae_min": 57.14250128664977,
+            "pout_min": 42.10633034224285,
+            "gain_mean": 12.408062446180825,
+            "gain_min": 12.106330342242849,
+            "points": {
+              "2.6": {
+                "pae": 57.14250128664977,
+                "pout": 42.357810965323836,
+                "pdc": 28.6249833050515,
+                "gain": 12.357810965323836,
+                "pin_accepted_w": 0.8529775105392372,
+                "pin_dbm": 30.0
+              },
+              "2.95": {
+                "pae": 70.96112493975646,
+                "pout": 42.772880758090906,
+                "pdc": 25.4340607269306,
+                "gain": 12.772880758090906,
+                "pin_accepted_w": 0.887697016734111,
+                "pin_dbm": 30.0
+              },
+              "3.3": {
+                "pae": 60.214378939946336,
+                "pout": 42.10633034224285,
+                "pdc": 25.47127944942898,
+                "gain": 12.106330342242849,
+                "pin_accepted_w": 0.9043852322389752,
+                "pin_dbm": 30.0
+              },
+              "3.65": {
+                "pae": 65.75073019347978,
+                "pout": 42.50702948078449,
+                "pdc": 25.68356577146886,
+                "gain": 12.507029480784489,
+                "pin_accepted_w": 0.9244685635176114,
+                "pin_dbm": 30.0
+              },
+              "4.0": {
+                "pae": 60.147519843920804,
+                "pout": 42.134207441886275,
+                "pdc": 25.635616389922777,
+                "gain": 12.134207441886275,
+                "pin_accepted_w": 0.9271606856492701,
+                "pin_dbm": 30.0
+              }
+            },
+            "s11_worst": null,
+            "isolation": {
+              "out": -28.260494772999905
+            },
+            "stability": null,
+            "stability_gap": 0.0,
+            "load_region": {
+              "reference_plane": "device_drain",
+              "points": [
+                {
+                  "freq_ghz": 2.6,
+                  "distance": 0.02974012686338858,
+                  "z_actual": [
+                    14.755835135140757,
+                    1.9790931766320277
+                  ]
+                },
+                {
+                  "freq_ghz": 2.95,
+                  "distance": 0.022723230581192296,
+                  "z_actual": [
+                    16.795624708661208,
+                    2.0023073445666615
+                  ]
+                },
+                {
+                  "freq_ghz": 3.3,
+                  "distance": 0.016573776590269547,
+                  "z_actual": [
+                    18.37930883516639,
+                    0.23303802096065235
+                  ]
+                },
+                {
+                  "freq_ghz": 3.65,
+                  "distance": 0.03017095071932175,
+                  "z_actual": [
+                    18.177779585271086,
+                    -2.388425991247816
+                  ]
+                },
+                {
+                  "freq_ghz": 4.0,
+                  "distance": 0.02978238051868973,
+                  "z_actual": [
+                    16.347857966335017,
+                    -4.309336510399255
+                  ]
+                }
+              ],
+              "max_distance": 0.03017095071932175
+            }
+          },
+          "objective": {
+            "rank": [
+              0,
+              0.0,
+              -63.89281115961696,
+              -57.14250128664977,
+              0.0,
+              0.0
+            ],
+            "loss": -0.6389281115961696,
+            "score": 63.89281115961696,
+            "gaps": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "averaging": "trapezoidal_integral_over_frequency_span",
+          "boundary": "ideal_source_output_only",
+          "evaluation_key": "b96b501e06ec5ab54430f6e572371683c5cc9e9ba28beda76f99f9e66e660b24"
+        },
+        "retained_best": true
+      },
+      {
+        "action": "trunk",
+        "construction_state": {
+          "b": 1,
+          "o": 1,
+          "h": 1
+        },
+        "activation": [
+          1,
+          1,
+          1
+        ],
+        "eligible": [
+          0,
+          1
+        ],
+        "branch_operator": null,
+        "next_trunk_sections": 5,
+        "residuals": {
+          "delta_bias_leakage_ratio": 0.0,
+          "bias_leakage_budget_ratio": 0.4720092642176379,
+          "isolation_max_s31_db": -28.260494772999905,
+          "isolation_limit_s31_db": -25.0,
+          "delta_harmonic_ratio": 1.9140529152539818,
+          "h2_max_observed_ohm": 29.140529152539816,
+          "h2_reference": "engineering_limit_only; no measured harmonic load-pull",
+          "delta_load_region_gamma": 2.946805511968347,
+          "load_region": {
+            "max_normalized_excess": 2.946805511968347,
+            "grid_step_ohm": 0.5,
+            "tolerance": "half-cell R/X grid mapped to Gamma using |dGamma/dZ|",
+            "points": [
+              {
+                "freq_ghz": 2.6,
+                "distance_gamma": 0.02974012686338858,
+                "resolution_tolerance_gamma": 0.008223606224185002,
+                "normalized_excess": 2.6164337217320943
+              },
+              {
+                "freq_ghz": 2.95,
+                "distance_gamma": 0.022723230581192296,
+                "resolution_tolerance_gamma": 0.007860235451162156,
+                "normalized_excess": 1.8909096581620346
+              },
+              {
+                "freq_ghz": 3.3,
+                "distance_gamma": 0.016573776590269547,
+                "resolution_tolerance_gamma": 0.007533231568599025,
+                "normalized_excess": 1.2000885595173354
+              },
+              {
+                "freq_ghz": 3.65,
+                "distance_gamma": 0.03017095071932175,
+                "resolution_tolerance_gamma": 0.007644397634449162,
+                "normalized_excess": 2.946805511968347
+              },
+              {
+                "freq_ghz": 4.0,
+                "distance_gamma": 0.02978238051868973,
+                "resolution_tolerance_gamma": 0.007978637869523807,
+                "normalized_excess": 2.7327650415680846
+              }
+            ]
+          }
+        },
+        "stop_reason": null,
+        "operator_action": "trunk",
+        "operator_success": true,
+        "operator_message": "输出SRFT阶梯顺延[节5/5 最优Gamma=0.013: 锁定前置[TL_main:W6.5071L2.770216mm]->后级节1:23.5Ω(W4.81L5.36)->后级节2:19.4Ω(W6.12L7.18)->后级节3:31.6Ω(W3.27L8.14)->后级节4:39.9Ω(W2.35L5.77) Gen4]",
+        "evaluation": {
+          "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 J1_P1 W=6.507100 mm L=1.886814 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=1.031098 mm L=10.810545 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.811789 mm L=1.921490 mm Subst=\"MSub1\"\nMLIN:TL_trunk_bridge_4 J1_P2 net_N_step_fwd_3_9 W=5.191561 mm L=5.421249 mm Subst=\"MSub1\"\nMLIN:TL_sis_root_5 J1_P3 net_N_sis_mid_7 W=0.735706 mm L=2.124891 mm Subst=\"MSub1\"\nMLIN:TL_sis_pad_6 net_N_sis_mid_7 net_N_open_sis_8 W=3.475992 mm L=1.996791 mm Subst=\"MSub1\"\nMLIN:TL_fwd_7 net_N_step_fwd_3_9 net_N_step_fwd_4_10 W=6.116013 mm L=6.609538 mm Subst=\"MSub1\"\nMLIN:TL_fwd_8 net_N_step_fwd_4_10 net_N_step_fwd_5_11 W=3.265630 mm L=8.135180 mm Subst=\"MSub1\"\nMLIN:TL_fwd_9 net_N_step_fwd_5_11 net_N_main_rf W=2.352758 mm L=5.771160 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=6.507100 mm W2=6.507100 mm W3=1.031098 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=6.507100 mm W2=5.191561 mm W3=0.735706 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
+          "netlist_sha256": "4a8fe3e9c4b7d953aaf8a38a51e2d4f973a02e086f40157db638b9247fad8e52",
+          "metrics": {
+            "pae_mean": 64.1852539406965,
+            "pae_min": 57.04479857604942,
+            "pout_min": 41.98141578145346,
+            "gain_mean": 12.288006283610665,
+            "gain_min": 11.981415781453457,
+            "points": {
+              "2.6": {
+                "pae": 57.04479857604942,
+                "pout": 42.0920666077311,
+                "pdc": 26.89015130827537,
+                "gain": 12.092066607731098,
+                "pin_accepted_w": 0.8490692569195948,
+                "pin_dbm": 30.0
+              },
+              "2.95": {
+                "pae": 70.83446022356098,
+                "pout": 42.62655654790987,
+                "pdc": 24.59483564796991,
+                "gain": 12.626556547909871,
+                "pin_accepted_w": 0.8870027770972696,
+                "pin_dbm": 30.0
+              },
+              "3.3": {
+                "pae": 58.49053907845557,
+                "pout": 41.98141578145346,
+                "pdc": 25.44044259598676,
+                "gain": 11.981415781453457,
+                "pin_accepted_w": 0.9010044623633494,
+                "pin_dbm": 30.0
+              },
+              "3.65": {
+                "pae": 67.104488865046,
+                "pout": 42.487008518236195,
+                "pdc": 25.051229031766287,
+                "gain": 12.487008518236195,
+                "pin_accepted_w": 0.9191789528454011,
+                "pin_dbm": 30.0
+              },
+              "4.0": {
+                "pae": 63.57825661539743,
+                "pout": 42.02202196595518,
+                "pdc": 23.604814898205476,
+                "gain": 12.022021965955183,
+                "pin_accepted_w": 0.9219721305028475,
+                "pin_dbm": 30.0
+              }
+            },
+            "s11_worst": null,
+            "isolation": {
+              "out": -28.238726715489364
+            },
+            "stability": null,
+            "stability_gap": 0.0,
+            "load_region": {
+              "reference_plane": "device_drain",
+              "points": [
+                {
+                  "freq_ghz": 2.6,
+                  "distance": 0.01289193112822271,
+                  "z_actual": [
+                    14.458223801692512,
+                    4.021892299885209
+                  ]
+                },
+                {
+                  "freq_ghz": 2.95,
+                  "distance": 0.0009769956272147105,
+                  "z_actual": [
+                    17.02547795134846,
+                    3.0358276301775913
+                  ]
+                },
+                {
+                  "freq_ghz": 3.3,
+                  "distance": 0.013297356368233395,
+                  "z_actual": [
+                    17.842941776501245,
+                    0.406916482221964
+                  ]
+                },
+                {
+                  "freq_ghz": 3.65,
+                  "distance": 0.012952914231143826,
+                  "z_actual": [
+                    16.60815826464097,
+                    -1.5636820393091924
+                  ]
+                },
+                {
+                  "freq_ghz": 4.0,
+                  "distance": 0.003096023432412671,
+                  "z_actual": [
+                    15.07927422097253,
+                    -2.1044127317288064
+                  ]
+                }
+              ],
+              "max_distance": 0.013297356368233395
+            }
+          },
+          "objective": {
+            "rank": [
+              0,
+              0.0,
+              -64.1852539406965,
+              -57.04479857604942,
+              0.0,
+              0.0
+            ],
+            "loss": -0.641852539406965,
+            "score": 64.1852539406965,
+            "gaps": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "averaging": "trapezoidal_integral_over_frequency_span",
+          "boundary": "ideal_source_output_only",
+          "evaluation_key": "f83a2c000ece89f1bad4b16a46ea2d65a90cb21f08435750c9d5a413662b56b3"
+        },
+        "retained_best": true
+      },
+      {
+        "action": null,
+        "construction_state": {
+          "b": 1,
+          "o": 1,
+          "h": 1
+        },
+        "activation": [
+          1,
+          1,
+          1
+        ],
+        "eligible": [
+          0,
+          0
+        ],
+        "branch_operator": null,
+        "next_trunk_sections": null,
+        "residuals": {
+          "delta_bias_leakage_ratio": 0.0,
+          "bias_leakage_budget_ratio": 0.47438104608808473,
+          "isolation_max_s31_db": -28.238726715489364,
+          "isolation_limit_s31_db": -25.0,
+          "delta_harmonic_ratio": 1.8868551450941329,
+          "h2_max_observed_ohm": 28.86855145094133,
+          "h2_reference": "engineering_limit_only; no measured harmonic load-pull",
+          "delta_load_region_gamma": 0.7394904090689118,
+          "load_region": {
+            "max_normalized_excess": 0.7394904090689118,
+            "grid_step_ohm": 0.5,
+            "tolerance": "half-cell R/X grid mapped to Gamma using |dGamma/dZ|",
+            "points": [
+              {
+                "freq_ghz": 2.6,
+                "distance_gamma": 0.01289193112822271,
+                "resolution_tolerance_gamma": 0.008336557193899405,
+                "normalized_excess": 0.5464334770781487
+              },
+              {
+                "freq_ghz": 2.95,
+                "distance_gamma": 0.0009769956272147105,
+                "resolution_tolerance_gamma": 0.007860235451162156,
+                "normalized_excess": 0.0
+              },
+              {
+                "freq_ghz": 3.3,
+                "distance_gamma": 0.013297356368233395,
+                "resolution_tolerance_gamma": 0.007644397634449162,
+                "normalized_excess": 0.7394904090689118
+              },
+              {
+                "freq_ghz": 3.65,
+                "distance_gamma": 0.012952914231143826,
+                "resolution_tolerance_gamma": 0.007993068232482308,
+                "normalized_excess": 0.62051841100338
+              },
+              {
+                "freq_ghz": 4.0,
+                "distance_gamma": 0.003096023432412671,
+                "resolution_tolerance_gamma": 0.008360212593834803,
+                "normalized_excess": 0.0
+              }
+            ]
+          }
+        },
+        "stop_reason": "mainline_match_search_budget_exhausted"
+      }
+    ],
+    "stop_reason": "mainline_match_search_budget_exhausted"
+  },
   "hb_lamarckian": {
     "rounds": 1,
     "max_candidates": 36,
@@ -98,23 +1182,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.013817741587429128
+                "distance": 0.013817741587429128,
+                "z_actual": [
+                  14.467012206465046,
+                  3.768485255853204
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.006899923900504468
+                "distance": 0.006899923900504468,
+                "z_actual": [
+                  16.982471204376466,
+                  2.690278909837638
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.02190967863876891
+                "distance": 0.02190967863876891,
+                "z_actual": [
+                  17.67979588506126,
+                  0.015250439232958057
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.021283211405272645
+                "distance": 0.021283211405272645,
+                "z_actual": [
+                  16.336766888181177,
+                  -1.9250971472215086
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.00591262541667657
+                "distance": 0.00591262541667657,
+                "z_actual": [
+                  14.735634025074777,
+                  -2.425147536283998
+                ]
               }
             ],
             "max_distance": 0.02190967863876891
@@ -139,7 +1243,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "a3656b425ff5df21b1585ded0294d5264060c8abb092e58838b92784a6a477f3",
+        "evaluation_key": "210c8046afadfa0ac52f58d7de81fef4cccd37d29439e5e9d282c2fa9208efcb",
         "accepted": true,
         "reason": "better HB rank"
       },
@@ -208,23 +1312,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.014174992021519657
+                "distance": 0.014174992021519657,
+                "z_actual": [
+                  14.445238323848105,
+                  4.28075242816501
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.0028096006461460384
+                "distance": 0.0028096006461460384,
+                "z_actual": [
+                  17.06144077805523,
+                  3.3893404815077086
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.0040519252583728765
+                "distance": 0.0040519252583728765,
+                "z_actual": [
+                  17.998016384843464,
+                  0.8126213028232095
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.004946036883005067
+                "distance": 0.004946036883005067,
+                "z_actual": [
+                  16.874473996842536,
+                  -1.182705331998409
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.005880980856374505
+                "distance": 0.005880980856374505,
+                "z_actual": [
+                  15.42107723403741,
+                  -1.7604528455780346
+                ]
               }
             ],
             "max_distance": 0.014174992021519657
@@ -249,7 +1373,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "02cda3b0cf0acf86a68af6a927c73059be5fe93e4b1cc13bfa265bb218043fe5",
+        "evaluation_key": "71acb9f6894fefe1ca7094830748c1964b55c369feb13b2a8d88639b4cf59c4e",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -318,23 +1442,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.010908927913482322
+                "distance": 0.010908927913482322,
+                "z_actual": [
+                  14.540609739556515,
+                  4.0003175550665615
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.005280755155432653
+                "distance": 0.005280755155432653,
+                "z_actual": [
+                  17.051460032855605,
+                  2.7679626545882363
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.020824169046883088
+                "distance": 0.020824169046883088,
+                "z_actual": [
+                  17.57146566530053,
+                  0.052781882026353526
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.01687439231563101
+                "distance": 0.01687439231563101,
+                "z_actual": [
+                  16.11542063165784,
+                  -1.7275716770832215
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.0018020121299684225
+                "distance": 0.0018020121299684225,
+                "z_actual": [
+                  14.548048051970548,
+                  -2.0577159516416907
+                ]
               }
             ],
             "max_distance": 0.020824169046883088
@@ -359,7 +1503,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "7fd8240b76d11228103328a788aec06527674bd661f64e21a63801bae050fb64",
+        "evaluation_key": "0a8623a8346feb5448f6934d0b67faf3694829d2f54d5a6b00ee7fff7f5b9ee0",
         "accepted": true,
         "reason": "better HB rank"
       },
@@ -428,23 +1572,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.014106172910677344
+                "distance": 0.014106172910677344,
+                "z_actual": [
+                  14.408637236088321,
+                  3.5334566235541764
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.008919058563736853
+                "distance": 0.008919058563736853,
+                "z_actual": [
+                  16.92050098447077,
+                  2.6073615234268095
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.02240284836340206
+                "distance": 0.02240284836340206,
+                "z_actual": [
+                  17.791996748050988,
+                  -0.011689268538479776
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.024940961881706445
+                "distance": 0.024940961881706445,
+                "z_actual": [
+                  16.58024334230006,
+                  -2.1020401733667575
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.005344531540438811
+                "distance": 0.005344531540438811,
+                "z_actual": [
+                  14.96202825774568,
+                  -2.777089912830907
+                ]
               }
             ],
             "max_distance": 0.024940961881706445
@@ -469,7 +1633,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "397b83241836ec8179441f7e95139cd03176a99b1c0ee57ac8ea21d317771f0b",
+        "evaluation_key": "1342002c2e6f84060a945c129e0aae415521fc98cebca9a2df8c760c5889d348",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -538,23 +1702,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.010821083462957697
+                "distance": 0.010821083462957697,
+                "z_actual": [
+                  14.56398204920777,
+                  4.13321511907544
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.004648392749684832
+                "distance": 0.004648392749684832,
+                "z_actual": [
+                  17.09814102847946,
+                  2.815061608073093
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.02183794157994597
+                "distance": 0.02183794157994597,
+                "z_actual": [
+                  17.566698308823238,
+                  0.006151903623537759
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.018331574328303766
+                "distance": 0.018331574328303766,
+                "z_actual": [
+                  16.033873720729897,
+                  -1.7986031732123826
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.0035376928754542658
+                "distance": 0.0035376928754542658,
+                "z_actual": [
+                  14.42497134577553,
+                  -2.1265927112208436
+                ]
               }
             ],
             "max_distance": 0.02183794157994597
@@ -579,7 +1763,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "ec18074c92010df9125db3b6ef6a1b5686f106b08f94ac77c02deaf5f6f48cf0",
+        "evaluation_key": "13b774abdf412b15a6db7c13f8ebeaf1ccf46167924df28f54cd2b414c59e53e",
         "accepted": true,
         "reason": "better HB rank"
       },
@@ -648,23 +1832,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.011806134931543116
+                "distance": 0.011806134931543116,
+                "z_actual": [
+                  14.524530957414743,
+                  3.85536175758938
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.006590750402617058
+                "distance": 0.006590750402617058,
+                "z_actual": [
+                  17.009598662439338,
+                  2.703716790166547
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.02019707418623404
+                "distance": 0.02019707418623404,
+                "z_actual": [
+                  17.572027068274977,
+                  0.08150691015178232
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.015890894752162193
+                "distance": 0.015890894752162193,
+                "z_actual": [
+                  16.186079794954175,
+                  -1.6690651064740232
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.0037552917283993066
+                "distance": 0.0037552917283993066,
+                "z_actual": [
+                  14.656731883158534,
+                  -1.9970764503045781
+                ]
               }
             ],
             "max_distance": 0.02019707418623404
@@ -689,7 +1893,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "5342d0be9f1b4d913812ad23c54cfc50c8d425e1e011bf8b88dcd2b5b834cf38",
+        "evaluation_key": "5d88a2e5218cb01875d4e0186a0cd9f7b586f2f2676b748fba71a1dbefbc659b",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -758,23 +1962,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.008801264824553089
+                "distance": 0.008801264824553089,
+                "z_actual": [
+                  14.629182078742634,
+                  3.984665240775943
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.009358306446699027
+                "distance": 0.009358306446699027,
+                "z_actual": [
+                  17.13762699478868,
+                  2.6013952805874108
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.02698197945599682
+                "distance": 0.02698197945599682,
+                "z_actual": [
+                  17.52892081509069,
+                  -0.22969520210167932
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.02309681131018795
+                "distance": 0.02309681131018795,
+                "z_actual": [
+                  15.94427645747281,
+                  -2.00428254344573
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.006278695670572634
+                "distance": 0.006278695670572634,
+                "z_actual": [
+                  14.320388440639,
+                  -2.3108433677471414
+                ]
               }
             ],
             "max_distance": 0.02698197945599682
@@ -799,7 +2023,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "4496da6a4f6f85d24815ae52a78f653aff2ae2ac810260c706922012d47c43ca",
+        "evaluation_key": "4f490fb1b119a20db2ff42f10f24161cbf1d3462de7b38fc90783523b761adce",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -868,23 +2092,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.013067925993506934
+                "distance": 0.013067925993506934,
+                "z_actual": [
+                  14.493512173446623,
+                  4.284724309622924
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.0013635525479465981
+                "distance": 0.0013635525479465981,
+                "z_actual": [
+                  17.052204541981858,
+                  3.0322860382586705
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.01665781591192906
+                "distance": 0.01665781591192906,
+                "z_actual": [
+                  17.59840439440121,
+                  0.2462295391145009
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.013784997197322258
+                "distance": 0.013784997197322258,
+                "z_actual": [
+                  16.118002073550706,
+                  -1.5901084702906292
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.0014912660550834176
+                "distance": 0.0014912660550834176,
+                "z_actual": [
+                  14.52291239109278,
+                  -1.9422595027417915
+                ]
               }
             ],
             "max_distance": 0.01665781591192906
@@ -909,7 +2153,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "293c04700c6ed0c1d8c4d90edc14567550d8f3e82c278b365d58c2f8de6a4a9c",
+        "evaluation_key": "b265b6eb02926da9214d571f2d92e6e31337aae5c51e6e201c2b1a7642d4011d",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -978,23 +2222,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.010980600909141894
+                "distance": 0.010980600909141894,
+                "z_actual": [
+                  14.559839544352768,
+                  4.142360799529063
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.004364299791023401
+                "distance": 0.004364299791023401,
+                "z_actual": [
+                  17.0955238413669,
+                  2.8282080149200595
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.021522444847795412
+                "distance": 0.021522444847795412,
+                "z_actual": [
+                  17.568807205400503,
+                  0.020690491107859678
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.018045595965144906
+                "distance": 0.018045595965144906,
+                "z_actual": [
+                  16.039171711095296,
+                  -1.7859350016949174
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.0032282255187329172
+                "distance": 0.0032282255187329172,
+                "z_actual": [
+                  14.431153931089021,
+                  -2.115306344077255
+                ]
               }
             ],
             "max_distance": 0.021522444847795412
@@ -1019,7 +2283,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "8064903ed176a51aaa40089c62ce8887b20be4fafea340a7cd4f89add538861f",
+        "evaluation_key": "a926321023ec2c86a2995fb0b903d63e689e5a87fcf4388b39fc17b9d08e0de3",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -1088,23 +2352,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.010654873122788601
+                "distance": 0.010654873122788601,
+                "z_actual": [
+                  14.568376745276765,
+                  4.123476476544468
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.004952398635882149
+                "distance": 0.004952398635882149,
+                "z_actual": [
+                  17.1009042217593,
+                  2.801061802135145
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.022174062567090338
+                "distance": 0.022174062567090338,
+                "z_actual": [
+                  17.56442521305665,
+                  -0.009326952666613923
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.018637182243958522
+                "distance": 0.018637182243958522,
+                "z_actual": [
+                  16.028204834983253,
+                  -1.812092008315119
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.0038678603141859016
+                "distance": 0.0038678603141859016,
+                "z_actual": [
+                  14.418356066215361,
+                  -2.1386180686862577
+                ]
               }
             ],
             "max_distance": 0.022174062567090338
@@ -1129,7 +2413,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "df4883b5a1e25010bbc2d0ea55964159ed65fd8340514b29d5a010813fa427b6",
+        "evaluation_key": "4f5f8fc030ba744824a4b2ea077e7f44ce7e8600590cc4e19a53f0d16a95d85a",
         "accepted": true,
         "reason": "better HB rank"
       },
@@ -1198,23 +2482,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.009620711138275244
+                "distance": 0.009620711138275244,
+                "z_actual": [
+                  14.59836873980656,
+                  4.0560587329961
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.007104338699876789
+                "distance": 0.007104338699876789,
+                "z_actual": [
+                  17.119579565879388,
+                  2.7031151678076624
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.02455681554287595
+                "distance": 0.02455681554287595,
+                "z_actual": [
+                  17.5475585738735,
+                  -0.11877243506931999
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.020856828213554415
+                "distance": 0.020856828213554415,
+                "z_actual": [
+                  15.98676907391299,
+                  -1.9087292222845984
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.00628614499336146
+                "distance": 0.00628614499336146,
+                "z_actual": [
+                  14.369294892915843,
+                  -2.226227064705558
+                ]
               }
             ],
             "max_distance": 0.02455681554287595
@@ -1239,7 +2543,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "f500d26c5acf964131e840d0aeae30a0c8d20774cb0a67d3dc202a5b53c29cb7",
+        "evaluation_key": "7deb0192b5ae4dbaa3033c4a18da2a702f6c882bdfe3f65d51c81faf93ccb813",
         "accepted": true,
         "reason": "better HB rank"
       },
@@ -1308,23 +2612,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.011873851723923409
+                "distance": 0.011873851723923409,
+                "z_actual": [
+                  14.537684568425528,
+                  4.190682394243507
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.002891173196836861
+                "distance": 0.002891173196836861,
+                "z_actual": [
+                  17.081197286084222,
+                  2.8982288278694663
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.019828967954421687
+                "distance": 0.019828967954421687,
+                "z_actual": [
+                  17.57970044151843,
+                  0.09889344570982006
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.01651142774252663
+                "distance": 0.01651142774252663,
+                "z_actual": [
+                  16.067496641070647,
+                  -1.7171297309208866
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.0015409567910448648
+                "distance": 0.0015409567910448648,
+                "z_actual": [
+                  14.464575531160689,
+                  -2.053464961035441
+                ]
               }
             ],
             "max_distance": 0.019828967954421687
@@ -1349,7 +2673,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "704ce832f4d0ef8cc469ee81d6dc06e66d0f848fc9ef6d1a0367a583fa02c3da",
+        "evaluation_key": "1795233af7189ea0944fcf02444e1973f158369b0e6c076ea32796b22f86c41e",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -1418,23 +2742,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.020072423160965275
+                "distance": 0.020072423160965275,
+                "z_actual": [
+                  14.175326216343857,
+                  3.838268104377371
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.007815500701388084
+                "distance": 0.007815500701388084,
+                "z_actual": [
+                  16.517454253912085,
+                  2.6541014202758606
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.01960957201658497
+                "distance": 0.01960957201658497,
+                "z_actual": [
+                  16.932024530689684,
+                  0.1231508350412768
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.010656987176059384
+                "distance": 0.010656987176059384,
+                "z_actual": [
+                  15.528636389048648,
+                  -1.4566806561669357
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.004726043567078142
+                "distance": 0.004726043567078142,
+                "z_actual": [
+                  14.100957855219823,
+                  -1.6656641318284595
+                ]
               }
             ],
             "max_distance": 0.020072423160965275
@@ -1459,7 +2803,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "a9eb87d9685dc9beda3ac433137a210b91e9a1cd5859a6b7650e9523a6f0bb65",
+        "evaluation_key": "6148c197dffa49e3db9f98d9d4626294fb0f7571b7701ff761227835018798cf",
         "accepted": true,
         "reason": "better HB rank"
       },
@@ -1528,23 +2872,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.005077856009323272
+                "distance": 0.005077856009323272,
+                "z_actual": [
+                  15.051957460806074,
+                  4.290658963402279
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.007410169424875484
+                "distance": 0.007410169424875484,
+                "z_actual": [
+                  17.76954929694205,
+                  2.7471691240485887
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.030499428211886972
+                "distance": 0.030499428211886972,
+                "z_actual": [
+                  18.201092445412876,
+                  -0.4002757731437263
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.0320020846500936
+                "distance": 0.0320020846500936,
+                "z_actual": [
+                  16.451324376440454,
+                  -2.4144321442764056
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.004789984777907044
+                "distance": 0.004789984777907044,
+                "z_actual": [
+                  14.61340855385348,
+                  -2.835221257906659
+                ]
               }
             ],
             "max_distance": 0.0320020846500936
@@ -1569,7 +2933,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "579965f776756b099f0f5216b3974b55982150c87bff0e98bfbfe2c64b6f65e1",
+        "evaluation_key": "3645f5e361549fac7636cdb9ddbe50993c0f7bbc706720f4dbe6994948b88733",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -1638,23 +3002,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.011335905102930359
+                "distance": 0.011335905102930359,
+                "z_actual": [
+                  14.556381608350799,
+                  4.17684855279243
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.006145239356864344
+                "distance": 0.006145239356864344,
+                "z_actual": [
+                  17.0526289642492,
+                  2.728471580889744
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.02356509891149475
+                "distance": 0.02356509891149475,
+                "z_actual": [
+                  17.376789155289295,
+                  -0.06473783544464647
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.017121475453034964
+                "distance": 0.017121475453034964,
+                "z_actual": [
+                  15.840906735671156,
+                  -1.7271545836251836
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.003067374648245002
+                "distance": 0.003067374648245002,
+                "z_actual": [
+                  14.37285281209127,
+                  -2.009235499283289
+                ]
               }
             ],
             "max_distance": 0.02356509891149475
@@ -1679,7 +3063,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "0c07ac3d4b1409a1d717db333c4455150456460d63f9b974944577c0389d69af",
+        "evaluation_key": "6e49d1f64c8b98648117d80e4372c098606144cd1c0e61254d1f9d6a75c2ce90",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -1748,23 +3132,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.028248583693014168
+                "distance": 0.028248583693014168,
+                "z_actual": [
+                  13.824711248103084,
+                  3.486208285406429
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.010616623531719145
+                "distance": 0.010616623531719145,
+                "z_actual": [
+                  16.007159664689276,
+                  2.5367257010891655
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.016818844813842042
+                "distance": 0.016818844813842042,
+                "z_actual": [
+                  16.48100777589704,
+                  0.256594013019601
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.007113707778229339
+                "distance": 0.007113707778229339,
+                "z_actual": [
+                  15.191378786606816,
+                  -1.2330100718463142
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.0060628169676234895
+                "distance": 0.0060628169676234895,
+                "z_actual": [
+                  13.788345098170362,
+                  -1.371445577194933
+                ]
               }
             ],
             "max_distance": 0.028248583693014168
@@ -1789,7 +3193,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "27168730fef557e76e65446ea0ea65198bf9f66839eb6c975b10a9d08bd8f546",
+        "evaluation_key": "67ed71e878e63f021884878c68efce5f272f223035802a4dc3b57ca69c429a7c",
         "accepted": true,
         "reason": "better HB rank"
       },
@@ -1858,23 +3262,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.029403118536264317
+                "distance": 0.029403118536264317,
+                "z_actual": [
+                  13.782656458963489,
+                  3.3878067802692997
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.013560242625974345
+                "distance": 0.013560242625974345,
+                "z_actual": [
+                  15.923040484284087,
+                  2.4140317851605766
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.019624423408531058
+                "distance": 0.019624423408531058,
+                "z_actual": [
+                  16.340279776157313,
+                  0.14900214630710423
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.007017627256289539
+                "distance": 0.007017627256289539,
+                "z_actual": [
+                  15.027164028157038,
+                  -1.2954665732635564
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.00416715590495138
+                "distance": 0.00416715590495138,
+                "z_actual": [
+                  13.634422449224013,
+                  -1.3984425254848738
+                ]
               }
             ],
             "max_distance": 0.029403118536264317
@@ -1899,7 +3323,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "dd43dc16cf045e979752a0556505b98b70dd33fd2a0459e888a90164597201c3",
+        "evaluation_key": "8755eb6b42d0f365940fa4eb44d3d4a86cf082f1715ff6b024679497cc8d12e2",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -1968,23 +3392,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.027356620766089145
+                "distance": 0.027356620766089145,
+                "z_actual": [
+                  13.863844378852844,
+                  3.5810933495948714
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.008159545165185175
+                "distance": 0.008159545165185175,
+                "z_actual": [
+                  16.084632192988888,
+                  2.653650103663627
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.014712661072597225
+                "distance": 0.014712661072597225,
+                "z_actual": [
+                  16.607771127123534,
+                  0.3572037042500536
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.005698022309422768
+                "distance": 0.005698022309422768,
+                "z_actual": [
+                  15.331148010622147,
+                  -1.1759966370473478
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.004451438299688759
+                "distance": 0.004451438299688759,
+                "z_actual": [
+                  13.90273664913981,
+                  -1.3459988577129884
+                ]
               }
             ],
             "max_distance": 0.027356620766089145
@@ -2009,7 +3453,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "ec66f463e0ab4ce45d86f1cc6639204d5f9162cbb24d1b3d2aade57b6b3e4216",
+        "evaluation_key": "3aee9c157964daa4de714cc5031c77dc726c343e3e0e19664018d9084f52e6b0",
         "accepted": true,
         "reason": "better HB rank"
       },
@@ -2078,23 +3522,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.028856117181784026
+                "distance": 0.028856117181784026,
+                "z_actual": [
+                  13.801229223617675,
+                  3.4422136468043902
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.013348192053862878
+                "distance": 0.013348192053862878,
+                "z_actual": [
+                  15.924578616435202,
+                  2.423134467248881
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.02135411170420623
+                "distance": 0.02135411170420623,
+                "z_actual": [
+                  16.239612482776984,
+                  0.0960123433243269
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.010044652684431202
+                "distance": 0.010044652684431202,
+                "z_actual": [
+                  14.727817890321127,
+                  -1.3522495293625452
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.003059416391813879
+                "distance": 0.003059416391813879,
+                "z_actual": [
+                  13.045251990200342,
+                  -1.387155918127535
+                ]
               }
             ],
             "max_distance": 0.028856117181784026
@@ -2119,7 +3583,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "5d52623f9fc1a4967dde76fbd305d3cd9aa3d925bf4ae9458bacb820386e35f4",
+        "evaluation_key": "da9677d843d93f453ada5b82fcb254637f0c4caae02f6e7e9cc1b66e027fae81",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -2188,23 +3652,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.02641292342248112
+                "distance": 0.02641292342248112,
+                "z_actual": [
+                  13.919897913362695,
+                  3.7126920650954367
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.005934120830088485
+                "distance": 0.005934120830088485,
+                "z_actual": [
+                  16.225251572737804,
+                  2.8703795421472242
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.008912408713671164
+                "distance": 0.008912408713671164,
+                "z_actual": [
+                  16.929518152942926,
+                  0.6065449764009997
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.003402354679871485
+                "distance": 0.003402354679871485,
+                "z_actual": [
+                  15.852211178517235,
+                  -0.9940505843792917
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.006367727865821481
+                "distance": 0.006367727865821481,
+                "z_actual": [
+                  14.623816878368627,
+                  -1.2650887423139305
+                ]
               }
             ],
             "max_distance": 0.02641292342248112
@@ -2229,7 +3713,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "8e6944df37119623f3be1d1593cef3a529926c8fae80ac026fcd925a90a12bb6",
+        "evaluation_key": "43cad200585b8676029c314e22ea2b3bf8a62629fca5031b115cfea0fdc1e68e",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -2298,23 +3782,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.02809759233274252
+                "distance": 0.02809759233274252,
+                "z_actual": [
+                  13.830799730188946,
+                  3.5065785957040227
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.01058190299620142
+                "distance": 0.01058190299620142,
+                "z_actual": [
+                  16.006136395571914,
+                  2.5382331652021737
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.017371391040471352
+                "distance": 0.017371391040471352,
+                "z_actual": [
+                  16.440080530701497,
+                  0.2347365202745981
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.006299984027126975
+                "distance": 0.006299984027126975,
+                "z_actual": [
+                  15.077297066308345,
+                  -1.2551191317683634
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.0036859669685837828
+                "distance": 0.0036859669685837828,
+                "z_actual": [
+                  13.571973544428515,
+                  -1.3696824820700224
+                ]
               }
             ],
             "max_distance": 0.02809759233274252
@@ -2339,7 +3843,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "8799e8317c4698a738072c147e00cffab0492b7c228044212f28918c92c87c51",
+        "evaluation_key": "a17990daf3f6e97c9d8d8e689ef433c069491861c3129628749683c861eaa34a",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -2408,23 +3912,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.026768208262739183
+                "distance": 0.026768208262739183,
+                "z_actual": [
+                  13.895665371472699,
+                  3.6550978541009416
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.0064331686028212005
+                "distance": 0.0064331686028212005,
+                "z_actual": [
+                  16.16012235206155,
+                  2.7685436908670993
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.012691429317458692
+                "distance": 0.012691429317458692,
+                "z_actual": [
+                  16.770068375158985,
+                  0.4807939647334893
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.0028196440394225902
+                "distance": 0.0028196440394225902,
+                "z_actual": [
+                  15.577713692541844,
+                  -1.0929328198856882
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.007057379247237885
+                "distance": 0.007057379247237885,
+                "z_actual": [
+                  14.223315579788311,
+                  -1.314642439114903
+                ]
               }
             ],
             "max_distance": 0.026768208262739183
@@ -2449,7 +3973,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "bf84d929748ebba70de039c382d4398177b33f597d61e26b0ed15c03f68641ec",
+        "evaluation_key": "95b0868493817aebff3c147779b40cebde7f4b854b9fade48a0e978c455a69a4",
         "accepted": true,
         "reason": "better HB rank"
       },
@@ -2518,23 +4042,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.030424384390027946
+                "distance": 0.030424384390027946,
+                "z_actual": [
+                  13.747524189709914,
+                  3.328174176995543
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.017623764148784183
+                "distance": 0.017623764148784183,
+                "z_actual": [
+                  15.804437446929857,
+                  2.2587040046777913
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.024315980744953832
+                "distance": 0.024315980744953832,
+                "z_actual": [
+                  16.005590966603318,
+                  -0.05940110737364683
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.010644417335328093
+                "distance": 0.010644417335328093,
+                "z_actual": [
+                  14.40982225198423,
+                  -1.4330890573433173
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.005359070405361939
+                "distance": 0.005359070405361939,
+                "z_actual": [
+                  12.678808461113496,
+                  -1.3897802447674317
+                ]
               }
             ],
             "max_distance": 0.030424384390027946
@@ -2559,7 +4103,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "26c2731ac88e69ca8574fe413b569f22a9ca8c114a16fc47c4c2fcf4e29cd2aa",
+        "evaluation_key": "5d1707b22d62e697edba18c05e2f6fc926071388634c463a7e323d335f09ea81",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -2628,23 +4172,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.023504384630442625
+                "distance": 0.023504384630442625,
+                "z_actual": [
+                  14.018788094883403,
+                  3.9660713334209383
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.005618963335386605
+                "distance": 0.005618963335386605,
+                "z_actual": [
+                  16.452506223815266,
+                  3.2556233077731918
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.001992226527718528
+                "distance": 0.001992226527718528,
+                "z_actual": [
+                  17.412534076425636,
+                  1.0239042888909848
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.00465355455940604
+                "distance": 0.00465355455940604,
+                "z_actual": [
+                  16.56815286965398,
+                  -0.6944204869419011
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.00243203017545811
+                "distance": 0.00243203017545811,
+                "z_actual": [
+                  15.510931815305318,
+                  -1.1038105615348583
+                ]
               }
             ],
             "max_distance": 0.023504384630442625
@@ -2669,7 +4233,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "919faa9907e08f96e145ebba60743bf53aa1e71e31ac3e3b2c2539abd971a815",
+        "evaluation_key": "c26af2fc5bb6d83b42c4371adcebb5a8bf01e8d91d7e1e22d11be065a35aeb9d",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -2738,23 +4302,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.03485986534521465
+                "distance": 0.03485986534521465,
+                "z_actual": [
+                  13.55636925736653,
+                  3.9247452036671895
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.005426466259079165
+                "distance": 0.005426466259079165,
+                "z_actual": [
+                  15.921841563166359,
+                  3.2765545256056035
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.004453620122151125
+                "distance": 0.004453620122151125,
+                "z_actual": [
+                  16.840520680808595,
+                  1.1198563123120922
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.0017177516824489329
+                "distance": 0.0017177516824489329,
+                "z_actual": [
+                  15.964215806908221,
+                  -0.5656732387854085
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.0047734933330675165
+                "distance": 0.0047734933330675165,
+                "z_actual": [
+                  14.799882320079575,
+                  -1.0199321553028051
+                ]
               }
             ],
             "max_distance": 0.03485986534521465
@@ -2779,7 +4363,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "004d8d217332399606d59c674d4912419251b08c40ca23cc620fefe79e4674c5",
+        "evaluation_key": "1c55ac54108d67294537fd996ea485a721df4456aab083ad45fd985042c181a5",
         "accepted": true,
         "reason": "better HB rank"
       },
@@ -2848,23 +4432,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.018188161623337994
+                "distance": 0.018188161623337994,
+                "z_actual": [
+                  14.249690289412754,
+                  3.368623717767508
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.01748090480876713
+                "distance": 0.01748090480876713,
+                "z_actual": [
+                  16.395436981715214,
+                  2.2340481690283474
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.026662122678856114
+                "distance": 0.026662122678856114,
+                "z_actual": [
+                  16.678123435981654,
+                  -0.16886715153160103
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.015002999850639106
+                "distance": 0.015002999850639106,
+                "z_actual": [
+                  15.178667441578781,
+                  -1.6102719565221484
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.0045313742408728975
+                "distance": 0.0045313742408728975,
+                "z_actual": [
+                  13.65361385470784,
+                  -1.5999484373914927
+                ]
               }
             ],
             "max_distance": 0.026662122678856114
@@ -2889,7 +4493,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "983f3fc06abe7f82c933a63cb7c1336bb805707923294ed4f371d4b5f5ee2b4d",
+        "evaluation_key": "6f282394a8bca09dd7dbffcfa321c2fe47ed77c3560f733d6d4691b45586567b",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -2958,23 +4562,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.0299205264047014
+                "distance": 0.0299205264047014,
+                "z_actual": [
+                  13.768846394496014,
+                  4.308222283930723
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.004615459536517459
+                "distance": 0.004615459536517459,
+                "z_actual": [
+                  16.296448889805404,
+                  3.5142616740017534
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.006478040451820801
+                "distance": 0.006478040451820801,
+                "z_actual": [
+                  17.235067548805393,
+                  1.173051334827512
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.004414660196689789
+                "distance": 0.004414660196689789,
+                "z_actual": [
+                  16.335878402281363,
+                  -0.6048580215485487
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.006463516382439437
+                "distance": 0.006463516382439437,
+                "z_actual": [
+                  15.217338122720045,
+                  -1.1669734285254767
+                ]
               }
             ],
             "max_distance": 0.0299205264047014
@@ -2999,7 +4623,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "9324ead3cd598f35957a8b93e188ca901990034a895fb6f6d243be364ee20c5a",
+        "evaluation_key": "80372bcaa9400d74de0cd52ec280999bf1f538482367887beee1754a3dd3015a",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -3068,23 +4692,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.03950165369598238
+                "distance": 0.03950165369598238,
+                "z_actual": [
+                  13.368445886822858,
+                  3.5356860277567264
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.0017747279163599719
+                "distance": 0.0017747279163599719,
+                "z_actual": [
+                  15.574575219629596,
+                  3.0165407443257863
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.0011060890557597148
+                "distance": 0.0011060890557597148,
+                "z_actual": [
+                  16.461746343979836,
+                  1.0304565701360184
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.002803519097929639
+                "distance": 0.002803519097929639,
+                "z_actual": [
+                  15.598931025382983,
+                  -0.5687394703743668
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.003352956466114994
+                "distance": 0.003352956466114994,
+                "z_actual": [
+                  14.378669734109323,
+                  -0.9316450861075515
+                ]
               }
             ],
             "max_distance": 0.03950165369598238
@@ -3109,7 +4753,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "6d6fa90ff14a6567783b895345ca3d9e6320fd320f0042432948c62afc871a01",
+        "evaluation_key": "ec06a797101445c0d5608baed8ef52474e162b1db8233d85dcfd0901381576e4",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -3178,23 +4822,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.02684477530186793
+                "distance": 0.02684477530186793,
+                "z_actual": [
+                  13.894605813181071,
+                  4.68380123646123
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.005615786925310617
+                "distance": 0.005615786925310617,
+                "z_actual": [
+                  16.8876030179148,
+                  3.773874615107273
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.005425773653064258
+                "distance": 0.005425773653064258,
+                "z_actual": [
+                  18.027989846648644,
+                  0.750531834563437
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.01451253264251087
+                "distance": 0.01451253264251087,
+                "z_actual": [
+                  16.572973511115176,
+                  -1.6385960942279723
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.0048827707678979
+                "distance": 0.0048827707678979,
+                "z_actual": [
+                  14.607161278415159,
+                  -2.173217791263745
+                ]
               }
             ],
             "max_distance": 0.02684477530186793
@@ -3219,7 +4883,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "e60336d0813d4e86569df0368d0a1c73960f692728de314262c0862a9d990fad",
+        "evaluation_key": "9e741e01b74c9528dd251eceaa58fe6f095bb9aa3d78815c1d43ece39191bfef",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -3288,23 +4952,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.04484499157938092
+                "distance": 0.04484499157938092,
+                "z_actual": [
+                  13.183506325799781,
+                  3.16716081640059
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.004716277176712497
+                "distance": 0.004716277176712497,
+                "z_actual": [
+                  14.963021482529703,
+                  2.80390925928072
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.004164996248978068
+                "distance": 0.004164996248978068,
+                "z_actual": [
+                  15.671409687414195,
+                  1.4475770996010224
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.005216076234571463
+                "distance": 0.005216076234571463,
+                "z_actual": [
+                  15.279006774043904,
+                  0.4698534250810735
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.005534503335793062
+                "distance": 0.005534503335793062,
+                "z_actual": [
+                  14.907448788208907,
+                  0.21437591689607902
+                ]
               }
             ],
             "max_distance": 0.04484499157938092
@@ -3329,7 +5013,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "518c08926078d479201561e9023ad665f3e84c8cc908110d0f1da84f24b234d1",
+        "evaluation_key": "3ba4bb81f96274e43a6cf95211f46cb73f1e65ba4c490a49ecc6f970270ca79b",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -3398,23 +5082,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.026484549015455633
+                "distance": 0.026484549015455633,
+                "z_actual": [
+                  13.917621419765567,
+                  3.7808194313032097
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.00452929662292113
+                "distance": 0.00452929662292113,
+                "z_actual": [
+                  16.08498081841035,
+                  2.8212368990905907
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.007311272225542445
+                "distance": 0.007311272225542445,
+                "z_actual": [
+                  16.549612890006777,
+                  0.6802081811669403
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.002747616174421378
+                "distance": 0.002747616174421378,
+                "z_actual": [
+                  15.458347896950034,
+                  -0.6102045859742786
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.004820892540808843
+                "distance": 0.004820892540808843,
+                "z_actual": [
+                  14.454322340417262,
+                  -0.6951626833925032
+                ]
               }
             ],
             "max_distance": 0.026484549015455633
@@ -3439,7 +5143,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "ab146ba2cb6ed8bf961a71f7a76f9645987cb158a6b392c4f031b1223290c02b",
+        "evaluation_key": "8397e18c0ce55c76eeb53848e5d0b68e712569e627bdb21d0f524da38d87a537",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -3508,23 +5212,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.04381758778959821
+                "distance": 0.04381758778959821,
+                "z_actual": [
+                  13.193383691939399,
+                  4.032614955871649
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.006758038709134945
+                "distance": 0.006758038709134945,
+                "z_actual": [
+                  15.708291754286865,
+                  3.7042658798681263
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.0028112296122456016
+                "distance": 0.0028112296122456016,
+                "z_actual": [
+                  17.076278219899915,
+                  1.60079913941288
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.0010458273757460621
+                "distance": 0.0010458273757460621,
+                "z_actual": [
+                  16.477764111851215,
+                  -0.45946190201986414
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.0061728609368918
+                "distance": 0.0061728609368918,
+                "z_actual": [
+                  15.185748505952287,
+                  -1.3156918083707185
+                ]
               }
             ],
             "max_distance": 0.04381758778959821
@@ -3549,7 +5273,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "0187cdd8d32408fcdbebe7dd855979e4d4a3a6674ed3eb91638ec9bf460e8571",
+        "evaluation_key": "f0e73e467da7650da05284aa6dbfe04bf475d49ae58816fde854fce696c6418f",
         "accepted": true,
         "reason": "better HB rank"
       },
@@ -3618,23 +5342,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.02439973211588054
+                "distance": 0.02439973211588054,
+                "z_actual": [
+                  13.981643613855645,
+                  3.9768584583776825
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.004575426513539749
+                "distance": 0.004575426513539749,
+                "z_actual": [
+                  16.338328511227697,
+                  2.8784949905726482
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.013539514449296792
+                "distance": 0.013539514449296792,
+                "z_actual": [
+                  16.737473401545483,
+                  0.4479381422931432
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.004309311596170588
+                "distance": 0.004309311596170588,
+                "z_actual": [
+                  15.340540356402514,
+                  -0.9072552428937327
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.006189344816029209
+                "distance": 0.006189344816029209,
+                "z_actual": [
+                  14.112305935438279,
+                  -0.7721658944189373
+                ]
               }
             ],
             "max_distance": 0.02439973211588054
@@ -3659,7 +5403,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "b4bd699af1ef9d61befe394c4a64020d589736c8bf4aae3ea6dfff07ddfa1be8",
+        "evaluation_key": "9a6d74145f7123072e78eb5e0e0481ceaa72544c886fce5ffb635b12b3d36f90",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -3728,23 +5472,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.06353317260991483
+                "distance": 0.06353317260991483,
+                "z_actual": [
+                  12.413078240548526,
+                  4.067376212860103
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.00046469632654897185
+                "distance": 0.00046469632654897185,
+                "z_actual": [
+                  15.013791880798719,
+                  4.4858892998285915
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.004971073767331565
+                "distance": 0.004971073767331565,
+                "z_actual": [
+                  17.320280581739087,
+                  2.862445893532652
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.005739903072201325
+                "distance": 0.005739903072201325,
+                "z_actual": [
+                  17.734634544247974,
+                  0.11755055386461742
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.002613338603530172
+                "distance": 0.002613338603530172,
+                "z_actual": [
+                  16.395790694346083,
+                  -1.9502186628339409
+                ]
               }
             ],
             "max_distance": 0.06353317260991483
@@ -3769,7 +5533,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "e6cd5b85e8788a6e922de3388ad3213f86ad78a8ffa500c5cc95de86cbd93e7a",
+        "evaluation_key": "081ad69baeffa555152d78053d1d77577f2fd50b4893f73897c367998f06da4c",
         "accepted": false,
         "reason": "retain best HB rank"
       },
@@ -3838,23 +5602,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.04037663052125025
+                "distance": 0.04037663052125025,
+                "z_actual": [
+                  13.340027340299594,
+                  3.8311762762148183
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.0040191133867990714
+                "distance": 0.0040191133867990714,
+                "z_actual": [
+                  15.63000332332934,
+                  3.3854824283519154
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.004805003153115691
+                "distance": 0.004805003153115691,
+                "z_actual": [
+                  16.710228013660664,
+                  1.4641278610809463
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.006001288642256638
+                "distance": 0.006001288642256638,
+                "z_actual": [
+                  16.1407412125829,
+                  -0.22095890550726632
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.00477230705224906
+                "distance": 0.00477230705224906,
+                "z_actual": [
+                  15.174844211324986,
+                  -0.8984096491928003
+                ]
               }
             ],
             "max_distance": 0.04037663052125025
@@ -3879,7 +5663,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "990bed3af9ed95f9c5d5a5925460016a9314202e84387c34f1ac8754471f5dab",
+        "evaluation_key": "cb5304e7cd5370902f353f6018ee048644d973a6c64db564d2f7e24ab7bbbc2b",
         "accepted": true,
         "reason": "better HB rank"
       },
@@ -3948,23 +5732,43 @@
             "points": [
               {
                 "freq_ghz": 2.6,
-                "distance": 0.04815785713219805
+                "distance": 0.04815785713219805,
+                "z_actual": [
+                  13.030807850022322,
+                  4.217628902933885
+                ]
               },
               {
                 "freq_ghz": 2.95,
-                "distance": 0.005738338310424542
+                "distance": 0.005738338310424542,
+                "z_actual": [
+                  15.751975471379493,
+                  4.030948691935415
+                ]
               },
               {
                 "freq_ghz": 3.3,
-                "distance": 0.0050573703117346306
+                "distance": 0.0050573703117346306,
+                "z_actual": [
+                  17.43320083150929,
+                  1.7795172748796009
+                ]
               },
               {
                 "freq_ghz": 3.65,
-                "distance": 0.005151831496938284
+                "distance": 0.005151831496938284,
+                "z_actual": [
+                  16.843545001623948,
+                  -0.669600937622497
+                ]
               },
               {
                 "freq_ghz": 4.0,
-                "distance": 0.007763064632699756
+                "distance": 0.007763064632699756,
+                "z_actual": [
+                  15.234646015678722,
+                  -1.7311503698167334
+                ]
               }
             ],
             "max_distance": 0.04815785713219805
@@ -3989,7 +5793,7 @@
         },
         "averaging": "trapezoidal_integral_over_frequency_span",
         "boundary": "ideal_source_output_only",
-        "evaluation_key": "87a9e0c6c4d34e3aa6441d54ba728060a97d44bcd7532ac0de6a8699e222a3e2",
+        "evaluation_key": "4024c4c774b73298b570985128d46a5dc48c661719154d48a015d6c9fa8eef98",
         "accepted": false,
         "reason": "retain best HB rank"
       }
@@ -4056,23 +5860,43 @@
           "points": [
             {
               "freq_ghz": 2.6,
-              "distance": 0.01289193112822271
+              "distance": 0.01289193112822271,
+              "z_actual": [
+                14.458223801692512,
+                4.021892299885209
+              ]
             },
             {
               "freq_ghz": 2.95,
-              "distance": 0.0009769956272147105
+              "distance": 0.0009769956272147105,
+              "z_actual": [
+                17.02547795134846,
+                3.0358276301775913
+              ]
             },
             {
               "freq_ghz": 3.3,
-              "distance": 0.013297356368233395
+              "distance": 0.013297356368233395,
+              "z_actual": [
+                17.842941776501245,
+                0.406916482221964
+              ]
             },
             {
               "freq_ghz": 3.65,
-              "distance": 0.012952914231143826
+              "distance": 0.012952914231143826,
+              "z_actual": [
+                16.60815826464097,
+                -1.5636820393091924
+              ]
             },
             {
               "freq_ghz": 4.0,
-              "distance": 0.003096023432412671
+              "distance": 0.003096023432412671,
+              "z_actual": [
+                15.07927422097253,
+                -2.1044127317288064
+              ]
             }
           ],
           "max_distance": 0.013297356368233395
@@ -4097,7 +5921,7 @@
       },
       "averaging": "trapezoidal_integral_over_frequency_span",
       "boundary": "ideal_source_output_only",
-      "evaluation_key": "42a6daff8bd47a428b90a3b012c1bfa611cdd8deebfee063c825a40e52737485"
+      "evaluation_key": "f83a2c000ece89f1bad4b16a46ea2d65a90cb21f08435750c9d5a413662b56b3"
     },
     "step_mm": {
       "W": 0.2,
@@ -4165,23 +5989,43 @@
           "points": [
             {
               "freq_ghz": 2.6,
-              "distance": 0.04037663052125025
+              "distance": 0.04037663052125025,
+              "z_actual": [
+                13.340027340299594,
+                3.8311762762148183
+              ]
             },
             {
               "freq_ghz": 2.95,
-              "distance": 0.0040191133867990714
+              "distance": 0.0040191133867990714,
+              "z_actual": [
+                15.63000332332934,
+                3.3854824283519154
+              ]
             },
             {
               "freq_ghz": 3.3,
-              "distance": 0.004805003153115691
+              "distance": 0.004805003153115691,
+              "z_actual": [
+                16.710228013660664,
+                1.4641278610809463
+              ]
             },
             {
               "freq_ghz": 3.65,
-              "distance": 0.006001288642256638
+              "distance": 0.006001288642256638,
+              "z_actual": [
+                16.1407412125829,
+                -0.22095890550726632
+              ]
             },
             {
               "freq_ghz": 4.0,
-              "distance": 0.00477230705224906
+              "distance": 0.00477230705224906,
+              "z_actual": [
+                15.174844211324986,
+                -0.8984096491928003
+              ]
             }
           ],
           "max_distance": 0.04037663052125025
@@ -4206,118 +6050,12 @@
       },
       "averaging": "trapezoidal_integral_over_frequency_span",
       "boundary": "ideal_source_output_only",
-      "evaluation_key": "990bed3af9ed95f9c5d5a5925460016a9314202e84387c34f1ac8754471f5dab"
+      "evaluation_key": "cb5304e7cd5370902f353f6018ee048644d973a6c64db564d2f7e24ab7bbbc2b"
     },
-    "elapsed_sec": 166.8276904999948,
+    "elapsed_sec": 218.12201459999778,
     "stop_reason": "one_round_budget_completed"
   },
   "evaluation_history": [
-    {
-      "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 net_N_main_rf W=4.020000 mm L=4.850000 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 N_P3 W=0.900000 mm L=14.070000 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=4.020000 mm W2=4.020000 mm W3=0.900000 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
-      "netlist_sha256": "35e127ea6ee1e622ad68eadbb99499bcba83313762db66d2aa51c9fb0059cea0",
-      "metrics": {
-        "pae_mean": 48.75382939090129,
-        "pae_min": 47.25229542730229,
-        "pout_min": 42.05455208404363,
-        "gain_mean": 12.105000011907334,
-        "gain_min": 12.054552084043628,
-        "points": {
-          "2.6": {
-            "pae": 54.77487818306876,
-            "pout": 42.28078973295433,
-            "pdc": 29.204866484984574,
-            "gain": 12.280789732954332,
-            "pin_accepted_w": 0.9105534992452218,
-            "pin_dbm": 30.0
-          },
-          "2.95": {
-            "pae": 48.643237014819185,
-            "pout": 42.12154782008521,
-            "pdc": 31.61837641698741,
-            "gain": 12.121547820085212,
-            "pin_accepted_w": 0.9185663711542849,
-            "pin_dbm": 30.0
-          },
-          "3.3": {
-            "pae": 47.32474384265643,
-            "pout": 42.055189335465144,
-            "pdc": 31.956584538633425,
-            "gain": 12.055189335465144,
-            "pin_accepted_w": 0.9282505801096711,
-            "pin_dbm": 30.0
-          },
-          "3.65": {
-            "pae": 47.25229542730229,
-            "pout": 42.05455208404363,
-            "pdc": 31.992352825118505,
-            "gain": 12.054552084043628,
-            "pin_accepted_w": 0.9321461599227187,
-            "pin_dbm": 30.0
-          },
-          "4.0": {
-            "pae": 48.815204374585676,
-            "pout": 42.09663188311636,
-            "pdc": 31.28436569097931,
-            "gain": 12.096631883116359,
-            "pin_accepted_w": 0.9340010535779143,
-            "pin_dbm": 30.0
-          }
-        },
-        "s11_worst": null,
-        "isolation": {
-          "out": -26.310734090801965
-        },
-        "stability": null,
-        "stability_gap": 0.0,
-        "load_region": {
-          "reference_plane": "device_drain",
-          "points": [
-            {
-              "freq_ghz": 2.6,
-              "distance": 0.351840375385619
-            },
-            {
-              "freq_ghz": 2.95,
-              "distance": 0.3523922244618097
-            },
-            {
-              "freq_ghz": 3.3,
-              "distance": 0.33320853401480655
-            },
-            {
-              "freq_ghz": 3.65,
-              "distance": 0.28360441386118895
-            },
-            {
-              "freq_ghz": 4.0,
-              "distance": 0.2374717449106374
-            }
-          ],
-          "max_distance": 0.3523922244618097
-        }
-      },
-      "objective": {
-        "rank": [
-          1,
-          7.747704572697707,
-          -48.75382939090129,
-          -47.25229542730229,
-          0.0,
-          0.0
-        ],
-        "loss": 1.8856842967558505,
-        "score": 48.75382939090129,
-        "gaps": [
-          0.0,
-          0.0,
-          7.747704572697707
-        ]
-      },
-      "averaging": "trapezoidal_integral_over_frequency_span",
-      "boundary": "ideal_source_output_only",
-      "evaluation_key": "201a8a3c191844ef6bc8982b7b3585e4a859b1f3e7eefcd7b1fdb10dfa6e679b",
-      "action": "极简初始物理骨架"
-    },
     {
       "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 net_N_main_rf W=4.020000 mm L=4.850000 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=0.900000 mm L=12.490000 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.200000 mm L=2.220000 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=4.020000 mm W2=4.020000 mm W3=0.900000 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
       "netlist_sha256": "b3bdbcc36658bcfed91e36054e1f33bec0ce69d0bc25d99c5f43bee33ef1187e",
@@ -4380,23 +6118,43 @@
           "points": [
             {
               "freq_ghz": 2.6,
-              "distance": 0.3465223399044627
+              "distance": 0.3465223399044627,
+              "z_actual": [
+                33.82716368713091,
+                -13.512016839629682
+              ]
             },
             {
               "freq_ghz": 2.95,
-              "distance": 0.3463761907685761
+              "distance": 0.3463761907685761,
+              "z_actual": [
+                28.721056548227928,
+                -15.159687447414342
+              ]
             },
             {
               "freq_ghz": 3.3,
-              "distance": 0.32886298364243677
+              "distance": 0.32886298364243677,
+              "z_actual": [
+                24.441842891499817,
+                -15.369221655100482
+              ]
             },
             {
               "freq_ghz": 3.65,
-              "distance": 0.27870219353713976
+              "distance": 0.27870219353713976,
+              "z_actual": [
+                20.965695297028923,
+                -14.802958963411132
+              ]
             },
             {
               "freq_ghz": 4.0,
-              "distance": 0.23373326534828712
+              "distance": 0.23373326534828712,
+              "z_actual": [
+                18.144948699023963,
+                -13.840069262500649
+              ]
             }
           ],
           "max_distance": 0.3465223399044627
@@ -4421,8 +6179,8 @@
       },
       "averaging": "trapezoidal_integral_over_frequency_span",
       "boundary": "ideal_source_output_only",
-      "evaluation_key": "ba8d4e4dab40507d86d04dcbfa350a79b4feaf378cadb427cf5a0de8204a27e2",
-      "action": "偏置扼流生长[偏置低通多节[节2: 保留W=0.90/L=12.49 + 新增W=4.20/L=2.22 @N_bias_lp_6 Gen1]]"
+      "evaluation_key": "658863d4fdf5e1167765604d90ff001403ee08cbaf546077e86aa5b67108c917",
+      "action": "单主干种子+偏置算子启动接入"
     },
     {
       "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 net_N_decouple_stub_mount W=7.518000 mm L=1.968000 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=0.900000 mm L=12.490000 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.200000 mm L=2.220000 mm Subst=\"MSub1\"\nMLIN:TL_trunk_bridge_4 net_N_decouple_stub_mount net_N_main_rf W=3.748000 mm L=5.313000 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=7.518000 mm W2=7.518000 mm W3=0.900000 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
@@ -4486,23 +6244,43 @@
           "points": [
             {
               "freq_ghz": 2.6,
-              "distance": 0.3750654153565167
+              "distance": 0.3750654153565167,
+              "z_actual": [
+                20.35416493105271,
+                -16.23365747927063
+              ]
             },
             {
               "freq_ghz": 2.95,
-              "distance": 0.3803517153859865
+              "distance": 0.3803517153859865,
+              "z_actual": [
+                16.597082790606486,
+                -14.91320823821294
+              ]
             },
             {
               "freq_ghz": 3.3,
-              "distance": 0.33471231534589135
+              "distance": 0.33471231534589135,
+              "z_actual": [
+                13.986156354429896,
+                -13.346683269699371
+              ]
             },
             {
               "freq_ghz": 3.65,
-              "distance": 0.27031421077453754
+              "distance": 0.27031421077453754,
+              "z_actual": [
+                12.13603725154958,
+                -11.782573390606757
+              ]
             },
             {
               "freq_ghz": 4.0,
-              "distance": 0.19888340470650945
+              "distance": 0.19888340470650945,
+              "z_actual": [
+                10.796701978463009,
+                -10.312772425687204
+              ]
             }
           ],
           "max_distance": 0.3803517153859865
@@ -4527,8 +6305,8 @@
       },
       "averaging": "trapezoidal_integral_over_frequency_span",
       "boundary": "ideal_source_output_only",
-      "evaluation_key": "37776fac3bf89fc364c18fbbbc388e4e916b6fbc9ea363f4b1ba59b163f35b63",
-      "action": "解耦主干生长[二次谐波单微带主干自生长[L_offset=2.418mm(θ2f=33.7°,Xseed=10.9Ω): W=7.518mm @N_decouple_stub_mount Gen2]]"
+      "evaluation_key": "7e8997b54f9947d508afc5885bf30c98726b2018fb1f2faea3baa8ff9bb67ea8",
+      "action": "支路前置偏移[二次谐波单微带主干自生长[L_offset=2.418mm(θ2f=33.7°,Xseed=10.9Ω): W=7.518mm @N_decouple_stub_mount Gen2]]"
     },
     {
       "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 J1_P1 W=6.507100 mm L=1.886814 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=1.031098 mm L=10.810545 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.811789 mm L=1.921490 mm Subst=\"MSub1\"\nMLIN:TL_trunk_bridge_4 J1_P2 net_N_main_rf W=4.293949 mm L=5.719060 mm Subst=\"MSub1\"\nMLIN:TL_sis_root_5 J1_P3 net_N_sis_mid_7 W=0.735706 mm L=2.124891 mm Subst=\"MSub1\"\nMLIN:TL_sis_pad_6 net_N_sis_mid_7 net_N_open_sis_8 W=3.475992 mm L=1.996791 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=6.507100 mm W2=6.507100 mm W3=1.031098 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=6.507100 mm W2=4.293949 mm W3=0.735706 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
@@ -4592,23 +6370,43 @@
           "points": [
             {
               "freq_ghz": 2.6,
-              "distance": 0.3670949203912849
+              "distance": 0.3670949203912849,
+              "z_actual": [
+                12.490576944407781,
+                -12.030022496433949
+              ]
             },
             {
               "freq_ghz": 2.95,
-              "distance": 0.3463595601336166
+              "distance": 0.3463595601336166,
+              "z_actual": [
+                9.888372228428079,
+                -9.68098088472105
+              ]
             },
             {
               "freq_ghz": 3.3,
-              "distance": 0.26833536451411705
+              "distance": 0.26833536451411705,
+              "z_actual": [
+                8.207496461729894,
+                -7.48592230621165
+              ]
             },
             {
               "freq_ghz": 3.65,
-              "distance": 0.20536164118445624
+              "distance": 0.20536164118445624,
+              "z_actual": [
+                7.069341276256048,
+                -5.455962568942238
+              ]
             },
             {
               "freq_ghz": 4.0,
-              "distance": 0.16220014365450558
+              "distance": 0.16220014365450558,
+              "z_actual": [
+                6.2600982141101476,
+                -3.5452836229494693
+              ]
             }
           ],
           "max_distance": 0.3670949203912849
@@ -4633,7 +6431,7 @@
       },
       "averaging": "trapezoidal_integral_over_frequency_span",
       "boundary": "ideal_source_output_only",
-      "evaluation_key": "0bb328b1e9d783c6179be76585aaf5098e3304cac403dc4596515c33b4adc8d8",
+      "evaluation_key": "9077ebb91d125e97ecdcff431926daca590b4bad49fdb0cb0f6cbafc6cdef7bc",
       "action": "谐波支节嫁接[阶梯支路公式初值、完整搭接及全网局部综合: residual=0.3671]"
     },
     {
@@ -4698,23 +6496,43 @@
           "points": [
             {
               "freq_ghz": 2.6,
-              "distance": 0.12445407516976165
+              "distance": 0.12445407516976165,
+              "z_actual": [
+                15.138319184683505,
+                -2.30649405074311
+              ]
             },
             {
               "freq_ghz": 2.95,
-              "distance": 0.09135889736823197
+              "distance": 0.09135889736823197,
+              "z_actual": [
+                16.01284286032544,
+                -0.9853848046977525
+              ]
             },
             {
               "freq_ghz": 3.3,
-              "distance": 0.04741428786554784
+              "distance": 0.04741428786554784,
+              "z_actual": [
+                17.921811595855644,
+                -1.1890922367464056
+              ]
             },
             {
               "freq_ghz": 3.65,
-              "distance": 0.06336954605209495
+              "distance": 0.06336954605209495,
+              "z_actual": [
+                19.316705566801744,
+                -4.01972038181097
+              ]
             },
             {
               "freq_ghz": 4.0,
-              "distance": 0.11632210473845979
+              "distance": 0.11632210473845979,
+              "z_actual": [
+                17.0470030111404,
+                -8.270028479374993
+              ]
             }
           ],
           "max_distance": 0.12445407516976165
@@ -4739,7 +6557,7 @@
       },
       "averaging": "trapezoidal_integral_over_frequency_span",
       "boundary": "ideal_source_output_only",
-      "evaluation_key": "9c9f79324f2e7814a702b7b14060f3d1648a9b4a98b2763aac1a175750159533",
+      "evaluation_key": "113f0d9b1b5ab2ca3ed7848ff42024819faeba86a6d5988b3199b8994c313b0c",
       "action": "主干深化第3节[输出SRFT阶梯顺延[节3/3 最优Gamma=0.124: 锁定前置[TL_main:W6.5071L2.770216mm]->后级节1:33.9Ω(W2.97L5.87)->后级节2:31.3Ω(W3.32L7.97) Gen4]]"
     },
     {
@@ -4804,23 +6622,43 @@
           "points": [
             {
               "freq_ghz": 2.6,
-              "distance": 0.02974012686338858
+              "distance": 0.02974012686338858,
+              "z_actual": [
+                14.755835135140757,
+                1.9790931766320277
+              ]
             },
             {
               "freq_ghz": 2.95,
-              "distance": 0.022723230581192296
+              "distance": 0.022723230581192296,
+              "z_actual": [
+                16.795624708661208,
+                2.0023073445666615
+              ]
             },
             {
               "freq_ghz": 3.3,
-              "distance": 0.016573776590269547
+              "distance": 0.016573776590269547,
+              "z_actual": [
+                18.37930883516639,
+                0.23303802096065235
+              ]
             },
             {
               "freq_ghz": 3.65,
-              "distance": 0.03017095071932175
+              "distance": 0.03017095071932175,
+              "z_actual": [
+                18.177779585271086,
+                -2.388425991247816
+              ]
             },
             {
               "freq_ghz": 4.0,
-              "distance": 0.02978238051868973
+              "distance": 0.02978238051868973,
+              "z_actual": [
+                16.347857966335017,
+                -4.309336510399255
+              ]
             }
           ],
           "max_distance": 0.03017095071932175
@@ -4845,7 +6683,7 @@
       },
       "averaging": "trapezoidal_integral_over_frequency_span",
       "boundary": "ideal_source_output_only",
-      "evaluation_key": "755f7850cebc8f560c5384fc8f44ac49f812ca108702bdff49decae5e188f0a6",
+      "evaluation_key": "b96b501e06ec5ab54430f6e572371683c5cc9e9ba28beda76f99f9e66e660b24",
       "action": "主干深化第4节[输出SRFT阶梯顺延[节4/4 最优Gamma=0.030: 锁定前置[TL_main:W6.5071L2.770216mm]->后级节1:27.5Ω(W3.93L6.31)->后级节2:23.7Ω(W4.77L5.79)->后级节3:38.7Ω(W2.46L9.38) Gen4]]"
     },
     {
@@ -4910,23 +6748,43 @@
           "points": [
             {
               "freq_ghz": 2.6,
-              "distance": 0.01289193112822271
+              "distance": 0.01289193112822271,
+              "z_actual": [
+                14.458223801692512,
+                4.021892299885209
+              ]
             },
             {
               "freq_ghz": 2.95,
-              "distance": 0.0009769956272147105
+              "distance": 0.0009769956272147105,
+              "z_actual": [
+                17.02547795134846,
+                3.0358276301775913
+              ]
             },
             {
               "freq_ghz": 3.3,
-              "distance": 0.013297356368233395
+              "distance": 0.013297356368233395,
+              "z_actual": [
+                17.842941776501245,
+                0.406916482221964
+              ]
             },
             {
               "freq_ghz": 3.65,
-              "distance": 0.012952914231143826
+              "distance": 0.012952914231143826,
+              "z_actual": [
+                16.60815826464097,
+                -1.5636820393091924
+              ]
             },
             {
               "freq_ghz": 4.0,
-              "distance": 0.003096023432412671
+              "distance": 0.003096023432412671,
+              "z_actual": [
+                15.07927422097253,
+                -2.1044127317288064
+              ]
             }
           ],
           "max_distance": 0.013297356368233395
@@ -4951,7 +6809,7 @@
       },
       "averaging": "trapezoidal_integral_over_frequency_span",
       "boundary": "ideal_source_output_only",
-      "evaluation_key": "42a6daff8bd47a428b90a3b012c1bfa611cdd8deebfee063c825a40e52737485",
+      "evaluation_key": "f83a2c000ece89f1bad4b16a46ea2d65a90cb21f08435750c9d5a413662b56b3",
       "action": "主干深化第5节[输出SRFT阶梯顺延[节5/5 最优Gamma=0.013: 锁定前置[TL_main:W6.5071L2.770216mm]->后级节1:23.5Ω(W4.81L5.36)->后级节2:19.4Ω(W6.12L7.18)->后级节3:31.6Ω(W3.27L8.14)->后级节4:39.9Ω(W2.35L5.77) Gen4]]"
     },
     {
@@ -5016,23 +6874,43 @@
           "points": [
             {
               "freq_ghz": 2.6,
-              "distance": 0.01289193112822271
+              "distance": 0.01289193112822271,
+              "z_actual": [
+                14.458223801692512,
+                4.021892299885209
+              ]
             },
             {
               "freq_ghz": 2.95,
-              "distance": 0.0009769956272147105
+              "distance": 0.0009769956272147105,
+              "z_actual": [
+                17.02547795134846,
+                3.0358276301775913
+              ]
             },
             {
               "freq_ghz": 3.3,
-              "distance": 0.013297356368233395
+              "distance": 0.013297356368233395,
+              "z_actual": [
+                17.842941776501245,
+                0.406916482221964
+              ]
             },
             {
               "freq_ghz": 3.65,
-              "distance": 0.012952914231143826
+              "distance": 0.012952914231143826,
+              "z_actual": [
+                16.60815826464097,
+                -1.5636820393091924
+              ]
             },
             {
               "freq_ghz": 4.0,
-              "distance": 0.003096023432412671
+              "distance": 0.003096023432412671,
+              "z_actual": [
+                15.07927422097253,
+                -2.1044127317288064
+              ]
             }
           ],
           "max_distance": 0.013297356368233395
@@ -5057,7 +6935,7 @@
       },
       "averaging": "trapezoidal_integral_over_frequency_span",
       "boundary": "ideal_source_output_only",
-      "evaluation_key": "42a6daff8bd47a428b90a3b012c1bfa611cdd8deebfee063c825a40e52737485",
+      "evaluation_key": "f83a2c000ece89f1bad4b16a46ea2d65a90cb21f08435750c9d5a413662b56b3",
       "action": "主干深化第5节[输出SRFT阶梯顺延[节5/5 最优Gamma=0.013: 锁定前置[TL_main:W6.5071L2.770216mm]->后级节1:23.5Ω(W4.81L5.36)->后级节2:19.4Ω(W6.12L7.18)->后级节3:31.6Ω(W3.27L8.14)->后级节4:39.9Ω(W2.35L5.77) Gen4]]"
     },
     {
@@ -5122,23 +7000,43 @@
           "points": [
             {
               "freq_ghz": 2.6,
-              "distance": 0.04037663052125025
+              "distance": 0.04037663052125025,
+              "z_actual": [
+                13.340027340299594,
+                3.8311762762148183
+              ]
             },
             {
               "freq_ghz": 2.95,
-              "distance": 0.0040191133867990714
+              "distance": 0.0040191133867990714,
+              "z_actual": [
+                15.63000332332934,
+                3.3854824283519154
+              ]
             },
             {
               "freq_ghz": 3.3,
-              "distance": 0.004805003153115691
+              "distance": 0.004805003153115691,
+              "z_actual": [
+                16.710228013660664,
+                1.4641278610809463
+              ]
             },
             {
               "freq_ghz": 3.65,
-              "distance": 0.006001288642256638
+              "distance": 0.006001288642256638,
+              "z_actual": [
+                16.1407412125829,
+                -0.22095890550726632
+              ]
             },
             {
               "freq_ghz": 4.0,
-              "distance": 0.00477230705224906
+              "distance": 0.00477230705224906,
+              "z_actual": [
+                15.174844211324986,
+                -0.8984096491928003
+              ]
             }
           ],
           "max_distance": 0.04037663052125025
@@ -5163,7 +7061,7 @@
       },
       "averaging": "trapezoidal_integral_over_frequency_span",
       "boundary": "ideal_source_output_only",
-      "evaluation_key": "990bed3af9ed95f9c5d5a5925460016a9314202e84387c34f1ac8754471f5dab",
+      "evaluation_key": "cb5304e7cd5370902f353f6018ee048644d973a6c64db564d2f7e24ab7bbbc2b",
       "action": "末端真实HB微调1轮"
     }
   ],
@@ -5270,7 +7168,7 @@
   "unmet_requirements": [],
   "provenance": {
     "schema": 2,
-    "source_sha256": "283fe7d49df6529d13286e96bc10b4bb11bca7249e7d85d6815c1eed93a1bab2",
+    "source_sha256": "f72659e2cf09cfbd15bfc6ee91865d1ba15e8011188cd35bec2fbf44b1319c9f",
     "freqs_ghz": [
       2.6,
       2.95,
@@ -5282,7 +7180,7 @@
     "vds": 28.0,
     "vgs": -2.7,
     "netlists": {
-      "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\01_output_network\\best_3port_circuit.net": "bc8cb6ba011a9200b6263580ce00e44b713ccac0c1132396af97274699f3385a"
+      "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\01_output_network\\best_3port_circuit.net": "4eb3d5110cf2a908988c788cf962c2db03919eecebc2aed1f7f9c174aa9646a0"
     }
   },
   "averaging": "trapezoidal_integral_over_frequency_span",

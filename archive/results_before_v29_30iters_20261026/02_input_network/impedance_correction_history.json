@@ -1,0 +1,611 @@
+{
+  "version": "v29",
+  "candidates": [
+    {
+      "matching_sections": 2,
+      "adjustable_components": [
+        "TL_main",
+        "TL_in_cascade_3"
+      ],
+      "complete_sweep": true,
+      "max_evaluations": 80,
+      "before": {
+        "source_region": {
+          "reference_plane": "Tee11_before_stabilizer",
+          "max_distance": 0.6341368820431068,
+          "points": [
+            {
+              "freq_ghz": 2.6,
+              "z_source": [
+                37.07099546626222,
+                2.3366171037409806
+              ],
+              "distance": 0.6267742378065078
+            },
+            {
+              "freq_ghz": 2.95,
+              "z_source": [
+                36.07370695326881,
+                1.071030180223265
+              ],
+              "distance": 0.6183844624278502
+            },
+            {
+              "freq_ghz": 3.3,
+              "z_source": [
+                35.36601222706488,
+                0.36167024125691527
+              ],
+              "distance": 0.6160459419093456
+            },
+            {
+              "freq_ghz": 3.65,
+              "z_source": [
+                35.088099802580146,
+                -0.129269166116036
+              ],
+              "distance": 0.621725618287391
+            },
+            {
+              "freq_ghz": 4.0,
+              "z_source": [
+                35.29143361446943,
+                -0.7673497599663406
+              ],
+              "distance": 0.6341368820431068
+            }
+          ]
+        },
+        "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Source_Gate_VGS_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nShort:Bias_RF N_P3 0 Mode=0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block_In N_P1 net_net_src_rf C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass_Gate N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nR:R_Stab net_net_tee11 N_P2 R=3.000 ; Package=\"0402\"\nC:C_Stab net_net_tee11 N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 net_gate_step_7 W=1.901802 mm L=6.001152 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 N_P3 W=0.600000 mm L=14.240000 mm Subst=\"MSub1\"\nMLIN:TL_in_cascade_3 net_gate_step_7 net_net_src_rf W=2.673495 mm L=2.742000 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 net_net_tee11 J0_P2 J0_P3 W1=1.901802 mm W2=1.901802 mm W3=0.600000 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=2.6 GHz Stop=4.0 GHz Step=0.35 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
+        "netlist_sha256": "894af49960bbdc86d64f5e3ee8e8d4309cf1667bb9dcdb1ff4eb511d6cdd4de2"
+      },
+      "sweeps": [
+        {
+          "fraction": 0.08,
+          "solver_calls": 8,
+          "skipped": 0,
+          "cache_hits": 0,
+          "accepted": 2,
+          "before_distance": 0.6341368820431068,
+          "after_distance": 0.5979320869603069,
+          "improvement": 0.036204795082799945,
+          "elapsed_sec": 5.953835199994501
+        },
+        {
+          "fraction": 0.04,
+          "solver_calls": 8,
+          "skipped": 0,
+          "cache_hits": 0,
+          "accepted": 2,
+          "before_distance": 0.5979320869603069,
+          "after_distance": 0.5871191906016104,
+          "improvement": 0.010812896358696422,
+          "elapsed_sec": 5.977194299994153
+        },
+        {
+          "fraction": 0.02,
+          "solver_calls": 8,
+          "skipped": 0,
+          "cache_hits": 0,
+          "accepted": 3,
+          "before_distance": 0.5871191906016104,
+          "after_distance": 0.5821915552666649,
+          "improvement": 0.004927635334945557,
+          "elapsed_sec": 6.267560799999046
+        }
+      ],
+      "after": {
+        "source_region": {
+          "reference_plane": "Tee11_before_stabilizer",
+          "max_distance": 0.5821915552666649,
+          "points": [
+            {
+              "freq_ghz": 2.6,
+              "z_source": [
+                34.182983543222264,
+                -0.7281231938869376
+              ],
+              "distance": 0.5821915552666649
+            },
+            {
+              "freq_ghz": 2.95,
+              "z_source": [
+                32.49641104554104,
+                -1.3800049695722492
+              ],
+              "distance": 0.5608820441207183
+            },
+            {
+              "freq_ghz": 3.3,
+              "z_source": [
+                31.315291741696676,
+                -1.3977001473132464
+              ],
+              "distance": 0.5524425685264837
+            },
+            {
+              "freq_ghz": 3.65,
+              "z_source": [
+                30.728854621770044,
+                -1.143204020278645
+              ],
+              "distance": 0.5595470105245895
+            },
+            {
+              "freq_ghz": 4.0,
+              "z_source": [
+                30.770956181329055,
+                -0.9594031255796613
+              ],
+              "distance": 0.5805797317294102
+            }
+          ]
+        },
+        "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Source_Gate_VGS_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nShort:Bias_RF N_P3 0 Mode=0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block_In N_P1 net_net_src_rf C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass_Gate N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nR:R_Stab net_net_tee11 N_P2 R=3.000 ; Package=\"0402\"\nC:C_Stab net_net_tee11 N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 net_gate_step_7 W=2.178826 mm L=6.384262 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 N_P3 W=0.600000 mm L=14.240000 mm Subst=\"MSub1\"\nMLIN:TL_in_cascade_3 net_gate_step_7 net_net_src_rf W=2.887375 mm L=2.687160 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 net_net_tee11 J0_P2 J0_P3 W1=2.178826 mm W2=2.178826 mm W3=0.600000 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=2.6 GHz Stop=4.0 GHz Step=0.35 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
+        "netlist_sha256": "21079fc028ccac118bc7718c3f32748615312d6fcb976f98da67e281fc44d64d"
+      },
+      "evaluations": 25,
+      "solver_calls": 25,
+      "cache_hits": 0,
+      "skipped": 0,
+      "elapsed_sec": 18.930037900005118,
+      "stop_reason": "step_schedule_completed"
+    },
+    {
+      "matching_sections": 3,
+      "adjustable_components": [
+        "TL_main",
+        "TL_in_cascade_3",
+        "TL_in_cascade_4"
+      ],
+      "complete_sweep": true,
+      "max_evaluations": 80,
+      "before": {
+        "source_region": {
+          "reference_plane": "Tee11_before_stabilizer",
+          "max_distance": 0.7091744753930604,
+          "points": [
+            {
+              "freq_ghz": 2.6,
+              "z_source": [
+                44.336505814956155,
+                -11.859973613618266
+              ],
+              "distance": 0.7091744753930604
+            },
+            {
+              "freq_ghz": 2.95,
+              "z_source": [
+                34.784323274187635,
+                -14.896931544489403
+              ],
+              "distance": 0.5865550435995671
+            },
+            {
+              "freq_ghz": 3.3,
+              "z_source": [
+                27.449654848925302,
+                -13.120733874515421
+              ],
+              "distance": 0.4630115555749319
+            },
+            {
+              "freq_ghz": 3.65,
+              "z_source": [
+                22.964879045932523,
+                -9.40902557881312
+              ],
+              "distance": 0.39028326857838075
+            },
+            {
+              "freq_ghz": 4.0,
+              "z_source": [
+                20.830656246074653,
+                -5.131603522169564
+              ],
+              "distance": 0.3999566477972571
+            }
+          ]
+        },
+        "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Source_Gate_VGS_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nShort:Bias_RF N_P3 0 Mode=0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block_In N_P1 net_net_src_rf C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass_Gate N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nR:R_Stab net_net_tee11 N_P2 R=3.000 ; Package=\"0402\"\nC:C_Stab net_net_tee11 N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 net_gate_step_7 W=2.178826 mm L=6.384262 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 N_P3 W=0.600000 mm L=14.240000 mm Subst=\"MSub1\"\nMLIN:TL_in_cascade_3 net_gate_step_7 net_gate_step_8 W=2.286872 mm L=4.024560 mm Subst=\"MSub1\"\nMLIN:TL_in_cascade_4 net_gate_step_8 net_net_src_rf W=1.036370 mm L=9.206760 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 net_net_tee11 J0_P2 J0_P3 W1=2.178826 mm W2=2.178826 mm W3=0.600000 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=2.6 GHz Stop=4.0 GHz Step=0.35 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
+        "netlist_sha256": "ec7d3e10ec52eca71ee964c91367c9ac29d7aeb47721f7e3e6a663958f19d212"
+      },
+      "sweeps": [
+        {
+          "fraction": 0.08,
+          "solver_calls": 12,
+          "skipped": 0,
+          "cache_hits": 0,
+          "accepted": 6,
+          "before_distance": 0.7091744753930604,
+          "after_distance": 0.6176945879929734,
+          "improvement": 0.09147988740008706,
+          "elapsed_sec": 9.11723340000026
+        },
+        {
+          "fraction": 0.04,
+          "solver_calls": 12,
+          "skipped": 0,
+          "cache_hits": 0,
+          "accepted": 6,
+          "before_distance": 0.6176945879929734,
+          "after_distance": 0.5683500057525905,
+          "improvement": 0.04934458224038285,
+          "elapsed_sec": 9.293830700000399
+        },
+        {
+          "fraction": 0.02,
+          "solver_calls": 12,
+          "skipped": 0,
+          "cache_hits": 0,
+          "accepted": 6,
+          "before_distance": 0.5683500057525905,
+          "after_distance": 0.5405475065366097,
+          "improvement": 0.02780249921598088,
+          "elapsed_sec": 8.987272300000768
+        }
+      ],
+      "after": {
+        "source_region": {
+          "reference_plane": "Tee11_before_stabilizer",
+          "max_distance": 0.5405475065366097,
+          "points": [
+            {
+              "freq_ghz": 2.6,
+              "z_source": [
+                30.581430867591624,
+                -12.812494265144341
+              ],
+              "distance": 0.5405475065366097
+            },
+            {
+              "freq_ghz": 2.95,
+              "z_source": [
+                23.427716049159518,
+                -10.204352290486389
+              ],
+              "distance": 0.4000763097630294
+            },
+            {
+              "freq_ghz": 3.3,
+              "z_source": [
+                19.456879850368267,
+                -5.736944678341449
+              ],
+              "distance": 0.33002271218428
+            },
+            {
+              "freq_ghz": 3.65,
+              "z_source": [
+                17.936868075690466,
+                -0.7273708057822212
+              ],
+              "distance": 0.38467106661896355
+            },
+            {
+              "freq_ghz": 4.0,
+              "z_source": [
+                18.58581804645428,
+                4.498287836489049
+              ],
+              "distance": 0.5388809581424324
+            }
+          ]
+        },
+        "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Source_Gate_VGS_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nShort:Bias_RF N_P3 0 Mode=0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block_In N_P1 net_net_src_rf C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass_Gate N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nR:R_Stab net_net_tee11 N_P2 R=3.000 ; Package=\"0402\"\nC:C_Stab net_net_tee11 N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 net_gate_step_7 W=2.496202 mm L=7.357918 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 N_P3 W=0.600000 mm L=14.240000 mm Subst=\"MSub1\"\nMLIN:TL_in_cascade_3 net_gate_step_7 net_gate_step_8 W=2.619987 mm L=4.610794 mm Subst=\"MSub1\"\nMLIN:TL_in_cascade_4 net_gate_step_8 net_net_src_rf W=1.053019 mm L=10.547854 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 net_net_tee11 J0_P2 J0_P3 W1=2.496202 mm W2=2.496202 mm W3=0.600000 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=2.6 GHz Stop=4.0 GHz Step=0.35 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
+        "netlist_sha256": "119f6c0497376fe64bacdfe7b86a517eee8aa7165be44abb25ec71240b6fe452"
+      },
+      "evaluations": 37,
+      "solver_calls": 37,
+      "cache_hits": 0,
+      "skipped": 0,
+      "elapsed_sec": 28.130450700002257,
+      "stop_reason": "step_schedule_completed"
+    },
+    {
+      "matching_sections": 4,
+      "adjustable_components": [
+        "TL_main",
+        "TL_in_cascade_3",
+        "TL_in_cascade_4",
+        "TL_in_cascade_5"
+      ],
+      "complete_sweep": true,
+      "max_evaluations": 80,
+      "before": {
+        "source_region": {
+          "reference_plane": "Tee11_before_stabilizer",
+          "max_distance": 0.7041896773450872,
+          "points": [
+            {
+              "freq_ghz": 2.6,
+              "z_source": [
+                43.08320570008537,
+                -15.09756980651584
+              ],
+              "distance": 0.7041896773450872
+            },
+            {
+              "freq_ghz": 2.95,
+              "z_source": [
+                31.195641046677494,
+                -17.477066766511292
+              ],
+              "distance": 0.5493440316569187
+            },
+            {
+              "freq_ghz": 3.3,
+              "z_source": [
+                23.020925507259246,
+                -14.096734326828797
+              ],
+              "distance": 0.38863775277474333
+            },
+            {
+              "freq_ghz": 3.65,
+              "z_source": [
+                18.586614111680078,
+                -9.001884972522001
+              ],
+              "distance": 0.3062850230243911
+            },
+            {
+              "freq_ghz": 4.0,
+              "z_source": [
+                16.851514340239643,
+                -3.5785236975374484
+              ],
+              "distance": 0.36511926216505974
+            }
+          ]
+        },
+        "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Source_Gate_VGS_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nShort:Bias_RF N_P3 0 Mode=0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block_In N_P1 net_net_src_rf C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass_Gate N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nR:R_Stab net_net_tee11 N_P2 R=3.000 ; Package=\"0402\"\nC:C_Stab net_net_tee11 N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 net_gate_step_7 W=2.496202 mm L=7.357918 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 N_P3 W=0.600000 mm L=14.240000 mm Subst=\"MSub1\"\nMLIN:TL_in_cascade_3 net_gate_step_7 net_gate_step_8 W=2.106762 mm L=5.172800 mm Subst=\"MSub1\"\nMLIN:TL_in_cascade_4 net_gate_step_8 net_gate_step_9 W=1.025931 mm L=6.593840 mm Subst=\"MSub1\"\nMLIN:TL_in_cascade_5 net_gate_step_9 net_net_src_rf W=1.897266 mm L=9.206760 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 net_net_tee11 J0_P2 J0_P3 W1=2.496202 mm W2=2.496202 mm W3=0.600000 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=2.6 GHz Stop=4.0 GHz Step=0.35 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
+        "netlist_sha256": "17a9a9457858c2a75fbb7bc447b9b9dda0634c221d1e2e13068fe3791a9d2a5c"
+      },
+      "sweeps": [
+        {
+          "fraction": 0.08,
+          "solver_calls": 16,
+          "skipped": 0,
+          "cache_hits": 0,
+          "accepted": 8,
+          "before_distance": 0.7041896773450872,
+          "after_distance": 0.5546968200720727,
+          "improvement": 0.14949285727301453,
+          "elapsed_sec": 11.90777540000272
+        },
+        {
+          "fraction": 0.04,
+          "solver_calls": 16,
+          "skipped": 0,
+          "cache_hits": 0,
+          "accepted": 8,
+          "before_distance": 0.5546968200720727,
+          "after_distance": 0.5253119327711748,
+          "improvement": 0.029384887300897833,
+          "elapsed_sec": 12.252314499986824
+        },
+        {
+          "fraction": 0.02,
+          "solver_calls": 16,
+          "skipped": 0,
+          "cache_hits": 0,
+          "accepted": 1,
+          "before_distance": 0.5253119327711748,
+          "after_distance": 0.5180262159565843,
+          "improvement": 0.007285716814590559,
+          "elapsed_sec": 12.120055300008971
+        }
+      ],
+      "after": {
+        "source_region": {
+          "reference_plane": "Tee11_before_stabilizer",
+          "max_distance": 0.5180262159565843,
+          "points": [
+            {
+              "freq_ghz": 2.6,
+              "z_source": [
+                26.773788880878516,
+                -17.059045776916836
+              ],
+              "distance": 0.5180262159565843
+            },
+            {
+              "freq_ghz": 2.95,
+              "z_source": [
+                19.0492549479075,
+                -12.520734695723657
+              ],
+              "distance": 0.32451290128989435
+            },
+            {
+              "freq_ghz": 3.3,
+              "z_source": [
+                15.251489569374503,
+                -6.949209355004364
+              ],
+              "distance": 0.2349034488995576
+            },
+            {
+              "freq_ghz": 3.65,
+              "z_source": [
+                13.918650599781659,
+                -1.3179811864583784
+              ],
+              "distance": 0.32047679809065105
+            },
+            {
+              "freq_ghz": 4.0,
+              "z_source": [
+                14.590489090737787,
+                4.414630864359959
+              ],
+              "distance": 0.517797017127217
+            }
+          ]
+        },
+        "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Source_Gate_VGS_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nShort:Bias_RF N_P3 0 Mode=0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block_In N_P1 net_net_src_rf C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass_Gate N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nR:R_Stab net_net_tee11 N_P2 R=3.000 ; Package=\"0402\"\nC:C_Stab net_net_tee11 N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 net_gate_step_7 W=2.859809 mm L=8.301373 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 N_P3 W=0.600000 mm L=14.240000 mm Subst=\"MSub1\"\nMLIN:TL_in_cascade_3 net_gate_step_7 net_gate_step_8 W=2.271663 mm L=5.363159 mm Subst=\"MSub1\"\nMLIN:TL_in_cascade_4 net_gate_step_8 net_gate_step_9 W=0.906103 mm L=7.406201 mm Subst=\"MSub1\"\nMLIN:TL_in_cascade_5 net_gate_step_9 net_net_src_rf W=1.745485 mm L=9.545569 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 net_net_tee11 J0_P2 J0_P3 W1=2.859809 mm W2=2.859809 mm W3=0.600000 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=2.6 GHz Stop=4.0 GHz Step=0.35 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
+        "netlist_sha256": "0462b0e49d6698861e4e808f48b8eb09bdafeb6db8fab1661160165bf298168c"
+      },
+      "evaluations": 49,
+      "solver_calls": 49,
+      "cache_hits": 0,
+      "skipped": 0,
+      "elapsed_sec": 37.000324399996316,
+      "stop_reason": "step_schedule_completed"
+    },
+    {
+      "matching_sections": 5,
+      "adjustable_components": [
+        "TL_main",
+        "TL_in_cascade_3",
+        "TL_in_cascade_4",
+        "TL_in_cascade_5",
+        "TL_in_cascade_6"
+      ],
+      "complete_sweep": true,
+      "max_evaluations": 80,
+      "before": {
+        "source_region": {
+          "reference_plane": "Tee11_before_stabilizer",
+          "max_distance": 0.6473638814730175,
+          "points": [
+            {
+              "freq_ghz": 2.6,
+              "z_source": [
+                39.132199220321375,
+                -10.98119112746369
+              ],
+              "distance": 0.6473638814730175
+            },
+            {
+              "freq_ghz": 2.95,
+              "z_source": [
+                29.641939445656806,
+                -14.143243637880039
+              ],
+              "distance": 0.512167210555044
+            },
+            {
+              "freq_ghz": 3.3,
+              "z_source": [
+                22.3992334254934,
+                -11.843947633791648
+              ],
+              "distance": 0.375500547945011
+            },
+            {
+              "freq_ghz": 3.65,
+              "z_source": [
+                18.35750078345793,
+                -7.571528285486415
+              ],
+              "distance": 0.3088201727053319
+            },
+            {
+              "freq_ghz": 4.0,
+              "z_source": [
+                16.850433348709704,
+                -2.854817828544141
+              ],
+              "distance": 0.3782831072177493
+            }
+          ]
+        },
+        "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Source_Gate_VGS_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nShort:Bias_RF N_P3 0 Mode=0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block_In N_P1 net_net_src_rf C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass_Gate N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nR:R_Stab net_net_tee11 N_P2 R=3.000 ; Package=\"0402\"\nC:C_Stab net_net_tee11 N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 net_gate_step_7 W=2.859809 mm L=8.301373 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 N_P3 W=0.600000 mm L=14.240000 mm Subst=\"MSub1\"\nMLIN:TL_in_cascade_3 net_gate_step_7 net_gate_step_8 W=2.308133 mm L=5.239080 mm Subst=\"MSub1\"\nMLIN:TL_in_cascade_4 net_gate_step_8 net_gate_step_9 W=1.178413 mm L=4.690400 mm Subst=\"MSub1\"\nMLIN:TL_in_cascade_5 net_gate_step_9 net_gate_step_10 W=2.184183 mm L=8.488440 mm Subst=\"MSub1\"\nMLIN:TL_in_cascade_6 net_gate_step_10 net_net_src_rf W=1.864195 mm L=5.170100 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 net_net_tee11 J0_P2 J0_P3 W1=2.859809 mm W2=2.859809 mm W3=0.600000 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=2.6 GHz Stop=4.0 GHz Step=0.35 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
+        "netlist_sha256": "bb0ada4644794db5b49f706b8f8801d69668deb6e8650fd560fdc30322d10e8f"
+      },
+      "sweeps": [
+        {
+          "fraction": 0.08,
+          "solver_calls": 20,
+          "skipped": 0,
+          "cache_hits": 0,
+          "accepted": 10,
+          "before_distance": 0.6473638814730175,
+          "after_distance": 0.4981782882977517,
+          "improvement": 0.1491855931752658,
+          "elapsed_sec": 15.146054199998616
+        },
+        {
+          "fraction": 0.04,
+          "solver_calls": 20,
+          "skipped": 0,
+          "cache_hits": 0,
+          "accepted": 5,
+          "before_distance": 0.4981782882977517,
+          "after_distance": 0.47782495419230675,
+          "improvement": 0.02035333410544493,
+          "elapsed_sec": 15.262192800000776
+        },
+        {
+          "fraction": 0.02,
+          "solver_calls": 20,
+          "skipped": 0,
+          "cache_hits": 0,
+          "accepted": 6,
+          "before_distance": 0.47782495419230675,
+          "after_distance": 0.46649352135430994,
+          "improvement": 0.011331432837996813,
+          "elapsed_sec": 14.955017999993288
+        }
+      ],
+      "after": {
+        "source_region": {
+          "reference_plane": "Tee11_before_stabilizer",
+          "max_distance": 0.46649352135430994,
+          "points": [
+            {
+              "freq_ghz": 2.6,
+              "z_source": [
+                26.41163680020209,
+                -10.448377215894613
+              ],
+              "distance": 0.466213265424864
+            },
+            {
+              "freq_ghz": 2.95,
+              "z_source": [
+                21.02610867680629,
+                -8.909846466788146
+              ],
+              "distance": 0.3546855349120695
+            },
+            {
+              "freq_ghz": 3.3,
+              "z_source": [
+                17.678122724510015,
+                -5.816896981248135
+              ],
+              "distance": 0.292975288927817
+            },
+            {
+              "freq_ghz": 3.65,
+              "z_source": [
+                16.063234072359226,
+                -2.1248579974164525
+              ],
+              "distance": 0.33400516672371755
+            },
+            {
+              "freq_ghz": 4.0,
+              "z_source": [
+                16.00883870532834,
+                1.8607856612869342
+              ],
+              "distance": 0.46649352135430994
+            }
+          ]
+        },
+        "netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Source_Gate_VGS_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nShort:Bias_RF N_P3 0 Mode=0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block_In N_P1 net_net_src_rf C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass_Gate N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nR:R_Stab net_net_tee11 N_P2 R=3.000 ; Package=\"0402\"\nC:C_Stab net_net_tee11 N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 net_gate_step_7 W=3.276381 mm L=8.989483 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 N_P3 W=0.600000 mm L=14.240000 mm Subst=\"MSub1\"\nMLIN:TL_in_cascade_3 net_gate_step_7 net_gate_step_8 W=2.492784 mm L=5.545042 mm Subst=\"MSub1\"\nMLIN:TL_in_cascade_4 net_gate_step_8 net_gate_step_9 W=1.104956 mm L=5.166945 mm Subst=\"MSub1\"\nMLIN:TL_in_cascade_5 net_gate_step_9 net_gate_step_10 W=2.009448 mm L=7.347050 mm Subst=\"MSub1\"\nMLIN:TL_in_cascade_6 net_gate_step_10 net_net_src_rf W=1.613528 mm L=4.566232 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 net_net_tee11 J0_P2 J0_P3 W1=3.276381 mm W2=3.276381 mm W3=0.600000 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=2.6 GHz Stop=4.0 GHz Step=0.35 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
+        "netlist_sha256": "d7ba8efa70aa4a4fda19d951c4293c2f42e6254f2feb0ac8ff6a09d3f2c0ca9d"
+      },
+      "evaluations": 61,
+      "solver_calls": 61,
+      "cache_hits": 0,
+      "skipped": 0,
+      "elapsed_sec": 46.097084300010465,
+      "stop_reason": "step_schedule_completed"
+    }
+  ]
+}

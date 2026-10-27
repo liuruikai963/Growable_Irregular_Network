@@ -41,6 +41,15 @@ def sweep_fixture(freqs=(2.6,4)):
 
 
 class FigureConsistency(unittest.TestCase):
+    def test_schematic_tees_preserve_netlist_instances_and_do_not_invent_models(self):
+        renderer = CircuitSchematicRenderer()
+        self.assertEqual(renderer._parse_tees('MLIN:TL A B W=1 L=2'), [])
+        tees = renderer._parse_tees(STEPPED_OUTPUT)
+        self.assertEqual([c.comp_id for c in tees], ['Tee_0', 'Tee_1'])
+        self.assertEqual(tees[1].params['ports'], ['J1_P1', 'J1_P2', 'J1_P3'])
+        self.assertEqual(tees[1].params['W2'], 3.7)
+        self.assertEqual(tees[1].params['attached'], ['TL_main', 'TL_bridge', 'TL_sis_root'])
+
     def test_stepped_tee_picture_uses_shared_copper_and_raw_lengths(self):
         with tempfile.TemporaryDirectory() as temp:
             source=Path(temp)/'output.net';source.write_text(STEPPED_OUTPUT,encoding='utf8')
