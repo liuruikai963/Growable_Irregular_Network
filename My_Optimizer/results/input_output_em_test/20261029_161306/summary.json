@@ -1,0 +1,9 @@
+{
+  "state": "PAUSED",
+  "input_netlist": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\03_joint_evaluation\\best_joint_input_circuit.net",
+  "output_netlist": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\03_joint_evaluation\\best_joint_output_circuit.net",
+  "output_s3p": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261026_203032\\Filleted_Stepped_3Port.s3p",
+  "input_sha256": "2db5f09bad21570d3ede2a641ffc841ec247c8e6eca464555ef52462e252f3c1",
+  "output_sha256": "1ce36df54b99cd731278b7ab4a2e0560043fa47101c7f2063b1c518b085221ab",
+  "error": "OSError: [WinError 623] {无效的系统 DLL 重定位}\r\n系统 DLL %hs 在内存中重定位。应用程序将不能正常运行。\r\n由于 DLL %hs 占用了为 Windows 系统 DLL 保存的地址范围而产生了错误。应当与提供该 DLL 的供应商联系以得到新的 DLL。"
+}

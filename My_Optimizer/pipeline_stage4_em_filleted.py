@@ -1,4 +1,4 @@
-"""阶段四：输出三端口 HFSS + 阶段三原输入网 ADS/HB。
+"""阶段四：输入、输出各自三端口 HFSS + ADS/HB。
 固定骨架与 W/L，只做一次终验；直流由实际铜箔连通和铜阻提供，不补造零频 S 参数。
 """
 import argparse
@@ -19,6 +19,7 @@ from network_contract import port_net,band_average
 from ads_hb_simulator import ADSHBSimulator
 from license_manager import ensure_license
 from version_manager import atomic_write_json
+from dual_em import input_board, dual_hb_netlist
 
 
 def write_hfss_script(board,folder,reuse=False):
@@ -194,12 +195,12 @@ def stage4_fingerprint(input_path,output_path):
         'EM_MAX_DELTA_S','EM_MAX_PASSES','EM_HB_ORDER','EM_MIN_CONVERGED_PASSES',
         'EM_INTERPOLATION_TOLERANCE_PERCENT','F_STEP','EM_VERSION','EM_EXE_PATH','CGH40_LIB_PATH',
         'JUNCTION_MODEL','JUNCTION_CLEARANCE_MM','JUNCTION_VALIDATE_TO_GHZ','COPPER_MIN_CLEARANCE_MM')
-    fingerprint=dict(geometry_scope='output_only_3port',freqs_ghz=list(config.target_freqs()),
+    fingerprint=dict(geometry_scope='separate_input_output_3port',freqs_ghz=list(config.target_freqs()),
         input_sha256=hashlib.sha256(Path(input_path).read_bytes()).hexdigest(),
         output_sha256=hashlib.sha256(Path(output_path).read_bytes()).hexdigest(),
         config={k:getattr(config,k) for k in keys},
         code_sha256={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in
-            (Path(__file__),ROOT/'core/board_geometry.py',ROOT/'core/network_contract.py',ROOT/'core/ads_hb_simulator.py',ROOT/'core/version_manager.py')})
+            (Path(__file__),ROOT/'core/dual_em.py',ROOT/'core/board_geometry.py',ROOT/'core/network_contract.py',ROOT/'core/ads_hb_simulator.py',ROOT/'core/version_manager.py')})
     return json.loads(json.dumps(fingerprint))
 
 
@@ -267,7 +268,7 @@ def read_hfss_timings(folder):
     return result
 
 
-def run_em_cstl_pipeline(version=config.ALGORITHM_VERSION,reuse_hfss=None):
+def run_em_cstl_pipeline(version=config.ALGORITHM_VERSION,reuse_hfss=None,reuse_input_hfss=None):
     stage3=ROOT/'results/03_joint_evaluation';base=ROOT/'results/04_em_filleted_validation'
     folder=Path(reuse_hfss).resolve() if reuse_hfss else base/'output_3port'/time.strftime('%Y%m%d_%H%M%S')
     folder.mkdir(parents=True,exist_ok=bool(reuse_hfss));start=time.time()
@@ -278,12 +279,11 @@ def run_em_cstl_pipeline(version=config.ALGORITHM_VERSION,reuse_hfss=None):
     timing_start=time.perf_counter();hfss_started=None;hb_started=None
     timings=dict(hfss_reused=bool(reuse_hfss),hfss_process_sec=0.0,ads_hb_sec=0.0,
         hfss_modeling_sec=None,initial_meshing_sec=None,adaptive_meshing_sec=None,frequency_sweep_sec=None)
-    summary=dict(state='RUNNING',version=version,geometry_scope='output_only_3port',run_dir=str(folder),
+    summary=dict(state='RUNNING',version=version,geometry_scope='separate_input_output_3port',run_dir=str(folder),
         timings=timings,hb_order=config.EM_HB_ORDER,stage3_hb_order=config.HB_ORDER,
         hfss_max_frequency_ghz=config.EM_HB_ORDER*config.TARGET_BAND[1],
         consecutive_passes=config.EM_MIN_CONVERGED_PASSES,
         interpolation_tolerance_percent=config.EM_INTERPOLATION_TOLERANCE_PERCENT)
-    atomic_write_json(str(summary_path),summary)
     try:
         from version_manager import reusable_result
         if not reusable_result(json.loads((stage3/'joint_eval_summary.json').read_text(encoding='utf8'))):
@@ -322,24 +322,49 @@ def run_em_cstl_pipeline(version=config.ALGORITHM_VERSION,reuse_hfss=None):
         check_hfss_messages(folder)
         qc=validate_touchstone(snp,3);delta_s=validate_convergence(folder)
         atomic_write_json(str(folder/'hfss_qc.json'),dict(**qc,max_delta_s=delta_s))
+        input_geom,src,dst=input_board(ip.read_text(encoding='utf8'))
+        input_folder=Path(reuse_input_hfss).resolve() if reuse_input_hfss else folder/'input_3port'
+        input_script,input_snp=write_hfss_script(input_geom,input_folder,reuse=bool(reuse_input_hfss))
+        if not reuse_input_hfss:
+            print('[阶段四] 输入三端口 HFSS 求解：'+str(input_script),flush=True)
+            with (input_folder/'hfss_solver.log').open('w',encoding='utf8') as log:
+                proc=subprocess.Popen([config.EM_EXE_PATH,'-ng','-RunScriptAndExit',str(input_script)],cwd=input_folder,
+                    stdout=log,stderr=subprocess.STDOUT,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+                started=time.monotonic()
+                try:
+                    while proc.poll() is None:
+                        check_hfss_messages(input_folder)
+                        if time.monotonic()-started>config.EM_TIMEOUT_SECONDS: raise TimeoutError('输入HFSS求解超时')
+                        print(f'[阶段四] 输入三端口求解中，已用 {time.monotonic()-started:.0f}s',flush=True)
+                        time.sleep(15)
+                except BaseException:
+                    if proc.poll() is None: subprocess.run(['taskkill','/PID',str(proc.pid),'/T','/F'],capture_output=True)
+                    raise
+            timings['input_hfss_process_sec']=time.monotonic()-started
+            if proc.returncode: raise RuntimeError(f'输入HFSS退出码{proc.returncode}')
+        check_hfss_messages(input_folder)
+        input_qc=validate_touchstone(input_snp,3);input_delta_s=validate_convergence(input_folder)
+        atomic_write_json(str(input_folder/'hfss_qc.json'),dict(**input_qc,max_delta_s=input_delta_s))
         atomic_write_json(str(folder/'stage4_timings.json'),timings)
+        sweep_start=min(0.0,config.PIN_DBM-1.0)
+        sweep_step=(config.PIN_DBM-sweep_start)/math.ceil((config.PIN_DBM-sweep_start)/2.0)
         sim=ADSHBSimulator(ads_root=config.ADS_ROOT,cgh40_lib_path=config.CGH40_LIB_PATH,
-            work_dir=str(folder/'ads_runs'),pin_start=config.PIN_DBM,pin_stop=config.PIN_DBM,
-            hb_order=config.EM_HB_ORDER,clean_temp=False)
+            work_dir=str(folder/'ads_runs'),pin_start=sweep_start,pin_stop=config.PIN_DBM,pin_step=sweep_step,
+            hb_order=config.EM_HB_ORDER,clean_temp=False,retry_license=False)
         points=[];hb_started=time.perf_counter()
         for f in config.target_freqs():
             run_id=f'output_em_{f:.6f}'
-            net,contract=board_hb_netlist(sim,board,snp,ip,op,f,run_id=run_id)
+            net,contract=dual_hb_netlist(board_hb_netlist,sim,input_geom,board,input_snp,snp,ip,op,f,src,dst,run_id)
             atomic_write_json(str(folder/'port_dc_contract.json'),contract)
             result=sim.simulate_netlist(net,run_id=run_id)
             if not result.success: raise RuntimeError(f'输出EM+HB {f} GHz失败: {result.error_msg}')
             values=(result.pae_at_33,result.pout_at_33,result.pdc_at_33)
-            if len(result.pin_dbm)!=1 or abs(result.pin_dbm[0]-config.PIN_DBM)>1e-8 or not all(map(math.isfinite,values)) or values[2]<=0 or not 0<=values[0]<=100:
+            if abs(result.selected_pin-config.PIN_DBM)>1e-8 or not all(map(math.isfinite,values)) or values[2]<=0 or not 0<=values[0]<=100:
                 raise ValueError(f'{f} GHz HB工况或指标无效，停止本轮')
             power=10**((result.pout_at_33-30)/10)
             points.append(dict(freq_ghz=f,pin_dbm=config.PIN_DBM,pae=result.pae_at_33,
                 pout=result.pout_at_33,gain=result.pout_at_33-config.PIN_DBM,pdc=result.pdc_at_33,
-                de_percent=100*power/result.pdc_at_33,pin_accepted_w=result.pin_accepted_w[0],
+                de_percent=100*power/result.pdc_at_33,pin_accepted_w=result.pin_accepted_w[result.pin_dbm.index(result.selected_pin)],
                 pae_available_percent=100*(power-10**((config.PIN_DBM-30)/10))/result.pdc_at_33))
             atomic_write_json(str(folder/'ads_points.json'),points)
             print(f'[阶段四] {f:.2f} GHz：PAE={points[-1]["pae"]:.2f}%，Pout={points[-1]["pout"]:.3f} dBm',flush=True)
@@ -357,10 +382,13 @@ def run_em_cstl_pipeline(version=config.ALGORITHM_VERSION,reuse_hfss=None):
             gain_min=min(p['gain'] for p in points),de_mean=band_average(config.target_freqs(),[p['de_percent'] for p in points]),
             de_peak=max(p['de_percent'] for p in points),em_qc=qc,max_delta_s=delta_s,
             sparameter_file=str(snp),sparameter_sha256=hashlib.sha256(snp.read_bytes()).hexdigest(),
+            input_sparameter_file=str(input_snp),input_sparameter_sha256=hashlib.sha256(input_snp.read_bytes()).hexdigest(),
+            input_em_qc=input_qc,input_max_delta_s=input_delta_s,
             elapsed_sec=time.time()-start,corner_style=config.CORNER_STYLE,solver_log=str(log_path),
             input_sha256=fingerprint['input_sha256'],output_sha256=fingerprint['output_sha256'],
             capacitor_model='unchanged_stage3_ADS_lumped_model; PartNumber_comment_is_not_manufacturer_model',
-            comparison_note='仅输出EM；输入为原ADS网络，未包含输入输出间板级电磁耦合；阶段四HB阶数单列，差值不能全部归因EM')
+            comparison_note='输入输出分别EM提取；未包含输入输出间板级电磁耦合；阶段四HB阶数单列',
+            hb_power_sweep=[sim.pin_start,sim.pin_stop,sim.pin_step])
         from version_manager import finish_result
         finish_result(summary,[('in',ip),('out',op)],[
             ('整机平均PAE',summary['pae_mean'],'>=',config.CO_TUNE_TARGET_PAE,'performance'),
@@ -387,16 +415,8 @@ def run_em_cstl_pipeline(version=config.ALGORITHM_VERSION,reuse_hfss=None):
         except Exception as e:
             print(f"[阶段四出图提示] 自动生成图件略过: {e}", flush=True)
 
-        # 自动清理 output_3port 下的陈旧历史目录，杜绝冗余累积
-        try:
-            out_dirs = sorted([d for d in (base / 'output_3port').iterdir() if d.is_dir()], key=lambda x: x.stat().st_mtime)
-            for old_d in out_dirs[:-2]:
-                shutil.rmtree(old_d, ignore_errors=True)
-        except Exception:
-            pass
-
         from pipeline_launch import _write_status
-        _write_status('DONE',4,'输出S3P与ADS/HB有效；性能达标='+str(summary['performance_pass']))
+        _write_status('DONE',4,'输入输出S3P与ADS/HB有效；性能达标='+str(summary['performance_pass']))
         return summary
     except BaseException as exc:
         if hfss_started is not None and not timings['hfss_process_sec']:
@@ -406,7 +426,7 @@ def run_em_cstl_pipeline(version=config.ALGORITHM_VERSION,reuse_hfss=None):
         timings['elapsed_before_failure_sec']=time.perf_counter()-timing_start
         atomic_write_json(str(folder/'stage4_timings.json'),timings)
         summary.update(state='PAUSED',error_type=type(exc).__name__,error=str(exc),elapsed_sec=time.time()-start)
-        atomic_write_json(str(folder/'status.json'),summary);atomic_write_json(str(summary_path),summary)
+        atomic_write_json(str(folder/'status.json'),summary)
         from pipeline_launch import _write_status
         _write_status('PAUSED',4,str(exc))
         print(f'[阶段四][PAUSED] {type(exc).__name__}: {exc}；现场 {folder}',flush=True)
@@ -416,4 +436,5 @@ def run_em_cstl_pipeline(version=config.ALGORITHM_VERSION,reuse_hfss=None):
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--version',default=config.ALGORITHM_VERSION)
     parser.add_argument('--reuse-hfss',type=Path,help='复用同一几何/设置已完成的输出EM，仅执行验收与HB')
-    args=parser.parse_args();run_em_cstl_pipeline(args.version,args.reuse_hfss)
+    parser.add_argument('--reuse-input-hfss',type=Path,help='复用同一几何/设置已完成的输入EM')
+    args=parser.parse_args();run_em_cstl_pipeline(args.version,args.reuse_hfss,args.reuse_input_hfss)

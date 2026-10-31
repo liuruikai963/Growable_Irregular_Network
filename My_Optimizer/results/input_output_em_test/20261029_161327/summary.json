@@ -1,0 +1,42 @@
+{
+  "state": "PAUSED",
+  "input_netlist": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\03_joint_evaluation\\best_joint_input_circuit.net",
+  "output_netlist": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\03_joint_evaluation\\best_joint_output_circuit.net",
+  "output_s3p": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261026_203032\\Filleted_Stepped_3Port.s3p",
+  "input_sha256": "2db5f09bad21570d3ede2a641ffc841ec247c8e6eca464555ef52462e252f3c1",
+  "output_sha256": "1ce36df54b99cd731278b7ab4a2e0560043fa47101c7f2063b1c518b085221ab",
+  "input_qc": {
+    "freq_min_ghz": 2.6,
+    "freq_max_ghz": 16.0,
+    "points": 269,
+    "max_singular_value": 0.998808233789205,
+    "reciprocity_error": 2.086396116175233e-11
+  },
+  "input_delta_s": 0.013796,
+  "input_s3p": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\input_output_em_test\\20261029_161327\\Input_Network_3Port.s3p",
+  "input_s3p_sha256": "dcf68d29833f1988cbad83a9ccb2242130fadb9ec64b0729fbf9181487633175",
+  "error": "RuntimeError: ADS/HB 3.3 GHz 失败: HB功率非有限或DC/输出功率非正，不能形成有效PA指标",
+  "points": [
+    {
+      "freq_ghz": 2.6,
+      "pae": 67.91944574372357,
+      "pout": 41.69873684807427,
+      "gain": 11.698736848074269,
+      "pdc": 21.083170417833983
+    },
+    {
+      "freq_ghz": 2.95,
+      "pae": 57.82576763910579,
+      "pout": 40.3834789393412,
+      "gain": 10.383478939341202,
+      "pdc": 17.90948320935023
+    }
+  ],
+  "input_ports": {
+    "1": "N_gbias_far / VGS",
+    "2": "IN_net_net_net_src_rf / 隔直后",
+    "3": "IN_net_net_net_tee11 / 稳定RC前"
+  },
+  "scope": "independent input/output S3P, no mutual coupling",
+  "note": "3.3 GHz dataset invalid; ADS stdout reports undefined HB variables, cause not established; no automatic continuation."
+}

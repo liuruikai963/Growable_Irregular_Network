@@ -1,0 +1,26 @@
+; ===========================================================
+; ADS Netlist generated from CircuitGraph: InputNetwork
+; Automated Broadband PA Design via Circuit-Graph Evolution
+; ===========================================================
+
+; --- 1. 微带基板定义 (MSUB) ---
+model MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm
+
+; --- 2. 端口定义 (Port) ---
+Port:P1 net_net_net_src_rf 0 Num=1 Z=50.0000
+Port:P2 net_net_net_tee11 0 Num=2 Z=50.0000
+Port:P3 N_P3 0 Num=3 Z=50.0
+
+; --- 3. 微带与电容元件 (MLIN, C) ---
+MLIN:TL_main J0_P2 net_net_gate_step_8 W=4.661811 mm L=8.494073 mm Subst="MSub1"
+MLIN:TL_bias J0_P3 net_net_net_bias_lp_7 W=0.462255 mm L=20.065258 mm Subst="MSub1"
+MLIN:TL_bias_lp_3 net_net_net_bias_lp_7 N_P3 W=2.648904 mm L=2.343227 mm Subst="MSub1"
+MLIN:TL_in_cascade_4 net_net_gate_step_8 net_net_gate_step_9 W=1.636669 mm L=2.673461 mm Subst="MSub1"
+MLIN:TL_in_cascade_5 net_net_gate_step_9 net_net_gate_step_10 W=1.479950 mm L=7.814417 mm Subst="MSub1"
+MLIN:TL_in_cascade_6 net_net_gate_step_10 net_net_gate_step_11 W=2.739012 mm L=3.781996 mm Subst="MSub1"
+MLIN:TL_in_cascade_7 net_net_gate_step_11 net_net_net_src_rf W=1.056388 mm L=6.751974 mm Subst="MSub1"
+MTEE_ADS:Tee_0 net_net_net_tee11 J0_P2 J0_P3 W1=4.661811 mm W2=4.661811 mm W3=0.462255 mm Subst="MSub1"
+
+; --- 4. 仿真控制器 (S_Param) ---
+SweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz
+S_Param:SP1 SweepPlan="Plan1"

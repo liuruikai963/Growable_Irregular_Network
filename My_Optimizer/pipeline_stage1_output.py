@@ -194,6 +194,12 @@ def _output_physical_residuals(cand, load_trajectory, grid_step_ohm):
     else:
         h2_max = h2_deficit = None
 
+    overlap = float(cand.result.waveform_overlap)
+    overlap_limit = float(config.TARGET_WAVEFORM_OVERLAP)
+    if not math.isfinite(overlap) or overlap_limit <= 0:
+        raise ValueError('阶段一缺少有效HB波形重叠度或配置门限')
+    overlap_deficit = max(0.0, overlap / overlap_limit - 1.0)
+
     load_response = metrics.get('load_region', {}).get('points', [])
     match = normalized_region_deficit(load_response, load_trajectory, grid_step_ohm)
     return dict(delta_bias_leakage_ratio=bias_leakage_excess,
@@ -203,6 +209,9 @@ def _output_physical_residuals(cand, load_trajectory, grid_step_ohm):
                 delta_harmonic_ratio=h2_deficit,
                 h2_max_observed_ohm=h2_max,
                 h2_reference='engineering_limit_only; no measured harmonic load-pull',
+                delta_waveform_overlap_ratio=overlap_deficit,
+                waveform_overlap=overlap,
+                waveform_overlap_limit=overlap_limit,
                 delta_load_region_gamma=match['max_normalized_excess'],
                 load_region=match)
 
@@ -256,7 +265,11 @@ def output_growth_decision(cand, attempted_sections=(), attempted_actions=(),
     n = _count_trunk_tls(graph)
     next_n = next((k for k in range(n+1, config.MAX_TRUNK_SECTIONS+1)
                    if k not in attempted_sections), None)
-    harmonic_needed = residuals['delta_harmonic_ratio'] is not None and residuals['delta_harmonic_ratio'] > 0
+    # H2 is an engineering screen; measured HB overlap provides an additional
+    # waveform diagnostic. Actual benefit is still decided by full-band HB.
+    harmonic_needed = ((residuals['delta_harmonic_ratio'] is not None
+                        and residuals['delta_harmonic_ratio'] > 0)
+                       or residuals['delta_waveform_overlap_ratio'] > 0)
     match_needed = residuals['delta_load_region_gamma'] > 0
     offset_eligible = (harmonic_needed and not o and n == 1 and mount not in graph.nets
                        and 'offset' not in attempted_actions)
@@ -308,6 +321,9 @@ class GraphGrowthEngine:
         # 1. Single-trunk seed, then one-shot complete bias-ladder construction.
         print("\n[Gen 0: Scaffold] 初始化单主干种子，并由偏置算子一次构建完整阶梯偏置...")
         g0 = create_3port_skeleton(include_bias=False)
+        dc_feed_missing = not bool(g0.get_dc_path_components())
+        if not dc_feed_missing:
+            raise ValueError('单主干种子已存在馈电路径，拒绝重复接入偏置')
         bias_ok, bias_message = grow_bias_choke(g0, generation=0, freq_ghz=self.f_center)
         if not bias_ok:
             raise RuntimeError(f'阶段一启动偏置算子失败: {bias_message}')
@@ -322,6 +338,7 @@ class GraphGrowthEngine:
             max_s31_db=s31_max if math.isfinite(s31_max) else None,
             threshold_db=s31_limit, passed=gate_passed, sections=2)
         self.growth_trace = [dict(action='bias_bootstrap', operator='grow_bias_choke', mandatory=True,
+                                  trigger='missing_dc_feed_path', dc_feed_missing=dc_feed_missing,
                                   operator_success=True, operator_message=bias_message,
                                   isolation_gate=self.bias_startup_gate)]
         if not gate_passed:
@@ -544,7 +561,8 @@ def run_output_evolution(
 
     summary['growth_dispatch'] = dict(policy='measured_physical_deficit_priority',
         action_order=list(GROWTH_ACTIONS),
-        residual_vector=['delta_bias_leakage_ratio','delta_harmonic_ratio','delta_load_region_gamma'],
+        residual_vector=['delta_bias_leakage_ratio','delta_harmonic_ratio',
+                         'delta_waveform_overlap_ratio','delta_load_region_gamma'],
         gamma_tolerance='half-cell target R/X grid mapped to Gamma; H2 limit is an engineering reference',
         trace=champion.growth_trace,
         stop_reason=champion.growth_trace[-1]['stop_reason'])

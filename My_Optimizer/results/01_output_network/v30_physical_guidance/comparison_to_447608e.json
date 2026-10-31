@@ -1,0 +1,67 @@
+{
+  "baseline_commit": "447608e",
+  "state": "DONE",
+  "solver_valid": true,
+  "performance_pass": true,
+  "point_comparison": [
+    {
+      "freq_ghz": 2.6,
+      "baseline_pae": 55.5394821426174,
+      "new_pae": 55.5394821426174,
+      "delta_pae_pp": 0.0,
+      "baseline_pout": 42.0301707963473,
+      "new_pout": 42.0301707963473,
+      "delta_pout_db": 0.0
+    },
+    {
+      "freq_ghz": 2.95,
+      "baseline_pae": 71.77731027183114,
+      "new_pae": 71.77731027183114,
+      "delta_pae_pp": 0.0,
+      "baseline_pout": 42.61908793113882,
+      "new_pout": 42.61908793113882,
+      "delta_pout_db": 0.0
+    },
+    {
+      "freq_ghz": 3.3,
+      "baseline_pae": 69.46778338486592,
+      "new_pae": 69.46778338486592,
+      "delta_pae_pp": 0.0,
+      "baseline_pout": 42.53945128428954,
+      "new_pout": 42.53945128428954,
+      "delta_pout_db": 0.0
+    },
+    {
+      "freq_ghz": 3.65,
+      "baseline_pae": 66.79344162336706,
+      "new_pae": 66.79344162336706,
+      "delta_pae_pp": 0.0,
+      "baseline_pout": 42.24629474863377,
+      "new_pout": 42.24629474863377,
+      "delta_pout_db": 0.0
+    },
+    {
+      "freq_ghz": 4.0,
+      "baseline_pae": 64.3238917587001,
+      "new_pae": 64.3238917587001,
+      "delta_pae_pp": 0.0,
+      "baseline_pout": 41.895955981653486,
+      "new_pout": 41.895955981653486,
+      "delta_pout_db": 0.0
+    }
+  ],
+  "exact_point_metrics_match": true,
+  "physical_netlist_lines_match": true,
+  "geometry_hash_match": true,
+  "action_sequence": [
+    "bias_bootstrap",
+    "offset",
+    "stub",
+    "trunk",
+    "trunk",
+    "trunk",
+    null
+  ],
+  "datasets": 420,
+  "baseline_summary_unchanged": true
+}

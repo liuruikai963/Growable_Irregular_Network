@@ -124,12 +124,16 @@ def _stage4_done() -> bool:
         import hashlib
         from pipeline_stage4_em_filleted import stage4_fingerprint,validate_touchstone,validate_convergence,check_hfss_messages
         stage3=Path(CURRENT_DIR)/'results/03_joint_evaluation'
-        if d.get('geometry_scope')!='output_only_3port' or freqs!=list(config.target_freqs()): return False
+        if d.get('geometry_scope')!='separate_input_output_3port' or freqs!=list(config.target_freqs()): return False
         if d.get('fingerprint')!=stage4_fingerprint(stage3/'best_joint_input_circuit.net',stage3/'best_joint_output_circuit.net'): return False
         snp=Path(d.get('sparameter_file',''))
         if snp.suffix.lower()!='.s3p' or not snp.is_file(): return False
         if d.get('sparameter_sha256')!=hashlib.sha256(snp.read_bytes()).hexdigest(): return False
         validate_touchstone(snp,3);validate_convergence(snp.parent);check_hfss_messages(snp.parent)
+        input_snp=Path(d.get('input_sparameter_file',''))
+        if input_snp.suffix.lower()!='.s3p' or not input_snp.is_file(): return False
+        if d.get('input_sparameter_sha256')!=hashlib.sha256(input_snp.read_bytes()).hexdigest(): return False
+        validate_touchstone(input_snp,3);validate_convergence(input_snp.parent);check_hfss_messages(input_snp.parent)
         if len(d.get('results',[]))!=len(config.target_freqs()): return False
         return True
     except Exception:

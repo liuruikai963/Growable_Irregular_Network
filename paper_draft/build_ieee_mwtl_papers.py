@@ -219,6 +219,7 @@ h4.ieee-h3 {
     width: 80%;
 }
 
+
 .fig-wide {
     width: 100%;
     margin: 3.5pt 0 2.0pt 0;

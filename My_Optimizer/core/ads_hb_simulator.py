@@ -124,7 +124,8 @@ class ADSHBSimulator:
         pin_stop: Optional[float] = None,
         pin_step: Optional[float] = None,
         hb_order: int = config.HB_ORDER,
-        clean_temp: bool = True
+        clean_temp: bool = True,
+        retry_license: bool = True
     ):
         self.ads_root = ads_root
         self.cgh40_lib_path = cgh40_lib_path.replace("\\", "/")
@@ -161,6 +162,7 @@ class ADSHBSimulator:
         self.pin_step = pin_step if pin_step is not None else cfg_p_step
         self.hb_order = hb_order
         self.clean_temp = clean_temp
+        self.retry_license = retry_license
         
         self.env = ads_environment()
 
@@ -711,7 +713,7 @@ Gain_Transducer=Pdel_dBm-RFpower
                     timeout=60
                 )
                 if proc.returncode == 120 or 'license' in (proc.stderr or proc.stdout).lower():
-                    if attempt < 3:
+                    if self.retry_license and attempt < 3:
                         try:
                             from license_manager import restart_license_daemon
                             restart_license_daemon()
@@ -868,7 +870,7 @@ Gain_Transducer=Pdel_dBm-RFpower
                             im_val = float(cm.group(2))
                             deps.append(complex(re_val, im_val))
                         else:
-                            deps.append(complex(0, 0))
+                            return HBSimulationResult(success=False,error_msg=f'HB 数据集包含无效或无法解析的频谱值: {lines[i].strip()}')
                         i += 1
                     
                     freq_data[freq_idx] = deps
@@ -1188,7 +1190,7 @@ ParamSweep:Sweep_Freq SimInstanceName="HB1" SweepVar="RFfreq" SweepPlan="Plan_Fr
                     timeout=45
                 )
                 if proc.returncode == 120 or 'license' in (proc.stderr or proc.stdout).lower():
-                    if attempt < 3:
+                    if self.retry_license and attempt < 3:
                         try:
                             from license_manager import restart_license_daemon
                             restart_license_daemon()

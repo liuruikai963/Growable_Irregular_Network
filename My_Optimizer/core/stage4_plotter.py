@@ -21,8 +21,8 @@ def generate_stage4_plots(results_dir,source_summary=None,collect_sweep=False,fr
     summary=json.loads(summary_path.read_text(encoding='utf8'))
     if summary.get('state')!='DONE' or not summary.get('solver_valid'):
         raise ValueError('阶段四没有有效完成的求解结果，禁止生成性能图')
-    if summary.get('geometry_scope')!='output_only_3port':
-        raise ValueError('当前出图接口仅支持输出三端口，不能猜测其他端口映射')
+    if summary.get('geometry_scope') not in ('output_only_3port','separate_input_output_3port'):
+        raise ValueError('未知阶段四模型范围')
     attempt=Path(summary['run_dir'])
     if json.loads((attempt/'ads_points.json').read_text(encoding='utf8'))!=summary['results']:
         raise ValueError('阶段四摘要与本次 ADS 原始结果点不一致')
@@ -30,9 +30,13 @@ def generate_stage4_plots(results_dir,source_summary=None,collect_sweep=False,fr
         net=folder.parent/'03_joint_evaluation'/f'best_joint_{role}_circuit.net'
         if hashlib.sha256(net.read_bytes()).hexdigest()!=summary['fingerprint'][role+'_sha256']:
             raise ValueError(f'{role}网表已变化，不能将旧阶段四结果画作当前结果')
-    snp=attempt/'Filleted_Stepped_3Port.s3p'
+    snp=Path(summary['sparameter_file'])
     if hashlib.sha256(snp.read_bytes()).hexdigest()!=summary['sparameter_sha256']:
         raise ValueError('S3P与本次阶段四摘要指纹不一致')
+    if summary['geometry_scope']=='separate_input_output_3port':
+        input_snp=Path(summary['input_sparameter_file'])
+        if hashlib.sha256(input_snp.read_bytes()).hexdigest()!=summary['input_sparameter_sha256']:
+            raise ValueError('输入S3P与本次阶段四摘要指纹不一致')
     geometry_path=attempt/'board_geometry.json'
     geometry=json.loads(geometry_path.read_text(encoding='utf8'))
     source_hash=hashlib.sha256(summary_path.read_bytes()).hexdigest()
@@ -59,8 +63,9 @@ def collect_stage4_power_sweep(folder,summary,source_hash,snp,frequency_count=No
     import time
     import config
     from ads_hb_simulator import ADSHBSimulator
-    from pipeline_stage4_em_filleted import board_hb_netlist
+    from pipeline_stage4_em_filleted import board_hb_netlist, validate_touchstone
     from board_geometry import network_layout
+    from dual_em import input_board, dual_hb_netlist
     from version_manager import atomic_write_json
     if summary['hb_order']!=config.EM_HB_ORDER:
         raise ValueError('所选结果的HB阶数与当前阶段四配置不同')
@@ -71,12 +76,19 @@ def collect_stage4_power_sweep(folder,summary,source_hash,snp,frequency_count=No
     ip=folder.parent/'03_joint_evaluation/best_joint_input_circuit.net'
     op=folder.parent/'03_joint_evaluation/best_joint_output_circuit.net'
     board=dict(networks=[network_layout(op.read_text(encoding='utf8'),'out',lumped_pads=False)])
+    is_dual=summary.get('geometry_scope')=='separate_input_output_3port'
+    if is_dual:
+        input_geom,src,dst=input_board(ip.read_text(encoding='utf8'))
+        input_snp=Path(summary['input_sparameter_file'])
+        if hashlib.sha256(input_snp.read_bytes()).hexdigest()!=summary['input_sparameter_sha256']:
+            raise ValueError('输入S3P指纹不一致')
+        validate_touchstone(input_snp,3);validate_touchstone(snp,3)
     pin_start=min(0,config.PIN_DBM-1)
     count=math.ceil(config.PIN_DBM-pin_start);step=(config.PIN_DBM-pin_start)/count
     sim=ADSHBSimulator(ads_root=config.ADS_ROOT,cgh40_lib_path=config.CGH40_LIB_PATH,
         vds=config.VDS_VOLTAGE,vgs=config.VGS_VOLTAGE,
         work_dir=str(folder/'power_sweep_runs'),pin_start=pin_start,pin_stop=config.PIN_DBM,
-        pin_step=step,hb_order=summary['hb_order'],clean_temp=False)
+        pin_step=step,hb_order=summary['hb_order'],clean_temp=False,retry_license=False)
     started=time.perf_counter();runs=[]
     frequencies=summary['freqs_ghz']
     if frequency_list is not None:
@@ -94,11 +106,15 @@ def collect_stage4_power_sweep(folder,summary,source_hash,snp,frequency_count=No
             raise ValueError('结果扫描频段必须位于已验证阶段四频段内')
         frequencies=[round(lo+i*(hi-lo)/(frequency_count-1),9) for i in range(frequency_count)]
     sweep=dict(source_summary_sha256=source_hash,hb_order=summary['hb_order'],freqs_ghz=frequencies,
+        geometry_scope=summary.get('geometry_scope'),
         pin_dbm=[pin_start+i*step for i in range(count+1)],sparameter_sha256=summary['sparameter_sha256'],runs=runs,
         power_reference=summary.get('power_reference'),purpose='supplementary_power_sweep; fixed_drive_acceptance_unchanged')
     for f in sweep['freqs_ghz']:
         run_id=f'power_sweep_{f:.6f}'
-        net,_=board_hb_netlist(sim,board,snp,ip,op,f,run_id=run_id)
+        if is_dual:
+            net,_=dual_hb_netlist(board_hb_netlist,sim,input_geom,board,input_snp,snp,ip,op,f,src,dst,run_id)
+        else:
+            net,_=board_hb_netlist(sim,board,snp,ip,op,f,run_id=run_id)
         result=sim.simulate_netlist(net,run_id=run_id)
         if not result.success: raise RuntimeError(f'{f} GHz功率扫描失败: {result.error_msg}')
         if len(result.pin_dbm)!=len(sweep['pin_dbm']) or any(abs(a-b)>1e-6 for a,b in zip(result.pin_dbm,sweep['pin_dbm'])):
@@ -149,7 +165,8 @@ def plot_stage4_power_sweep(sweep,out_png,out_pdf=None,source=None):
         fig.legend(handles,labels,loc='upper center',bbox_to_anchor=(.5,.995),ncol=min(5,len(runs)),frameon=False,fontsize=11)
         axes[1,0].set_xlim(pins[0],pins[-1])
         fig.subplots_adjust(left=.09,right=.97,bottom=.12,top=.85 if len(runs)>10 else .90,wspace=.30,hspace=.42)
-        fig.text(.5,.035,f'Output-network EM + input-network ADS / HB order {sweep["hb_order"]}; '
+        scope='Input and output EM (separate)' if sweep.get('geometry_scope')=='separate_input_output_3port' else 'Output-network EM + input-network ADS'
+        fig.text(.5,.035,f'{scope} / HB order {sweep["hb_order"]}; '
             f'available Pin = {pins[0]:g}–{pins[-1]:g} dBm\nPAE uses net accepted RF input power; lines connect solved HB samples.',ha='center',fontsize=10,color='#56616e')
         meta={'Source':str(source),'SourceSHA256':hashlib.sha256(Path(source).read_bytes()).hexdigest()} if source else {}
         fig.savefig(out_png,dpi=300,metadata=meta,bbox_inches='tight',pad_inches=.02)
@@ -179,7 +196,7 @@ def plot_filleted_em_layout(geo_data,out_png,source=None):
         ax.set(xlim=(x0-margin,x1+margin),ylim=(y0-margin,y1+margin),xlabel='x / mm',ylabel='y / mm')
         ax.set_aspect('equal');ax.grid(ls=':',alpha=.4)
         ax.set_title('阶段四 HFSS 输出三端口铜箔 · 保存的实际求解几何',fontsize=15,pad=16)
-        fig.text(.08,.055,'仅输出微带与接头进入 EM；输入网络、晶体管及外置电容仍在 ADS。临时参考面，非加工图。',fontsize=10,color='#526474')
+        fig.text(.08,.055,'图示输出微带及接头 EM 几何；输入网络范围见本次求解记录。临时参考面，非加工图。',fontsize=10,color='#526474')
         digest=hashlib.sha256(Path(source).read_bytes()).hexdigest() if source else ''
         fig.text(.08,.025,'来源：board_geometry.json  |  SHA-256: '+digest[:16],fontsize=9,color='#697986')
         fig.subplots_adjust(left=.08,right=.96,top=.88,bottom=.15)

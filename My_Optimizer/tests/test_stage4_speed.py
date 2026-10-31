@@ -114,7 +114,7 @@ class Stage4Timing(unittest.TestCase):
         def sim_factory(**kwargs):
             self.assertEqual(kwargs['hb_order'],4)
             with patch('ads_hb_simulator.ads_environment',return_value={}):sim=constructor(**kwargs)
-            result=HBSimulationResult(success=True,pin_dbm=[config.PIN_DBM],pae_at_33=60,
+            result=HBSimulationResult(success=True,pin_dbm=[config.PIN_DBM],selected_pin=config.PIN_DBM,pae_at_33=60,
                 pout_at_33=42,pdc_at_33=25,pin_accepted_w=[.5])
             sim.simulate_netlist=Mock(side_effect=RuntimeError('fixture HB failure') if fail_hb else None,return_value=result)
             build=sim.build_dual_network_hb_netlist
@@ -127,7 +127,8 @@ class Stage4Timing(unittest.TestCase):
             return sim
         def process(command,**kwargs):
             folder=Path(kwargs['cwd'])
-            touchstone(folder/'Filleted_Stepped_3Port.s3p',4*config.TARGET_BAND[1])
+            name='Input_Network_3Port.s3p' if folder.name=='input_3port' else 'Filleted_Stepped_3Port.s3p'
+            touchstone(folder/name,4*config.TARGET_BAND[1])
             convergence(folder/'convergence.csv');profile(folder)
             (folder/'hfss_timings.json').write_text(json.dumps(dict(hfss_modeling_sec=2,hfss_analyze_sec=411)))
             return SimpleNamespace(poll=lambda:0,returncode=0,pid=0)
@@ -154,12 +155,15 @@ class Stage4Timing(unittest.TestCase):
             self.assertGreaterEqual(summary['timings']['ads_hb_sec'],0)
             self.assertEqual(json.loads(Path(summary['run_dir'],'stage4_timings.json').read_text()),summary['timings'])
             self.assertEqual(summary['state'],'DONE')
+            self.assertEqual(summary['geometry_scope'],'separate_input_output_3port')
+            self.assertTrue(Path(summary['input_sparameter_file']).is_file())
             self.assertEqual(config.HB_ORDER,5)
 
     def test_hb_failure_keeps_available_timing_and_marks_paused(self):
         with tempfile.TemporaryDirectory() as folder:
             with self.assertRaisesRegex(RuntimeError,'fixture HB failure'):self.run_pipeline(Path(folder),fail_hb=True)
-            summary=json.loads(Path(folder,'results/04_em_filleted_validation/em_filleted_summary.json').read_text(encoding='utf8'))
+            status=next(Path(folder,'results/04_em_filleted_validation/output_3port').glob('*/status.json'))
+            summary=json.loads(status.read_text(encoding='utf8'))
             self.assertEqual(summary['state'],'PAUSED')
             self.assertEqual(summary['timings']['frequency_sweep_sec'],300)
             self.assertGreaterEqual(summary['timings']['ads_hb_sec'],0)
