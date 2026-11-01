@@ -1,0 +1,145 @@
+{
+  "state": "DONE",
+  "baseline": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\dual_em_junction_ablation\\20261101_191929_097112500\\summary.json",
+  "fingerprint": {
+    "geometry_scope": "separate_input_output_3port",
+    "freqs_ghz": [
+      2.6,
+      2.95,
+      3.3,
+      3.65,
+      4.0
+    ],
+    "input_sha256": "eb67b10f881d6b13a899b515e32cae6326c6a75ef21e40ade6cff13edeb8c513",
+    "output_sha256": "74c74fc2e15c0af9a516cdace72f556c41baa5fc3dfcef9590e4d0dd1488960c",
+    "config": {
+      "TARGET_BAND": [
+        2.6,
+        4.0
+      ],
+      "TARGET_FREQ_COUNT": 5,
+      "PIN_DBM": 30.0,
+      "VDS_VOLTAGE": 28.0,
+      "VGS_VOLTAGE": -2.7,
+      "HB_ORDER": 5,
+      "HB_FUND_OVERSAMPLE": 2,
+      "SUB_ER": 3.66,
+      "SUB_H_MM": 0.762,
+      "SUB_TAND": 0.0037,
+      "COPPER_T_MM": 0.035,
+      "COPPER_COND": 58130000.0,
+      "CORNER_STYLE": "filleted",
+      "FILLET_RADIUS_MAIN_MAX_MM": 0.3,
+      "FILLET_RADIUS_BRANCH_MAX_MM": 0.12,
+      "EM_SUBSTRATE_MARGIN_MM": 10.0,
+      "EM_AIRBOX_HEIGHT_MM": 15.0,
+      "EM_PAD_WIDTH_MM": 0.6,
+      "EM_PAD_LENGTH_MM": 0.6,
+      "EM_PAD_GAP_MM": 0.3,
+      "EM_MAX_DELTA_S": 0.02,
+      "EM_MAX_PASSES": 12,
+      "EM_HB_ORDER": 4,
+      "EM_MIN_CONVERGED_PASSES": 1,
+      "EM_INTERPOLATION_TOLERANCE_PERCENT": 0.5,
+      "F_STEP": 0.05,
+      "EM_VERSION": "2023.1",
+      "EM_EXE_PATH": "D:\\study\\scientific research\\HFSS\\AnsysEM\\v231\\Win64\\ansysedt.exe",
+      "CGH40_LIB_PATH": "D:/study/research/project/ADS/demo/F_wrk/CGH40_r6_converted/circuit/models/CGH40_r6.library",
+      "JUNCTION_MODEL": "MTEE_ADS",
+      "JUNCTION_CLEARANCE_MM": 0.05,
+      "JUNCTION_VALIDATE_TO_GHZ": 20.0,
+      "COPPER_MIN_CLEARANCE_MM": 0.05
+    },
+    "code_sha256": {
+      "pipeline_stage4_em_filleted.py": "e95b78d2947ba31ccb8df9fbba87358a7e3980de1374ed34b8c7ce533e17ccd9",
+      "core\\dual_em.py": "49d9a3f1a56e8a429812e0557556ca72f470040f56d0b26cacc6c2acfc9d5469",
+      "core\\board_geometry.py": "217d9a67bb8f3d7f1165788ac1feb38a1e8ad2829ea65a29ab15e0af53204011",
+      "core\\network_contract.py": "2ff07e502775af6fa98dc79630139bb7770bd567e4d04aa3c1573a8a16a05e19",
+      "core\\ads_hb_simulator.py": "8d66988ce924d6e3ccb83eb04624bb8b5c389c4d19e6cff1ef67acf15c9942b9",
+      "core\\version_manager.py": "4d2f2d8da04cb4bc96a33c7f9f383fb9b3eceb14d73d7f86141a8b4b64f52c4f"
+    }
+  },
+  "moved_components": [
+    "TL_sis_root_8",
+    "TL_sis_pad_9"
+  ],
+  "output_s3p_sha256": "eec7902f05cd07a6bcdf9f594f05898a22ccec0fc4d105bcda416a05c18dd7fc",
+  "points": [
+    {
+      "freq_ghz": 2.6,
+      "pin_dbm": 30.0,
+      "pae": 62.60805252436847,
+      "pout": 42.605374180633184,
+      "pdc": 28.22818512808171,
+      "gain": 12.605374180633184,
+      "pin_accepted_w": 0.546423455802159,
+      "hb_log_present": true,
+      "hb_truncation_warning": true,
+      "delta_pae_pp": -0.04879894971212906,
+      "delta_pout_db": 0.0032971585167587136
+    },
+    {
+      "freq_ghz": 2.95,
+      "pin_dbm": 30.0,
+      "pae": 56.636320337618905,
+      "pout": 41.68904990277114,
+      "pdc": 24.933755309994417,
+      "gain": 11.689049902771139,
+      "pin_accepted_w": 0.6322757830493022,
+      "hb_log_present": true,
+      "hb_truncation_warning": true,
+      "delta_pae_pp": 0.08856402627953486,
+      "delta_pout_db": 0.0242288667906152
+    },
+    {
+      "freq_ghz": 3.3,
+      "pin_dbm": 30.0,
+      "pae": 67.06687142391135,
+      "pout": 41.898581674507355,
+      "pdc": 21.993826732072325,
+      "gain": 11.898581674507355,
+      "pin_accepted_w": 0.7325373706295253,
+      "hb_log_present": true,
+      "hb_truncation_warning": true,
+      "delta_pae_pp": 0.03735362336439607,
+      "delta_pout_db": 0.005664956046949499
+    },
+    {
+      "freq_ghz": 3.65,
+      "pin_dbm": 30.0,
+      "pae": 67.68269074842685,
+      "pout": 41.559645082056704,
+      "pdc": 20.063339416067475,
+      "gain": 11.559645082056704,
+      "pin_accepted_w": 0.7413006446263771,
+      "hb_log_present": true,
+      "hb_truncation_warning": true,
+      "delta_pae_pp": -0.2665231120181204,
+      "delta_pout_db": -0.024168830851301948
+    },
+    {
+      "freq_ghz": 4.0,
+      "pin_dbm": 30.0,
+      "pae": 51.47138052517593,
+      "pout": 38.87253423238658,
+      "pdc": 14.303756649667806,
+      "gain": 8.872534232386577,
+      "pin_accepted_w": 0.35119343083974763,
+      "hb_log_present": true,
+      "hb_truncation_warning": true,
+      "delta_pae_pp": 0.16777889293043557,
+      "delta_pout_db": 0.04537374200189248
+    }
+  ],
+  "scope": "仅输入RF端支路整体右移使根部左边缘对齐主干左端；保留支路补铜、圆角、端口及输出S3P；两网分别提取",
+  "input_s3p": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\input_branch_alignment\\20261101_210245_110359400\\input_hfss\\Input_Network_3Port.s3p",
+  "input_s3p_sha256": "a82232971ae7f1081189270b876ebe3aeaed99daacf802294329cf69fc0b8bf8",
+  "input_em_qc": {
+    "freq_min_ghz": 2.6,
+    "freq_max_ghz": 16.0,
+    "points": 269,
+    "max_singular_value": 0.9966702669173941,
+    "reciprocity_error": 2.6940071273901376e-14,
+    "max_delta_s": 0.019838
+  }
+}

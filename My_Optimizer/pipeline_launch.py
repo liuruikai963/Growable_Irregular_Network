@@ -20,6 +20,7 @@ import subprocess
 import argparse
 import json
 import traceback
+import time
 from datetime import datetime
 
 # Windows重定向时默认可能是GBK；父进程和阶段管道统一UTF-8。
@@ -168,7 +169,7 @@ STAGES = [
     },
     {
         "n": 4,
-        "name": "Layer IV: Output S3P + ADS HB (输出三端口全波与原输入网整机终验)",
+        "name": "Layer IV: 双网络 HFSS S3P + ADS HB",
         "script": "pipeline_stage4_em_filleted.py",
         "summary": "04_em_filleted_validation/em_filleted_summary.json",
         "done": _stage4_done,
@@ -263,6 +264,64 @@ def _run_script(stage: dict, extra_args: list):
     print(f"{datetime.now().strftime('%H:%M:%S')} <<< 阶段{stage['n']} 完成", flush=True)
 
 
+def _run_parallel_passive(stages, extra_args):
+    """并行运行独立无源生长；一侧失败时停止另一侧。"""
+    import time
+    from pathlib import Path
+    from version_manager import atomic_write_json
+    env = dict(os.environ, PYTHONUNBUFFERED='1', PYTHONIOENCODING='utf-8:backslashreplace')
+    log_dir = Path(CURRENT_DIR)/'work'/config.ALGORITHM_VERSION
+    log_dir.mkdir(parents=True,exist_ok=True)
+    running=[]
+    def stop_child(proc):
+        if proc.poll() is None:
+            if os.name == 'nt':
+                subprocess.run(['taskkill','/PID',str(proc.pid),'/T','/F'],
+                    stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
+                    creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+            else:
+                proc.terminate()
+    try:
+        for stage in stages:
+            path=log_dir/f"stage{stage['n']}_{datetime.now():%Y%m%d_%H%M%S_%f}.log"
+            summary=Path(CURRENT_DIR)/'results'/stage['summary']
+            if summary.is_file():
+                path.with_suffix('.previous_summary.json').write_bytes(summary.read_bytes())
+            atomic_write_json(str(summary),dict(state='RUNNING',version=config.ALGORITHM_VERSION,
+                stage=stage['n'],execution_complete=False,solver_valid=False,geometry_valid=None,log=str(path)))
+            handle=path.open('w',encoding='utf8')
+            cmd=[sys.executable,'-u',os.path.join(CURRENT_DIR,stage['script'])]+extra_args
+            print(f"[并行阶段{stage['n']}] 日志: {path}",flush=True)
+            proc=subprocess.Popen(cmd,cwd=CURRENT_DIR,env=env,stdout=handle,stderr=subprocess.STDOUT)
+            running.append((stage,proc,handle,path,summary))
+        while any(proc.poll() is None for _,proc,_,_,_ in running):
+            failed=next(((stage,proc,path) for stage,proc,_,path,_ in running
+                         if proc.poll() not in (None,0)),None)
+            if failed:
+                for _,proc,_,_,_ in running:
+                    stop_child(proc)
+                for _,proc,_,_,_ in running: proc.wait()
+                raise RuntimeError(f"阶段{failed[0]['n']}失败，已停止另一侧；日志: {failed[2]}")
+            time.sleep(.25)
+        for stage,proc,_,path,summary in running:
+            if proc.returncode != 0 or not stage['done']():
+                raise RuntimeError(f"阶段{stage['n']}退出或产物验收失败，日志: {path}")
+            print(f"[并行阶段{stage['n']}] 已完成",flush=True)
+    except Exception as exc:
+        for stage,proc,_,path,summary in running:
+            stop_child(proc)
+            proc.wait()
+            if not stage['done']():
+                existing=json.loads(summary.read_text(encoding='utf8')) if summary.is_file() else {}
+                existing.update(state='PAUSED',version=config.ALGORITHM_VERSION,
+                    stage=stage['n'],execution_complete=False,error=str(exc),log=str(path))
+                atomic_write_json(str(summary),existing)
+        _write_status('PAUSED',message=str(exc))
+        raise
+    finally:
+        for _,_,handle,_,_ in running: handle.close()
+
+
 def _render_all_pipeline_structures():
     """自动化流水线收官: 刷新输出三端口、输入二端口出版级原理图与物理版图一体化图纸"""
     print("\n" + "=" * 78)
@@ -275,23 +334,20 @@ def _render_all_pipeline_structures():
             sys.path.insert(0, core_dir)
         if tools_dir not in sys.path:
             sys.path.insert(0, tools_dir)
-        from circuit_schematic_renderer import CircuitSchematicRenderer
-        renderer = CircuitSchematicRenderer(dpi=300)
+        from circuit_schematic_renderer import render_stage_candidate
 
         # 1. 渲染输出三端口
         out_net = os.path.abspath(os.path.join(CURRENT_DIR, "results", "01_output_network", "best_3port_circuit.net"))
         if os.path.exists(out_net):
             out_png = os.path.abspath(os.path.join(CURRENT_DIR, "results", "01_output_network", "best_output_3port_structure.png"))
-            renderer.render_from_file(out_net, out_png)
+            render_stage_candidate(out_net, out_png, os.path.join(CURRENT_DIR, 'results', '01_output_network', 'output_summary.json'))
             print(f"  * [输出三端口] 结构图已生成: {out_png}")
 
         # 2. 渲染输入三端口
         in_net = os.path.abspath(os.path.join(CURRENT_DIR, "results", "02_input_network", "best_input_circuit.net"))
-        if not os.path.exists(in_net):
-            in_net = os.path.abspath(os.path.join(CURRENT_DIR, "results", "02_input_network", "best_input_circuit.net"))
         if os.path.exists(in_net):
             in_png = os.path.abspath(os.path.join(CURRENT_DIR, "results", "02_input_network", "best_input_3port_structure.png"))
-            renderer.render_from_file(in_net, in_png)
+            render_stage_candidate(in_net, in_png, os.path.join(CURRENT_DIR, 'results', '02_input_network', 'input_summary.json'))
             print(f"  * [输入三端口] 结构图已生成: {in_png}")
 
     except Exception as e:
@@ -299,6 +355,7 @@ def _render_all_pipeline_structures():
 
 
 def main():
+    started=time.perf_counter()
     ap = argparse.ArgumentParser(description="My_Optimizer 四阶段一键全闭环流水线")
     ap.add_argument("--stage", type=int, default=None,
                     help="只跑指定阶段 (1=输出演化, 2=输入演化, 3=双网合体评估, 4=EM-CSTL全波闭环)")
@@ -311,11 +368,14 @@ def main():
     ap.add_argument("--version", default=config.ALGORITHM_VERSION,
                     help="显式指定本轮版本号（默认采用配置，不自动递增）")
     args = ap.parse_args()
+    if args.version:
+        os.environ['MY_OPT_ALGORITHM_VERSION'] = args.version
+        config.ALGORITHM_VERSION = args.version
 
     banner = f"""
 {'='*78}
   My_Optimizer — 四阶段一体化流水线 (自动化就地覆盖与全链路版本留痕)
-  ① 输出三端口联合演化 → ② 输入二端口自生长 → ③ 双网合体真实HB终验 → ④ EM-CSTL全波闭环
+  ①/② 输入、输出无源网络并行生长 → ③ 双网HB与CMA → ④ 双S3P场路验证
   启动时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} (GMT+8)
 {'='*78}"""
     print(banner, flush=True)
@@ -340,7 +400,9 @@ def main():
             if core_dir not in sys.path:
                 sys.path.insert(0, core_dir)
             from target_guard import ensure_target
-            ensure_target()
+            ensure_target(force_rescan=args.force_all)
+            from gate_target_guard import extract_gate_z_trajectory
+            extract_gate_z_trajectory(force_rescan=args.force_all)
         except Exception as e:
             log_path = os.path.join(CURRENT_DIR, "work", config.ALGORITHM_VERSION, "target_guard_failure.log")
             with open(log_path, "w", encoding="utf8") as log:
@@ -350,7 +412,14 @@ def main():
             sys.exit(1)
 
     # 阶段过滤与执行
-    for s in STAGES:
+    scheduled = [s for s in STAGES if args.stage is None or args.stage == s['n']]
+    first = [s for s in scheduled if s['n'] in (1,2) and
+             (args.force_all or args.force_stage == s['n'] or not s['done']())]
+    if len(first) == 2:
+        extra=['--version',args.version] if args.version else []
+        _run_parallel_passive(first,extra)
+        scheduled = [s for s in scheduled if s not in first]
+    for s in scheduled:
         n = s["n"]
         if args.stage is not None and args.stage != n:
             continue
@@ -366,7 +435,7 @@ def main():
 
         _run_script(s, extra)
 
-    _write_status("DONE",message="所选阶段完成")
+    _write_status("DONE",message=f"所选阶段完成（含目标守卫），耗时 {time.perf_counter()-started:.2f} 秒")
 
     # 全链路结构可视化
     _render_all_pipeline_structures()

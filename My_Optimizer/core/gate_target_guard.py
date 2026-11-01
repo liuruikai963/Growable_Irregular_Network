@@ -1,4 +1,4 @@
-"""固定实际输出网的 source-pull；探针仅作初值，不生成虚拟目标。"""
+"""固定理想负载的 source-pull；探针仅作初值，不生成虚拟目标。"""
 import hashlib
 import json
 import math
@@ -10,7 +10,7 @@ from pathlib import Path
 import config
 from ads_hb_simulator import ADSHBSimulator
 from license_manager import ensure_license
-from target_guard import region_from_samples,scan_evidence
+from target_guard import region_from_samples,scan_evidence,ensure_target
 from common.target_signature import build_metadata, validate_payload
 from ideal_tuner import source_drive_netlist, source_boundary, MODEL, REFERENCE_PLANE
 
@@ -22,10 +22,26 @@ def output_path(path=None):
     return Path(path) if path else ROOT/'results/01_output_network/best_3port_circuit.net'
 
 
+def load_context():
+    """已校验的逐频负载目标是源牵引的对侧边界。"""
+    trajectory = ensure_target(verbose=False)
+    points = []
+    for freq in config.target_freqs():
+        matching = [p for p in trajectory if abs(float(p['freq_ghz']) - freq) < 1e-7]
+        if len(matching) != 1:
+            raise ValueError(f'{freq} GHz 缺少唯一负载目标，不能外推')
+        p = matching[0]
+        z = complex(float(p['r_opt']), float(p['x_opt']))
+        if not math.isfinite(abs(z)) or z.real <= 0:
+            raise ValueError(f'{freq} GHz 理想负载目标无效')
+        points.append([freq, z.real, z.imag])
+    return {'fundamental_ohm': points,
+            'load_harmonics_ohm': source_boundary()['load_harmonics_ohm']}
+
+
 def check_gate_target_validity(traj_path, out_net_path=None):
-    out=output_path(out_net_path)
-    if not Path(traj_path).is_file() or not out.is_file():
-        return False,['源目标或实际输出网不存在']
+    if not Path(traj_path).is_file():
+        return False,['源目标不存在']
     try:
         data=json.loads(Path(traj_path).read_text(encoding='utf8'))
         ok,reasons=validate_payload(data,config.PIN_DBM,config.VDS_VOLTAGE,config.VGS_VOLTAGE,
@@ -34,7 +50,7 @@ def check_gate_target_validity(traj_path, out_net_path=None):
         expected={'target_type':'source_terminal_region','reference_plane':REFERENCE_PLANE,
             'model_sha256':hashlib.sha256(Path(config.CGH40_LIB_PATH).read_bytes()).hexdigest(),
             'substrate':[config.SUB_ER,config.SUB_H_MM,config.COPPER_T_MM,config.SUB_TAND],
-            'output_sha256':hashlib.sha256(out.read_bytes()).hexdigest(),
+            'load_boundary':load_context(),
             'freq_list':list(config.target_freqs()),'hb_order':config.HB_ORDER,
             'r_stab':config.IN_R_STAB_OHM,'c_stab_pf':config.IN_C_STAB_PF,
             'source_boundary':source_boundary(), 'tuner':MODEL}
@@ -66,8 +82,8 @@ def _probe_z(dump, freq):
     raise RuntimeError('未找到有变量名依据的栅端基波 V/I；不使用常数兜底')
 
 
-def source_netlist(sim,out,freq,z,run):
-    text=sim.build_hb_netlist_for_netlist_file(str(out),run,rf_freq_ghz=freq)
+def source_netlist(sim,load_z,freq,z,run):
+    text=sim.build_netlist(load_z.real,load_z.imag,run,f0_ghz=freq)
     text,count=re.subn(r'Port:PORT1.*?Short:L_gate_choke[^\n]*',
         lambda match:source_drive_netlist(freq,z),text,flags=re.S)
     if count!=1: raise ValueError('source-pull 未找到唯一共享源测试台，拒绝产生混合边界')
@@ -75,20 +91,29 @@ def source_netlist(sim,out,freq,z,run):
 
 
 def extract_gate_z_trajectory(out_net_path=None,force_rescan=False,verbose=True):
-    out=output_path(out_net_path)
-    ok,reasons=check_gate_target_validity(TARGET,out)
+    ok,reasons=check_gate_target_validity(TARGET)
     if ok and not force_rescan: return json.loads(TARGET.read_text(encoding='utf8'))
+    started=time.perf_counter()
+    solver_calls=0
     ensure_license()
-    if not out.is_file(): raise FileNotFoundError(out)
+    boundary=load_context()
+    from load_pull.ads_loadpull_simulator import ADSLoadPullSimulator
     work=ROOT/'runs/source_pull';work.mkdir(parents=True,exist_ok=True)
     sim=ADSHBSimulator(ads_root=config.ADS_ROOT,cgh40_lib_path=config.CGH40_LIB_PATH,
         work_dir=str(work),vds=config.VDS_VOLTAGE,vgs=config.VGS_VOLTAGE,clean_temp=False)
+    load_sim=ADSLoadPullSimulator(work_dir=str(work))
+    cache_conditions=dict(load_boundary=boundary,source_boundary=source_boundary(),
+        model_sha256=hashlib.sha256(Path(config.CGH40_LIB_PATH).read_bytes()).hexdigest(),
+        freq_list=list(config.target_freqs()),hb_order=config.HB_ORDER,
+        grid=config.PULL_FINE_STEP_OHM,config_band=list(config.TARGET_BAND))
+    cache_signature=hashlib.sha256(json.dumps(cache_conditions,sort_keys=True).encode()).hexdigest()
     trajectory=[];points={}
-    for freq in config.target_freqs():
-        sample_dir=ROOT/'load_pull/runs'/('source_'+hashlib.sha256(out.read_bytes()).hexdigest()[:16]);sample_dir.mkdir(parents=True,exist_ok=True)
+    for freq, load_r, load_x in boundary['fundamental_ohm']:
+        load_z=complex(load_r,load_x)
+        sample_dir=ROOT/'load_pull/runs'/('source_ideal_'+cache_signature[:16]);sample_dir.mkdir(parents=True,exist_ok=True)
         sample_path=sample_dir/f'{freq:.6f}_samples.json'
         samples=[]
-        if sample_path.is_file():
+        if sample_path.is_file() and not force_rescan:
             try:
                 loaded = json.loads(sample_path.read_text(encoding='utf8'))
                 if isinstance(loaded, list):
@@ -96,8 +121,9 @@ def extract_gate_z_trajectory(out_net_path=None,force_rescan=False,verbose=True)
             except Exception:
                 pass
         def evaluate(z,phase):
+            nonlocal solver_calls
             for s in samples:
-                if abs(s['r'] - z.real) < 1e-4 and abs(s['x'] - z.imag) < 1e-4 and s.get('success'):
+                if phase != 'probe' and abs(s['r'] - z.real) < 1e-4 and abs(s['x'] - z.imag) < 1e-4 and s.get('success'):
                     class _CachedRes:
                         success = True
                         error_msg = ''
@@ -109,7 +135,8 @@ def extract_gate_z_trajectory(out_net_path=None,force_rescan=False,verbose=True)
             time.sleep(0.04)
             run=f'sp_{int(freq*1e6)}_{phase}_{len(samples)}'
             try:
-                result=sim.simulate_netlist(source_netlist(sim,out,freq,z,run),run)
+                solver_calls+=1
+                result=sim.simulate_netlist(source_netlist(load_sim,load_z,freq,z,run),run)
             except Exception as exc:
                 samples.append({'phase':phase,'r':z.real,'x':z.imag,'success':False,'error':str(exc),
                     'run_id':run,'pin_available_dbm':config.PIN_DBM})
@@ -163,12 +190,14 @@ def extract_gate_z_trajectory(out_net_path=None,force_rescan=False,verbose=True)
     meta.update(target_type='source_terminal_region',reference_plane=REFERENCE_PLANE,
         model_sha256=hashlib.sha256(Path(config.CGH40_LIB_PATH).read_bytes()).hexdigest(),
         substrate=[config.SUB_ER,config.SUB_H_MM,config.COPPER_T_MM,config.SUB_TAND],
-        output_sha256=hashlib.sha256(out.read_bytes()).hexdigest(),output_network_source=str(out),
+        load_boundary=boundary,
         freq_points_ghz=list(config.target_freqs()),target_band_ghz=list(config.TARGET_BAND),
         hb_order=config.HB_ORDER,r_stab=config.IN_R_STAB_OHM,c_stab_pf=config.IN_C_STAB_PF,
         source_boundary=source_boundary(),tuner=MODEL,power_definition='available_at_external_50ohm',
         source_harmonics='independent_configured_impedances',gate_bias='ideal_DC_feed_at_Tee11',
-        pae_drop_pp=config.PULL_REGION_PAE_DROP_PP)
+        pae_drop_pp=config.PULL_REGION_PAE_DROP_PP,hb_solver_calls=solver_calls,
+        scan_elapsed_sec=time.perf_counter()-started,
+        solver_count_scope='this_scan_only_cached_samples_excluded')
     payload={'metadata':meta,'trajectory':trajectory,'points':points}
     TARGET.write_text(json.dumps(payload,indent=2,ensure_ascii=False),encoding='utf8')
     return payload

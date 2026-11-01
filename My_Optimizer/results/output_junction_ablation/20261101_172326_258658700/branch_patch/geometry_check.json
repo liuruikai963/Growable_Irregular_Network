@@ -1,0 +1,42 @@
+{
+  "copper_islands": 1,
+  "ports_contact": true,
+  "port_error": null,
+  "all_three_ports_same_island": true,
+  "junctions": [
+    {
+      "node": "N_P1",
+      "branch": "TL_bias",
+      "distance_mm": 0.0,
+      "intersection_type": "LineString",
+      "contact_length_mm": 1.352374,
+      "contact_area_mm2": 0.0,
+      "branch_width_mm": 1.352374,
+      "touching": true
+    },
+    {
+      "node": "J1_P1",
+      "branch": "TL_sis_root_7",
+      "distance_mm": 0.0,
+      "intersection_type": "LineString",
+      "contact_length_mm": 0.3309860000000002,
+      "contact_area_mm2": 0.0,
+      "branch_width_mm": 0.661972,
+      "touching": true
+    },
+    {
+      "node": "J2_P1",
+      "branch": "TL_sis_root_10",
+      "distance_mm": 0.0,
+      "intersection_type": "LineString",
+      "contact_length_mm": 0.3215135,
+      "contact_area_mm2": 0.0,
+      "branch_width_mm": 0.643027,
+      "touching": true
+    }
+  ],
+  "note": "接头线段接触为补铜及圆角前检查；P1/P3参考面随偏置左对齐改变；与阶段三电气等效尚未验证",
+  "branch_patches": true,
+  "bias_offset_mm": 0.676187,
+  "rounded": true
+}

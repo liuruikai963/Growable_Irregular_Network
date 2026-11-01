@@ -73,7 +73,8 @@ def network_layout(text,role,x0=0,lumped_pads=True,check=True):
             ns=graph.comp_to_nets[cid];known=[n for n in ns if n in coords]
             if len(known)!=1: continue
             a=known[0];b=ns[1] if ns[0]==a else ns[0];c=graph.components[cid]
-            x,y=coords[a];sign=1 if 'bias' in cid.lower() else -1
+            x,y=coords[a];sign=1 if 'bias' in cid.lower() else int(c.params.get('layout_side',-1))
+            if sign not in (-1,1): raise ValueError(f'{cid}: 支路方向无效')
             root=a in {edge[1] for edge in path}|{stop}
             yedge=y+sign*main_width(a)/2 if root else y
             w=float(c.params['W']);length=float(c.params['L']);yb=yedge+sign*length
@@ -235,7 +236,9 @@ def prepare_geometry_seed(graph,role):
                 for other,obstacle in layout['segments'].items():
                     if other in branch_ids or set(graph.comp_to_nets[cid])&set(graph.comp_to_nets[other]): continue
                     if shape.distance(obstacle)<gap:
-                        needed=max(needed,shape.bounds[3]-obstacle.bounds[1]+gap)
+                        side=int(graph.components[root].params.get('layout_side',-1))
+                        needed=max(needed,(shape.bounds[3]-obstacle.bounds[1] if side<0
+                                           else obstacle.bounds[3]-shape.bounds[1])+gap)
             if needed<=0: break
             amount=needed+config.TL_DIMENSION_RESOLUTION_MM
             graph.components[root].params['L']+=amount

@@ -27,6 +27,22 @@ if sys.stdout:
         pass
 
 
+class PassiveBudgetExhausted(RuntimeError):
+    """无源生长的求解次数预算耗尽。"""
+
+
+_passive_budget = None
+
+
+def set_passive_budget(limit=None):
+    global _passive_budget
+    _passive_budget = None if limit is None else [int(limit), 0]
+
+
+def passive_budget_usage():
+    return None if _passive_budget is None else tuple(_passive_budget)
+
+
 @dataclass
 class SimulationResult:
     """仿真结果数据类"""
@@ -36,6 +52,8 @@ class SimulationResult:
     s11_complex: List[complex] = field(default_factory=list)
     s21_complex: List[complex] = field(default_factory=list)
     s31_complex: List[complex] = field(default_factory=list)
+    s32_complex: List[complex] = field(default_factory=list)
+    s33_complex: List[complex] = field(default_factory=list)
     s22_complex: List[complex] = field(default_factory=list)   # 版本十一 #10: 用于 Rollett K 稳定性判据
     s11_db: List[float] = field(default_factory=list)
     s21_db: List[float] = field(default_factory=list)
@@ -101,6 +119,10 @@ class ADSSimulator:
         执行单个图的仿真全流程:
         Graph -> ADS Netlist -> hpeesofsim -> dsdump -> 性能与适应度指标
         """
+        if _passive_budget is not None:
+            if _passive_budget[1] >= _passive_budget[0]:
+                raise PassiveBudgetExhausted('无源 S 参数求解次数预算耗尽')
+            _passive_budget[1] += 1
         net_filename = f"{run_id}.net"
         net_path = os.path.join(self.work_dir, net_filename)
         ds_path = net_path + ".ds"
@@ -124,28 +146,17 @@ class ADSSimulator:
         # =========================================================================
         ensure_license()
         try:
-            for attempt in range(4):
-                proc = subprocess.Popen(
-                    [self.sim_exe, net_filename],
-                    cwd=self.work_dir,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                    env=self.env,
-                    text=True,
-                    encoding='utf-8',
-                    errors='replace'
-                )
-                stdout, stderr = proc.communicate(timeout=35)
-                if proc.returncode == 120 or 'license' in (stderr or stdout).lower():
-                    if attempt < 3:
-                        try:
-                            from license_manager import restart_license_daemon
-                            restart_license_daemon()
-                        except Exception:
-                            pass
-                        time.sleep(1.5)
-                        continue
-                break
+            proc = subprocess.Popen(
+                [self.sim_exe, net_filename],
+                cwd=self.work_dir,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                env=self.env,
+                text=True,
+                encoding='utf-8',
+                errors='replace'
+            )
+            stdout, stderr = proc.communicate(timeout=35)
             check_solver_license(proc.returncode, stdout, stderr)
             if proc.returncode != 0:
                 err_msg = stderr.strip() if stderr else "未知求解错误"
@@ -192,7 +203,7 @@ class ADSSimulator:
         if num_deps == 0:
             num_deps = 12 if "N_P3" in net_content or "Port:P3" in net_content else 6
 
-        freqs, s11_c, s21_c, s31_c = [], [], [], []
+        freqs, s11_c, s21_c, s31_c, s32_c, s33_c = [], [], [], [], [], []
         s11_db, s21_db, s31_db = [], [], []
         s22_c = []   # 版本十一 #10
         idx = 0
@@ -208,12 +219,16 @@ class ADSSimulator:
                     # 3-Port: 0:S11, 1:S12, 2:S13, 3:S21, 4:S22, 5:S23, 6:S31, 7:S32, 8:S33
                     c21 = complex(*[float(x) for x in lines[idx+4].strip('() \t').split(',')])
                     c31 = complex(*[float(x) for x in lines[idx+7].strip('() \t').split(',')])
+                    c32 = complex(*[float(x) for x in lines[idx+8].strip('() \t').split(',')])
+                    c33 = complex(*[float(x) for x in lines[idx+9].strip('() \t').split(',')])
                     # 版本十一 #10: S22 = 依赖列 index 4 (S22 项)
                     c22 = complex(*[float(x) for x in lines[idx+5].strip('() \t').split(',')])
                 else:
                     # 2-Port: 0:S11, 1:S12, 2:S21, 3:S22
                     c21 = complex(*[float(x) for x in lines[idx+3].strip('() \t').split(',')])
                     c31 = complex(1e-12, 0.0)
+                    c32 = None
+                    c33 = None
                     c22 = complex(*[float(x) for x in lines[idx+4].strip('() \t').split(',')])
 
                 db11 = 20.0 * math.log10(abs(c11) + 1e-12)
@@ -224,6 +239,8 @@ class ADSSimulator:
                 s11_c.append(c11)
                 s21_c.append(c21)
                 s31_c.append(c31)
+                s32_c.append(c32)
+                s33_c.append(c33)
                 s22_c.append(c22)
                 s11_db.append(db11)
                 s21_db.append(db21)
@@ -313,6 +330,8 @@ class ADSSimulator:
             s11_complex=s11_c,
             s21_complex=s21_c,
             s31_complex=s31_c,
+            s32_complex=s32_c,
+            s33_complex=s33_c,
             s22_complex=s22_c,
             s11_db=s11_db,
             s21_db=s21_db,

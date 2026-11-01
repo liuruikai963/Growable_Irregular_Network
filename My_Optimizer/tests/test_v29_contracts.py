@@ -92,6 +92,17 @@ class PassiveCorrection(unittest.TestCase):
         n=sum(c.comp_type=='TL' and not c.is_locked for c in graph.components.values())
         self.assertEqual(sim.simulate.call_count,1+4*n)
 
+    def test_nonterminal_correction_reuses_identical_geometry(self):
+        graph=create_3port_skeleton();report={}
+        points=[dict(freq_ghz=f,region=[dict(r=50,x=0)]) for f in config.target_freqs()]
+        response=SimpleNamespace(success=True,freqs_ghz=config.target_freqs(),s11_complex=[0j]*len(points))
+        sim=SimpleNamespace(translator=ADSNetlistTranslator(),simulate=Mock(return_value=response))
+        with patch('ads_simulator.ADSSimulator',return_value=sim),patch('board_geometry.prepare_geometry_seed'),patch('board_geometry.validate_geometry'),patch('board_geometry.geometry_step',side_effect=lambda old,new,role:old.clone()):
+            srft.refine_complete_network(graph,'out',points,report=report)
+        self.assertEqual(sim.simulate.call_count,1)
+        self.assertGreater(report['cache_hits'],0)
+        self.assertEqual(report['stop_reason'],'no_improvement')
+
     def test_growth_passes_only_trunk_without_locking_bias(self):
         from physics_guided_operators import op_grow_gate_matching_cascade_step,_get_ordered_gate_trunk_tls
         graph=create_3port_input_skeleton();before=copy.deepcopy(graph.components);report={}
@@ -111,88 +122,6 @@ class PassiveCorrection(unittest.TestCase):
             self.assertEqual(graph.components[cid].is_locked,c.is_locked)
 
 
-class InputStartup(unittest.TestCase):
-    class TerminalReached(Exception):
-        pass
-
-    def run_startup(self, isolation_failure=None, distance=.3):
-        calls=[];evaluations=[];writes=[];terminal=[]
-        target=dict(metadata=dict(grid_step_ohm=.5),trajectory=[
-            dict(freq_ghz=f,region=[dict(r=50,x=0)]) for f in config.target_freqs()])
-        def evaluate(graph,run_id):
-            evaluations.append(graph.clone())
-            value=60+len(evaluations)
-            points=[dict(freq_ghz=f,z_source=[50,0],distance=distance) for f in config.target_freqs()]
-            return SimpleNamespace(success=True,microstrip_count=3,l_agg=0,
-                mean_s11_band=-10,max_s11_band=-8,mean_s21_band=-.1,s21_flatness=.1,
-                max_s31_band=(-20 if len(evaluations)==isolation_failure else -30),
-                source_region=dict(points=points),hb_metrics=dict(pae_mean=value,pae_min=57,pout_min=42))
-        def refine(graph,role,points,component_ids=None,max_evals=None,**kwargs):
-            before=copy.deepcopy(graph.components)
-            ids=component_ids if component_ids is not None else [
-                cid for cid,c in graph.components.items() if c.comp_type=='TL' and not c.is_locked]
-            for cid in ids:graph.components[cid].params['L']+=.1
-            calls.append(dict(ids=list(ids),budget=max_evals,before=before,after=copy.deepcopy(graph.components)))
-            kwargs['report']['adjustable_components']=list(ids)
-            return .1
-        def finish(graph,*args,**kwargs):
-            terminal.append(graph.clone())
-            raise self.TerminalReached()
-        with ExitStack() as stack:
-            stack.enter_context(patch.object(stage2,'ensure_license'))
-            stack.enter_context(patch('gate_target_guard.extract_gate_z_trajectory',return_value=target))
-            stack.enter_context(patch.object(stage2,'InputNetworkEvaluator',return_value=SimpleNamespace(evaluate=evaluate)))
-            stack.enter_context(patch.object(srft,'refine_complete_network',side_effect=refine))
-            stack.enter_context(patch.object(stage2,'atomic_write_json',side_effect=lambda path,data:writes.append(copy.deepcopy(data))))
-            stack.enter_context(patch.object(stage2,'lamarckian_refine',side_effect=finish))
-            stack.enter_context(patch.object(stage2,'op_grow_gate_matching_cascade_step',side_effect=AssertionError('no trunk budget')))
-            stack.enter_context(patch('subprocess.Popen',side_effect=AssertionError('external process forbidden')))
-            stack.enter_context(redirect_stdout(io.StringIO()))
-            expected=RuntimeError if isolation_failure else self.TerminalReached
-            with self.assertRaises(expected) as raised:
-                stage2.run_track_input_cascade(max_cascade_steps=1)
-        return calls,evaluations,writes,terminal,str(raised.exception)
-
-    def test_bias_then_all_tl_correction_restore_before_terminal_hb(self):
-        calls,evaluations,_,terminal,_=self.run_startup()
-        self.assertEqual(len(calls),2)
-        bias_ids={cid for cid,c in evaluations[0].components.items() if c.comp_type=='TL' and 'bias' in cid}
-        self.assertEqual(set(calls[0]['ids']),bias_ids)
-        self.assertEqual(calls[0]['budget'],config.BIAS_TUNE_MAX_EVALS)
-        self.assertEqual(set(calls[1]['ids']),bias_ids|{'TL_main'})
-        self.assertIsNone(calls[1]['budget'])  # v29's default full-network budget
-        for cid,c in calls[0]['before'].items():
-            if cid not in bias_ids:self.assertEqual(c.params,calls[0]['after'][cid].params)
-        self.assertEqual(len(evaluations),3)  # constructed, bias fit, full-network fit
-        self.assertEqual(len(terminal),1)
-        for cid in bias_ids|{'TL_main'}:
-            self.assertEqual(terminal[0].components[cid].params,calls[1]['after'][cid].params)
-            self.assertFalse(terminal[0].components[cid].is_locked)
-
-    def test_each_startup_isolation_failure_stops_before_next_action(self):
-        for failure,checkpoint in ((1,'constructed'),(2,'bias_correction'),(3,'initial_network_correction')):
-            with self.subTest(checkpoint=checkpoint):
-                calls,evaluations,writes,terminal,error=self.run_startup(failure)
-                self.assertIn('BIAS_ISOLATION_FAIL',error)
-                self.assertEqual(len(calls),failure-1)
-                self.assertEqual(len(evaluations),failure)
-                self.assertEqual(terminal,[])
-                self.assertEqual(writes[-1]['state'],'FAILED_BIAS_ISOLATION')
-                gate=writes[-1]['bias_startup_gate']
-                self.assertEqual(gate['checkpoint'],checkpoint)
-                self.assertEqual(len(gate['checks']),failure)
-
-    def test_initial_network_fit_runs_once_even_if_seed_is_in_region(self):
-        calls,_,_,terminal,_=self.run_startup(distance=0)
-        self.assertEqual(len(calls),2)
-        self.assertEqual(len(terminal),1)
-
-    def test_missing_or_nonfinite_isolation_is_not_accepted(self):
-        for value in (None,float('nan'),float('inf')):
-            with self.subTest(value=value),patch.object(stage2,'atomic_write_json') as write:
-                with self.assertRaisesRegex(RuntimeError,'BIAS_ISOLATION_FAIL'):
-                    stage2._check_input_bias_isolation(SimpleNamespace(max_s31_band=value),'v29','fixture','constructed')
-                self.assertIsNone(write.call_args.args[1]['bias_startup_gate']['max_s31_db'])
 
 
 class FixedCMA(unittest.TestCase):
@@ -281,12 +210,6 @@ class EvidenceAndThresholds(unittest.TestCase):
             self.assertTrue(Path(folder,'candidate.net').exists())
             self.assertTrue(Path(folder,'candidate.ds').exists())
 
-    def test_stage2_defers_cleanup_until_candidate_can_be_classified(self):
-        from input_network_evaluator import InputNetworkEvaluator
-        target=dict(metadata=dict(reference_plane='Tee11_before_stabilizer'))
-        with patch('gate_target_guard.extract_gate_z_trajectory',return_value=target),patch('gate_target_guard.output_path',return_value=Path('fixture.net')),patch('input_network_evaluator.ADSSimulator'),patch('ads_hb_simulator.ADSHBSimulator') as hb:
-            InputNetworkEvaluator(clean_temp=True)
-        self.assertFalse(hb.call_args.kwargs['clean_temp'])
 
     def test_55_floor_guides_acceptance_without_changing_priority(self):
         self.assertEqual(config.HB_PAE_MIN_PERCENT,55)

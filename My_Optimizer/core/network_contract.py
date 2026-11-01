@@ -91,6 +91,8 @@ def graph_from_netlist(text, role='out'):
             w=float(re.search(r'W=([\d.eE+-]+)',line)[1]); l=float(re.search(r'L=([\d.eE+-]+)',line)[1])
             cid=t[0].split(':')[1]
             params={'W':w,'L':l+sum(extra.get(n,0) for n in t[1:3])}
+            side=re.search(r'\blayout_side=(-?1)\b',line)
+            if side: params['layout_side']=int(side[1])
             if 'junction_neck=1' in line: params['junction_neck']=True
             add(cid,'TL',t[1:3],params)
         elif t[0].startswith(('C:','R:')):

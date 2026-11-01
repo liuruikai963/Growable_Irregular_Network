@@ -1,0 +1,57 @@
+[
+  {
+    "freq_ghz": 2.6,
+    "pin_dbm": 30.0,
+    "pae": 61.691160632997786,
+    "pout": 42.30988122757502,
+    "pdc": 26.812632238159907,
+    "gain": 12.30988122757502,
+    "pin_accepted_w": 0.48009555387420566,
+    "hb_truncation_warning": true,
+    "hb_log_present": true
+  },
+  {
+    "freq_ghz": 2.95,
+    "pin_dbm": 30.0,
+    "pae": 56.79049423444345,
+    "pout": 41.54508970290536,
+    "pdc": 24.158674094622807,
+    "gain": 11.545089702905358,
+    "pin_accepted_w": 0.5529626822839677,
+    "hb_truncation_warning": true,
+    "hb_log_present": true
+  },
+  {
+    "freq_ghz": 3.3,
+    "pin_dbm": 30.0,
+    "pae": 65.78254772463248,
+    "pout": 41.66752713204563,
+    "pdc": 21.32647500154503,
+    "gain": 11.667527132045628,
+    "pin_accepted_w": 0.6518025114507693,
+    "hb_truncation_warning": true,
+    "hb_log_present": true
+  },
+  {
+    "freq_ghz": 3.65,
+    "pin_dbm": 30.0,
+    "pae": 68.49747917755434,
+    "pout": 41.515998854706424,
+    "pdc": 19.641240507619784,
+    "gain": 11.515998854706424,
+    "pin_accepted_w": 0.7237528654978544,
+    "hb_truncation_warning": true,
+    "hb_log_present": true
+  },
+  {
+    "freq_ghz": 4.0,
+    "pin_dbm": 30.0,
+    "pae": 62.50517996974993,
+    "pout": 39.54660642154609,
+    "pdc": 13.588920588588167,
+    "gain": 9.546606421546088,
+    "pin_accepted_w": 0.5148899782168537,
+    "hb_truncation_warning": true,
+    "hb_log_present": true
+  }
+]

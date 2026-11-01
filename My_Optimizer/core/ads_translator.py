@@ -111,7 +111,7 @@ class ADSNetlistTranslator:
                 l = comp.params.get('L', 5.0) - deductions.get(comp_id,0)
                 from microstrip import validate_dimensions
                 validate_dimensions(float(w), float(l))
-                note = ''
+                note = f" ; layout_side={int(comp.params['layout_side'])}" if 'layout_side' in comp.params else ''
                 lines.append(f'MLIN:{comp_id} {n1_str} {n2_str} W={w:.6f} mm L={l:.6f} mm Subst="MSub1"{note}')
             elif comp.comp_type == 'C' and len(nets) == 2:
                 n1_str = map_net(nets[0])

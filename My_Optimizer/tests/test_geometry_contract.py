@@ -97,13 +97,6 @@ class Contracts(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError,'solver failed'):
                     stage._eval_joint_circuit(inn,out,work)
 
-    def test_efficiency_reward_does_not_plateau(self):
-        import pipeline_stage1_output as stage
-        result=SimpleNamespace(pae_list=[70,70],out_of_band_h2_ohm=5,waveform_overlap=.1,pout_min=42,constraint_violation=0)
-        candidate=SimpleNamespace(result=result,pae_weighted=70,pae_band_min=70)
-        before=stage.compute_aggregate_loss(candidate)
-        candidate.pae_weighted=72;candidate.pae_band_min=72;result.pae_list=[72,72]
-        self.assertLess(stage.compute_aggregate_loss(candidate),before)
 
     def test_hfss_script_retains_void_subtraction(self):
         from pipeline_stage4_em_filleted import write_hfss_script

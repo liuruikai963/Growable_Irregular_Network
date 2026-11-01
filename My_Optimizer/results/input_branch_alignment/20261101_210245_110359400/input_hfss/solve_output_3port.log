@@ -1,0 +1,12 @@
+ 
+Ansys Electronics Desktop Version 2023.1.0, Build: 2022-11-20 22:10:41
+Location: D:\study\scientific research\HFSS\AnsysEM\v231\Win64\ansysedt.exe
+Batch Script: D:/study/research/project/HFSS/Growable_Irregular_Network/My_Optimizer/results/input_branch_alignment/20261101_210245_110359400/input_hfss/solve_output_3port.py
+Starting Batch Run: 9:02:46 下午  11月 01, 2026
+Running as user: Wizard\27277
+Temp directory: E:\tmp
+Project directory: C:\Users\27277\Documents\Ansoft
+[info] Project:Input_Network_3Port, Design:Input_Network_3Port (Hybrid Modal Network), An interpolating frequency sweep with 269 points has been started using HFSS - Solving Distributed. (9:11:51 下午  11月 01, 2026)
+[info] Project:Input_Network_3Port, Design:Input_Network_3Port (Hybrid Modal Network), Interpolating frequency sweep complete. Converged. (9:11:51 下午  11月 01, 2026)
+[info] Project:Input_Network_3Port, Design:Input_Network_3Port (Hybrid Modal Network), Normal completion of simulation on server: Local Machine. (9:11:51 下午  11月 01, 2026)
+Stopping Batch Run: 9:11:52 下午  11月 01, 2026

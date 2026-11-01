@@ -1,0 +1,112 @@
+"""可重复生长的无源拓扑操作；评价与接纳由调用方完成。"""
+import math
+
+import config
+from circuit_graph import ComponentNode, NetNode
+from microstrip import lambda_g_mm, z0_from_w
+
+
+def _component_id(graph, prefix):
+    while True:
+        candidate = graph.new_comp_id(prefix)
+        if candidate not in graph.components:
+            return candidate
+
+
+def _net_id(graph, prefix):
+    while True:
+        candidate = graph.new_net_id(prefix)
+        if candidate not in graph.nets:
+            return candidate
+
+
+def split_trunk(graph, component_id, fraction, generation):
+    """在现有线段内部建节点；先仅分段，保持线宽及中心线总长。"""
+    original = graph.components[component_id]
+    nodes = list(graph.comp_to_nets[component_id])
+    if original.comp_type != 'TL' or len(nodes) != 2 or not 0 < fraction < 1:
+        raise ValueError('主干分段对象或位置无效')
+    length = float(original.params['L'])
+    first, second = length * fraction, length * (1 - fraction)
+    if min(first, second) < config.TL_DIMENSION_RESOLUTION_MM:
+        raise ValueError('分段长度低于工艺分辨率')
+    node = _net_id(graph, 'N_branch_tap')
+    second_id = _component_id(graph, 'TL_split')
+    graph.add_net(NetNode(node))
+    graph.disconnect(component_id, nodes[1])
+    graph.connect(component_id, node)
+    original.params['L'] = first
+    params = dict(original.params, L=second)
+    graph.add_component(ComponentNode(second_id, 'TL', params, birth_generation=generation))
+    graph.connect(second_id, node)
+    graph.connect(second_id, nodes[1])
+    return node, second_id
+
+
+def attach_stepped_stub(graph, node, generation, side=-1):
+    """在已选主干节点接入新的两段开路支节，不覆盖已有支路。"""
+    if side not in (-1,1):
+        raise ValueError('支路方向必须为 -1 或 1')
+    if node not in graph.nets:
+        raise ValueError('支节连接节点不存在')
+    main = [cid for cid in graph.net_to_comps[node]
+            if graph.components[cid].comp_type == 'TL'
+            and not any(k in cid.lower() for k in ('bias', 'vgs', 'sis', 'stub', 'trap'))]
+    branches = [cid for cid in graph.net_to_comps[node]
+                if graph.components[cid].comp_type == 'TL' and cid not in main]
+    has_terminal = any(graph.components[c].comp_type in ('Port','C','R') for c in graph.net_to_comps[node])
+    if (len(main) != 2 and not (len(main) == 1 and has_terminal)) or branches:
+        raise ValueError('挂接点须为主干节点且无现有支路')
+    center = math.sqrt(float(config.TARGET_BAND[0]) * float(config.TARGET_BAND[1]))
+    harmonic = 2 * center
+    w_root = max(config.TL_MIN_WIDTH_MM, 0.85)
+    cutoff = 299.792458 / (4 * (2 * config.TARGET_BAND[1]) * math.sqrt(config.SUB_ER)) * 0.82
+    w_tip = max(2.0, min(cutoff, 4.5))
+    theta = math.atan(math.sqrt(z0_from_w(w_tip) / z0_from_w(w_root)))
+    root_id = _component_id(graph, 'TL_sis_root')
+    tip_id = _component_id(graph, 'TL_sis_pad')
+    mid = _net_id(graph, 'N_sis_mid')
+    end = _net_id(graph, 'N_sis_open')
+    for n in (mid, end):
+        graph.add_net(NetNode(n))
+    for cid, width, a, b in ((root_id, w_root, node, mid), (tip_id, w_tip, mid, end)):
+        length = theta * lambda_g_mm(harmonic, width) / (2 * math.pi)
+        graph.add_component(ComponentNode(cid, 'TL', {'W': width, 'L': length, 'layout_side':side},
+                                          birth_generation=generation))
+        graph.connect(cid, a)
+        graph.connect(cid, b)
+    return root_id, tip_id
+
+
+def append_offset_stub(graph, role, generation, z_actual, harmonic_freq_ghz, side=-1):
+    """在末端新增偏移线与支路，保持已有支路连接到原主干端面。"""
+    from physics_guided_operators import _get_ordered_gate_trunk_tls, _get_ordered_trunk_tls
+    ordered = _get_ordered_gate_trunk_tls(graph) if role == 'in' else _get_ordered_trunk_tls(graph)
+    if not ordered:
+        raise ValueError('找不到可延长的主干')
+    end = 'net_src_rf' if role == 'in' else 'N_main_rf'
+    last = ordered[-1]
+    if end not in graph.comp_to_nets[last]:
+        raise ValueError('主干末端与外部接口不一致')
+    mid = _net_id(graph,'N_offset_start')
+    graph.add_net(NetNode(mid))
+    moved = [last] + [cid for cid in graph.net_to_comps[end]
+        if cid != last and graph.components[cid].comp_type == 'TL'
+        and any(k in cid.lower() for k in ('sis_root','stub','trap'))]
+    for cid in moved:
+        graph.disconnect(cid,end)
+        graph.connect(cid,mid)
+    width = float(graph.components[last].params['W'])
+    z0 = z0_from_w(width)
+    if not math.isfinite(harmonic_freq_ghz) or harmonic_freq_ghz <= 0:
+        raise ValueError('谐波频率必须为正')
+    theta = math.atan(abs(complex(z_actual).imag)/z0)
+    # 两端均可能具有三通，保证连接段可以容纳参考面间的净长。
+    length = max(max(config.TL_MIN_WIDTH_MM,0.85)+config.TL_DIMENSION_RESOLUTION_MM,
+                 lambda_g_mm(harmonic_freq_ghz,width)*theta/(2*math.pi))
+    offset = _component_id(graph,'TL_offset')
+    graph.add_component(ComponentNode(offset,'TL',{'W':width,'L':length},birth_generation=generation))
+    graph.connect(offset,mid)
+    graph.connect(offset,end)
+    root,tip=attach_stepped_stub(graph,end,generation,side=side)
+    return offset,root,tip

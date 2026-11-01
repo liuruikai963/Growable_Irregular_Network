@@ -222,6 +222,12 @@ def op_grow_forward_q_contour(
     new_tl = ComponentNode(new_tl_id, "TL", params={"W": 3.0, "L": 6.5}, birth_generation=generation)
     graph.add_component(new_tl)
 
+    attached = [cid for cid in graph.net_to_comps[target] if cid != last_tl_id
+                and graph.components[cid].comp_type == 'TL'
+                and any(k in cid.lower() for k in ('sis_root','stub','trap'))]
+    for cid in attached:
+        graph.disconnect(cid,target)
+        graph.connect(cid,mid_net_id)
     graph.disconnect(last_tl_id, target)
     graph.connect(last_tl_id, mid_net_id)
     graph.connect(new_tl_id, mid_net_id)
@@ -265,6 +271,19 @@ def op_grow_forward_q_contour(
     # 2. 后级顺延主干: 基于简化实频法 (SRFT) 多频点实测 Load-Pull 复阻抗闭环综合
     post_tls = [c for c in post_tls if not graph.components[c].params.get('junction_neck')]
     if post_tls:
+        # 旧级联模型只表示一个固定端面的支路；任意位置支路必须由完整图求解。
+        if any('sis_root' in c.lower() or 'stub' in c.lower() or 'trap' in c.lower()
+               for c in graph.components):
+            from srft_synthesizer import refine_complete_network
+            prior = graph.components[last_tl_id]
+            new_tl.params['W'] = float(prior.params['W'])
+            new_tl.params['L'] = 0.1 * lambda_g_mm(f_c, new_tl.params['W'])
+            prepare_junction_geometry(graph)
+            error = refine_complete_network(graph, 'out', ensure_target(), component_ids=post_tls,
+                                            run_prefix=run_prefix)
+            if not math.isfinite(error):
+                return False, '多支路完整网络校正失败'
+            return True, f'输出主干顺延：完整网络校正 Gamma={error:.3f} Gen{generation}'
         from srft_synthesizer import synthesize_srft_output_cascade
         from microstrip import z0_from_w
         
@@ -590,7 +609,8 @@ def _get_ordered_gate_trunk_tls(graph: CircuitGraph) -> List[str]:
         next_tl = None
         for cid in comps:
             comp = graph.components[cid]
-            if comp.comp_type == 'TL' and 'bias' not in cid.lower() and cid not in visited_tls:
+            if (comp.comp_type == 'TL' and cid not in visited_tls
+                    and not any(k in cid.lower() for k in ('bias', 'vgs', 'stub', 'trap', 'harm', 'sis'))):
                 next_tl = cid
                 break
         if not next_tl:
@@ -621,8 +641,18 @@ def op_grow_gate_matching_cascade_step(graph,generation=1,target_n_sections=5,r_
     f=math.sqrt(config.TARGET_BAND[0]*config.TARGET_BAND[1])
     width=w_from_z0(math.sqrt(r_source*sum(p['r_opt'] for p in target['trajectory'])/len(target['trajectory'])))
     graph.add_component(ComponentNode(cid,'TL',{'W':width,'L':lambda_g_mm(f,width)*0.1},birth_generation=generation))
+    attached=[c for c in graph.net_to_comps[end] if c != last and graph.components[c].comp_type=='TL'
+              and any(k in c.lower() for k in ('sis_root','stub','trap'))]
+    for c in attached:
+        graph.disconnect(c,end);graph.connect(c,mid)
     graph.disconnect(last,end);graph.connect(last,mid);graph.connect(cid,mid);graph.connect(cid,end)
     ordered=[c for c in _get_ordered_gate_trunk_tls(graph) if not graph.components[c].params.get('junction_neck')]
+    if any('sis_root' in c.lower() or 'stub' in c.lower() or 'trap' in c.lower()
+           for c in graph.components):
+        prepare_junction_geometry(graph)
+        residual=refine_complete_network(graph,'in',target['trajectory'],component_ids=ordered,
+            complete_sweep=True,report=correction_report,run_prefix=run_prefix)
+        return (math.isfinite(residual),f'输入主干{len(ordered)}节，完整网络区域距离={residual:.4f}')
     first=graph.components[ordered[0]]
     points={p['freq_ghz']:complex(p['r_opt'],p['x_opt']) for p in target['trajectory']}
     w,l,_,_=synthesize_srft_gate_cascade(points,first.params['W'],first.params['L'],len(ordered)-1)

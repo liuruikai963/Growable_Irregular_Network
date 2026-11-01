@@ -434,7 +434,7 @@ def refine_complete_network(graph, role, points, component_ids=None, max_evals=N
     def cost(candidate):
         nonlocal evaluations,solver_calls,cache_hits,skipped
         key=tuple((cid,c.params['W'],c.params['L']) for cid,c in candidate.components.items() if c.comp_type=='TL')
-        if complete_sweep and key in cache:
+        if key in cache:
             cache_hits+=1
             return cache[key]
         evaluations += 1
@@ -466,7 +466,7 @@ def refine_complete_network(graph, role, points, component_ids=None, max_evals=N
                 values.append(value)
             value=max(values);response=None
         answer=value,response
-        if complete_sweep: cache[key]=answer
+        cache[key]=answer
         return answer
     def snapshot(candidate,response):
         net=sim.translator.generate_sparam_netlist(candidate)

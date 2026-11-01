@@ -1,14 +1,15 @@
 {
   "hfss_reused": false,
-  "hfss_process_sec": 750.1280834999925,
-  "ads_hb_sec": 4.426910599984694,
+  "hfss_process_sec": 600.0828208000166,
+  "ads_hb_sec": 4.808651100000134,
   "hfss_modeling_sec": null,
-  "initial_meshing_sec": 5,
-  "adaptive_meshing_sec": 104,
-  "frequency_sweep_sec": 592,
-  "python_preparation_sec": 0.018590799998492002,
+  "initial_meshing_sec": 7,
+  "adaptive_meshing_sec": 84,
+  "frequency_sweep_sec": 466,
+  "python_preparation_sec": 0.019272099976660684,
   "hfss_analyze_sec": null,
-  "hfss_solution_sec": 703,
-  "profile_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261026_203032\\Filleted_Stepped_3Port.aedtresults\\Filleted_Stepped_3Port.results\\DV23_S20_V0.profile",
-  "elapsed_before_reporting_sec": 754.7191683000128
+  "hfss_solution_sec": 558,
+  "profile_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261101_140838\\Filleted_Stepped_3Port.aedtresults\\Filleted_Stepped_3Port.results\\DV23_S20_V0.profile",
+  "input_hfss_process_sec": 1665.5275368999864,
+  "elapsed_before_reporting_sec": 2270.605519899982
 }

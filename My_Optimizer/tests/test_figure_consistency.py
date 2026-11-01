@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 from shapely.geometry import Polygon
 from shapely.ops import unary_union
 from board_geometry import draw_copper_polygons,network_layout
-from circuit_schematic_renderer import CircuitSchematicRenderer
+from circuit_schematic_renderer import CircuitSchematicRenderer,render_stage_candidate
 from stage4_plotter import generate_stage4_plots,plot_stage4_power_sweep
 
 STEPPED_OUTPUT='''Port:P1 A 0 Num=1 Z=14
@@ -68,6 +68,36 @@ class FigureConsistency(unittest.TestCase):
             with patch('matplotlib.pyplot.savefig'):
                 renderer.render_from_graph(create_3port_skeleton(),str(Path(temp)/'skeleton.png'))
 
+    def test_upward_branch_schematic_follows_netlist_side(self):
+        text=STEPPED_OUTPUT.replace('W=1.1 mm L=3 mm','W=1.1 mm L=3 mm ; layout_side=1')
+        text=text.replace('W=3.6 mm L=2 mm','W=3.6 mm L=2 mm ; layout_side=1')
+        with tempfile.TemporaryDirectory() as temp:
+            source=Path(temp)/'output.net';source.write_text(text,encoding='utf8')
+            renderer=CircuitSchematicRenderer(dpi=40)
+            components,_=renderer.parse_netlist_file(str(source));topo=renderer._analyze_topology(components)
+            fig,ax=plt.subplots()
+            try:
+                renderer._render_tee_schematic(ax,topo)
+                root=next(t for t in ax.texts if t.get_text().startswith('TL_sis_root'))
+                self.assertGreater(root.get_position()[1],3.2)
+            finally: plt.close(fig)
+
+    def test_stage_figure_checks_source_and_labels_unmet_result(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder=Path(temp);net=folder/'candidate.net';net.write_text(STEPPED_OUTPUT,encoding='utf8')
+            summary=folder/'summary.json';image=folder/'figure.png'
+            summary.write_text(json.dumps(dict(performance_pass=False,candidates=[dict(sha256=hashlib.sha256(net.read_bytes()).hexdigest())])),encoding='utf8')
+            def save(renderer,source,dest,generation_info=None):
+                self.assertEqual(generation_info,'无源阶段候选：尚未达到全部目标')
+                Path(dest).write_bytes(b'figure')
+            with patch.object(CircuitSchematicRenderer,'render_from_file',autospec=True,side_effect=save):
+                render_stage_candidate(net,image,summary,dpi=40)
+            self.assertEqual(image.read_bytes(),b'figure')
+            net.write_text('changed',encoding='utf8')
+            with self.assertRaisesRegex(ValueError,'指纹不一致'):
+                render_stage_candidate(net,image,summary,dpi=40)
+            self.assertEqual(image.read_bytes(),b'figure')
+
     def test_copper_hole_remains_visibly_empty(self):
         ring=Polygon([(0,0),(8,0),(8,8),(0,8)],holes=[[(3,3),(5,3),(5,5),(3,5)]])
         fig,ax=plt.subplots(figsize=(2,2),dpi=80)
@@ -93,7 +123,7 @@ class FigureConsistency(unittest.TestCase):
             geometry={'polygons':[],'holes':[],'ports':[]}
             for base in (attempt,folder): (base/'board_geometry.json').write_text(json.dumps(geometry),encoding='utf8')
             points=[dict(freq_ghz=f,pin_dbm=30,pae=60,pout=40,gain=10,pdc=15) for f in (2,3)]
-            summary=dict(state='DONE',solver_valid=True,geometry_scope='output_only_3port',run_dir=str(attempt),results=points,freqs_ghz=[2,3],fingerprint=digest,sparameter_sha256=hashlib.sha256(snp.read_bytes()).hexdigest())
+            summary=dict(state='DONE',solver_valid=True,geometry_scope='output_only_3port',run_dir=str(attempt),results=points,freqs_ghz=[2,3],fingerprint=digest,sparameter_file=str(snp),sparameter_sha256=hashlib.sha256(snp.read_bytes()).hexdigest())
             (folder/'em_filleted_summary.json').write_text(json.dumps(summary),encoding='utf8')
             (attempt/'ads_points.json').write_text(json.dumps(points),encoding='utf8')
             (folder/'em_dynamic_curves.json').write_text('{"unverified": "old sweep"}',encoding='utf8')

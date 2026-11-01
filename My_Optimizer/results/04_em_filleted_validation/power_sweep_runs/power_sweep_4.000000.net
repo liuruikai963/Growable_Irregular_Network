@@ -40,14 +40,6 @@ C:IN_C_Block_In N_in_mat IN_net_net_net_src_rf C=15.000 pF ; PartNumber="GRM1555
 C:IN_C_Bypass_Gate N_gbias_far 0 C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
 R:IN_R_Stab IN_net_net_net_tee11 N_gate R=3.000 ; Package="0402"
 C:IN_C_Stab IN_net_net_net_tee11 N_gate C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
-MLIN:IN_TL_main IN_J0_P2 IN_net_net_gate_step_8 W=4.661811 mm L=8.494073 mm Subst="MSub1"
-MLIN:IN_TL_bias IN_J0_P3 IN_net_net_net_bias_lp_7 W=0.462255 mm L=20.065258 mm Subst="MSub1"
-MLIN:IN_TL_bias_lp_3 IN_net_net_net_bias_lp_7 N_gbias_far W=2.648904 mm L=2.343227 mm Subst="MSub1"
-MLIN:IN_TL_in_cascade_4 IN_net_net_gate_step_8 IN_net_net_gate_step_9 W=1.636669 mm L=2.673461 mm Subst="MSub1"
-MLIN:IN_TL_in_cascade_5 IN_net_net_gate_step_9 IN_net_net_gate_step_10 W=1.479950 mm L=7.814417 mm Subst="MSub1"
-MLIN:IN_TL_in_cascade_6 IN_net_net_gate_step_10 IN_net_net_gate_step_11 W=2.739012 mm L=3.781996 mm Subst="MSub1"
-MLIN:IN_TL_in_cascade_7 IN_net_net_gate_step_11 IN_net_net_net_src_rf W=1.056388 mm L=6.751974 mm Subst="MSub1"
-MTEE_ADS:IN_Tee_0 IN_net_net_net_tee11 IN_J0_P2 IN_J0_P3 W1=4.661811 mm W2=4.661811 mm W3=0.462255 mm Subst="MSub1"
 
 ; 输入栅偏置: 真实输入网内 λ/4 高阻线远端 N_gbias_far 注入 VGS + 射频旁路(还原物理偏置)
 ; 输入网内已包含栅偏置旁路电容
@@ -75,28 +67,58 @@ P_In_Watts=0.5*real(N_in_probe[1]*conj(I_input.i[1]))
 PAE=max2(100*(Pdel_W-P_In_Watts)/Pdc,0)
 Gain_Transducer=Pdel_dBm-RFpower
 #uselib "ckt", "S3P"
-"S3P":BOARD EM1 EM2 EM3 0 File="D:/study/research/project/HFSS/Growable_Irregular_Network/My_Optimizer/results/04_em_filleted_validation/output_3port/20261026_203032/Filleted_Stepped_3Port.s3p" Type="touchstone"
+"S3P":BOARD EM1 EM2 EM3 0 File="D:/study/research/project/HFSS/Growable_Irregular_Network/My_Optimizer/results/04_em_filleted_validation/output_3port/20261101_140838/Filleted_Stepped_3Port.s3p" Type="touchstone"
 Short:EM_RF_1 N_drain EM1 Mode=1
 R:EM_DC_REF_1 EM1 0 R=1e12
 Short:EM_RF_2 OUT_net_net_N_main_rf EM2 Mode=1
 R:EM_DC_REF_2 EM2 0 R=1e12
 Short:EM_RF_3 N_vdd_feed EM3 Mode=1
 R:EM_DC_REF_3 EM3 0 R=1e12
-R:DC_R_OUT_TL_main N_drain DCMID_OUT_TL_main R=0.0004036539131
+R:DC_R_OUT_TL_main N_drain DCMID_OUT_TL_main R=0.000424045169632
 Short:EM_DC_OUT_TL_main DCMID_OUT_TL_main OUT_J1_P1 Mode=-1
-R:DC_R_OUT_TL_bias N_drain DCMID_OUT_TL_bias R=0.00513083721049
+R:DC_R_OUT_TL_bias N_drain DCMID_OUT_TL_bias R=0.00430834758716
 Short:EM_DC_OUT_TL_bias DCMID_OUT_TL_bias OUT_net_net_N_bias_lp_6 Mode=-1
-R:DC_R_OUT_TL_bias_lp_3 OUT_net_net_N_bias_lp_6 DCMID_OUT_TL_bias_lp_3 R=0.000258796938405
+R:DC_R_OUT_TL_bias_lp_3 OUT_net_net_N_bias_lp_6 DCMID_OUT_TL_bias_lp_3 R=0.000141139354926
 Short:EM_DC_OUT_TL_bias_lp_3 DCMID_OUT_TL_bias_lp_3 N_vdd_feed Mode=-1
-R:DC_R_OUT_TL_trunk_bridge_4 OUT_J1_P1 DCMID_OUT_TL_trunk_bridge_4 R=0.000375835439495
-Short:EM_DC_OUT_TL_trunk_bridge_4 DCMID_OUT_TL_trunk_bridge_4 OUT_net_net_N_step_fwd_3_9 Mode=-1
-R:DC_R_OUT_TL_sis_root_5 OUT_J1_P1 DCMID_OUT_TL_sis_root_5 R=0.00166128068529
-Short:EM_DC_OUT_TL_sis_root_5 DCMID_OUT_TL_sis_root_5 OUT_net_net_N_sis_mid_7 Mode=-1
-R:DC_R_OUT_TL_sis_pad_6 OUT_net_net_N_sis_mid_7 DCMID_OUT_TL_sis_pad_6 R=0.000326515817227
-Short:EM_DC_OUT_TL_sis_pad_6 DCMID_OUT_TL_sis_pad_6 OUT_net_net_N_open_sis_8 Mode=-1
-R:DC_R_OUT_TL_fwd_7 OUT_net_net_N_step_fwd_3_9 DCMID_OUT_TL_fwd_7 R=0.000487231008839
-Short:EM_DC_OUT_TL_fwd_7 DCMID_OUT_TL_fwd_7 OUT_net_net_N_step_fwd_4_10 Mode=-1
-R:DC_R_OUT_TL_fwd_8 OUT_net_net_N_step_fwd_4_10 DCMID_OUT_TL_fwd_8 R=0.00111881094952
-Short:EM_DC_OUT_TL_fwd_8 DCMID_OUT_TL_fwd_8 OUT_net_net_N_step_fwd_5_11 Mode=-1
-R:DC_R_OUT_TL_fwd_9 OUT_net_net_N_step_fwd_5_11 DCMID_OUT_TL_fwd_9 R=0.000964912986288
-Short:EM_DC_OUT_TL_fwd_9 DCMID_OUT_TL_fwd_9 OUT_net_net_N_main_rf Mode=-1
+R:DC_R_OUT_TL_fwd_4 OUT_net_net_N_step_fwd_2_7 DCMID_OUT_TL_fwd_4 R=0.000525347719818
+Short:EM_DC_OUT_TL_fwd_4 DCMID_OUT_TL_fwd_4 OUT_net_net_N_step_fwd_3_8 Mode=-1
+R:DC_R_OUT_TL_fwd_5 OUT_net_net_N_step_fwd_3_8 DCMID_OUT_TL_fwd_5 R=0.00110366762458
+Short:EM_DC_OUT_TL_fwd_5 DCMID_OUT_TL_fwd_5 OUT_net_net_N_main_rf Mode=-1
+R:DC_R_OUT_TL_split_6 OUT_J1_P1 DCMID_OUT_TL_split_6 R=0.00013096146194
+Short:EM_DC_OUT_TL_split_6 DCMID_OUT_TL_split_6 OUT_J2_P1 Mode=-1
+R:DC_R_OUT_TL_sis_root_7 OUT_J1_P1 DCMID_OUT_TL_sis_root_7 R=0.00161143645291
+Short:EM_DC_OUT_TL_sis_root_7 DCMID_OUT_TL_sis_root_7 OUT_net_net_N_sis_mid_10 Mode=-1
+R:DC_R_OUT_TL_sis_pad_8 OUT_net_net_N_sis_mid_10 DCMID_OUT_TL_sis_pad_8 R=0.000291661823234
+Short:EM_DC_OUT_TL_sis_pad_8 DCMID_OUT_TL_sis_pad_8 OUT_net_net_N_sis_open_11 Mode=-1
+R:DC_R_OUT_TL_split_9 OUT_J2_P1 DCMID_OUT_TL_split_9 R=0.000419388634123
+Short:EM_DC_OUT_TL_split_9 DCMID_OUT_TL_split_9 OUT_net_net_N_step_fwd_2_7 Mode=-1
+R:DC_R_OUT_TL_sis_root_10 OUT_J2_P1 DCMID_OUT_TL_sis_root_10 R=0.00122190624857
+Short:EM_DC_OUT_TL_sis_root_10 DCMID_OUT_TL_sis_root_10 OUT_net_net_N_sis_mid_13 Mode=-1
+R:DC_R_OUT_TL_sis_pad_11 OUT_net_net_N_sis_mid_13 DCMID_OUT_TL_sis_pad_11 R=0.000293669766132
+Short:EM_DC_OUT_TL_sis_pad_11 DCMID_OUT_TL_sis_pad_11 OUT_net_net_N_sis_open_14 Mode=-1
+#uselib "ckt", "S3P"
+"S3P":INPUT_EM IEM1 IEM2 IEM3 0 File="D:/study/research/project/HFSS/Growable_Irregular_Network/My_Optimizer/results/04_em_filleted_validation/output_3port/20261101_140838/input_3port/Input_Network_3Port.s3p" Type="touchstone"
+Short:IN_EM_RF_1 N_gbias_far IEM1 Mode=1
+R:IN_EM_DC_REF_1 IEM1 0 R=1e12
+Short:IN_EM_RF_2 IN_net_net_net_src_rf IEM2 Mode=1
+R:IN_EM_DC_REF_2 IEM2 0 R=1e12
+Short:IN_EM_RF_3 IN_net_net_net_tee11 IEM3 Mode=1
+R:IN_EM_DC_REF_3 IEM3 0 R=1e12
+R:DC_R_IN_TL_main IN_J2_P1 DCMID_IN_TL_main R=0.00188239752805
+Short:EM_DC_IN_TL_main DCMID_IN_TL_main IN_net_net_N_offset_start_11 Mode=-1
+R:DC_R_IN_TL_bias IN_net_net_net_tee11 DCMID_IN_TL_bias R=0.0126984762939
+Short:EM_DC_IN_TL_bias DCMID_IN_TL_bias IN_net_net_net_bias_lp_7 Mode=-1
+R:DC_R_IN_TL_bias_lp_3 IN_net_net_net_bias_lp_7 DCMID_IN_TL_bias_lp_3 R=0.000525142774077
+Short:EM_DC_IN_TL_bias_lp_3 DCMID_IN_TL_bias_lp_3 N_gbias_far Mode=-1
+R:DC_R_IN_TL_split_4 IN_J2_P1 DCMID_IN_TL_split_4 R=0.000248916612076
+Short:EM_DC_IN_TL_split_4 DCMID_IN_TL_split_4 IN_net_net_net_tee11 Mode=-1
+R:DC_R_IN_TL_sis_root_5 IN_J2_P1 DCMID_IN_TL_sis_root_5 R=0.000359173511425
+Short:EM_DC_IN_TL_sis_root_5 DCMID_IN_TL_sis_root_5 IN_net_net_N_sis_mid_9 Mode=-1
+R:DC_R_IN_TL_sis_pad_6 IN_net_net_N_sis_mid_9 DCMID_IN_TL_sis_pad_6 R=0.000196119571365
+Short:EM_DC_IN_TL_sis_pad_6 DCMID_IN_TL_sis_pad_6 IN_net_net_N_sis_open_10 Mode=-1
+R:DC_R_IN_TL_offset_7 IN_net_net_N_offset_start_11 DCMID_IN_TL_offset_7 R=0.000623070147596
+Short:EM_DC_IN_TL_offset_7 DCMID_IN_TL_offset_7 IN_net_net_net_src_rf Mode=-1
+R:DC_R_IN_TL_sis_root_8 IN_net_net_net_src_rf DCMID_IN_TL_sis_root_8 R=0.00136572140324
+Short:EM_DC_IN_TL_sis_root_8 DCMID_IN_TL_sis_root_8 IN_net_net_N_sis_mid_12 Mode=-1
+R:DC_R_IN_TL_sis_pad_9 IN_net_net_N_sis_mid_12 DCMID_IN_TL_sis_pad_9 R=0.000195678388396
+Short:EM_DC_IN_TL_sis_pad_9 DCMID_IN_TL_sis_pad_9 IN_net_net_N_sis_open_13 Mode=-1

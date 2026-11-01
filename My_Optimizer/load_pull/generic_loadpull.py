@@ -108,6 +108,7 @@ def run_generic_loadpull(
     boundary = source_boundary()  # complete characterization before starting concurrent pull calls
     final_trajectory: List[Dict] = []
     total_start = time.time()
+    solver_calls = 0
 
     for f_idx, f_ghz in enumerate(freq_points):
         f_start = time.time()
@@ -141,6 +142,7 @@ def run_generic_loadpull(
                     stop_failed(results,'coarse',result.error_msg)
 
         valid_res = [r for r in results if r.success and r.pae_at_anchor_pout > 0]
+        solver_calls += len(results)
         if not valid_res:
             raise RuntimeError(f"频点 {f_ghz:.2f} GHz 粗扫无任何收敛有效点")
 
@@ -178,6 +180,7 @@ def run_generic_loadpull(
             samples.extend(dict(phase="fine",r=r.r_load, x=r.x_load, success=r.success, error=r.error_msg,
                 pae=r.pae_at_anchor_pout, pout=r.pout_at_anchor_pout, gain=r.pout_at_anchor_pout-config.PIN_DBM,
                 pdc=r.pdc_at_anchor_pout) for r in ref_results)
+            solver_calls += len(ref_results)
             valid_ref = [r for r in ref_results if r.success and r.pae_at_anchor_pout > 0]
             if valid_ref:
                 best_pt = select_best_impedance(valid_ref, p_out_min_floor=floor)
@@ -217,7 +220,8 @@ def run_generic_loadpull(
 
     meta.update(target_type="load_terminal_region", reference_plane="package_drain",
         source_boundary=boundary, hb_order=config.HB_ORDER,
-        region_definition="qualified_samples_within_pae_drop", pae_drop_pp=config.PULL_REGION_PAE_DROP_PP)
+        region_definition="qualified_samples_within_pae_drop", pae_drop_pp=config.PULL_REGION_PAE_DROP_PP,
+        hb_solver_calls=solver_calls, scan_elapsed_sec=time.time()-total_start)
     out_obj = {
         "metadata": meta,
         "trajectory": final_trajectory

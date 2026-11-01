@@ -1,0 +1,263 @@
+{
+  "state": "DONE",
+  "fingerprint": {
+    "geometry_scope": "separate_input_output_3port",
+    "freqs_ghz": [
+      2.6,
+      2.95,
+      3.3,
+      3.65,
+      4.0
+    ],
+    "input_sha256": "eb67b10f881d6b13a899b515e32cae6326c6a75ef21e40ade6cff13edeb8c513",
+    "output_sha256": "74c74fc2e15c0af9a516cdace72f556c41baa5fc3dfcef9590e4d0dd1488960c",
+    "config": {
+      "TARGET_BAND": [
+        2.6,
+        4.0
+      ],
+      "TARGET_FREQ_COUNT": 5,
+      "PIN_DBM": 30.0,
+      "VDS_VOLTAGE": 28.0,
+      "VGS_VOLTAGE": -2.7,
+      "HB_ORDER": 5,
+      "HB_FUND_OVERSAMPLE": 2,
+      "SUB_ER": 3.66,
+      "SUB_H_MM": 0.762,
+      "SUB_TAND": 0.0037,
+      "COPPER_T_MM": 0.035,
+      "COPPER_COND": 58130000.0,
+      "CORNER_STYLE": "filleted",
+      "FILLET_RADIUS_MAIN_MAX_MM": 0.3,
+      "FILLET_RADIUS_BRANCH_MAX_MM": 0.12,
+      "EM_SUBSTRATE_MARGIN_MM": 10.0,
+      "EM_AIRBOX_HEIGHT_MM": 15.0,
+      "EM_PAD_WIDTH_MM": 0.6,
+      "EM_PAD_LENGTH_MM": 0.6,
+      "EM_PAD_GAP_MM": 0.3,
+      "EM_MAX_DELTA_S": 0.02,
+      "EM_MAX_PASSES": 12,
+      "EM_HB_ORDER": 4,
+      "EM_MIN_CONVERGED_PASSES": 1,
+      "EM_INTERPOLATION_TOLERANCE_PERCENT": 0.5,
+      "F_STEP": 0.05,
+      "EM_VERSION": "2023.1",
+      "EM_EXE_PATH": "D:\\study\\scientific research\\HFSS\\AnsysEM\\v231\\Win64\\ansysedt.exe",
+      "CGH40_LIB_PATH": "D:/study/research/project/ADS/demo/F_wrk/CGH40_r6_converted/circuit/models/CGH40_r6.library",
+      "JUNCTION_MODEL": "MTEE_ADS",
+      "JUNCTION_CLEARANCE_MM": 0.05,
+      "JUNCTION_VALIDATE_TO_GHZ": 20.0,
+      "COPPER_MIN_CLEARANCE_MM": 0.05
+    },
+    "code_sha256": {
+      "pipeline_stage4_em_filleted.py": "e95b78d2947ba31ccb8df9fbba87358a7e3980de1374ed34b8c7ce533e17ccd9",
+      "core\\dual_em.py": "49d9a3f1a56e8a429812e0557556ca72f470040f56d0b26cacc6c2acfc9d5469",
+      "core\\board_geometry.py": "217d9a67bb8f3d7f1165788ac1feb38a1e8ad2829ea65a29ab15e0af53204011",
+      "core\\network_contract.py": "2ff07e502775af6fa98dc79630139bb7770bd567e4d04aa3c1573a8a16a05e19",
+      "core\\ads_hb_simulator.py": "8d66988ce924d6e3ccb83eb04624bb8b5c389c4d19e6cff1ef67acf15c9942b9",
+      "core\\version_manager.py": "4d2f2d8da04cb4bc96a33c7f9f383fb9b3eceb14d73d7f86141a8b4b64f52c4f"
+    }
+  },
+  "cases": {
+    "no_branch_patch": {
+      "state": "DONE",
+      "input_bias_shift_mm": -0.302346,
+      "output_s3p_sha256": "6202b11c177e1c9bb8158fea64f12ac292227289bba8d79016260f36405c36ce",
+      "output_baseline": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\output_junction_ablation\\20261101_172326_258658700\\no_branch_patch\\summary.json",
+      "points": [
+        {
+          "freq_ghz": 2.6,
+          "pin_dbm": 30.0,
+          "pae": 61.551681251423275,
+          "pout": 42.359469990971554,
+          "pdc": 27.148371197163183,
+          "gain": 12.359469990971554,
+          "pin_accepted_w": 0.5063056211280207,
+          "hb_log_present": true,
+          "hb_truncation_warning": true,
+          "delta_pae_vs_input_ads_pp": -0.13947938157451034,
+          "delta_pout_vs_input_ads_db": 0.049588763396535285
+        },
+        {
+          "freq_ghz": 2.95,
+          "pin_dbm": 30.0,
+          "pae": 57.16104510953306,
+          "pout": 41.614106707241035,
+          "pdc": 24.32884183697367,
+          "gain": 11.614106707241035,
+          "pin_accepted_w": 0.5948044064160349,
+          "hb_log_present": true,
+          "hb_truncation_warning": true,
+          "delta_pae_vs_input_ads_pp": 0.37055087508961293,
+          "delta_pout_vs_input_ads_db": 0.06901700433567726
+        },
+        {
+          "freq_ghz": 3.3,
+          "pin_dbm": 30.0,
+          "pae": 67.01571964129658,
+          "pout": 41.84205415267388,
+          "pdc": 21.642778147621332,
+          "gain": 11.842054152673882,
+          "pin_accepted_w": 0.7788239409775441,
+          "hb_log_present": true,
+          "hb_truncation_warning": true,
+          "delta_pae_vs_input_ads_pp": 1.233171916664105,
+          "delta_pout_vs_input_ads_db": 0.1745270206282541
+        },
+        {
+          "freq_ghz": 3.65,
+          "pin_dbm": 30.0,
+          "pae": 69.32231074957666,
+          "pout": 41.415666896342884,
+          "pdc": 18.905631978392865,
+          "gain": 11.415666896342884,
+          "pin_accepted_w": 0.7479081053364389,
+          "hb_log_present": true,
+          "hb_truncation_warning": true,
+          "delta_pae_vs_input_ads_pp": 0.8248315720223189,
+          "delta_pout_vs_input_ads_db": -0.10033195836354025
+        },
+        {
+          "freq_ghz": 4.0,
+          "pin_dbm": 30.0,
+          "pae": 35.35164926515249,
+          "pout": 35.65698657267898,
+          "pdc": 9.885016854199039,
+          "gain": 5.656986572678981,
+          "pin_accepted_w": 0.18421980779784075,
+          "hb_log_present": true,
+          "hb_truncation_warning": true,
+          "delta_pae_vs_input_ads_pp": -27.153530704597443,
+          "delta_pout_vs_input_ads_db": -3.889619848867106
+        }
+      ],
+      "input_s3p": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\dual_em_junction_ablation\\20261101_191929_097112500\\no_branch_patch\\Input_Network_3Port.s3p",
+      "input_s3p_sha256": "6fe61eceb9ede36753d42dd032a298bf75693ce685bcba8197bdfbb5427b6602",
+      "input_em_qc": {
+        "freq_min_ghz": 2.6,
+        "freq_max_ghz": 16.0,
+        "points": 269,
+        "max_singular_value": 0.9965340950711525,
+        "reciprocity_error": 3.652617932835316e-14,
+        "max_delta_s": 0.015765
+      },
+      "pae_mean": 60.487685189673556,
+      "pae_min": 35.35164926515249,
+      "pout_min": 35.65698657267898
+    },
+    "branch_patch": {
+      "state": "DONE",
+      "input_bias_shift_mm": -0.302346,
+      "output_s3p_sha256": "eec7902f05cd07a6bcdf9f594f05898a22ccec0fc4d105bcda416a05c18dd7fc",
+      "output_baseline": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\output_junction_ablation\\20261101_172326_258658700\\branch_patch\\summary.json",
+      "points": [
+        {
+          "freq_ghz": 2.6,
+          "pin_dbm": 30.0,
+          "pae": 62.6568514740806,
+          "pout": 42.602077022116426,
+          "pdc": 28.195062887800123,
+          "gain": 12.602077022116426,
+          "pin_accepted_w": 0.5395747469015133,
+          "hb_log_present": true,
+          "hb_truncation_warning": true,
+          "delta_pae_vs_input_ads_pp": 0.4742180967477907,
+          "delta_pout_vs_input_ads_db": 0.1381280936417255
+        },
+        {
+          "freq_ghz": 2.95,
+          "pin_dbm": 30.0,
+          "pae": 56.54775631133937,
+          "pout": 41.66482103598052,
+          "pdc": 24.846163346256578,
+          "gain": 11.664821035980523,
+          "pin_accepted_w": 0.6218083613007674,
+          "hb_log_present": true,
+          "hb_truncation_warning": true,
+          "delta_pae_vs_input_ads_pp": 0.6561054336746395,
+          "delta_pout_vs_input_ads_db": 0.14134894106558704
+        },
+        {
+          "freq_ghz": 3.3,
+          "pin_dbm": 30.0,
+          "pae": 67.02951780054696,
+          "pout": 41.892916718460405,
+          "pdc": 21.9798301166981,
+          "gain": 11.892916718460405,
+          "pin_accepted_w": 0.7299516576081907,
+          "hb_log_present": true,
+          "hb_truncation_warning": true,
+          "delta_pae_vs_input_ads_pp": 0.7679229066777395,
+          "delta_pout_vs_input_ads_db": 0.11676894484384803
+        },
+        {
+          "freq_ghz": 3.65,
+          "pin_dbm": 30.0,
+          "pae": 67.94921386044497,
+          "pout": 41.583813912908006,
+          "pdc": 20.07738344887551,
+          "gain": 11.583813912908006,
+          "pin_accepted_w": 0.7582024412626605,
+          "hb_log_present": true,
+          "hb_truncation_warning": true,
+          "delta_pae_vs_input_ads_pp": 0.023533742768620414,
+          "delta_pout_vs_input_ads_db": -0.0437076335307367
+        },
+        {
+          "freq_ghz": 4.0,
+          "pin_dbm": 30.0,
+          "pae": 51.303601632245496,
+          "pout": 38.827160490384685,
+          "pdc": 14.202976465468865,
+          "gain": 8.827160490384685,
+          "pin_accepted_w": 0.34672688160951487,
+          "hb_log_present": true,
+          "hb_truncation_warning": true,
+          "delta_pae_vs_input_ads_pp": -12.206990520594438,
+          "delta_pout_vs_input_ads_db": -1.4197983789137965
+        }
+      ],
+      "input_s3p": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\dual_em_junction_ablation\\20261101_191929_097112500\\branch_patch\\Input_Network_3Port.s3p",
+      "input_s3p_sha256": "842ff69b90d3dfa0bf1cf76649879859f095f5a19c63d632d9b4079e34f426fa",
+      "input_em_qc": {
+        "freq_min_ghz": 2.6,
+        "freq_max_ghz": 16.0,
+        "points": 269,
+        "max_singular_value": 0.9966351322516301,
+        "reciprocity_error": 1.3382937298525223e-14,
+        "max_delta_s": 0.016234
+      },
+      "pae_mean": 62.126678631373586,
+      "pae_min": 51.303601632245496,
+      "pout_min": 38.827160490384685
+    }
+  },
+  "scope": "两侧偏置端边缘对齐、圆角；支路接头是否补铜为组别差异；输入/输出分别提取，未包含同板互耦",
+  "comparison": [
+    {
+      "freq_ghz": 2.6,
+      "delta_pae_pp": 1.1051702226573212,
+      "delta_pout_db": 0.24260703114487114
+    },
+    {
+      "freq_ghz": 2.95,
+      "delta_pae_pp": -0.6132887981936932,
+      "delta_pout_db": 0.050714328739488224
+    },
+    {
+      "freq_ghz": 3.3,
+      "delta_pae_pp": 0.013798159250370645,
+      "delta_pout_db": 0.05086256578652382
+    },
+    {
+      "freq_ghz": 3.65,
+      "delta_pae_pp": -1.3730968891316877,
+      "delta_pout_db": 0.168147016565122
+    },
+    {
+      "freq_ghz": 4.0,
+      "delta_pae_pp": 15.951952367093007,
+      "delta_pout_db": 3.1701739177057036
+    }
+  ]
+}

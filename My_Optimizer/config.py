@@ -10,8 +10,9 @@ My_Optimizer —— Drain–RF–VDD 三端口一体化优化集中参数配置
 # 针对 Cree CGH40010F / MACOM CG2H40010F 功放管
 # 注: 旧版标量 Z_TARGET 已正式废除，系统统一由 Load_Pull_Engine 提取多频点轨迹 Z_TRAJECTORY_FILE
 
-# 负责人确认的运行版本，不自动递增
-ALGORITHM_VERSION = "v29"
+# 负责人确认的运行版本，不自动递增；一键脚本可显式指定本次运行标签。
+import os
+ALGORITHM_VERSION = os.environ.get('MY_OPT_ALGORITHM_VERSION', 'v29')
 
 # 输出负载阻抗 (标准 50 欧姆天线或负载)
 Z_LOAD = 50.0 + 0j
@@ -163,6 +164,16 @@ SOURCE_PULL_MAX_EXPANSIONS = 2
 SYNTH_MAX_EVALS = 80
 BIAS_TUNE_MAX_EVALS = 24
 SYNTH_STEP_FRACTIONS = (0.08, 0.04, 0.02)  # 无源区域综合步长；非末端HB轮数/步长
+PASSIVE_GROWTH_BEAM_WIDTH = 2
+PASSIVE_GROWTH_MAX_STEPS = 6
+PASSIVE_GROWTH_MAX_SOLVER_CALLS = 4000
+PASSIVE_BRANCH_SPLIT_FRACTIONS = (1 / 3, 2 / 3)
+PASSIVE_GROWTH_DIVERSITY_TOLERANCE = 0.02  # Gamma 区域距离接近时保留不同拓扑
+PASSIVE_RANK_DISTANCE_TOLERANCE = 0.005  # 近似相当的最大Gamma偏差内比较传输等指标
+PASSIVE_RANK_MEAN_TOLERANCE = 0.005
+PASSIVE_RANK_TRANSFER_TOLERANCE_DB = 0.1
+PASSIVE_HARMONIC_REFERENCE_OHM = None  # 可选逐频工程参考；未验证时不启用谐波目标
+PASSIVE_SPLIT_EQUIV_TOLERANCE = 1e-4  # 拆分前后复数 S 参数的允许数值差
 HB_TUNE_W_STEP_MM = 0.2
 HB_TUNE_L_STEP_MM = 0.4
 HB_PAE_MIN_PERCENT = 55.0  # 四阶段最低PAE保护/考核线；低于此线优先减小缺口

@@ -19,6 +19,8 @@ import sys
 from typing import Dict, List, Optional, Tuple, Any
 from pathlib import Path
 import hashlib
+import json
+import uuid
 
 import matplotlib
 matplotlib.use('Agg')
@@ -355,6 +357,7 @@ class CircuitSchematicRenderer:
         fig.text(0.5, 0.965, main_title, ha='center', va='top', fontsize=16, fontweight='bold', color='#1A237E')
         sub_title=f'来源：{Path(source_path).name}  |  SHA-256: {digest[:16]}' if source_path else f'来源：CircuitGraph {circuit_name}'
         fig.text(0.5, 0.932, sub_title, ha='center', va='top', fontsize=10.5, color='#455A64')
+        fig.text(0.5, 0.908, generation_info, ha='center', va='top', fontsize=10, color='#9b3628')
 
         # 划分子图: 左侧为原理图 (Schematic View), 右侧为物理版图 (Physical Layout View)
         ax_sch = fig.add_axes([0.04, 0.08, 0.48, 0.81])
@@ -384,9 +387,9 @@ class CircuitSchematicRenderer:
         comps, name = self.parse_netlist_file(netlist_path)
         if generation_info is None:
             if "best_3port" in netlist_path or "output" in netlist_path:
-                generation_info = "输出三端口最优个体"
+                generation_info = "输出网络候选（性能状态未提供）"
             elif "best_input" in netlist_path or "input" in netlist_path:
-                generation_info = "输入三端口最优个体"
+                generation_info = "输入网络候选（性能状态未提供）"
             elif "skeleton" in netlist_path:
                 generation_info = "演化初始极简单主干骨架种子 (Initial Minimal Single-Line Skeleton)"
             else:
@@ -608,6 +611,8 @@ class CircuitSchematicRenderer:
         ax.set_xlim(-1.2, 17.5)
         ax.set_ylim(-3.8, 11.5)
 
+
+
     # =========================================================================
     # 视角 B: 物理版图几何视角 (真实微带尺度与铜箔阶梯布局)
     # =========================================================================
@@ -712,7 +717,7 @@ class CircuitSchematicRenderer:
             chains=topo['main_stubs'].get(node,[])
             branch = next((c for c in topo['bias_tls'] if node in c.nets),None)
             chain=topo['bias_tls'] if branch else (chains[0] if chains else [])
-            direction=1 if branch else -1
+            direction=1 if branch else int(chain[0].params.get('layout_side',-1)) if chain else -1
             by=y+direction*.9
             wire((cx,y+direction*.45),(cx,by))
             for tl in chain:
@@ -727,9 +732,10 @@ class CircuitSchematicRenderer:
                     wire((cx+1.5,by-.65),(cx+1.5,by-1));self._draw_ground_symbol(ax,cx+1.5,by-1)
                 ymax=max(ymax,by+2)
             else:
-                ax.plot(cx,by-.2,'o',mfc='white',mec='#B64A35',ms=4)
-                wire((cx,by),(cx,by-.16));ax.text(cx,by-.5,'开路',ha='center',fontsize=7,color='#B64A35')
-                ymin=min(ymin,by-.9)
+                ax.plot(cx,by+direction*.2,'o',mfc='white',mec='#B64A35',ms=4)
+                wire((cx,by),(cx,by+direction*.16));ax.text(cx,by+direction*.5,'开路',ha='center',fontsize=7,color='#B64A35')
+                if direction > 0: ymax=max(ymax,by+.9)
+                else: ymin=min(ymin,by-.9)
         self._draw_tees(ax,topo,coords)
         ax.text(left-2,ymax+.6,'View (a) 网表原理图 · 独立 MTEE 器件（不按比例）',fontsize=11,weight='bold',color='#263238')
         ax.set_xlim(left-2.5,right+3);ax.set_ylim(ymin-1,ymax+1.3)
@@ -740,7 +746,8 @@ class CircuitSchematicRenderer:
             if tee.nets[0] not in node_coords:
                 raise ValueError(f'{tee.comp_id}: 无法定位原网表三通，停止出图')
             x, y = node_coords[tee.nets[0]], 3.2
-            direction = -1 if any(topo['main_stubs'].get(tee.nets[0], [])) else 1
+            chains = topo['main_stubs'].get(tee.nets[0], [])
+            direction = int(chains[0][0].params.get('layout_side',-1)) if chains else 1
             vertices = [(x-.42,y-.17),(x+.42,y-.17),(x+.42,y+.17),
                         (x+.16,y+.17),(x+.16,y+.45),(x-.16,y+.45),
                         (x-.16,y+.17),(x-.42,y+.17)]
@@ -963,3 +970,25 @@ class CircuitSchematicRenderer:
         self._draw_tees(ax, topo, node_coords)
         ax.set_xlim(-1.2, 18.5)
         ax.set_ylim(-3.8, 11.5)
+
+
+def render_stage_candidate(netlist_path, image_path, summary_path, dpi=300):
+    """按阶段摘要核对来源后绘图；失败时不覆盖旧图。"""
+    netlist_path, image_path, summary_path = map(Path, (netlist_path,image_path,summary_path))
+    summary = json.loads(summary_path.read_text(encoding='utf8'))
+    digest = hashlib.sha256(netlist_path.read_bytes()).hexdigest()
+    candidates = summary.get('candidates') or []
+    if candidates and candidates[0].get('sha256') != digest:
+        raise ValueError('阶段摘要与候选网表指纹不一致，拒绝出图')
+    state = summary.get('performance_pass')
+    label = ('无源阶段候选：目标与约束已通过' if state is True else
+             '无源阶段候选：尚未达到全部目标' if state is False else '网络候选：性能状态未确认')
+    temp = image_path.with_name(image_path.stem+'_'+uuid.uuid4().hex+'.tmp.png')
+    try:
+        CircuitSchematicRenderer(dpi=dpi).render_from_file(str(netlist_path),str(temp),generation_info=label)
+        if hashlib.sha256(netlist_path.read_bytes()).hexdigest() != digest:
+            raise RuntimeError('绘图时网表发生变化，拒绝覆盖结果图')
+        os.replace(temp,image_path)
+    finally:
+        if temp.exists(): temp.unlink()
+    return str(image_path)

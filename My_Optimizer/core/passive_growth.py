@@ -1,0 +1,591 @@
+"""版本32输入/输出共享的无源生长评价；不调用整机 HB。"""
+import hashlib
+import math
+import uuid
+import heapq
+import cmath
+import json
+
+import config
+from ads_simulator import ADSSimulator, PassiveBudgetExhausted, set_passive_budget, passive_budget_usage
+from board_geometry import validate_geometry, geometry_step, prepare_geometry_seed
+from circuit_graph import create_3port_input_skeleton, create_3port_skeleton
+from network_contract import port_net, source_region_response, validate_graph_junctions
+from passive_growth_operators import append_offset_stub, attach_stepped_stub, split_trunk
+from physical_growth_dispatch import normalized_region_deficit
+from physics_guided_operators import (op_seed_gate_bias_ladder, op_seed_output_bias_ladder,
+    _get_ordered_gate_trunk_tls, _get_ordered_trunk_tls,
+    op_grow_forward_q_contour, op_grow_gate_matching_cascade_step)
+from srft_synthesizer import refine_complete_network
+from target_guard import region_distance
+from microstrip import lambda_g_mm
+
+
+def topology_fingerprint(graph):
+    """按节点连接和端口角色识别结构，不依赖动态节点编号或 W/L。"""
+    labels = {('n', n): 'ground' if node.is_ground else 'net' for n, node in graph.nets.items()}
+    for cid, c in graph.components.items():
+        labels['c', cid] = c.comp_type + (':' + cid if c.comp_type == 'Port' else '')
+    for _ in range(len(labels)):
+        updated = {}
+        for (kind, name), label in labels.items():
+            neighbors = (graph.net_to_comps[name] if kind == 'n' else graph.comp_to_nets[name])
+            values = sorted(labels[('c' if kind == 'n' else 'n', n)] for n in neighbors)
+            updated[kind, name] = hashlib.sha256((label + '|' + '|'.join(values)).encode()).hexdigest()
+        labels = updated
+    return hashlib.sha256(''.join(sorted(labels.values())).encode()).hexdigest()
+
+
+def dc_feed_resistance(graph, role):
+    """返回馈电路径铜箔电阻；固定栅极稳定电阻只判连通，不计入铜箔。"""
+    start = port_net(graph, 'bias')
+    end = port_net(graph, 'gate' if role == 'in' else 'drain')
+    queue, best = [(0.0,start)], {start:0.0}
+    sheet=1.0/(config.COPPER_COND*config.COPPER_T_MM*1e-3)
+    while queue:
+        resistance,node = heapq.heappop(queue)
+        if resistance > best[node]:
+            continue
+        if node == end:
+            return resistance
+        for cid in graph.net_to_comps[node]:
+            c = graph.components[cid]
+            if c.comp_type not in ('TL', 'R'):
+                continue
+            cost=sheet*float(c.params['L'])/float(c.params['W']) if c.comp_type=='TL' else 0.0
+            for other in graph.comp_to_nets[cid]:
+                value=resistance+cost
+                if not graph.nets[other].is_ground and value < best.get(other,float('inf')):
+                    best[other]=value
+                    heapq.heappush(queue,(value,other))
+    return None
+
+
+def dc_connected(graph, role):
+    return dc_feed_resistance(graph,role) is not None
+
+
+def matched_transfer_db(sp, target, response, role):
+    """50 Ω 外端、目标阻抗共轭终接下的无源传输增益，偏置按目标参考条件端接。"""
+    values=[]
+    for point, measured in zip(target,response['points']):
+        f=float(point['freq_ghz'])
+        i=min(range(len(sp.freqs_ghz)),key=lambda j:abs(sp.freqs_ghz[j]-f))
+        if abs(sp.freqs_ghz[i]-f)>1e-5:
+            raise ValueError('传输评价缺少频点')
+        raw=measured.get('z_source',measured.get('z_actual'))
+        z=complex(*raw); actual=(z-50)/(z+50)
+        samples=[complex(s['r'],s['x']) for s in point['region']]
+        nearest=min(samples,key=lambda s:abs(actual-(s-50)/(s+50)))
+        gamma=((nearest-50)/(nearest+50)).conjugate()
+        reflection=sp.s22_complex[i] if role=='in' else sp.s11_complex[i]
+        denominator=abs(1-reflection*gamma)**2
+        power=(1-abs(gamma)**2)*abs(sp.s21_complex[i])**2/denominator if denominator else 0
+        if not math.isfinite(power) or power<=0:
+            raise ValueError('无源传输增益非有限或非正')
+        values.append(10*math.log10(power))
+    return values
+
+
+class PassiveEvaluator:
+    def __init__(self, role, target):
+        self.role, self.target = role, target
+        freqs = config.target_freqs()
+        opts = dict(ads_root=config.ADS_ROOT, f_start_ghz=freqs[0], f_stop_ghz=freqs[-1],
+                    f_step_ghz=(freqs[-1]-freqs[0])/(len(freqs)-1), target_band=config.TARGET_BAND,
+                    z_port1=50, z_port2=50, clean_temp=True)
+        self.physical = ADSSimulator(**opts)
+        self.target_sim = ADSSimulator(**opts)
+        self.target_sim.translator.bias_rf_short = True
+        hfreqs = [2*f for f in freqs]
+        harmonic_opts = dict(opts, f_start_ghz=hfreqs[0], f_stop_ghz=hfreqs[-1],
+            f_step_ghz=(hfreqs[-1]-hfreqs[0])/(len(hfreqs)-1),
+            target_band=(hfreqs[0],hfreqs[-1]))
+        self.harmonic_sim = ADSSimulator(**harmonic_opts)
+        self.harmonic_sim.translator.bias_rf_short = True
+
+    def evaluate(self, graph):
+        validate_geometry(graph, self.role)
+        validate_graph_junctions(graph)
+        tag = uuid.uuid4().hex[:16]
+        sp = self.physical.simulate(graph, run_id='passive_'+tag)
+        if not sp.success:
+            raise RuntimeError('无源三端口 ADS 求解失败：'+sp.error_msg)
+        if self.role == 'in':
+            saved = []
+            response = source_region_response(graph, self.target,
+                lambda g: saved.append(self.target_sim.simulate(g, run_id='target_'+tag)) or saved[-1])
+            target_sp = saved[0]
+            isolation = sp.s32_complex
+        else:
+            target_sp = self.target_sim.simulate(graph, run_id='target_'+tag)
+            if not target_sp.success:
+                raise RuntimeError('无源目标端接 ADS 求解失败：'+target_sp.error_msg)
+            points = []
+            for p in self.target:
+                idx = min(range(len(target_sp.freqs_ghz)), key=lambda i: abs(target_sp.freqs_ghz[i]-p['freq_ghz']))
+                if abs(target_sp.freqs_ghz[idx]-p['freq_ghz']) > 1e-5:
+                    raise ValueError('目标频点缺失')
+                gamma = target_sp.s11_complex[idx]
+                if abs(1-gamma) < 1e-15:
+                    raise ValueError('输出参考面阻抗无穷大')
+                z = 50*(1+gamma)/(1-gamma)
+                points.append(dict(freq_ghz=p['freq_ghz'], z_actual=[z.real,z.imag],
+                                   distance=region_distance(z,p['region'])))
+            response = {'points': points, 'max_distance': max(p['distance'] for p in points)}
+            isolation = sp.s31_complex
+        if len(isolation) != len(config.target_freqs()) or any(z is None for z in isolation):
+            raise ValueError('无源偏置隔离结果缺失')
+        harmonic_points = [dict(freq_ghz=2*f,region=[dict(r=50.0,x=0.0)]) for f in config.target_freqs()]
+        if self.role == 'in':
+            harmonic_response = source_region_response(graph,harmonic_points,
+                lambda g: self.harmonic_sim.simulate(g,run_id='harmonic_'+tag))['points']
+        else:
+            hs = self.harmonic_sim.simulate(graph,run_id='harmonic_'+tag)
+            if not hs.success:
+                raise RuntimeError('无源谐波响应 ADS 求解失败：'+hs.error_msg)
+            harmonic_response=[]
+            for p in harmonic_points:
+                i=min(range(len(hs.freqs_ghz)),key=lambda j:abs(hs.freqs_ghz[j]-p['freq_ghz']))
+                if abs(hs.freqs_ghz[i]-p['freq_ghz'])>1e-5 or abs(1-hs.s11_complex[i])<1e-15:
+                    raise ValueError('谐波频点缺失或阻抗非有限')
+                z=50*(1+hs.s11_complex[i])/(1-hs.s11_complex[i])
+                harmonic_response.append(dict(freq_ghz=p['freq_ghz'],z_actual=[z.real,z.imag]))
+        iso_db = [20*math.log10(max(abs(z),1e-15)) for z in isolation]
+        deficit = normalized_region_deficit(response['points'], self.target, config.PULL_FINE_STEP_OHM)
+        distances = [p['distance'] for p in response['points']]
+        transfer=matched_transfer_db(target_sp,self.target,response,self.role)
+        r_dc=dc_feed_resistance(graph,self.role)
+        reference = config.PASSIVE_HARMONIC_REFERENCE_OHM
+        harmonic_error = None
+        if reference is not None:
+            targets = reference.get(self.role, {})
+            errors = []
+            for p in harmonic_response:
+                f = float(p['freq_ghz'])
+                match = next((v for k,v in targets.items() if abs(float(k)-f) < 1e-5), None)
+                if match is None:
+                    raise ValueError(f'缺少 {self.role} {f:g} GHz 谐波参考')
+                z = complex(*p.get('z_source',p.get('z_actual')))
+                zref = complex(match)
+                errors.append(abs((z-50)/(z+50)-(zref-50)/(zref+50)))
+            harmonic_error = max(errors)
+        return dict(response=response, max_distance=max(distances), mean_distance=sum(distances)/len(distances),
+                    normalized_excess=deficit['max_normalized_excess'],
+                    dc_connected=r_dc is not None, dc_feed_resistance_ohm=r_dc, isolation_db=max(iso_db),
+                    harmonic_response=harmonic_response, harmonic_reference_error=harmonic_error,
+                    isolation_parameter='S32' if self.role == 'in' else 'S31',
+                    min_s21_db=min(sp.s21_db), min_matched_transfer_db=min(transfer), s_parameters=dict(
+                        s11=sp.s11_complex, s21=sp.s21_complex, s22=sp.s22_complex, s31=sp.s31_complex,
+                        s32=sp.s32_complex, s33=sp.s33_complex))
+
+
+def split_equivalent(before, after):
+    """比较未加支路时的无源三端口 S 响应。"""
+    for name, values in before['s_parameters'].items():
+        other = after['s_parameters'][name]
+        if len(values) != len(other) or any(a is None or b is None or
+            abs(a-b) > config.PASSIVE_SPLIT_EQUIV_TOLERANCE for a,b in zip(values,other)):
+            return False
+    return True
+
+
+def rank(result):
+    r_dc=result.get('dc_feed_resistance_ohm',0.0 if result['dc_connected'] else None)
+    valid = (result['dc_connected'] and r_dc is not None and r_dc <= config.R_DC_MAX
+             and result['isolation_db'] <= config.IN_S31_ISOLATION_MIN_DB)
+    return (not valid, result['max_distance'], result['mean_distance'], -result['min_matched_transfer_db'])
+
+
+def _select_near(candidates):
+    """按已声明的容差依次比较平均匹配、传输和可选谐波参考。"""
+    mean = min(c['metrics']['mean_distance'] for c in candidates)
+    candidates = [c for c in candidates if c['metrics']['mean_distance'] <= mean+config.PASSIVE_RANK_MEAN_TOLERANCE]
+    transfer = max(c['metrics']['min_matched_transfer_db'] for c in candidates)
+    candidates = [c for c in candidates if c['metrics']['min_matched_transfer_db'] >= transfer-config.PASSIVE_RANK_TRANSFER_TOLERANCE_DB]
+    return min(candidates,key=lambda c:(c['metrics'].get('harmonic_reference_error')
+        if c['metrics'].get('harmonic_reference_error') is not None else 0.0,
+        c['metrics']['max_distance'],c['metrics']['mean_distance'], -c['metrics']['min_matched_transfer_db']))
+
+
+def _better(candidate, current):
+    a, b = rank(candidate), rank(current)
+    if a[0] != b[0]: return not a[0]
+    if abs(a[1]-b[1]) > config.PASSIVE_RANK_DISTANCE_TOLERANCE: return a[1] < b[1]
+    return _select_near([{'metrics':current},{'metrics':candidate}])['metrics'] is candidate
+
+
+def branch_fractions(graph, ordered, harmonic_point):
+    """除基准位置外，以二倍频端面相位生成候选；全网求解决定接纳。"""
+    f = float(harmonic_point['freq_ghz'])
+    z = complex(*harmonic_point.get('z_source',harmonic_point.get('z_actual')))
+    if f <= 0 or not math.isfinite(f) or abs(z+50) < 1e-12:
+        raise ValueError('支路定位所需谐波响应无效')
+    phase = cmath.phase((z-50)/(z+50))
+    total_phase = 0.0
+    result = {}
+    for cid in ordered:
+        line = graph.components[cid]
+        length, width = float(line.params['L']), float(line.params['W'])
+        beta = 2*math.pi/lambda_g_mm(f,width)
+        values = list(config.PASSIVE_BRANCH_SPLIT_FRACTIONS)
+        for target_phase in (-math.pi/2, math.pi/2):
+            offset = ((phase-target_phase)/2-total_phase) % math.pi
+            while offset < beta*length:
+                fraction = offset/(beta*length)
+                if 0.05 <= fraction <= 0.95:
+                    # 节点顺序不总与参考面到端口方向一致，均纳入候选。
+                    values.extend((fraction,1-fraction))
+                offset += math.pi
+        result[cid] = sorted({round(v,6) for v in values})
+        total_phase += beta*length
+    return result
+
+
+def tune_bias(graph, metrics, evaluator, role):
+    """隔离不足时仅对已有偏置线做有限无源尺寸校正。"""
+    from microstrip import parameter_bounds
+    current, best = graph, metrics
+    ids=[cid for cid,c in graph.components.items() if c.comp_type=='TL' and 'bias' in cid.lower() and not c.is_locked]
+    bounds={(cid,p):parameter_bounds(float(graph.components[cid].params[p]),p)
+            for cid in ids for p in ('W','L')}
+    if not rank(best)[0]:
+        return current,best
+    def bias_cost(m):
+        r=m.get('dc_feed_resistance_ohm',0.0 if m['dc_connected'] else None)
+        return (float('inf') if r is None else max(0.0,r-config.R_DC_MAX),
+                max(0.0,m['isolation_db']-config.IN_S31_ISOLATION_MIN_DB),
+                m['max_distance'])
+    for fraction in config.SYNTH_STEP_FRACTIONS:
+        for cid in ids:
+            for param in ('W','L'):
+                for direction in (-1,1):
+                    trial=current.clone()
+                    lo,hi=bounds[cid,param]
+                    value=float(trial.components[cid].params[param])*(1+direction*fraction)
+                    trial.components[cid].params[param]=min(hi,max(lo,value))
+                    trial=geometry_step(current,trial,role)
+                    if trial is None:
+                        continue
+                    result=evaluator.evaluate(trial)
+                    if bias_cost(result) < bias_cost(best):
+                        current,best=trial,result
+    return current,best
+
+
+def choose_candidates(candidates, width):
+    """距离接近时优先保留不同拓扑；明显变差的候选不予保留。"""
+    ordered = sorted((c for c in candidates if not rank(c['metrics'])[0]), key=lambda c: rank(c['metrics']))
+    if not ordered:
+        return []
+    best_distance = ordered[0]['metrics']['max_distance']
+    near = [c for c in ordered if c['metrics']['max_distance'] <= best_distance+config.PASSIVE_RANK_DISTANCE_TOLERANCE]
+    best = _select_near(near)
+    chosen = [best]
+    seen = {topology_fingerprint(best['graph'])}
+    for candidate in ordered:
+        if len(chosen) >= width:
+            break
+        if candidate['metrics']['max_distance'] > best_distance + config.PASSIVE_GROWTH_DIVERSITY_TOLERANCE:
+            continue
+        signature = topology_fingerprint(candidate['graph'])
+        if signature not in seen:
+            chosen.append(candidate)
+            seen.add(signature)
+    return chosen
+
+
+def _grow(role, target, evaluator=None, on_event=None):
+    """每轮分别尝试主干和支路；返回末端候选及完整决策记录。"""
+    if role not in ('in', 'out') or not target:
+        raise ValueError('无效生长方向或空目标')
+    evaluator = evaluator or PassiveEvaluator(role, target)
+    graph = create_3port_input_skeleton(False) if role == 'in' else create_3port_skeleton(False)
+    ok, message = (op_seed_gate_bias_ladder(graph) if role == 'in' else op_seed_output_bias_ladder(graph))
+    if not ok:
+        raise ValueError('偏置构建失败: '+message)
+    set_passive_budget(config.PASSIVE_GROWTH_MAX_SOLVER_CALLS)
+    first = evaluator.evaluate(graph)
+    graph,first=tune_bias(graph,first,evaluator,role)
+    beam = [dict(graph=graph, metrics=first, action='bias', parent=None)]
+    class History(list):
+        def append(self, event):
+            super().append(event)
+            if on_event: on_event(event)
+    history = History()
+    ordered_tls = _get_ordered_gate_trunk_tls if role == 'in' else _get_ordered_trunk_tls
+    attempted = set()
+    stop = 'budget_exhausted'
+    for generation in range(1, config.PASSIVE_GROWTH_MAX_STEPS+1):
+        pool = list(beam)
+        budget_exhausted = False
+        for parent in beam:
+            parent_id = topology_fingerprint(parent['graph'])
+            # 先对现有完整网络做有限校正；仅在约束及评价改善时采用。
+            adjusted=parent['graph'].clone()
+            try:
+                residual=refine_complete_network(adjusted,role,target,max_evals=config.BIAS_TUNE_MAX_EVALS,
+                                                 run_prefix=uuid.uuid4().hex[:12])
+                if math.isfinite(residual):
+                    adjusted_metrics=evaluator.evaluate(adjusted)
+                    if _better(adjusted_metrics, parent['metrics']):
+                        parent=dict(graph=adjusted,metrics=adjusted_metrics,action='correction',parent=parent_id)
+                        pool.append(parent)
+            except PassiveBudgetExhausted:
+                budget_exhausted=True
+                break
+            trunk = parent['graph'].clone()
+            op = op_grow_gate_matching_cascade_step if role == 'in' else op_grow_forward_q_contour
+            try:
+                ok, detail = op(trunk, generation=generation, target_n_sections=config.MAX_TRUNK_SECTIONS,
+                                run_prefix=uuid.uuid4().hex[:12])
+                if ok:
+                    pool.append(dict(graph=trunk, metrics=evaluator.evaluate(trunk), action='trunk', parent=parent_id))
+                    attempted.add('trunk')
+            except PassiveBudgetExhausted:
+                budget_exhausted = True
+                break
+            history.append(dict(generation=generation, parent=parent_id, action='trunk', success=ok, detail=detail))
+            ordered = ordered_tls(parent['graph'])
+            harmonics = parent['metrics'].get('harmonic_response',[])
+            center = 2*math.sqrt(float(config.TARGET_BAND[0])*float(config.TARGET_BAND[1]))
+            harmonic = min(harmonics,key=lambda p:abs(p['freq_ghz']-center)) if harmonics else None
+            fractions = branch_fractions(parent['graph'],ordered,harmonic) if harmonic else {
+                cid: config.PASSIVE_BRANCH_SPLIT_FRACTIONS for cid in ordered}
+            for cid in ordered:
+                for fraction in fractions[cid]:
+                    split = parent['graph'].clone()
+                    try:
+                        node, tail = split_trunk(split, cid, fraction, generation)
+                        validate_geometry(split, role)
+                    except ValueError as exc:
+                        history.append(dict(generation=generation,parent=parent_id,action='branch',
+                            component=cid,fraction=fraction,success=False,detail=str(exc)))
+                        continue
+                    try:
+                        split_result = evaluator.evaluate(split)
+                    except PassiveBudgetExhausted:
+                        budget_exhausted = True
+                        break
+                    if not split_equivalent(parent['metrics'], split_result):
+                        history.append(dict(generation=generation,parent=parent_id,action='branch',
+                            component=cid,fraction=fraction,success=False,detail='拆分前后 S 参数超差'))
+                        continue
+                    rejected = []
+                    for side in (-1,1):
+                        trial = split.clone()
+                        try:
+                            root, tip = attach_stepped_stub(trial, node, generation, side=side)
+                            prepare_geometry_seed(trial,role)
+                            split = trial
+                            break
+                        except ValueError as exc:
+                            rejected.append(f'{side}: {exc}')
+                    else:
+                        history.append(dict(generation=generation,parent=parent_id,action='branch',
+                            component=cid,fraction=fraction,success=False,detail='; '.join(rejected)))
+                        continue
+                    # 仅新支路及相邻主干局部校正，其余元件保留加载。
+                    try:
+                        residual = refine_complete_network(split,role,target,component_ids=[cid,tail,root,tip],
+                                                            run_prefix=uuid.uuid4().hex[:12])
+                    except PassiveBudgetExhausted:
+                        budget_exhausted = True
+                        break
+                    if not math.isfinite(residual):
+                        history.append(dict(generation=generation,parent=parent_id,action='branch',
+                            component=cid,fraction=fraction,success=False,detail='支路几何不可行'))
+                        continue
+                    try:
+                        result = evaluator.evaluate(split)
+                    except PassiveBudgetExhausted:
+                        budget_exhausted = True
+                        break
+                    attempted.add('branch')
+                    pool.append(dict(graph=split,metrics=result,action='branch',parent=parent_id))
+                    history.append(dict(generation=generation,parent=parent_id,action='branch',
+                        component=cid,fraction=fraction,side=side,success=True,
+                        max_distance=result['max_distance']))
+                if budget_exhausted:
+                    break
+            if budget_exhausted:
+                break
+            try:
+                if harmonic is None:
+                    raise ValueError('缺少当前网络谐波响应，不能计算末端偏移')
+                actual=harmonic.get('z_source',harmonic.get('z_actual'))
+                rejected=[]
+                for side in (-1,1):
+                    extension=parent['graph'].clone()
+                    try:
+                        offset,root,tip=append_offset_stub(extension,role,generation,complex(*actual),float(harmonic['freq_ghz']),side=side)
+                        prepare_geometry_seed(extension,role)
+                        break
+                    except ValueError as exc:
+                        rejected.append(f'{side}: {exc}')
+                else:
+                    raise ValueError('; '.join(rejected))
+            except ValueError as exc:
+                history.append(dict(generation=generation,parent=parent_id,action='branch',
+                    position='after_trunk',success=False,detail=str(exc)))
+                continue
+            try:
+                residual=refine_complete_network(extension,role,target,component_ids=[offset,root,tip],
+                                                 run_prefix=uuid.uuid4().hex[:12])
+                if math.isfinite(residual):
+                    result=evaluator.evaluate(extension)
+                    attempted.add('branch')
+                    pool.append(dict(graph=extension,metrics=result,action='branch',parent=parent_id))
+                    history.append(dict(generation=generation,parent=parent_id,action='branch',
+                        position='after_trunk',side=side,success=True,max_distance=result['max_distance']))
+                else:
+                    history.append(dict(generation=generation,parent=parent_id,action='branch',
+                        position='after_trunk',success=False,detail='偏移段或支路几何不可行'))
+            except PassiveBudgetExhausted:
+                budget_exhausted=True
+                break
+        new_beam = choose_candidates(pool,config.PASSIVE_GROWTH_BEAM_WIDTH)
+        if not new_beam:
+            stop = 'no_legal_candidate'
+            break
+        unchanged = all(item['action'] in ('bias','retained') for item in new_beam)
+        selected_ids = {id(item) for item in new_beam}
+        selected_topologies = {topology_fingerprint(item['graph']) for item in new_beam}
+        best_distance = min(item['metrics']['max_distance'] for item in pool if not rank(item['metrics'])[0])
+        for item in pool:
+            signature=topology_fingerprint(item['graph'])
+            if id(item) in selected_ids:
+                reason='保留：通过约束及候选比较'
+            elif rank(item['metrics'])[0]:
+                reason='淘汰：馈电或隔离约束未通过'
+            elif item['metrics']['max_distance'] > best_distance+config.PASSIVE_GROWTH_DIVERSITY_TOLERANCE:
+                reason='淘汰：最差频点阻抗偏差超出候选范围'
+            elif signature in selected_topologies:
+                reason='淘汰：同拓扑候选已保留'
+            else:
+                reason='淘汰：候选数量预算'
+            history.append(dict(generation=generation,action=item['action'],parent=item['parent'],
+                topology=signature,selected=id(item) in selected_ids,reason=reason,
+                dimensions={cid:dict(W=c.params['W'],L=c.params['L'],
+                                     layout_side=c.params.get('layout_side'))
+                            for cid,c in item['graph'].components.items() if c.comp_type=='TL'},
+                metrics={k:v for k,v in item['metrics'].items() if k!='s_parameters'}))
+        for item in new_beam:
+            item['action'] = 'retained'
+        beam = new_beam
+        if budget_exhausted:
+            stop = 'solver_budget_exhausted'
+            break
+        best = beam[0]['metrics']
+        if (attempted == {'trunk','branch'} and best['normalized_excess'] == 0
+                and not rank(best)[0] and best['min_matched_transfer_db'] >= config.IN_S21_TARGET_DB):
+            stop = 'passive_targets_met'
+            break
+        if unchanged and generation > 1:
+            stop = 'no_further_improvement'
+            break
+    for candidate in beam:
+        trial = candidate['graph'].clone()
+        try:
+            residual = refine_complete_network(trial,role,target,component_ids=None,
+                                               complete_sweep=True,run_prefix=uuid.uuid4().hex[:12])
+        except PassiveBudgetExhausted:
+            stop = 'solver_budget_exhausted_before_terminal_refine'
+            break
+        if not math.isfinite(residual):
+            history.append(dict(action='terminal_refine',selected=False,detail='几何不可行'))
+            continue
+        try:
+            result = evaluator.evaluate(trial)
+        except PassiveBudgetExhausted:
+            stop = 'solver_budget_exhausted_before_terminal_refine'
+            break
+        accepted = _better(result, candidate['metrics'])
+        history.append(dict(action='terminal_refine',selected=accepted,
+            metrics={k:v for k,v in result.items() if k!='s_parameters'}))
+        if accepted:
+            candidate['graph'], candidate['metrics'] = trial, result
+    legal_beam = choose_candidates(beam,config.PASSIVE_GROWTH_BEAM_WIDTH)
+    if legal_beam:
+        beam = legal_beam
+    else:
+        stop = 'no_legal_candidate'
+    if stop == 'passive_targets_met':
+        best = beam[0]['metrics']
+        if best['normalized_excess'] > 0 or rank(best)[0] or best['min_matched_transfer_db'] < config.IN_S21_TARGET_DB:
+            stop = 'post_refine_targets_not_met'
+    history.append(dict(action='solver_budget', limit=passive_budget_usage()[0], used=passive_budget_usage()[1]))
+    set_passive_budget(None)
+    return beam, history, stop
+
+
+def grow(role, target, evaluator=None, on_event=None):
+    try:
+        return _grow(role,target,evaluator,on_event)
+    finally:
+        set_passive_budget(None)
+
+
+def run_stage(role, out_dir=None, version=None):
+    """生成阶段一或二的候选网表和无源评价摘要。"""
+    from datetime import datetime
+    from pathlib import Path
+    from ads_translator import ADSNetlistTranslator
+    from target_guard import ensure_target
+    from gate_target_guard import extract_gate_z_trajectory
+    from version_manager import finish_result, atomic_write_json
+    root = Path(__file__).resolve().parents[1]
+    folder = Path(out_dir) if out_dir else root/'results'/('02_input_network' if role=='in' else '01_output_network')
+    folder.mkdir(parents=True,exist_ok=True)
+    target = extract_gate_z_trajectory(verbose=True)['trajectory'] if role == 'in' else ensure_target()
+    history_path = folder/f'growth_history_{datetime.now():%Y%m%d_%H%M%S}_{uuid.uuid4().hex[:8]}.jsonl'
+    def record(event):
+        with history_path.open('a',encoding='utf8') as stream:
+            stream.write(json.dumps(event,ensure_ascii=False,allow_nan=False)+'\n')
+    beam, history, stop = grow(role,target,on_event=record)
+    if not beam:
+        raise RuntimeError('无可交付的无源候选')
+    translator = ADSNetlistTranslator()
+    candidates=[]
+    for i, candidate in enumerate(beam,1):
+        path=folder/f'passive_candidate_{i}.net'
+        path.write_text(translator.generate_sparam_netlist(candidate['graph']),encoding='utf8')
+        metrics={k:v for k,v in candidate['metrics'].items() if k!='s_parameters'}
+        candidates.append(dict(path=str(path),sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                               topology=topology_fingerprint(candidate['graph']),metrics=metrics))
+    net = folder/('best_input_circuit.net' if role=='in' else 'best_3port_circuit.net')
+    net.write_text(Path(candidates[0]['path']).read_text(encoding='utf8'),encoding='utf8')
+    best=candidates[0]['metrics']
+    summary=dict(version=version or config.ALGORITHM_VERSION,created_at=datetime.now().isoformat(),
+        design='passive_growth',role=role,stop_reason=stop,candidates=candidates,history=history,history_file=str(history_path),
+        metadata={'target_band_ghz':list(config.TARGET_BAND),'evaluation':'passive_S_parameters'},
+        point_details=best['response']['points'])
+    goals=[('target_region_normalized_excess',best['normalized_excess'],'<=',0.0,'passive'),
+           ('bias_isolation_'+best['isolation_parameter'],best['isolation_db'],'<=',config.IN_S31_ISOLATION_MIN_DB,'passive'),
+           ('matched_transducer_gain_db',best['min_matched_transfer_db'],'>=',config.IN_S21_TARGET_DB,'passive'),
+           ('dc_path',int(best['dc_connected']),'>=',1,'constraint'),
+           ('feed_copper_resistance_ohm',best.get('dc_feed_resistance_ohm',0.0),'<=',config.R_DC_MAX,'constraint')]
+    finish_result(summary,[(role,str(net))],goals)
+    if stop != 'passive_targets_met':
+        summary['performance_pass'] = False
+        summary['unmet_requirements'].append('正常结束条件未全部满足: '+stop)
+    if stop == 'no_legal_candidate':
+        summary['state'] = 'PAUSED'
+    summary_path=folder/('input_summary.json' if role=='in' else 'output_summary.json')
+    atomic_write_json(str(summary_path),summary)
+    if stop == 'no_legal_candidate':
+        raise RuntimeError(f'{role} 无满足馈电及隔离条件的候选，已保留诊断并暂停')
+    import sys
+    tools_dir=str(root/'tools')
+    if tools_dir not in sys.path: sys.path.insert(0,tools_dir)
+    image=folder/('best_input_3port_structure.png' if role=='in' else 'best_output_3port_structure.png')
+    try:
+        from circuit_schematic_renderer import render_stage_candidate
+        render_stage_candidate(net,image,summary_path)
+        summary['structure_figure']={'state':'DONE','path':str(image),'source_sha256':candidates[0]['sha256']}
+    except Exception as exc:
+        summary['structure_figure']={'state':'FAILED','error':str(exc)}
+        print(f'[{role}] 结构图生成失败: {exc}',flush=True)
+    atomic_write_json(str(summary_path),summary)
+    print(f'[{role}] 无源生长结束: {stop}；约束合格={summary["performance_pass"]}；候选={len(candidates)}',flush=True)
+    return summary

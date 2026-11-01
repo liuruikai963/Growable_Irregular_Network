@@ -1,0 +1,22 @@
+Setup : Setup1
+
+==================
+Number of Passes
+Completed : 5
+Maximum   : 12
+Minimum   : 2
+==================
+Criterion : Max Mag. Delta S
+Target    : 0.02
+Current   : 0.013914
+Target Consecutive Passes  : 1
+Current Consecutive Passes : 1
+Converged : Yes
+==================
+Pass Number|Solved Elements|Max Mag. Delta S|
+          1|          19093|             N/A|
+          2|          24825|         0.32802|
+          3|          32277|         0.12327|
+          4|          41964|        0.030286|
+          5|          54557|        0.013914|
+

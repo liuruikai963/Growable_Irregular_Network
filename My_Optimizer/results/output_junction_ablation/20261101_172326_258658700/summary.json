@@ -1,0 +1,271 @@
+{
+  "state": "DONE",
+  "cases": {
+    "no_branch_patch": {
+      "state": "DONE",
+      "geometry": {
+        "copper_islands": 1,
+        "ports_contact": true,
+        "port_error": null,
+        "all_three_ports_same_island": true,
+        "junctions": [
+          {
+            "node": "N_P1",
+            "branch": "TL_bias",
+            "distance_mm": 0.0,
+            "intersection_type": "LineString",
+            "contact_length_mm": 1.352374,
+            "contact_area_mm2": 0.0,
+            "branch_width_mm": 1.352374,
+            "touching": true
+          },
+          {
+            "node": "J1_P1",
+            "branch": "TL_sis_root_7",
+            "distance_mm": 0.0,
+            "intersection_type": "LineString",
+            "contact_length_mm": 0.3309860000000002,
+            "contact_area_mm2": 0.0,
+            "branch_width_mm": 0.661972,
+            "touching": true
+          },
+          {
+            "node": "J2_P1",
+            "branch": "TL_sis_root_10",
+            "distance_mm": 0.0,
+            "intersection_type": "LineString",
+            "contact_length_mm": 0.3215135,
+            "contact_area_mm2": 0.0,
+            "branch_width_mm": 0.643027,
+            "touching": true
+          }
+        ],
+        "note": "接头线段接触为补铜及圆角前检查；P1/P3参考面随偏置左对齐改变；与阶段三电气等效尚未验证",
+        "branch_patches": false,
+        "bias_offset_mm": 0.676187,
+        "rounded": true
+      },
+      "s3p": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\output_junction_ablation\\20261101_172326_258658700\\no_branch_patch\\Branch_Unpatched.s3p",
+      "s3p_sha256": "6202b11c177e1c9bb8158fea64f12ac292227289bba8d79016260f36405c36ce",
+      "em_qc": {
+        "freq_min_ghz": 2.6,
+        "freq_max_ghz": 16.0,
+        "points": 269,
+        "max_singular_value": 0.9962267845146963,
+        "reciprocity_error": 2.1101365794332403e-13,
+        "max_delta_s": 0.014698
+      },
+      "points": [
+        {
+          "freq_ghz": 2.6,
+          "pin_dbm": 30.0,
+          "pae": 61.691160632997786,
+          "pout": 42.30988122757502,
+          "pdc": 26.812632238159907,
+          "gain": 12.30988122757502,
+          "pin_accepted_w": 0.48009555387420566,
+          "hb_truncation_warning": true,
+          "hb_log_present": true
+        },
+        {
+          "freq_ghz": 2.95,
+          "pin_dbm": 30.0,
+          "pae": 56.79049423444345,
+          "pout": 41.54508970290536,
+          "pdc": 24.158674094622807,
+          "gain": 11.545089702905358,
+          "pin_accepted_w": 0.5529626822839677,
+          "hb_truncation_warning": true,
+          "hb_log_present": true
+        },
+        {
+          "freq_ghz": 3.3,
+          "pin_dbm": 30.0,
+          "pae": 65.78254772463248,
+          "pout": 41.66752713204563,
+          "pdc": 21.32647500154503,
+          "gain": 11.667527132045628,
+          "pin_accepted_w": 0.6518025114507693,
+          "hb_truncation_warning": true,
+          "hb_log_present": true
+        },
+        {
+          "freq_ghz": 3.65,
+          "pin_dbm": 30.0,
+          "pae": 68.49747917755434,
+          "pout": 41.515998854706424,
+          "pdc": 19.641240507619784,
+          "gain": 11.515998854706424,
+          "pin_accepted_w": 0.7237528654978544,
+          "hb_truncation_warning": true,
+          "hb_log_present": true
+        },
+        {
+          "freq_ghz": 4.0,
+          "pin_dbm": 30.0,
+          "pae": 62.50517996974993,
+          "pout": 39.54660642154609,
+          "pdc": 13.588920588588167,
+          "gain": 9.546606421546088,
+          "pin_accepted_w": 0.5148899782168537,
+          "hb_truncation_warning": true,
+          "hb_log_present": true
+        }
+      ],
+      "pae_mean": 63.29217285950103,
+      "pae_min": 56.79049423444345,
+      "pout_min": 39.54660642154609,
+      "note": "固定30 dBm；存在截断警告的结果须先做阶数收敛复核"
+    },
+    "branch_patch": {
+      "state": "DONE",
+      "geometry": {
+        "copper_islands": 1,
+        "ports_contact": true,
+        "port_error": null,
+        "all_three_ports_same_island": true,
+        "junctions": [
+          {
+            "node": "N_P1",
+            "branch": "TL_bias",
+            "distance_mm": 0.0,
+            "intersection_type": "LineString",
+            "contact_length_mm": 1.352374,
+            "contact_area_mm2": 0.0,
+            "branch_width_mm": 1.352374,
+            "touching": true
+          },
+          {
+            "node": "J1_P1",
+            "branch": "TL_sis_root_7",
+            "distance_mm": 0.0,
+            "intersection_type": "LineString",
+            "contact_length_mm": 0.3309860000000002,
+            "contact_area_mm2": 0.0,
+            "branch_width_mm": 0.661972,
+            "touching": true
+          },
+          {
+            "node": "J2_P1",
+            "branch": "TL_sis_root_10",
+            "distance_mm": 0.0,
+            "intersection_type": "LineString",
+            "contact_length_mm": 0.3215135,
+            "contact_area_mm2": 0.0,
+            "branch_width_mm": 0.643027,
+            "touching": true
+          }
+        ],
+        "note": "接头线段接触为补铜及圆角前检查；P1/P3参考面随偏置左对齐改变；与阶段三电气等效尚未验证",
+        "branch_patches": true,
+        "bias_offset_mm": 0.676187,
+        "rounded": true
+      },
+      "s3p": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\output_junction_ablation\\20261101_172326_258658700\\branch_patch\\Branch_Patched.s3p",
+      "s3p_sha256": "eec7902f05cd07a6bcdf9f594f05898a22ccec0fc4d105bcda416a05c18dd7fc",
+      "em_qc": {
+        "freq_min_ghz": 2.6,
+        "freq_max_ghz": 16.0,
+        "points": 269,
+        "max_singular_value": 0.9962925477999288,
+        "reciprocity_error": 2.588541144976395e-13,
+        "max_delta_s": 0.013914
+      },
+      "points": [
+        {
+          "freq_ghz": 2.6,
+          "pin_dbm": 30.0,
+          "pae": 62.182633377332806,
+          "pout": 42.4639489284747,
+          "pdc": 27.589779914797795,
+          "gain": 12.4639489284747,
+          "pin_accepted_w": 0.47973725296541,
+          "hb_truncation_warning": true,
+          "hb_log_present": true
+        },
+        {
+          "freq_ghz": 2.95,
+          "pin_dbm": 30.0,
+          "pae": 55.89165087766473,
+          "pout": 41.523472094914936,
+          "pdc": 24.41653577010259,
+          "gain": 11.523472094914936,
+          "pin_accepted_w": 0.5551198966792921,
+          "hb_truncation_warning": true,
+          "hb_log_present": true
+        },
+        {
+          "freq_ghz": 3.3,
+          "pin_dbm": 30.0,
+          "pae": 66.26159489386922,
+          "pout": 41.77614777361656,
+          "pdc": 21.729831769443436,
+          "gain": 11.776147773616557,
+          "pin_accepted_w": 0.6541797650244436,
+          "hb_truncation_warning": true,
+          "hb_log_present": true
+        },
+        {
+          "freq_ghz": 3.65,
+          "pin_dbm": 30.0,
+          "pae": 67.92568011767635,
+          "pout": 41.62752154643874,
+          "pdc": 20.341636953874993,
+          "gain": 11.627521546438743,
+          "pin_accepted_w": 0.7290918404806328,
+          "hb_truncation_warning": true,
+          "hb_log_present": true
+        },
+        {
+          "freq_ghz": 4.0,
+          "pin_dbm": 30.0,
+          "pae": 63.51059215283993,
+          "pout": 40.24695886929848,
+          "pdc": 15.832720491620531,
+          "gain": 10.246958869298481,
+          "pin_accepted_w": 0.5296679258411403,
+          "hb_truncation_warning": true,
+          "hb_log_present": true
+        }
+      ],
+      "pae_mean": 63.23138466357417,
+      "pae_min": 55.89165087766473,
+      "pout_min": 40.24695886929848,
+      "note": "固定30 dBm；存在截断警告的结果须先做阶数收敛复核"
+    }
+  },
+  "comparisons": {
+    "branch_patch_minus_no_branch_patch": [
+      {
+        "freq_ghz": 2.6,
+        "delta_pae_pp": 0.4914727443350202,
+        "delta_pout_db": 0.15406770089968091,
+        "delta_gain_db": 0.15406770089968091
+      },
+      {
+        "freq_ghz": 2.95,
+        "delta_pae_pp": -0.8988433567787197,
+        "delta_pout_db": -0.02161760799042156,
+        "delta_gain_db": -0.02161760799042156
+      },
+      {
+        "freq_ghz": 3.3,
+        "delta_pae_pp": 0.4790471692367362,
+        "delta_pout_db": 0.10862064157092988,
+        "delta_gain_db": 0.10862064157092988
+      },
+      {
+        "freq_ghz": 3.65,
+        "delta_pae_pp": -0.5717990598779892,
+        "delta_pout_db": 0.11152269173231844,
+        "delta_gain_db": 0.11152269173231844
+      },
+      {
+        "freq_ghz": 4.0,
+        "delta_pae_pp": 1.0054121830900016,
+        "delta_pout_db": 0.7003524477523939,
+        "delta_gain_db": 0.7003524477523939
+      }
+    ]
+  }
+}

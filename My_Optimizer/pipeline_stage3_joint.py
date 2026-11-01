@@ -197,6 +197,54 @@ def _eval_joint_circuit(
     return answer
 
 
+def _passive_candidates(folder, summary_name, default_path):
+    """仅接受摘要和网表哈希相符的本轮无源候选。"""
+    import hashlib
+    from version_manager import reusable_result
+    summary_path = Path(folder)/summary_name
+    if not summary_path.is_file():
+        return [str(default_path)]
+    data = json.loads(summary_path.read_text(encoding='utf8'))
+    if data.get('design') != 'passive_growth':
+        return [str(default_path)]
+    if not reusable_result(data):
+        raise ValueError(f'无源候选摘要已过期: {summary_path}')
+    candidates=[]
+    for item in data.get('candidates',[]):
+        path=Path(item['path'])
+        if path.resolve().parent != Path(folder).resolve() or not path.is_file():
+            raise ValueError(f'无效候选路径: {path}')
+        if hashlib.sha256(path.read_bytes()).hexdigest()!=item['sha256']:
+            raise ValueError(f'候选网表哈希不匹配: {path}')
+        candidates.append(str(path))
+    if not candidates:
+        raise ValueError('无可用无源候选')
+    return candidates
+
+
+def _choose_joint_start(input_candidates, output_candidates, work_dir):
+    """统一工况比较输入/输出候选组合；求解失败立即暂停。"""
+    os.makedirs(work_dir,exist_ok=True)
+    best=None
+    records=[]
+    for i, inn in enumerate(input_candidates):
+        for j, out in enumerate(output_candidates):
+            result=_eval_joint_circuit(Path(inn).read_text(encoding='utf8'),
+                Path(out).read_text(encoding='utf8'),work_dir,run_id=f'pair_{i}_{j}')
+            if not result['success']:
+                records.append(dict(input=inn,output=out,success=False,error=result.get('error')))
+                continue
+            records.append(dict(input=inn,output=out,success=True,objective=result['objective'],
+                pae_mean=result['pae_mean'],pae_min=result['pae_min'],pout_min=result['pout_min']))
+            if best is None or hb_better(result['hb_metrics'],best[2]['hb_metrics']):
+                best=(inn,out,result)
+    if best is None:
+        raise RuntimeError('所有双网候选组合均不可用，暂停阶段三')
+    atomic_write_json(os.path.join(work_dir,'pair_selection.json'),dict(candidates=records,
+                      selected_input=best[0],selected_output=best[1]))
+    return best[0],best[1]
+
+
 
 # ======================================================================
 # 2. 赛道 A: Chen 顶刊原生方案 (CMA-ES 优化引擎)
@@ -415,6 +463,12 @@ def run_joint_eval(
     output_net = _pick_net_path(output_net_path, os.path.join("01_output_network", "best_3port_circuit.net"))
     if not os.path.exists(output_net):
         output_net = _pick_net_path(output_net_path, os.path.join("output_network", "best_3port_circuit.net"))
+
+    if input_net_path is None and output_net_path is None:
+        inputs=_passive_candidates(Path(CURRENT_DIR)/'results/02_input_network','input_summary.json',input_net)
+        outputs=_passive_candidates(Path(CURRENT_DIR)/'results/01_output_network','output_summary.json',output_net)
+        if len(inputs)>1 or len(outputs)>1:
+            input_net,output_net=_choose_joint_start(inputs,outputs,os.path.join(CURRENT_DIR,'runs','joint_pairs'))
 
     if freqs_ghz is None:
         freqs_ghz = _get_target_freqs()
