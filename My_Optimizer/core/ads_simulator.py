@@ -43,6 +43,11 @@ def passive_budget_usage():
     return None if _passive_budget is None else tuple(_passive_budget)
 
 
+def extend_passive_budget(limit):
+    if _passive_budget is not None:
+        _passive_budget[0] = int(limit)
+
+
 @dataclass
 class SimulationResult:
     """仿真结果数据类"""

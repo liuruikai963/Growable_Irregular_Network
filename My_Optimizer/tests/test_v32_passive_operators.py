@@ -16,7 +16,7 @@ from network_contract import junctions
 from passive_growth_operators import append_offset_stub, attach_stepped_stub, split_trunk
 from physics_guided_operators import (op_seed_gate_bias_ladder, op_seed_output_bias_ladder,
                                       _get_ordered_gate_trunk_tls)
-from passive_growth import PassiveEvaluator, branch_fractions, choose_candidates, dc_connected, grow, topology_fingerprint
+from passive_growth import PassiveEvaluator, choose_candidates, dc_connected, grow, topology_fingerprint
 import config
 
 
@@ -57,20 +57,19 @@ class PassiveOperatorTests(unittest.TestCase):
             with self.subTest(role=role):
                 g=create_3port_input_skeleton(False) if role=='in' else create_3port_skeleton(False)
                 (op_seed_gate_bias_ladder if role=='in' else op_seed_output_bias_ladder)(g)
-                _,first,_=append_offset_stub(g,role,1,20+10j,6.6)
+                _,first,_=append_offset_stub(g,role,1,2.0)
                 end='net_src_rf' if role=='in' else 'N_main_rf'
                 self.assertIn(end,g.comp_to_nets[first])
-                _,second,_=append_offset_stub(g,role,2,20+10j,6.6)
+                _,second,_=append_offset_stub(g,role,2,2.0)
                 self.assertNotIn(end,g.comp_to_nets[first])
                 self.assertIn(end,g.comp_to_nets[second])
                 self.assertTrue(g.is_valid_bipartite()[0])
                 self.assertEqual(ADSNetlistTranslator().generate_sparam_netlist(g).count('MTEE_ADS:'),3)
 
-    def test_offset_uses_provided_harmonic_frequency(self):
+    def test_offset_uses_provided_length(self):
         g=create_3port_skeleton(False);op_seed_output_bias_ladder(g)
-        with patch('passive_growth_operators.lambda_g_mm',return_value=100) as wavelength:
-            append_offset_stub(g,'out',1,20+10j,7.4)
-        self.assertTrue(any(call.args[0]==7.4 for call in wavelength.call_args_list))
+        offset,_,_=append_offset_stub(g,'out',1,2.5)
+        self.assertEqual(g.components[offset].params['L'],2.5)
 
     def test_two_branches_survive_netlist_and_geometry_round_trip(self):
         from board_geometry import validate_geometry
@@ -128,13 +127,6 @@ class PassiveOperatorTests(unittest.TestCase):
                 max_distance=value, mean_distance=value, min_s21_db=-1,min_matched_transfer_db=-1)}
         self.assertEqual(len(choose_candidates([candidate(g,.1),candidate(other,.11)],2)),2)
         self.assertEqual(len(choose_candidates([candidate(g,.1),candidate(other,.5)],2)),1)
-
-    def test_harmonic_response_generates_additional_positions(self):
-        g=create_3port_skeleton(False)
-        g.components['TL_main'].params['L']=30
-        fractions=branch_fractions(g,['TL_main'],dict(freq_ghz=6.6,z_actual=[20,10]))['TL_main']
-        self.assertGreater(len(fractions),2)
-        self.assertTrue(all(0 < x < 1 for x in fractions))
 
     def test_close_candidates_consider_transfer_without_selecting_large_miss(self):
         g=create_3port_skeleton(False);other=g.clone()
@@ -196,7 +188,7 @@ class PassiveOperatorTests(unittest.TestCase):
              patch('passive_growth.prepare_geometry_seed'), \
              patch('config.PASSIVE_GROWTH_MAX_STEPS',1):
             beam, history, stop = grow('out',[{'freq_ghz': 3.0}],FakeEvaluator())
-        self.assertEqual(stop,'budget_exhausted')
+        self.assertEqual(stop,'round_limit')
         self.assertTrue(any(item['action']=='trunk' for item in history))
         self.assertTrue(any(item['action']=='branch' and item['success'] for item in history))
         self.assertTrue(any('sis_root' in cid for cid in beam[0]['graph'].components))
@@ -336,7 +328,7 @@ class PassiveOperatorTests(unittest.TestCase):
             else:
                 self.assertEqual(other.returncode,-15)
 
-    def test_force_all_rescans_targets_before_parallel_stages(self):
+    def test_force_all_rechecks_targets_before_parallel_stages(self):
         import pipeline_launch as launch
         events=[]
         def load(**kwargs): events.append(('load',kwargs.get('force_rescan')))
@@ -346,11 +338,11 @@ class PassiveOperatorTests(unittest.TestCase):
              patch('gate_target_guard.extract_gate_z_trajectory',side_effect=source), \
              patch.object(launch,'_run_parallel_passive',side_effect=lambda *a:events.append(('parallel',True))), \
              patch.object(launch,'_run_script'),patch.object(launch,'_write_status'), \
-             patch.object(launch,'_render_all_pipeline_structures'), \
+             patch.object(launch,'_render_all_pipeline_structures'),patch.object(launch,'_archive_existing_results'), \
              patch.object(config,'ALGORITHM_VERSION',config.ALGORITHM_VERSION), \
              patch.dict(launch.os.environ,{},clear=False):
             launch.main()
-        self.assertEqual(events[:3],[('load',True),('source',True),('parallel',True)])
+        self.assertEqual(events[:3],[('load',False),('source',False),('parallel',True)])
 
     def test_stage_saves_passive_candidates_without_hb(self):
         import json

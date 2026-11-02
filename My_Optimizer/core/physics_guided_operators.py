@@ -181,7 +181,7 @@ def op_grow_forward_q_contour(
     freq_ghz: Optional[float] = None,
     r_drain: Optional[float] = None,
     r_load: float = 50.0,
-    *, run_prefix: Optional[str] = None
+    *, run_prefix: Optional[str] = None, local_max_evals: Optional[int] = None
 ) -> Tuple[bool, str]:
     """
     版本二十终极主干生长: Load-Pull 实测大信号复阻抗驱动 + 自适应等 Q 顺延生长算子 (含全链动态重标定)。
@@ -271,6 +271,22 @@ def op_grow_forward_q_contour(
     # 2. 后级顺延主干: 基于简化实频法 (SRFT) 多频点实测 Load-Pull 复阻抗闭环综合
     post_tls = [c for c in post_tls if not graph.components[c].params.get('junction_neck')]
     if post_tls:
+        if local_max_evals is not None:
+            from srft_synthesizer import refine_complete_network
+            new_tl.params['W'] = float(graph.components[last_tl_id].params['W'])
+            new_tl.params['L'] = 0.1 * lambda_g_mm(f_c, new_tl.params['W'])
+            if not any('sis_root' in c.lower() or 'stub' in c.lower() or 'trap' in c.lower()
+                       for c in graph.components):
+                from srft_synthesizer import synthesize_srft_output_cascade
+                targets={p['freq_ghz']:complex(p['r_opt'],p['x_opt']) for p in ensure_target()}
+                pre=graph.components[pre_tls[-1]]
+                widths,lengths,_,_=synthesize_srft_output_cascade(targets,pre.params['W'],pre.params['L'],
+                    n_sections=len(post_tls),z_load=r_load,c_block_pf=config.C_BLOCK_PF)
+                new_tl.params.update(W=widths[-1],L=lengths[-1])
+            prepare_junction_geometry(graph)
+            error = refine_complete_network(graph, 'out', ensure_target(),
+                component_ids=[last_tl_id,new_tl_id], max_evals=local_max_evals, run_prefix=run_prefix)
+            return math.isfinite(error), f'输出主干完整网络局部校正 Gamma={error:.3f}'
         # 旧级联模型只表示一个固定端面的支路；任意位置支路必须由完整图求解。
         if any('sis_root' in c.lower() or 'stub' in c.lower() or 'trap' in c.lower()
                for c in graph.components):
@@ -279,8 +295,9 @@ def op_grow_forward_q_contour(
             new_tl.params['W'] = float(prior.params['W'])
             new_tl.params['L'] = 0.1 * lambda_g_mm(f_c, new_tl.params['W'])
             prepare_junction_geometry(graph)
-            error = refine_complete_network(graph, 'out', ensure_target(), component_ids=post_tls,
-                                            run_prefix=run_prefix)
+            ids = [last_tl_id, new_tl_id] if local_max_evals else post_tls
+            error = refine_complete_network(graph, 'out', ensure_target(), component_ids=ids,
+                                            run_prefix=run_prefix, max_evals=local_max_evals)
             if not math.isfinite(error):
                 return False, '多支路完整网络校正失败'
             return True, f'输出主干顺延：完整网络校正 Gamma={error:.3f} Gen{generation}'
@@ -341,8 +358,9 @@ def op_grow_forward_q_contour(
 
         prepare_junction_geometry(graph)
         from srft_synthesizer import refine_complete_network
-        best_g=refine_complete_network(graph,'out',ensure_target(),component_ids=post_tls,
-                                       run_prefix=run_prefix)
+        ids = [last_tl_id, new_tl_id] if local_max_evals else post_tls
+        best_g=refine_complete_network(graph,'out',ensure_target(),component_ids=ids,
+                                       run_prefix=run_prefix,max_evals=local_max_evals)
         return True, f"输出SRFT阶梯顺延[节{next_step}/{target_n_sections} 最优Gamma={best_g:.3f}: {'->'.join(rescaled_info)} Gen{generation}]"
 
     prepare_junction_geometry(graph)
@@ -627,7 +645,7 @@ def _get_ordered_gate_trunk_tls(graph: CircuitGraph) -> List[str]:
     return ordered
 
 
-def op_grow_gate_matching_cascade_step(graph,generation=1,target_n_sections=5,r_tee=None,r_source=50.0,*,correction_report=None,run_prefix=None):
+def op_grow_gate_matching_cascade_step(graph,generation=1,target_n_sections=5,r_tee=None,r_source=50.0,*,correction_report=None,run_prefix=None,local_max_evals=None):
     from gate_target_guard import extract_gate_z_trajectory
     from srft_synthesizer import synthesize_srft_gate_cascade,refine_complete_network
     from microstrip import w_from_z0,lambda_g_mm
@@ -647,19 +665,32 @@ def op_grow_gate_matching_cascade_step(graph,generation=1,target_n_sections=5,r_
         graph.disconnect(c,end);graph.connect(c,mid)
     graph.disconnect(last,end);graph.connect(last,mid);graph.connect(cid,mid);graph.connect(cid,end)
     ordered=[c for c in _get_ordered_gate_trunk_tls(graph) if not graph.components[c].params.get('junction_neck')]
+    if local_max_evals is not None:
+        if not any('sis_root' in c.lower() or 'stub' in c.lower() or 'trap' in c.lower()
+                   for c in graph.components):
+            first=graph.components[ordered[0]]
+            points={p['freq_ghz']:complex(p['r_opt'],p['x_opt']) for p in target['trajectory']}
+            widths,lengths,_,_=synthesize_srft_gate_cascade(points,first.params['W'],first.params['L'],len(ordered)-1)
+            graph.components[cid].params.update(W=widths[-1],L=lengths[-1])
+        prepare_junction_geometry(graph)
+        residual=refine_complete_network(graph,'in',target['trajectory'],component_ids=[last,cid],
+            max_evals=local_max_evals,report=correction_report,run_prefix=run_prefix)
+        return math.isfinite(residual),f'输入主干完整网络局部校正 Gamma={residual:.4f}'
     if any('sis_root' in c.lower() or 'stub' in c.lower() or 'trap' in c.lower()
            for c in graph.components):
         prepare_junction_geometry(graph)
-        residual=refine_complete_network(graph,'in',target['trajectory'],component_ids=ordered,
-            complete_sweep=True,report=correction_report,run_prefix=run_prefix)
+        ids = [last,cid] if local_max_evals else ordered
+        residual=refine_complete_network(graph,'in',target['trajectory'],component_ids=ids,
+            complete_sweep=True,report=correction_report,run_prefix=run_prefix,max_evals=local_max_evals)
         return (math.isfinite(residual),f'输入主干{len(ordered)}节，完整网络区域距离={residual:.4f}')
     first=graph.components[ordered[0]]
     points={p['freq_ghz']:complex(p['r_opt'],p['x_opt']) for p in target['trajectory']}
     w,l,_,_=synthesize_srft_gate_cascade(points,first.params['W'],first.params['L'],len(ordered)-1)
     for c,wi,li in zip(ordered[1:],w,l): graph.components[c].params.update(W=wi,L=li)
     prepare_junction_geometry(graph)
-    residual=refine_complete_network(graph,'in',target['trajectory'],component_ids=ordered,
-        complete_sweep=True,report=correction_report,run_prefix=run_prefix)
+    ids = [last,cid] if local_max_evals else ordered
+    residual=refine_complete_network(graph,'in',target['trajectory'],component_ids=ids,
+        complete_sweep=True,report=correction_report,run_prefix=run_prefix,max_evals=local_max_evals)
     return True,f'输入主干{len(ordered)}节，完整网络区域距离={residual:.4f}'
 
 

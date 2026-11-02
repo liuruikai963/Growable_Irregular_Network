@@ -10,7 +10,7 @@ from pathlib import Path
 import config
 from ads_hb_simulator import ADSHBSimulator
 from license_manager import ensure_license
-from target_guard import region_from_samples,scan_evidence,ensure_target
+from target_guard import region_from_samples,scan_evidence,ensure_target,verified_fine_samples
 from common.target_signature import build_metadata, validate_payload
 from ideal_tuner import source_drive_netlist, source_boundary, MODEL, REFERENCE_PLANE
 
@@ -55,6 +55,8 @@ def check_gate_target_validity(traj_path, out_net_path=None):
             'r_stab':config.IN_R_STAB_OHM,'c_stab_pf':config.IN_C_STAB_PF,
             'source_boundary':source_boundary(), 'tuner':MODEL}
         reasons += [f'源目标 {k} 不一致' for k,v in expected.items() if meta.get(k)!=v]
+        if [float(p.get('freq_ghz',-1)) for p in data.get('trajectory',[])] != list(config.target_freqs()):
+            reasons.append('源目标样本频点缺失、重复或顺序不一致')
         if any(not p.get('region') for p in data.get('trajectory',[])): reasons.append('缺少源区域')
         for point in data.get('trajectory',[]):
             if point.get('scan_evidence')!=scan_evidence(point['samples_file']): reasons.append('源扫描样本或范围归档不一致')
@@ -93,6 +95,20 @@ def source_netlist(sim,load_z,freq,z,run):
 def extract_gate_z_trajectory(out_net_path=None,force_rescan=False,verbose=True):
     ok,reasons=check_gate_target_validity(TARGET)
     if ok and not force_rescan: return json.loads(TARGET.read_text(encoding='utf8'))
+    previous=None
+    try:
+        old=json.loads(TARGET.read_text(encoding='utf8'))
+        valid,_=validate_payload(old,config.PIN_DBM,config.VDS_VOLTAGE,config.VGS_VOLTAGE,
+                                 config.DEVICE_MODEL,None,config.TARGET_GRID_STEP_MAX_OHM)
+        meta=old['metadata']
+        expected={'target_type':'source_terminal_region','reference_plane':REFERENCE_PLANE,
+            'model_sha256':hashlib.sha256(Path(config.CGH40_LIB_PATH).read_bytes()).hexdigest(),
+            'substrate':[config.SUB_ER,config.SUB_H_MM,config.COPPER_T_MM,config.SUB_TAND],
+            'hb_order':config.HB_ORDER,'r_stab':config.IN_R_STAB_OHM,
+            'c_stab_pf':config.IN_C_STAB_PF,'tuner':MODEL}
+        if valid and all(meta.get(k)==v for k,v in expected.items()): previous=old
+    except (OSError,ValueError,TypeError,KeyError):
+        pass
     started=time.perf_counter()
     solver_calls=0
     ensure_license()
@@ -102,24 +118,59 @@ def extract_gate_z_trajectory(out_net_path=None,force_rescan=False,verbose=True)
     sim=ADSHBSimulator(ads_root=config.ADS_ROOT,cgh40_lib_path=config.CGH40_LIB_PATH,
         work_dir=str(work),vds=config.VDS_VOLTAGE,vgs=config.VGS_VOLTAGE,clean_temp=False)
     load_sim=ADSLoadPullSimulator(work_dir=str(work))
-    cache_conditions=dict(load_boundary=boundary,source_boundary=source_boundary(),
-        model_sha256=hashlib.sha256(Path(config.CGH40_LIB_PATH).read_bytes()).hexdigest(),
-        freq_list=list(config.target_freqs()),hb_order=config.HB_ORDER,
-        grid=config.PULL_FINE_STEP_OHM,config_band=list(config.TARGET_BAND))
-    cache_signature=hashlib.sha256(json.dumps(cache_conditions,sort_keys=True).encode()).hexdigest()
     trajectory=[];points={}
     for freq, load_r, load_x in boundary['fundamental_ohm']:
         load_z=complex(load_r,load_x)
+        source=source_boundary()
+        source=dict(source,seed_conditions={k:v for k,v in source['seed_conditions'].items() if k!='freq_list'},
+                    source_fundamental_ohm=[p for p in source['source_fundamental_ohm'] if abs(p[0]-freq)<1e-7])
+        if previous is not None and not force_rescan:
+            try:
+                meta=previous['metadata']; old_source=meta['source_boundary']
+                old_source=dict(old_source,seed_conditions={k:v for k,v in old_source['seed_conditions'].items() if k!='freq_list'},
+                    source_fundamental_ohm=[p for p in old_source['source_fundamental_ohm'] if abs(p[0]-freq)<1e-7])
+                loads=[p for p in meta['load_boundary']['fundamental_ohm'] if abs(p[0]-freq)<1e-7]
+                matches=[p for p in previous['trajectory'] if abs(float(p['freq_ghz'])-freq)<1e-7]
+                if (old_source==source and loads==[[freq,load_r,load_x]] and len(matches)==1 and
+                    meta['load_boundary']['load_harmonics_ohm']==boundary['load_harmonics_ohm']):
+                    point=matches[0]; evidence=scan_evidence(point['samples_file'])
+                    if evidence==point['scan_evidence']:
+                        samples=verified_fine_samples(point['samples_file'],evidence)
+                        region=region_from_samples(samples); preferred=max(region,key=lambda s:s['pae'])
+                        point=dict(point,region=region,r_opt=preferred['r'],x_opt=preferred['x'],cache_source=str(TARGET))
+                        trajectory.append(point)
+                        points[str(freq)]={'z_source':{'re':preferred['r'],'im':preferred['x']},'region':region}
+                        print(f'[source-pull] {freq:.6f} GHz 复用已验证历史目标',flush=True)
+                        continue
+            except (OSError,ValueError,KeyError,TypeError,RuntimeError):
+                pass
+        cache_conditions=dict(freq_ghz=freq,load_ohm=[load_r,load_x],source_boundary=source,
+            model_sha256=hashlib.sha256(Path(config.CGH40_LIB_PATH).read_bytes()).hexdigest(),
+            vds=config.VDS_VOLTAGE,vgs=config.VGS_VOLTAGE,pin_dbm=config.PIN_DBM,
+            hb_order=config.HB_ORDER,grid=config.PULL_FINE_STEP_OHM,
+            coarse=config.SOURCE_PULL_COARSE_STEP_OHM,radius=config.SOURCE_PULL_RADIUS_OHM,
+            expansions=config.SOURCE_PULL_MAX_EXPANSIONS,version='source_pull_v33_point_1')
+        cache_signature=hashlib.sha256(json.dumps(cache_conditions,sort_keys=True).encode()).hexdigest()
         sample_dir=ROOT/'load_pull/runs'/('source_ideal_'+cache_signature[:16]);sample_dir.mkdir(parents=True,exist_ok=True)
         sample_path=sample_dir/f'{freq:.6f}_samples.json'
+        cache_meta=sample_path.with_suffix('.meta.json')
         samples=[]
         if sample_path.is_file() and not force_rescan:
             try:
+                metadata=json.loads(cache_meta.read_text(encoding='utf8'))
+                raw=sample_path.read_bytes()
+                if metadata != {'conditions':cache_conditions,'sha256':hashlib.sha256(raw).hexdigest()}:
+                    raise ValueError('源牵引缓存签名或哈希不一致')
                 loaded = json.loads(sample_path.read_text(encoding='utf8'))
                 if isinstance(loaded, list):
                     samples = [s for s in loaded if s.get('success')]
-            except Exception:
-                pass
+            except (OSError,ValueError,TypeError):
+                print(f'[source-pull] {freq:.6f} GHz 缓存无有效签名，重新扫描',flush=True)
+        def save_samples():
+            raw=json.dumps(samples,indent=2,ensure_ascii=False).encode('utf8')
+            sample_path.write_bytes(raw)
+            cache_meta.write_text(json.dumps({'conditions':cache_conditions,'sha256':hashlib.sha256(raw).hexdigest()},
+                                  ensure_ascii=False,indent=2),encoding='utf8')
         def evaluate(z,phase):
             nonlocal solver_calls
             for s in samples:
@@ -140,7 +191,7 @@ def extract_gate_z_trajectory(out_net_path=None,force_rescan=False,verbose=True)
             except Exception as exc:
                 samples.append({'phase':phase,'r':z.real,'x':z.imag,'success':False,'error':str(exc),
                     'run_id':run,'pin_available_dbm':config.PIN_DBM})
-                sample_path.write_text(json.dumps(samples,indent=2,ensure_ascii=False),encoding='utf8')
+                save_samples()
                 raise
             sample={'phase':phase,'r':z.real,'x':z.imag,'success':result.success,'error':result.error_msg,
                 'pae':result.pae_at_33,'pout':result.pout_at_33,'gain':result.gain_at_33,
@@ -149,7 +200,7 @@ def extract_gate_z_trajectory(out_net_path=None,force_rescan=False,verbose=True)
                 sample['pin_delivered_w']=10**((result.pout_at_33-30)/10)-result.pae_at_33/100*result.pdc_at_33
             samples.append(sample)
             if not result.success:
-                sample_path.write_text(json.dumps(samples,indent=2,ensure_ascii=False),encoding='utf8')
+                save_samples()
                 raise RuntimeError(f'{freq} GHz source-pull ADS失败，已保存 {sample_path}: {result.error_msg}')
             return run,result
         run,probe=evaluate(50+0j,'probe')
@@ -178,7 +229,7 @@ def extract_gate_z_trajectory(out_net_path=None,force_rescan=False,verbose=True)
             for j in range(-4,5):
                 z=complex(best['r']+i*fine,best['x']+j*fine)
                 if z.real>0: evaluate(z,'fine')
-        sample_path.write_text(json.dumps(samples,indent=2,ensure_ascii=False),encoding='utf8')
+        save_samples()
         region=region_from_samples(samples); preferred=max(region,key=lambda s:s['pae'])
         trajectory.append({'freq_ghz':freq,'r_opt':preferred['r'],'x_opt':preferred['x'],
             'region':region,'samples_file':str(sample_path),'scan_evidence':scan_evidence(sample_path),

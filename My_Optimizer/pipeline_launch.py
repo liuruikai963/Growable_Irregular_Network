@@ -47,6 +47,25 @@ def _write_status(state,stage=None,message=""):
             updated_at=datetime.now().isoformat(),version=config.ALGORITHM_VERSION),handle,ensure_ascii=False,indent=2)
 
 
+def _archive_existing_results():
+    """保存将被流水线覆盖的正式阶段产物和目标文件。"""
+    from pathlib import Path
+    root=Path(CURRENT_DIR)
+    sources=[root/'results'/name for name in ('01_output_network','02_input_network',
+        '03_joint_evaluation','04_em_filleted_validation')]
+    sources += [root/'core'/name for name in ('broadband_zopt_trajectory.json','broadband_gate_z_trajectory.json')]
+    sources=[p for p in sources if p.exists()]
+    if not sources: return None
+    dest=root/'work'/config.ALGORITHM_VERSION/f"pre_run_{datetime.now():%Y%m%d_%H%M%S_%f}"
+    for source in sources:
+        target=dest/source.relative_to(root)
+        target.parent.mkdir(parents=True,exist_ok=True)
+        if source.is_dir(): shutil.copytree(source,target)
+        else: shutil.copy2(source,target)
+    print(f'[归档] 旧阶段结果与目标已保存至 {dest}',flush=True)
+    return dest
+
+
 # ---------------------------------------------------------------------------
 # 各阶段产物与 "已完成" 判定 (仅当产物真实存在且标记 DONE 判定为可复用)
 # ---------------------------------------------------------------------------
@@ -60,7 +79,7 @@ def _stage1_done() -> bool:
         with open(summary, "r", encoding="utf-8") as f:
             d = json.load(f)
         from version_manager import reusable_result
-        if not reusable_result(d):
+        if not reusable_result(d) or d.get('performance_pass') is not True:
             return False
         # 严格检查频段一致性
         pts = d.get("point_details", [])
@@ -83,7 +102,7 @@ def _stage2_done() -> bool:
         with open(summary, "r", encoding="utf-8") as f:
             d = json.load(f)
         from version_manager import reusable_result
-        if not reusable_result(d): return False
+        if not reusable_result(d) or d.get('performance_pass') is not True: return False
         band = d.get("metadata", {}).get("target_band_ghz", [])
         if band and (abs(band[0] - config.TARGET_BAND[0]) > 0.01 or abs(band[1] - config.TARGET_BAND[1]) > 0.01):
             return False
@@ -207,6 +226,7 @@ def _failure_state(previous, error=None, log_path=None):
 
 
 def _run_script(stage: dict, extra_args: list):
+    stage_started=time.perf_counter()
     script = os.path.join(CURRENT_DIR, stage["script"])
     cmd = [sys.executable, "-u", script] + extra_args
     print(f"\n{datetime.now().strftime('%H:%M:%S')} >>> [阶段{stage['n']}] {stage['name']}")
@@ -261,7 +281,7 @@ def _run_script(stage: dict, extra_args: list):
     if not stage['done']():
         _write_status('PAUSED',stage['n'],'子进程结束但结果契约不完整；'+str(summary_path))
         raise RuntimeError('子进程退出成功不能替代几何、求解与溯源验收')
-    print(f"{datetime.now().strftime('%H:%M:%S')} <<< 阶段{stage['n']} 完成", flush=True)
+    print(f"{datetime.now().strftime('%H:%M:%S')} <<< 阶段{stage['n']} 完成，耗时 {time.perf_counter()-stage_started:.1f} 秒", flush=True)
 
 
 def _run_parallel_passive(stages, extra_args):
@@ -272,7 +292,16 @@ def _run_parallel_passive(stages, extra_args):
     env = dict(os.environ, PYTHONUNBUFFERED='1', PYTHONIOENCODING='utf-8:backslashreplace')
     log_dir = Path(CURRENT_DIR)/'work'/config.ALGORITHM_VERSION
     log_dir.mkdir(parents=True,exist_ok=True)
+    started=time.perf_counter()
     running=[]
+    offsets={}
+    def show_progress():
+        for stage, _, _, path, _ in running:
+            with path.open('r', encoding='utf8', errors='replace') as stream:
+                stream.seek(offsets.get(path, 0))
+                for line in stream.read().splitlines(keepends=True):
+                    print(f"[阶段{stage['n']}] {line}", end='', flush=True)
+                offsets[path] = stream.tell()
     def stop_child(proc):
         if proc.poll() is None:
             if os.name == 'nt':
@@ -295,6 +324,7 @@ def _run_parallel_passive(stages, extra_args):
             proc=subprocess.Popen(cmd,cwd=CURRENT_DIR,env=env,stdout=handle,stderr=subprocess.STDOUT)
             running.append((stage,proc,handle,path,summary))
         while any(proc.poll() is None for _,proc,_,_,_ in running):
+            show_progress()
             failed=next(((stage,proc,path) for stage,proc,_,path,_ in running
                          if proc.poll() not in (None,0)),None)
             if failed:
@@ -303,10 +333,12 @@ def _run_parallel_passive(stages, extra_args):
                 for _,proc,_,_,_ in running: proc.wait()
                 raise RuntimeError(f"阶段{failed[0]['n']}失败，已停止另一侧；日志: {failed[2]}")
             time.sleep(.25)
+        show_progress()
         for stage,proc,_,path,summary in running:
             if proc.returncode != 0 or not stage['done']():
                 raise RuntimeError(f"阶段{stage['n']}退出或产物验收失败，日志: {path}")
             print(f"[并行阶段{stage['n']}] 已完成",flush=True)
+        print(f'[并行阶段1/2] 总墙钟耗时 {time.perf_counter()-started:.1f} 秒',flush=True)
     except Exception as exc:
         for stage,proc,_,path,summary in running:
             stop_child(proc)
@@ -380,6 +412,8 @@ def main():
 {'='*78}"""
     print(banner, flush=True)
 
+    _archive_existing_results()
+
     sys.path.insert(0, os.path.join(CURRENT_DIR,"core"))
     from license_manager import ensure_license, ADSLicenseError
     try:
@@ -400,9 +434,9 @@ def main():
             if core_dir not in sys.path:
                 sys.path.insert(0, core_dir)
             from target_guard import ensure_target
-            ensure_target(force_rescan=args.force_all)
+            ensure_target(force_rescan=False)
             from gate_target_guard import extract_gate_z_trajectory
-            extract_gate_z_trajectory(force_rescan=args.force_all)
+            extract_gate_z_trajectory(force_rescan=False)
         except Exception as e:
             log_path = os.path.join(CURRENT_DIR, "work", config.ALGORITHM_VERSION, "target_guard_failure.log")
             with open(log_path, "w", encoding="utf8") as log:

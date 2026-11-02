@@ -1,0 +1,78 @@
+{
+  "timestamp": "20261102_175352",
+  "input_net": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\02_input_network\\best_input_circuit.net",
+  "input_net_sha256": "ee141badbebf6eddf1d6f82ebc2bfab73e3e9707ab74de0beddb57e2acc44948",
+  "output_net": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\01_output_network\\best_3port_circuit.net",
+  "output_net_sha256": "3ff152e932694d9e4c4452b818e01709a4728c2ecfb68720f9809b44ac84606e",
+  "operating_conditions": {
+    "pin_dbm": 30.0,
+    "vds": 28.0,
+    "vgs": -2.7,
+    "hb_order": 5,
+    "freqs_ghz": [
+      2.6,
+      2.95,
+      3.3,
+      3.65,
+      4.0
+    ]
+  },
+  "metrics": {
+    "pae_mean": 62.38064356425357,
+    "pae_min": 58.51540425360137,
+    "pout_min": 39.979157770232426,
+    "pout_mean": 41.39985007062494
+  },
+  "points": [
+    {
+      "freq_ghz": 2.6,
+      "pin_dbm": 30.0,
+      "pae": 62.954789232907004,
+      "pout": 41.88633603359306,
+      "pdc": 23.81095500933015,
+      "gain": 11.88633603359306,
+      "de": 64.84205779252447,
+      "pin_accepted_w": 0.4493766676357529
+    },
+    {
+      "freq_ghz": 2.95,
+      "pin_dbm": 30.0,
+      "pae": 63.01456535695106,
+      "pout": 41.85721677744301,
+      "pdc": 23.405344962603184,
+      "gain": 11.857216777443007,
+      "de": 65.52493990749929,
+      "pin_accepted_w": 0.5875618234092099
+    },
+    {
+      "freq_ghz": 3.3,
+      "pin_dbm": 30.0,
+      "pae": 60.4553082452668,
+      "pout": 41.667548989790184,
+      "pdc": 23.051121831352912,
+      "gain": 11.667548989790184,
+      "de": 63.688765791493246,
+      "pin_accepted_w": 0.7453482383457389
+    },
+    {
+      "freq_ghz": 3.65,
+      "pin_dbm": 30.0,
+      "pae": 65.31760391154222,
+      "pout": 41.608990782066044,
+      "pdc": 21.07520366179903,
+      "gain": 11.608990782066044,
+      "de": 68.72698593218891,
+      "pin_accepted_w": 0.7185342044600328
+    },
+    {
+      "freq_ghz": 4.0,
+      "pin_dbm": 30.0,
+      "pae": 58.51540425360137,
+      "pout": 39.979157770232426,
+      "pdc": 16.29072586094522,
+      "gain": 9.979157770232426,
+      "de": 61.09073377225031,
+      "pin_accepted_w": 0.41953987189910075
+    }
+  ]
+}

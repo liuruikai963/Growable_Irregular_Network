@@ -13,6 +13,7 @@ import os
 import sys
 import time
 import json
+import hashlib
 from datetime import datetime
 from typing import Dict, List, Optional, Tuple
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -27,7 +28,7 @@ for p in (MY_OPT_DIR, CORE_DIR, PROJECT_ROOT):
 
 import config
 from license_manager import ensure_license,ADSLicenseError
-from common.target_signature import build_metadata
+from common.target_signature import build_metadata, validate_payload
 from ads_loadpull_simulator import ADSLoadPullSimulator, LoadPullPointResult
 
 if sys.stdout:
@@ -106,13 +107,76 @@ def run_generic_loadpull(
 
     from target_guard import region_from_samples, source_boundary
     boundary = source_boundary()  # complete characterization before starting concurrent pull calls
+    def point_boundary(value, freq):
+        result=dict(value,seed_conditions={k:v for k,v in value['seed_conditions'].items() if k!='freq_list'},
+                    source_fundamental_ohm=[p for p in value['source_fundamental_ohm'] if abs(p[0]-freq)<1e-7])
+        if len(result['source_fundamental_ohm'])!=1:
+            raise ValueError('指定频点缺少唯一源终端')
+        return result
+    previous=None
+    previous_path=output_dest or os.path.join(MY_OPT_DIR,'core',config.Z_TRAJECTORY_FILE)
+    try:
+        with open(previous_path,encoding='utf8') as handle: old=json.load(handle)
+        valid,_=validate_payload(old,config.PIN_DBM,config.VDS_VOLTAGE,config.VGS_VOLTAGE,
+                                 config.DEVICE_MODEL,None,config.TARGET_GRID_STEP_MAX_OHM)
+        meta=old['metadata']
+        if valid and meta.get('target_type')=='load_terminal_region' and meta.get('reference_plane')=='package_drain' and meta.get('hb_order')==config.HB_ORDER:
+            previous=old
+    except (OSError,ValueError,TypeError,KeyError):
+        pass
     final_trajectory: List[Dict] = []
     total_start = time.time()
     solver_calls = 0
+    grid_step_actual = refine_step
+    os.makedirs(os.path.join(LOAD_PULL_DIR,'runs'), exist_ok=True)
 
     for f_idx, f_ghz in enumerate(freq_points):
         f_start = time.time()
-        sample_path = os.path.join(LOAD_PULL_DIR,"runs",f"v28_{f_ghz:.6f}_samples.json")
+        per_freq_boundary = point_boundary(boundary,f_ghz)
+        conditions = dict(freq_ghz=f_ghz, source_boundary=per_freq_boundary,
+            device_model=config.DEVICE_MODEL, vds=config.VDS_VOLTAGE, vgs=config.VGS_VOLTAGE,
+            pin_dbm=pin, hb_order=config.HB_ORDER, fine_step=refine_step,
+            coarse_r=r_coarse, coarse_x=x_coarse, fine_radius=3.0, version='load_pull_v33_point_1')
+        cache_signature=hashlib.sha256(json.dumps(conditions,sort_keys=True).encode()).hexdigest()
+        sample_path=os.path.join(LOAD_PULL_DIR,'runs',f'load_{cache_signature}_samples.json')
+        cache_path=os.path.join(LOAD_PULL_DIR,'runs',f'load_{cache_signature}_target.json')
+        if previous is not None:
+            try:
+                from target_guard import scan_evidence,verified_fine_samples
+                old_meta=previous['metadata']
+                matches=[p for p in previous['trajectory'] if abs(float(p['freq_ghz'])-f_ghz)<1e-7]
+                if len(matches)==1 and point_boundary(old_meta['source_boundary'],f_ghz)==per_freq_boundary:
+                    old_point=matches[0]; evidence=scan_evidence(old_point['samples_file'])
+                    if evidence==old_point['scan_evidence']:
+                        old_samples=verified_fine_samples(old_point['samples_file'],evidence)
+                        region=region_from_samples(old_samples); preferred=max(region,key=lambda p:p['pae'])
+                        final_trajectory.append(dict(region=region,samples_file=old_point['samples_file'],
+                            scan_evidence=evidence,freq_ghz=f_ghz,r_opt=round(preferred['r'],2),
+                            x_opt=round(preferred['x'],2),pae_percent=round(preferred['pae'],2),
+                            pout_dbm=round(preferred['pout'],2),pdc_watts=round(preferred['pdc'],2),
+                            cache_source=previous_path))
+                        print(f'[load-pull] {f_ghz:.6f} GHz 复用已验证历史目标',flush=True)
+                        continue
+            except (OSError,ValueError,KeyError,TypeError,RuntimeError):
+                pass
+        if os.path.isfile(cache_path):
+            try:
+                from target_guard import scan_evidence,verified_fine_samples
+                with open(cache_path,encoding='utf8') as handle: cached=json.load(handle)
+                if cached['conditions'] != conditions or cached['scan_evidence'] != scan_evidence(sample_path):
+                    raise ValueError('牵引缓存签名或原始样本不一致')
+                cached_samples=verified_fine_samples(sample_path,cached['scan_evidence'])
+                region=region_from_samples(cached_samples)
+                preferred=max(region,key=lambda point:point['pae'])
+                final_trajectory.append(dict(region=region,samples_file=sample_path,
+                    scan_evidence=cached['scan_evidence'],freq_ghz=f_ghz,
+                    r_opt=round(preferred['r'],2),x_opt=round(preferred['x'],2),
+                    pae_percent=round(preferred['pae'],2),pout_dbm=round(preferred['pout'],2),
+                    pdc_watts=round(preferred['pdc'],2), cache_source=cache_path))
+                print(f'[load-pull] {f_ghz:.6f} GHz 复用已验证扫描 {cache_path}',flush=True)
+                continue
+            except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
+                print(f'[load-pull] {f_ghz:.6f} GHz 缓存不可用，重新扫描: {exc}',flush=True)
         def stop_failed(results, phase, message, error=None):
             records = [dict(phase=phase,r=r.r_load,x=r.x_load,success=r.success,error=r.error_msg,
                 pae=r.pae_at_anchor_pout,pout=r.pout_at_anchor_pout,
@@ -192,6 +256,9 @@ def run_generic_loadpull(
         with open(sample_path,"w",encoding="utf8") as handle:
             json.dump(samples,handle,ensure_ascii=False,indent=2)
         region = region_from_samples(samples)
+        from target_guard import scan_evidence
+        with open(cache_path,'w',encoding='utf8') as handle:
+            json.dump(dict(conditions=conditions,scan_evidence=scan_evidence(sample_path)),handle,ensure_ascii=False,indent=2)
         preferred = max(region,key=lambda point:point['pae'])
         final_trajectory.append({
             "region": region, "samples_file": sample_path,

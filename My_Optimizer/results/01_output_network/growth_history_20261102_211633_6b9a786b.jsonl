@@ -1,0 +1,1 @@
+{"generation": 1, "parent": "2d3591ebda0c06e82eb3a66a7b809d1248508c69b139fb73682dd55f976111ab", "action": "trunk", "success": true, "detail": "输出主干完整网络局部校正 Gamma=0.115", "elapsed_sec": 20.74370240001008, "solver_calls": 27}

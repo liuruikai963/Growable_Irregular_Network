@@ -78,7 +78,7 @@ def attach_stepped_stub(graph, node, generation, side=-1):
     return root_id, tip_id
 
 
-def append_offset_stub(graph, role, generation, z_actual, harmonic_freq_ghz, side=-1):
+def append_offset_stub(graph, role, generation, length, side=-1):
     """在末端新增偏移线与支路，保持已有支路连接到原主干端面。"""
     from physics_guided_operators import _get_ordered_gate_trunk_tls, _get_ordered_trunk_tls
     ordered = _get_ordered_gate_trunk_tls(graph) if role == 'in' else _get_ordered_trunk_tls(graph)
@@ -97,13 +97,9 @@ def append_offset_stub(graph, role, generation, z_actual, harmonic_freq_ghz, sid
         graph.disconnect(cid,end)
         graph.connect(cid,mid)
     width = float(graph.components[last].params['W'])
-    z0 = z0_from_w(width)
-    if not math.isfinite(harmonic_freq_ghz) or harmonic_freq_ghz <= 0:
-        raise ValueError('谐波频率必须为正')
-    theta = math.atan(abs(complex(z_actual).imag)/z0)
-    # 两端均可能具有三通，保证连接段可以容纳参考面间的净长。
-    length = max(max(config.TL_MIN_WIDTH_MM,0.85)+config.TL_DIMENSION_RESOLUTION_MM,
-                 lambda_g_mm(harmonic_freq_ghz,width)*theta/(2*math.pi))
+    length = float(length)
+    if not math.isfinite(length) or length <= 0:
+        raise ValueError('偏移线长度必须为正')
     offset = _component_id(graph,'TL_offset')
     graph.add_component(ComponentNode(offset,'TL',{'W':width,'L':length},birth_generation=generation))
     graph.connect(offset,mid)

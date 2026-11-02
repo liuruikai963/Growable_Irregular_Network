@@ -1,0 +1,67 @@
+
+hpeesofsim (*) 510.shp Jul 22 2019, MINT version 5
+    (64-bit windows built: Mon Jul 22, 2019 22:53:59 +0000)
+
+Parsing the netlist ...
+Flattening the netlist ...
+
+Warning detected by hpeesofsim during netlist flattening.
+    Resistor `X1.X2.R2' is shorted.
+
+
+Warning detected by hpeesofsim during netlist flattening.
+    Capacitor `X1.X2.C8' is shorted.
+
+
+Warning detected by hpeesofsim in topology check during circuit set up.
+    Number of nodes with only one device attached (topology corrected): 2
+    Number of nodes with no DC path to ground (topology corrected): 1
+
+
+HB HB1[1] <v33_joint_2.600000.net>   RFpower=30
+Pt DC convergence is used.
+.
+Warning detected by hpeesofsim during AC Analysis 'HB1'.
+    UserValue(9.545956) > MaxRecommendValue(5.000000) for 'Wlargest/Wsmallest' in `IN_Tee_0'
+
+
+Warning detected by hpeesofsim during HB analysis `HB1'.
+    Error evaluating `Pdel_W':  Undefined variable `Vload' ( used by expression `Pdel_W' defined in the top circuit ).
+
+Warning detected by hpeesofsim during HB analysis `HB1'.
+    Output variable `Pdel_W' does not evaluate to a real or
+    complex number, or to a string; 0.0 is used.
+
+Warning detected by hpeesofsim during HB analysis `HB1'.
+    Error evaluating `Pdc':  Undefined variable `Vload' ( used by expression `Pdel_W' defined in the top circuit ).
+        Undefined variable `Vs_high' ( used by expression `Pdc' defined in the top circuit ).
+
+Warning detected by hpeesofsim during HB analysis `HB1'.
+    Output variable `Pdc' does not evaluate to a real or
+    complex number, or to a string; 0.0 is used.
+
+Warning detected by hpeesofsim during HB analysis `HB1'.
+    Error evaluating `PAE':  Undefined function `max2()' ( used by expression `PAE' defined in the top circuit ).
+        Undefined variable `Vload' ( used by expression `Pdel_W' defined in the top circuit ).
+        Undefined variable `Vs_high' ( used by expression `Pdc' defined in the top circuit ).
+
+Warning detected by hpeesofsim during HB analysis `HB1'.
+    Output variable `PAE' does not evaluate to a real or
+    complex number, or to a string; 0.0 is used.
+
+Warning detected by hpeesofsim during HB analysis `HB1'.
+    Error evaluating `Gain_Transducer':  Undefined function `max2()' ( used by expression `PAE' defined in the top circuit ).
+        Undefined variable `Vload' ( used by expression `Pdel_W' defined in the top circuit ).
+        Undefined variable `Vs_high' ( used by expression `Pdc' defined in the top circuit ).
+
+Warning detected by hpeesofsim during HB analysis `HB1'.
+    Output variable `Gain_Transducer' does not evaluate to a real or
+    complex number, or to a string; 0.0 is used.
+
+Checking for unresolved variables ...
+Flushing data (please wait) ...
+     ... data flush done.
+
+Resource usage:
+  Total stopwatch time     =     4.91 seconds.
+

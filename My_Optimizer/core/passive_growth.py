@@ -3,22 +3,20 @@ import hashlib
 import math
 import uuid
 import heapq
-import cmath
 import json
+import time
 
 import config
-from ads_simulator import ADSSimulator, PassiveBudgetExhausted, set_passive_budget, passive_budget_usage
+from ads_simulator import ADSSimulator, PassiveBudgetExhausted, set_passive_budget, passive_budget_usage, extend_passive_budget
 from board_geometry import validate_geometry, geometry_step, prepare_geometry_seed
 from circuit_graph import create_3port_input_skeleton, create_3port_skeleton
 from network_contract import port_net, source_region_response, validate_graph_junctions
-from passive_growth_operators import append_offset_stub, attach_stepped_stub, split_trunk
 from physical_growth_dispatch import normalized_region_deficit
 from physics_guided_operators import (op_seed_gate_bias_ladder, op_seed_output_bias_ladder,
     _get_ordered_gate_trunk_tls, _get_ordered_trunk_tls,
     op_grow_forward_q_contour, op_grow_gate_matching_cascade_step)
 from srft_synthesizer import refine_complete_network
 from target_guard import region_distance
-from microstrip import lambda_g_mm
 
 
 def topology_fingerprint(graph):
@@ -215,33 +213,6 @@ def _better(candidate, current):
     return _select_near([{'metrics':current},{'metrics':candidate}])['metrics'] is candidate
 
 
-def branch_fractions(graph, ordered, harmonic_point):
-    """除基准位置外，以二倍频端面相位生成候选；全网求解决定接纳。"""
-    f = float(harmonic_point['freq_ghz'])
-    z = complex(*harmonic_point.get('z_source',harmonic_point.get('z_actual')))
-    if f <= 0 or not math.isfinite(f) or abs(z+50) < 1e-12:
-        raise ValueError('支路定位所需谐波响应无效')
-    phase = cmath.phase((z-50)/(z+50))
-    total_phase = 0.0
-    result = {}
-    for cid in ordered:
-        line = graph.components[cid]
-        length, width = float(line.params['L']), float(line.params['W'])
-        beta = 2*math.pi/lambda_g_mm(f,width)
-        values = list(config.PASSIVE_BRANCH_SPLIT_FRACTIONS)
-        for target_phase in (-math.pi/2, math.pi/2):
-            offset = ((phase-target_phase)/2-total_phase) % math.pi
-            while offset < beta*length:
-                fraction = offset/(beta*length)
-                if 0.05 <= fraction <= 0.95:
-                    # 节点顺序不总与参考面到端口方向一致，均纳入候选。
-                    values.extend((fraction,1-fraction))
-                offset += math.pi
-        result[cid] = sorted({round(v,6) for v in values})
-        total_phase += beta*length
-    return result
-
-
 def tune_bias(graph, metrics, evaluator, role):
     """隔离不足时仅对已有偏置线做有限无源尺寸校正。"""
     from microstrip import parameter_bounds
@@ -304,7 +275,7 @@ def _grow(role, target, evaluator=None, on_event=None):
     ok, message = (op_seed_gate_bias_ladder(graph) if role == 'in' else op_seed_output_bias_ladder(graph))
     if not ok:
         raise ValueError('偏置构建失败: '+message)
-    set_passive_budget(config.PASSIVE_GROWTH_MAX_SOLVER_CALLS)
+    set_passive_budget(config.PASSIVE_GROWTH_MAX_SOLVER_CALLS-config.PASSIVE_GROWTH_TERMINAL_RESERVE)
     first = evaluator.evaluate(graph)
     graph,first=tune_bias(graph,first,evaluator,role)
     beam = [dict(graph=graph, metrics=first, action='bias', parent=None)]
@@ -313,13 +284,24 @@ def _grow(role, target, evaluator=None, on_event=None):
             super().append(event)
             if on_event: on_event(event)
     history = History()
+    started = time.monotonic()
     ordered_tls = _get_ordered_gate_trunk_tls if role == 'in' else _get_ordered_trunk_tls
-    attempted = set()
-    stop = 'budget_exhausted'
+    stop = 'round_limit'
     for generation in range(1, config.PASSIVE_GROWTH_MAX_STEPS+1):
+        best = beam[0]['metrics']
+        if (best['normalized_excess'] == 0 and not rank(best)[0]
+                and best['min_matched_transfer_db'] >= config.IN_S21_TARGET_DB):
+            stop = 'passive_targets_met'
+            break
         pool = list(beam)
         budget_exhausted = False
-        for parent in beam:
+        round_started=time.monotonic()
+        print(f'[{role}] 第 {generation} 轮开始：{len(beam)} 条路线，'
+              f'求解 {passive_budget_usage()[1]}/{passive_budget_usage()[0]}，'
+              f'耗时 {time.monotonic()-started:.1f} 秒', flush=True)
+        for route_index, parent in enumerate(beam, 1):
+            print(f'[{role}] 第 {generation} 轮 路线 {route_index}/{len(beam)}：'
+                  '校正当前网络并尝试主干', flush=True)
             parent_id = topology_fingerprint(parent['graph'])
             # 先对现有完整网络做有限校正；仅在约束及评价改善时采用。
             adjusted=parent['graph'].clone()
@@ -336,114 +318,57 @@ def _grow(role, target, evaluator=None, on_event=None):
                 break
             trunk = parent['graph'].clone()
             op = op_grow_gate_matching_cascade_step if role == 'in' else op_grow_forward_q_contour
+            tick=time.monotonic(); calls_before=passive_budget_usage()[1]
             try:
                 ok, detail = op(trunk, generation=generation, target_n_sections=config.MAX_TRUNK_SECTIONS,
-                                run_prefix=uuid.uuid4().hex[:12])
+                                run_prefix=uuid.uuid4().hex[:12],local_max_evals=config.PASSIVE_GROWTH_LOCAL_MAX_EVALS)
                 if ok:
                     pool.append(dict(graph=trunk, metrics=evaluator.evaluate(trunk), action='trunk', parent=parent_id))
-                    attempted.add('trunk')
             except PassiveBudgetExhausted:
                 budget_exhausted = True
                 break
-            history.append(dict(generation=generation, parent=parent_id, action='trunk', success=ok, detail=detail))
-            ordered = ordered_tls(parent['graph'])
-            harmonics = parent['metrics'].get('harmonic_response',[])
-            center = 2*math.sqrt(float(config.TARGET_BAND[0])*float(config.TARGET_BAND[1]))
-            harmonic = min(harmonics,key=lambda p:abs(p['freq_ghz']-center)) if harmonics else None
-            fractions = branch_fractions(parent['graph'],ordered,harmonic) if harmonic else {
-                cid: config.PASSIVE_BRANCH_SPLIT_FRACTIONS for cid in ordered}
-            for cid in ordered:
-                for fraction in fractions[cid]:
-                    split = parent['graph'].clone()
-                    try:
-                        node, tail = split_trunk(split, cid, fraction, generation)
-                        validate_geometry(split, role)
-                    except ValueError as exc:
+            history.append(dict(generation=generation, parent=parent_id, action='trunk', success=ok, detail=detail,
+                                elapsed_sec=time.monotonic()-tick,solver_calls=passive_budget_usage()[1]-calls_before))
+            print(f'[{role}] 第 {generation} 轮 路线 {route_index}/{len(beam)}：'
+                  '搜索支路位置并校正', flush=True)
+            from branch_localizer import branch_candidates
+            try:
+                found = False
+                for located in branch_candidates(parent['graph'],role,generation,ordered_tls(parent['graph']),
+                                                 evaluator,parent['metrics'],split_equivalent,history.append):
+                    found = True
+                    branch=located['graph']
+                    report={}
+                    residual=refine_complete_network(branch,role,target,component_ids=located['ids'],
+                        run_prefix=uuid.uuid4().hex[:12],max_evals=config.PASSIVE_GROWTH_LOCAL_MAX_EVALS,
+                        report=report)
+                    if math.isfinite(residual):
+                        result=evaluator.evaluate(branch)
+                        pool.append(dict(graph=branch,metrics=result,action='branch',parent=parent_id,
+                            location=located['location'],position_mm=located['position'],component=located['component'],
+                            fraction=located['fraction'],offset_length_mm=located['offset_length'],side=located['side']))
                         history.append(dict(generation=generation,parent=parent_id,action='branch',
-                            component=cid,fraction=fraction,success=False,detail=str(exc)))
-                        continue
-                    try:
-                        split_result = evaluator.evaluate(split)
-                    except PassiveBudgetExhausted:
-                        budget_exhausted = True
-                        break
-                    if not split_equivalent(parent['metrics'], split_result):
-                        history.append(dict(generation=generation,parent=parent_id,action='branch',
-                            component=cid,fraction=fraction,success=False,detail='拆分前后 S 参数超差'))
-                        continue
-                    rejected = []
-                    for side in (-1,1):
-                        trial = split.clone()
-                        try:
-                            root, tip = attach_stepped_stub(trial, node, generation, side=side)
-                            prepare_geometry_seed(trial,role)
-                            split = trial
-                            break
-                        except ValueError as exc:
-                            rejected.append(f'{side}: {exc}')
+                            location=located['location'],position_mm=located['position'],component=located['component'],success=True,
+                            fraction=located['fraction'],offset_length_mm=located['offset_length'],side=located['side'],
+                            max_distance=result['max_distance'],refinement=report,
+                            elapsed_sec=time.monotonic()-located['started'],
+                            solver_calls=passive_budget_usage()[1]-located['calls_before']))
                     else:
                         history.append(dict(generation=generation,parent=parent_id,action='branch',
-                            component=cid,fraction=fraction,success=False,detail='; '.join(rejected)))
-                        continue
-                    # 仅新支路及相邻主干局部校正，其余元件保留加载。
-                    try:
-                        residual = refine_complete_network(split,role,target,component_ids=[cid,tail,root,tip],
-                                                            run_prefix=uuid.uuid4().hex[:12])
-                    except PassiveBudgetExhausted:
-                        budget_exhausted = True
-                        break
-                    if not math.isfinite(residual):
-                        history.append(dict(generation=generation,parent=parent_id,action='branch',
-                            component=cid,fraction=fraction,success=False,detail='支路几何不可行'))
-                        continue
-                    try:
-                        result = evaluator.evaluate(split)
-                    except PassiveBudgetExhausted:
-                        budget_exhausted = True
-                        break
-                    attempted.add('branch')
-                    pool.append(dict(graph=split,metrics=result,action='branch',parent=parent_id))
+                            location=located['location'],position_mm=located['position'],component=located['component'],
+                            fraction=located['fraction'],offset_length_mm=located['offset_length'],success=False,
+                            detail='局部校正未产生可行结果'))
+                if not found:
                     history.append(dict(generation=generation,parent=parent_id,action='branch',
-                        component=cid,fraction=fraction,side=side,success=True,
-                        max_distance=result['max_distance']))
-                if budget_exhausted:
-                    break
-            if budget_exhausted:
-                break
-            try:
-                if harmonic is None:
-                    raise ValueError('缺少当前网络谐波响应，不能计算末端偏移')
-                actual=harmonic.get('z_source',harmonic.get('z_actual'))
-                rejected=[]
-                for side in (-1,1):
-                    extension=parent['graph'].clone()
-                    try:
-                        offset,root,tip=append_offset_stub(extension,role,generation,complex(*actual),float(harmonic['freq_ghz']),side=side)
-                        prepare_geometry_seed(extension,role)
-                        break
-                    except ValueError as exc:
-                        rejected.append(f'{side}: {exc}')
-                else:
-                    raise ValueError('; '.join(rejected))
-            except ValueError as exc:
-                history.append(dict(generation=generation,parent=parent_id,action='branch',
-                    position='after_trunk',success=False,detail=str(exc)))
-                continue
-            try:
-                residual=refine_complete_network(extension,role,target,component_ids=[offset,root,tip],
-                                                 run_prefix=uuid.uuid4().hex[:12])
-                if math.isfinite(residual):
-                    result=evaluator.evaluate(extension)
-                    attempted.add('branch')
-                    pool.append(dict(graph=extension,metrics=result,action='branch',parent=parent_id))
-                    history.append(dict(generation=generation,parent=parent_id,action='branch',
-                        position='after_trunk',side=side,success=True,max_distance=result['max_distance']))
-                else:
-                    history.append(dict(generation=generation,parent=parent_id,action='branch',
-                        position='after_trunk',success=False,detail='偏移段或支路几何不可行'))
+                        success=False,detail='有限位置搜索无合法候选'))
             except PassiveBudgetExhausted:
                 budget_exhausted=True
                 break
+        if budget_exhausted:
+            history.append(dict(generation=generation,action='incomplete_round',selected=False,
+                                detail='预算不足，保留上一轮路线，不按半轮排序'))
+            stop = 'solver_budget_exhausted'
+            break
         new_beam = choose_candidates(pool,config.PASSIVE_GROWTH_BEAM_WIDTH)
         if not new_beam:
             stop = 'no_legal_candidate'
@@ -466,6 +391,8 @@ def _grow(role, target, evaluator=None, on_event=None):
                 reason='淘汰：候选数量预算'
             history.append(dict(generation=generation,action=item['action'],parent=item['parent'],
                 topology=signature,selected=id(item) in selected_ids,reason=reason,
+                location=item.get('location'),position_mm=item.get('position_mm'),component=item.get('component'),
+                fraction=item.get('fraction'),offset_length_mm=item.get('offset_length_mm'),side=item.get('side'),
                 dimensions={cid:dict(W=c.params['W'],L=c.params['L'],
                                      layout_side=c.params.get('layout_side'))
                             for cid,c in item['graph'].components.items() if c.comp_type=='TL'},
@@ -473,17 +400,24 @@ def _grow(role, target, evaluator=None, on_event=None):
         for item in new_beam:
             item['action'] = 'retained'
         beam = new_beam
+        history.append(dict(generation=generation,action='round_complete',routes=len(beam),
+                            elapsed_sec=time.monotonic()-round_started,solver_usage=passive_budget_usage()[1]))
+        print(f'[{role}] 第 {generation} 轮筛选完成：保留 {len(beam)} 条路线，'
+              f'最差频点距离 {beam[0]["metrics"]["max_distance"]:.5g}，'
+              f'求解 {passive_budget_usage()[1]}/{passive_budget_usage()[0]}，'
+              f'耗时 {time.monotonic()-started:.1f} 秒', flush=True)
         if budget_exhausted:
             stop = 'solver_budget_exhausted'
             break
         best = beam[0]['metrics']
-        if (attempted == {'trunk','branch'} and best['normalized_excess'] == 0
+        if (best['normalized_excess'] == 0
                 and not rank(best)[0] and best['min_matched_transfer_db'] >= config.IN_S21_TARGET_DB):
             stop = 'passive_targets_met'
             break
         if unchanged and generation > 1:
             stop = 'no_further_improvement'
             break
+    extend_passive_budget(config.PASSIVE_GROWTH_MAX_SOLVER_CALLS)
     for candidate in beam:
         trial = candidate['graph'].clone()
         try:
@@ -515,6 +449,7 @@ def _grow(role, target, evaluator=None, on_event=None):
         if best['normalized_excess'] > 0 or rank(best)[0] or best['min_matched_transfer_db'] < config.IN_S21_TARGET_DB:
             stop = 'post_refine_targets_not_met'
     history.append(dict(action='solver_budget', limit=passive_budget_usage()[0], used=passive_budget_usage()[1]))
+    history.append(dict(action='growth_complete',elapsed_sec=time.monotonic()-started,stop_reason=stop))
     set_passive_budget(None)
     return beam, history, stop
 

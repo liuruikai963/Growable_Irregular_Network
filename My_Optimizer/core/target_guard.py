@@ -61,6 +61,9 @@ def check_target(path: Optional[str] = None):
             reasons.append('需要版本28负载区域及一致的理想输入边界')
         if meta.get('freq_list') != list(config.target_freqs()):
             reasons.append('目标频点与配置不一致')
+        actual_freqs=[float(p.get('freq_ghz',-1)) for p in payload.get('trajectory',[])]
+        if actual_freqs != list(config.target_freqs()):
+            reasons.append('负载目标样本频点缺失、重复或顺序不一致')
         if any(not p.get('region') for p in payload.get('trajectory',[])):
             reasons.append('缺少有效负载区域')
         try:
@@ -86,6 +89,26 @@ def scan_evidence(path):
             axes[axis]=dict(min=min(values),max=max(values),steps=sorted({round(b-a,9) for a,b in zip(values,values[1:])}))
         phases[phase]=dict(count=len(points),axes=axes,successful=sum(bool(s.get('success')) for s in points))
     return dict(sha256=hashlib.sha256(raw).hexdigest(),phases=phases)
+
+
+def verified_fine_samples(path, expected_evidence):
+    """复用前验证原始样本哈希、完整二维细扫及所有点成功。"""
+    evidence=scan_evidence(path)
+    if evidence != expected_evidence:
+        raise ValueError('扫描样本哈希或范围不一致')
+    with open(path,encoding='utf8') as stream:
+        samples=json.load(stream)
+    fine=[s for s in samples if s.get('phase')=='fine']
+    if not fine or any(not s.get('success') for s in fine):
+        raise ValueError('细扫样本不完整或存在失败')
+    rs=sorted({float(s['r']) for s in fine});xs=sorted({float(s['x']) for s in fine})
+    if len(rs)<2 or len(xs)<2 or any(b-a>config.TARGET_GRID_STEP_MAX_OHM+1e-9
+            for values in (rs,xs) for a,b in zip(values,values[1:])):
+        raise ValueError('细扫网格间隔过大')
+    actual={(float(s['r']),float(s['x'])) for s in fine}
+    if len(actual)!=len(rs)*len(xs):
+        raise ValueError('细扫不是完整二维网格')
+    return samples
 
 
 def source_boundary():

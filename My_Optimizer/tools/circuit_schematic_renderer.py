@@ -345,7 +345,7 @@ class CircuitSchematicRenderer:
         topo['tags']={c.comp_id:f'T{i+1:02d}' for i,c in enumerate(tls)}
         digest=hashlib.sha256(Path(source_path).read_bytes()).hexdigest() if source_path else ''
 
-        fig = plt.figure(figsize=(18, 9.6), dpi=self.dpi)
+        fig = plt.figure(figsize=(18, 12.5), dpi=self.dpi)
         fig.patch.set_facecolor('#F8F9FA')
 
         # 顶部全局标题栏
@@ -360,8 +360,8 @@ class CircuitSchematicRenderer:
         fig.text(0.5, 0.908, generation_info, ha='center', va='top', fontsize=10, color='#9b3628')
 
         # 划分子图: 左侧为原理图 (Schematic View), 右侧为物理版图 (Physical Layout View)
-        ax_sch = fig.add_axes([0.04, 0.08, 0.48, 0.81])
-        ax_lay = fig.add_axes([0.57, 0.30, 0.39, 0.56])
+        ax_sch = fig.add_axes([0.04, 0.17, 0.48, 0.70])
+        ax_lay = fig.add_axes([0.56, 0.25, 0.40, 0.63])
 
         # 1. 渲染原理图视角
         self._render_schematic_view(ax_sch, topo)
@@ -369,13 +369,13 @@ class CircuitSchematicRenderer:
         # 2. 渲染物理版图视角
         self._render_layout_view(ax_lay, topo)
 
-        detail=fig.add_axes([.56,.075,.41,.17]);detail.axis('off')
+        detail=fig.add_axes([.56,.075,.41,.14]);detail.axis('off')
         rows=[[topo['tags'][c.comp_id],c.comp_id,f"{c.params['W']:.6f}",f"{c.params.get('netlist_L',c.params['L']):.6f}"] for c in tls]
         table=detail.table(cellText=rows,colLabels=['编号','MLIN 实例','W / mm','净长 L / mm'],cellLoc='left',colLoc='left',bbox=[0,0,1,1],colWidths=[.10,.44,.22,.24])
         table.auto_set_font_size(False);table.set_fontsize(8.5)
         for (r,c),cell in table.get_celld().items():
             cell.set_edgecolor('#dce3e9');cell.set_linewidth(.5);cell.set_facecolor('#edf2f6' if r==0 else 'white')
-        fig.text(.56,.264,'尺寸来自原始 MLIN；接头中心距不冒作 MLIN 净长。',fontsize=9,color='#526474')
+        fig.text(.56,.225,'尺寸来自原始 MLIN；接头中心距不冒作 MLIN 净长。',fontsize=9,color='#526474')
         fig.text(.04,.036,'铜色：共享模型铜箔（含接头）；蓝虚线：ADS 集总器件连接。临时焊盘，非加工定稿。',fontsize=9,color='#526474')
         fig.text(.04,.012,'原理图不按比例；C/R 为理想集总模型；几何一致性不替代接头电磁有效性验收。',fontsize=9,color='#697986')
         plt.savefig(save_path, dpi=self.dpi, facecolor=fig.get_facecolor(), edgecolor='none', bbox_inches='tight',metadata={'Source':str(Path(source_path).resolve()) if source_path else circuit_name,'SourceSHA256':digest})
@@ -631,7 +631,7 @@ class CircuitSchematicRenderer:
         for main in (True,False):
             labels=sorted([l for l in net['labels'] if (abs(l['y'])<1e-9)==main],key=lambda l:(l['x'],l['y']))
             for i,l in enumerate(labels):
-                x=x0+width*(i+1)/(len(labels)+1);y=y0-height*.16 if main else y1+height*(.13+.10*(i%2))
+                x=x0+width*(i+1)/(len(labels)+1);y=y0-height*.09 if main else y1+height*(.045+.05*(i%2))
                 ax.annotate(tags[l['name']],(l['x'],l['y']),xytext=(x,y),ha='center',fontsize=9,color='#354a59',bbox=dict(fc='white',ec='#dce3e9',pad=1.5),arrowprops=dict(arrowstyle='-',color='#82919c',lw=.7),zorder=7)
         groups={}
         for item in net['lumped']: groups.setdefault(tuple(sorted(item['nodes'])),[]).append(item)
@@ -654,7 +654,7 @@ class CircuitSchematicRenderer:
         for node,cids in graph.net_to_comps.items():
             if len(cids)==1 and graph.components[next(iter(cids))].comp_type=='TL':
                 ax.annotate('开路',coords[node],xytext=(18,-15),textcoords='offset points',fontsize=8,color='#9f3030',arrowprops=dict(arrowstyle='-',color='#9f3030',lw=.6))
-        ax.set_xlim(x0-.22*width,x1+.22*width);ax.set_ylim(y0-.28*height,y1+.36*height)
+        ax.set_xlim(x0-.22*width,x1+.22*width);ax.set_ylim(y0-.15*height,y1+.16*height)
         ax.set_aspect('equal');ax.set_xlabel('x (mm)');ax.set_ylabel('y (mm)')
         ax.set_title('View (b) 共享几何模型 · 按比例',fontsize=12,color='#20364b',pad=18)
         ax.grid(color='#e8edf1',lw=.5)

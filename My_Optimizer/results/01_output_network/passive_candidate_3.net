@@ -1,0 +1,28 @@
+; ===========================================================
+; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton
+; Automated Broadband PA Design via Circuit-Graph Evolution
+; ===========================================================
+
+; --- 1. 微带基板定义 (MSUB) ---
+model MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm
+
+; --- 2. 端口定义 (Port) ---
+Port:P1 N_P1 0 Num=1 Z=50.0000
+Port:P2 N_P2 0 Num=2 Z=50.0000
+Port:P3 N_P3 0 Num=3 Z=50.0
+
+; --- 3. 微带与电容元件 (MLIN, C) ---
+C:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
+C:C_Bypass N_P3 0 C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
+MLIN:TL_main J0_P2 net_N_step_fwd_2_7 W=3.834501 mm L=4.462429 mm Subst="MSub1"
+MLIN:TL_bias J0_P3 net_N_bias_lp_6 W=1.022181 mm L=9.277025 mm Subst="MSub1"
+MLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.766284 mm L=1.829643 mm Subst="MSub1"
+MLIN:TL_fwd_4 net_N_step_fwd_2_7 net_N_step_fwd_3_8 W=4.572974 mm L=7.001753 mm Subst="MSub1"
+MLIN:TL_fwd_5 net_N_step_fwd_3_8 net_N_step_fwd_4_9 W=2.177669 mm L=7.236741 mm Subst="MSub1"
+MLIN:TL_fwd_6 net_N_step_fwd_4_9 net_N_step_fwd_5_10 W=2.542100 mm L=5.724468 mm Subst="MSub1"
+MLIN:TL_fwd_7 net_N_step_fwd_5_10 net_N_main_rf W=1.686134 mm L=5.229777 mm Subst="MSub1"
+MTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=3.834501 mm W2=3.834501 mm W3=1.022181 mm Subst="MSub1"
+
+; --- 4. 仿真控制器 (S_Param) ---
+SweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz
+S_Param:SP1 SweepPlan="Plan1"

@@ -427,8 +427,9 @@ def refine_complete_network(graph, role, points, component_ids=None, max_evals=N
     fractions=config.SYNTH_STEP_FRACTIONS
     sweep_cost = 4 * len(ids)
     # 阶段二主干三档完整覆盖；其他既有调用保留原预算和停止语义。
-    budget = max(max_evals or config.SYNTH_MAX_EVALS,
-                 1 + sweep_cost * len(fractions) if complete_sweep else 1 + sweep_cost)
+    budget = (int(max_evals) if max_evals is not None and not complete_sweep else
+              max(max_evals or config.SYNTH_MAX_EVALS,
+                  1 + sweep_cost * len(fractions) if complete_sweep else 1 + sweep_cost))
     evaluations = 0; solver_calls=0; cache_hits=0; skipped=0; cache={}
     run_prefix = f'{run_prefix}_' if run_prefix else ''
     def cost(candidate):
@@ -477,17 +478,19 @@ def refine_complete_network(graph, role, points, component_ids=None, max_evals=N
     current=graph.clone(); best,response=cost(current)
     if report is not None:
         report.update(adjustable_components=ids,complete_sweep=complete_sweep,
-                      max_evaluations=budget,before=snapshot(current,response),sweeps=[])
+                      max_evaluations=budget,before_distance=best,before=snapshot(current,response),sweeps=[])
     if not math.isfinite(best): return best
     stop_reason='step_schedule_completed'
     for fraction in fractions:
-        if evaluations + sweep_cost > budget:
+        if (max_evals is None or complete_sweep) and evaluations + sweep_cost > budget:
             stop_reason='evaluation_budget';break
         tick=time.monotonic();old=best;calls=solver_calls;hits=cache_hits;invalid=skipped
         moved=False;accepted=0
         for cid in ids:
             for param in ('W','L'):
                 for sign in (-1,1):
+                    if evaluations >= budget:
+                        break
                     trial=current.clone();comp=trial.components[cid]
                     low,high=bounds[cid,param]
                     comp.params[param]=round(min(high,max(low,comp.params[param]*(1+sign*fraction))),6)
@@ -504,10 +507,12 @@ def refine_complete_network(graph, role, points, component_ids=None, max_evals=N
                 elapsed_sec=time.monotonic()-tick))
         if not moved and not complete_sweep:
             stop_reason='no_improvement';break
+        if evaluations >= budget and not complete_sweep:
+            stop_reason='evaluation_budget';break
     for cid in ids:
         graph.components[cid].params.update(current.components[cid].params)
     if report is not None:
-        report.update(after=snapshot(graph,response),evaluations=evaluations,
+        report.update(after_distance=best,after=snapshot(graph,response),evaluations=evaluations,
                       solver_calls=solver_calls,cache_hits=cache_hits,skipped=skipped,
                       elapsed_sec=time.monotonic()-started,stop_reason=stop_reason)
     return best
