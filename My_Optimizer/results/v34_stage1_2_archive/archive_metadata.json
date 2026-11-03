@@ -1,0 +1,25 @@
+{
+  "archive_time": "2026-11-03 10:02:00",
+  "version": "v34",
+  "status": "PAUSED_STAGE3_BY_USER",
+  "stage1": {
+    "net": "best_3port_circuit.net",
+    "sha256": "3e2fa77c83835a803bbc027449b67529697e5248a8ab098fb2a5cff87258a62a",
+    "performance_pass": true,
+    "stop_reason": "passive_targets_met",
+    "max_distance": 0.004376,
+    "mean_distance": 0.003797
+  },
+  "stage2": {
+    "net": "best_input_circuit.net",
+    "sha256": "9ffa3bb53e3d376978e4adbd3a2f46c70d6f790a3ab11e76109adba7d584cfe4",
+    "max_distance": 0.264905,
+    "isolation_db": -32.14,
+    "dc_path": 1
+  },
+  "joint_hb_baseline": {
+    "mean_pae": 62.858,
+    "min_pae": 58.303,
+    "min_pout_dbm": 39.969
+  }
+}

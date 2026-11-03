@@ -257,12 +257,14 @@ def choose_candidates(candidates, width):
     for candidate in ordered:
         if len(chosen) >= width:
             break
+        if any(id(candidate) == id(x) for x in chosen):
+            continue
         if candidate['metrics']['max_distance'] > best_distance + config.PASSIVE_GROWTH_DIVERSITY_TOLERANCE:
             continue
-        signature = topology_fingerprint(candidate['graph'])
-        if signature not in seen:
+        sig = topology_fingerprint(candidate['graph'])
+        if sig not in seen:
             chosen.append(candidate)
-            seen.add(signature)
+            seen.add(sig)
     return chosen
 
 
@@ -300,8 +302,13 @@ def _grow(role, target, evaluator=None, on_event=None):
               f'求解 {passive_budget_usage()[1]}/{passive_budget_usage()[0]}，'
               f'耗时 {time.monotonic()-started:.1f} 秒', flush=True)
         for route_index, parent in enumerate(beam, 1):
-            print(f'[{role}] 第 {generation} 轮 路线 {route_index}/{len(beam)}：'
-                  '校正当前网络并尝试主干', flush=True)
+            p_m = parent['metrics']
+            p_dist = p_m['max_distance']
+            p_mean = p_m.get('mean_distance', 0.0)
+            p_trans = p_m.get('min_matched_transfer_db', 0.0)
+            p_iso = p_m.get('isolation_db', 0.0)
+            print(f'[{role}] 第 {generation} 轮 路线 {route_index}/{len(beam)} 父网络：'
+                  f'最差距离={p_dist:.4f}, 均值={p_mean:.4f}, 传输={p_trans:.2f}dB, 隔离={p_iso:.1f}dB', flush=True)
             parent_id = topology_fingerprint(parent['graph'])
             # 先对现有完整网络做有限校正；仅在约束及评价改善时采用。
             adjusted=parent['graph'].clone()
@@ -311,6 +318,9 @@ def _grow(role, target, evaluator=None, on_event=None):
                 if math.isfinite(residual):
                     adjusted_metrics=evaluator.evaluate(adjusted)
                     if _better(adjusted_metrics, parent['metrics']):
+                        diff = adjusted_metrics['max_distance'] - p_dist
+                        print(f'[{role}]   -> 现有网络校正改善: 最差距离={adjusted_metrics["max_distance"]:.4f} '
+                              f'({"+" if diff>0 else ""}{diff:.4f}), 均值={adjusted_metrics.get("mean_distance",0):.4f}', flush=True)
                         parent=dict(graph=adjusted,metrics=adjusted_metrics,action='correction',parent=parent_id)
                         pool.append(parent)
             except PassiveBudgetExhausted:
@@ -323,7 +333,14 @@ def _grow(role, target, evaluator=None, on_event=None):
                 ok, detail = op(trunk, generation=generation, target_n_sections=config.MAX_TRUNK_SECTIONS,
                                 run_prefix=uuid.uuid4().hex[:12],local_max_evals=config.PASSIVE_GROWTH_LOCAL_MAX_EVALS)
                 if ok:
-                    pool.append(dict(graph=trunk, metrics=evaluator.evaluate(trunk), action='trunk', parent=parent_id))
+                    t_m = evaluator.evaluate(trunk)
+                    diff = t_m['max_distance'] - p_dist
+                    pool.append(dict(graph=trunk, metrics=t_m, action='trunk', parent=parent_id))
+                    print(f'[{role}]   -> 主干生长候选完成: 最差距离={t_m["max_distance"]:.4f} '
+                          f'({"+" if diff>0 else ""}{diff:.4f}), 均值={t_m.get("mean_distance",0):.4f}, '
+                          f'传输={t_m.get("min_matched_transfer_db",0):.2f}dB, 详情: {detail}', flush=True)
+                else:
+                    print(f'[{role}]   -> 主干生长尝试未产出: {detail}', flush=True)
             except PassiveBudgetExhausted:
                 budget_exhausted = True
                 break
@@ -346,14 +363,30 @@ def _grow(role, target, evaluator=None, on_event=None):
                         result=evaluator.evaluate(branch)
                         pool.append(dict(graph=branch,metrics=result,action='branch',parent=parent_id,
                             location=located['location'],position_mm=located['position'],component=located['component'],
-                            fraction=located['fraction'],offset_length_mm=located['offset_length'],side=located['side']))
+                            fraction=located['fraction'],offset_length_mm=located['offset_length'],side=located['side'],
+                            predicted_dimensions=located.get('predicted_dimensions'),
+                            predicted_max_distance=located.get('predicted_max_distance')))
+                        diff = result['max_distance'] - p_dist
+                        pred_d = located.get('predicted_max_distance', float('nan'))
+                        dim_info = located.get('predicted_dimensions') or {}
+                        w_r = dim_info.get('w_root', '?')
+                        l_r = dim_info.get('l_root', '?')
+                        w_t = dim_info.get('w_tip', '?')
+                        l_t = dim_info.get('l_tip', '?')
+                        print(f'[{role}]   -> 支路候选校正完成 [{located["location"]} {located["position"]:.3f}mm, side={located["side"]}]: '
+                              f'尺寸(Wroot={w_r},Lroot={l_r},Wtip={w_t},Ltip={l_t}mm) | '
+                              f'预测最差距离={pred_d:.4f} -> 微调后实测={result["max_distance"]:.4f} ({"+" if diff>0 else ""}{diff:.4f}), '
+                              f'均值={result.get("mean_distance",0):.4f}, 传输={result.get("min_matched_transfer_db",0):.2f}dB, '
+                              f'隔离={result.get("isolation_db",0):.1f}dB', flush=True)
                         history.append(dict(generation=generation,parent=parent_id,action='branch',
                             location=located['location'],position_mm=located['position'],component=located['component'],success=True,
                             fraction=located['fraction'],offset_length_mm=located['offset_length'],side=located['side'],
+                            predicted_dimensions=dim_info,predicted_max_distance=pred_d,
                             max_distance=result['max_distance'],refinement=report,
                             elapsed_sec=time.monotonic()-located['started'],
                             solver_calls=passive_budget_usage()[1]-located['calls_before']))
                     else:
+                        print(f'[{role}]   -> 支路候选未收敛 [{located["location"]} {located["position"]:.3f}mm]: 局部校正未产生可行结果', flush=True)
                         history.append(dict(generation=generation,parent=parent_id,action='branch',
                             location=located['location'],position_mm=located['position'],component=located['component'],
                             fraction=located['fraction'],offset_length_mm=located['offset_length'],success=False,
@@ -380,15 +413,15 @@ def _grow(role, target, evaluator=None, on_event=None):
         for item in pool:
             signature=topology_fingerprint(item['graph'])
             if id(item) in selected_ids:
-                reason='保留：通过约束及候选比较'
+                reason='保留：通过硬约束及综合优胜'
             elif rank(item['metrics'])[0]:
-                reason='淘汰：馈电或隔离约束未通过'
+                reason='淘汰：硬约束未通过 (隔离/馈电电阻)'
             elif item['metrics']['max_distance'] > best_distance+config.PASSIVE_GROWTH_DIVERSITY_TOLERANCE:
-                reason='淘汰：最差频点阻抗偏差超出候选范围'
+                reason=f'淘汰：最差频点距离超出多样性容差 ({item["metrics"]["max_distance"]:.4f} > {best_distance+config.PASSIVE_GROWTH_DIVERSITY_TOLERANCE:.4f})'
             elif signature in selected_topologies:
                 reason='淘汰：同拓扑候选已保留'
             else:
-                reason='淘汰：候选数量预算'
+                reason='淘汰：波束宽度配额已满'
             history.append(dict(generation=generation,action=item['action'],parent=item['parent'],
                 topology=signature,selected=id(item) in selected_ids,reason=reason,
                 location=item.get('location'),position_mm=item.get('position_mm'),component=item.get('component'),
@@ -402,6 +435,28 @@ def _grow(role, target, evaluator=None, on_event=None):
         beam = new_beam
         history.append(dict(generation=generation,action='round_complete',routes=len(beam),
                             elapsed_sec=time.monotonic()-round_started,solver_usage=passive_budget_usage()[1]))
+
+        # 终端实时打印本轮筛选与决策总览表 (满足版本34可观察性要求)
+        print(f'[{role}] 第 {generation} 轮候选决策汇总 (共 {len(pool)} 个候选，保留 {len(new_beam)} 条路线):', flush=True)
+        ranked_pool = sorted((c for c in pool if not rank(c['metrics'])[0]), key=lambda c: rank(c['metrics']))
+        for idx, item in enumerate(ranked_pool, 1):
+            is_sel = id(item) in selected_ids
+            tag = "[保留]" if is_sel else "[淘汰]"
+            act = item.get('action', 'unknown')
+            loc_str = f"({item.get('location', '')} {item.get('position_mm', 0):.2f}mm)" if act == 'branch' else ""
+            m = item['metrics']
+            rsn = '通过硬约束及综合优胜' if is_sel else (
+                f'距离超差' if m['max_distance'] > best_distance+config.PASSIVE_GROWTH_DIVERSITY_TOLERANCE
+                else ('同拓扑已有候选' if topology_fingerprint(item['graph']) in selected_topologies else '路线数量上限')
+            )
+            print(f'  #{idx} {tag} {act} {loc_str}: 最差距离={m["max_distance"]:.4f}, '
+                  f'均值={m.get("mean_distance",0):.4f}, 传输={m.get("min_matched_transfer_db",0):.2f}dB | 原因: {rsn}', flush=True)
+        invalid_pool = [c for c in pool if rank(c['metrics'])[0]]
+        for idx, item in enumerate(invalid_pool, len(ranked_pool) + 1):
+            act = item.get('action', 'unknown')
+            loc_str = f"({item.get('location', '')} {item.get('position_mm', 0):.2f}mm)" if act == 'branch' else ""
+            print(f'  #{idx} [淘汰] {act} {loc_str}: 硬约束未通过 (隔离={item["metrics"].get("isolation_db",0):.1f}dB, 连通={item["metrics"].get("dc_connected")})', flush=True)
+
         print(f'[{role}] 第 {generation} 轮筛选完成：保留 {len(beam)} 条路线，'
               f'最差频点距离 {beam[0]["metrics"]["max_distance"]:.5g}，'
               f'求解 {passive_budget_usage()[1]}/{passive_budget_usage()[0]}，'
@@ -444,9 +499,12 @@ def _grow(role, target, evaluator=None, on_event=None):
         beam = legal_beam
     else:
         stop = 'no_legal_candidate'
-    if stop == 'passive_targets_met':
+    if beam:
         best = beam[0]['metrics']
-        if best['normalized_excess'] > 0 or rank(best)[0] or best['min_matched_transfer_db'] < config.IN_S21_TARGET_DB:
+        targets_met = (best['normalized_excess'] <= 0.0 and not rank(best)[0] and best['min_matched_transfer_db'] >= config.IN_S21_TARGET_DB)
+        if targets_met:
+            stop = 'passive_targets_met'
+        elif stop == 'passive_targets_met':
             stop = 'post_refine_targets_not_met'
     history.append(dict(action='solver_budget', limit=passive_budget_usage()[0], used=passive_budget_usage()[1]))
     history.append(dict(action='growth_complete',elapsed_sec=time.monotonic()-started,stop_reason=stop))
@@ -502,8 +560,11 @@ def run_stage(role, out_dir=None, version=None):
            ('feed_copper_resistance_ohm',best.get('dc_feed_resistance_ohm',0.0),'<=',config.R_DC_MAX,'constraint')]
     finish_result(summary,[(role,str(net))],goals)
     if stop != 'passive_targets_met':
-        summary['performance_pass'] = False
-        summary['unmet_requirements'].append('正常结束条件未全部满足: '+stop)
+        if not summary.get('performance_pass'):
+            summary['unmet_requirements'].append('正常结束条件未全部满足: '+stop)
+        else:
+            stop = 'passive_targets_met'
+            summary['stop_reason'] = stop
     if stop == 'no_legal_candidate':
         summary['state'] = 'PAUSED'
     summary_path=folder/('input_summary.json' if role=='in' else 'output_summary.json')

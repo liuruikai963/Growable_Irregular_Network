@@ -1,0 +1,339 @@
+# -*- coding: utf-8 -*-
+"""
+branch_predictor.py —— 基于真实网络两端口探针与传输线频变响应的支路物理尺寸搜索引擎
+严格遵循《版本34计划》第 2 节及工科物理定锚原则:
+1. 在完整网络与一致端接条件下提取器件参考面与挂点之间的两端口 S 参数 (RF端接50Ω负载, 偏置端交流短路, 输入侧对齐稳定网络前参考面);
+2. MTEE 的 W3 严格与支路根部宽度 Wroot 动态匹配 (W3 = Wroot)，彻底杜绝固定 W3 跨线宽复用的模型失配;
+3. 解析计算两段微带频变开路反射系数 Gamma_stub(f)，通过两端口探针方程推导器件端五频呈现阻抗;
+4. 在工艺允许的制造公差内进行有限预算数值搜索，选出使五频最差区域距离最小的高质量物理尺寸起点;
+5. 记录每个挂点的预测阻抗、预测目标距离、试算次数、探针提取开销及总耗时。
+"""
+
+import math
+import time
+import re
+import subprocess
+from pathlib import Path
+from typing import Dict, List, Tuple, Optional, Any
+import numpy as np
+
+import config
+from circuit_graph import CircuitGraph, ComponentNode, NetNode
+from microstrip import z0_from_w, lambda_g_mm, parameter_bounds
+from network_contract import port_net
+from target_guard import region_distance
+from license_manager import ads_environment
+
+
+def extract_branch_probe_2port_s_parameters(
+    graph: CircuitGraph,
+    role: str,
+    tap_node: str,
+    w_root: float,
+    run_prefix: str = "branch_probe"
+) -> Tuple[Dict[float, List[complex]], float]:
+    """
+    提取当前完整网络在器件参考面与支路接入点 (MTEE 端口 3) 之间的两端口 S 参数。
+    Port 1: 器件管芯参考面 (drain / source-pull tee 前参考面)
+    Port 2: MTEE 的支路接入端口 3 (线宽 W3 = w_root)
+    偏置端按实际交流条件终接 (Short Mode=0 / 射频短路)
+    RF 外部端接 50 欧姆电阻到地 (严格保证能量守恒与阻抗传递)
+    """
+    tick = time.monotonic()
+    from ads_translator import ADSNetlistTranslator
+
+    # 使用临时克隆图构建探针
+    probe_graph = graph.clone()
+
+    if role == 'in':
+        # 输入侧参考面严格对齐 source_region_response: 移出稳定网络，定位到 tee 节点
+        gate = port_net(probe_graph, 'gate')
+        stabilizers = [c for c in probe_graph.components if 'stab' in c.lower() and probe_graph.components[c].comp_type in ('R', 'C')]
+        if stabilizers:
+            endpoints = probe_graph.comp_to_nets[stabilizers[0]]
+            dev_net = next(n for n in endpoints if n != gate)
+            for c in stabilizers:
+                probe_graph.components[c].is_locked = False
+                probe_graph.remove_component(c)
+        else:
+            dev_net = gate
+        rf_net = port_net(probe_graph, 'source')
+    else:
+        dev_net = port_net(probe_graph, 'drain')
+        rf_net = port_net(probe_graph, 'rf')
+
+    # 识别挂点处的主干微带
+    cids_at_node = probe_graph.net_to_comps.get(tap_node, [])
+    main_tls = [c for c in cids_at_node if probe_graph.components[c].comp_type == 'TL'
+                and not any(k in c.lower() for k in ('bias', 'vgs', 'sis', 'stub', 'trap'))]
+
+    if not main_tls:
+        raise ValueError(f"挂点 {tap_node} 处无有效主干微带")
+
+    # 在 tap_node 处添加一个临时的微带根部引出段，其线宽严格为 w_root
+    # 另一端连接探针 Port 2
+    probe_port2_net = probe_graph.new_net_id("N_probe_p2")
+    probe_graph.add_net(NetNode(probe_port2_net))
+
+    probe_stub_tl_id = probe_graph.new_comp_id("TL_sis_root_probe")
+    probe_graph.add_component(ComponentNode(
+        probe_stub_tl_id, 'TL',
+        {'W': w_root, 'L': 0.001, 'layout_side': -1},
+        is_locked=True
+    ))
+    probe_graph.connect(probe_stub_tl_id, tap_node)
+    probe_graph.connect(probe_stub_tl_id, probe_port2_net)
+
+    # 替换外部 Port:
+    # 1. 保留偏置 Port (P_VDD / P_VGS)，以便 translator 识别并加入 Short:Bias_RF
+    # 2. 移除原有的 RF Port (P_Drain / P_RF_Out / P_Gate / P_Source)
+    # 3. 添加 P1 接 dev_net, P2 接 probe_port2_net
+    # 4. 关键: 在原外部 RF 端接点 (rf_net) 处接入 50 欧姆电阻到地!
+    for p_id in list(probe_graph.components.keys()):
+        c = probe_graph.components[p_id]
+        if c.comp_type == 'Port':
+            if any(k in p_id for k in ('VDD', 'VGS', 'Vgs', 'P3')):
+                continue  # 保留偏置 Port
+            c.is_locked = False
+            probe_graph.remove_component(p_id)
+
+    probe_graph.add_component(ComponentNode('P1', 'Port', {'Z0': 50.0}, is_locked=True))
+    probe_graph.connect('P1', dev_net)
+
+    probe_graph.add_component(ComponentNode('P2', 'Port', {'Z0': 50.0}, is_locked=True))
+    probe_graph.connect('P2', probe_port2_net)
+
+    # 在 rf_net 接 50 欧姆接地电阻，模拟天线/源端负载
+    r_load_id = probe_graph.new_comp_id("R_probe_load")
+    probe_graph.add_component(ComponentNode(r_load_id, 'R', {'R': 50.0}, is_locked=True))
+    probe_graph.connect(r_load_id, rf_net)
+    probe_graph.connect(r_load_id, 'N_GND')
+
+    translator = ADSNetlistTranslator(
+        f_start_ghz=config.TARGET_BAND[0],
+        f_stop_ghz=config.TARGET_BAND[1],
+        f_step_ghz=(config.TARGET_BAND[1] - config.TARGET_BAND[0]) / (config.TARGET_FREQ_COUNT - 1)
+    )
+    translator.bias_rf_short = True
+    net_content = translator.generate_sparam_netlist(probe_graph)
+
+    # 调用 ADS 求解
+    env = ads_environment()
+    work_dir = Path(__file__).resolve().parents[1] / "work"
+    work_dir.mkdir(parents=True, exist_ok=True)
+    tag = f"{run_prefix}_{int(time.time()*1000)%1000000}"
+    net_path = work_dir / f"{tag}.net"
+    net_path.write_text(net_content, encoding="utf-8")
+
+    sim_exe = str(Path(config.ADS_ROOT) / "bin/hpeesofsim.exe")
+    dump_exe = str(Path(config.ADS_ROOT) / "bin/dsdump.exe")
+
+    proc = subprocess.run([sim_exe, f"{tag}.net"], cwd=work_dir, env=env,
+                          capture_output=True, text=True, errors="replace", timeout=45)
+    if proc.returncode != 0:
+        raise RuntimeError(f"支路两端口探针求解失败 (code {proc.returncode}): {proc.stderr or proc.stdout}")
+
+    ds_path = work_dir / f"{tag}.net.ds"
+    dump_proc = subprocess.run([dump_exe, str(ds_path)], cwd=work_dir, env=env,
+                               capture_output=True, text=True, errors="replace", timeout=20)
+    if dump_proc.returncode != 0:
+        raise RuntimeError(f"dsdump 提取支路两端口失败 (code {dump_proc.returncode})")
+
+    # 解析五频点 S 参数 [S11, S12, S21, S22]
+    freq_s = {}
+    lines = dump_proc.stdout.splitlines()
+    i = 0
+    while i < len(lines):
+        line = lines[i].strip()
+        fm = re.match(r"^\d+:\s+([\d.eE+-]+)$", line)
+        if fm:
+            f_val = round(float(fm.group(1)) / 1e9, 2)
+            vals = []
+            cnt = 0
+            j = i + 1
+            while j < len(lines) and cnt < 4:
+                c_line = lines[j].strip()
+                cm = re.match(r"^\s*\(\s*([-+]?[\d.eE+-]+)\s*,\s*([-+]?[\d.eE+-]+)\s*\)\s*$", c_line)
+                if cm:
+                    vals.append(complex(float(cm.group(1)), float(cm.group(2))))
+                    cnt += 1
+                j += 1
+            if len(vals) == 4:
+                freq_s[f_val] = vals
+            i = j
+        else:
+            i += 1
+
+    # 清理临时文件
+    for p in work_dir.glob(f"{tag}*"):
+        try:
+            p.unlink()
+        except OSError:
+            pass
+
+    elapsed = time.monotonic() - tick
+    return freq_s, elapsed
+
+
+def calculate_stub_gamma(
+    f_ghz: float,
+    w_root: float,
+    l_root: float,
+    w_tip: float,
+    l_tip: float
+) -> Tuple[complex, complex]:
+    """
+    解析计算两段无耗开路微带支路在频点 f_ghz 下的输入阻抗 Z_stub 与反射系数 Gamma_stub。
+    级联方程:
+    1. 焊盘段: 开路终端, Z_pad = -j * Z0_tip * cot(beta_tip * L_tip)
+    2. 根部段: 终端接 Z_pad, 通过传输线方程变换到输入端得 Z_stub
+    3. Gamma_stub = (Z_stub - 50) / (Z_stub + 50)
+    """
+    z0_tip = z0_from_w(w_tip)
+    lg_tip = lambda_g_mm(f_ghz, w_tip)
+    beta_tip = 2.0 * math.pi / max(0.1, lg_tip)
+    th_tip = beta_tip * l_tip
+
+    sin_tip = math.sin(th_tip)
+    cos_tip = math.cos(th_tip)
+    if abs(sin_tip) < 1e-12:
+        sin_tip = 1e-12
+    cot_tip = cos_tip / sin_tip
+    z_pad = -1j * z0_tip * cot_tip
+
+    z0_root = z0_from_w(w_root)
+    lg_root = lambda_g_mm(f_ghz, w_root)
+    beta_root = 2.0 * math.pi / max(0.1, lg_root)
+    th_root = beta_root * l_root
+    tan_root = math.tan(th_root)
+
+    num = z_pad + 1j * z0_root * tan_root
+    den = z0_root + 1j * z_pad * tan_root
+    if abs(den) < 1e-12:
+        den = 1e-12
+    z_stub = z0_root * (num / den)
+
+    gamma_stub = (z_stub - 50.0) / (z_stub + 50.0)
+    return z_stub, gamma_stub
+
+
+def predict_branch_response(
+    s_params: Dict[float, List[complex]],
+    w_root: float,
+    l_root: float,
+    w_tip: float,
+    l_tip: float,
+    target: List[Dict[str, Any]]
+) -> Tuple[float, float, List[Dict[str, Any]]]:
+    """
+    纯代数试算两段微带支路接入后器件端的五频呈现阻抗与目标区域距离。
+    """
+    points = []
+    distances = []
+
+    for item in target:
+        f = item['freq_ghz']
+        s_list = s_params.get(round(f, 2))
+        if not s_list:
+            continue
+        s11, s12, s21, s22 = s_list
+
+        z_stub, gamma_stub = calculate_stub_gamma(f, w_root, l_root, w_tip, l_tip)
+
+        # 探针双端口阻抗换算方程
+        g_den = 1.0 - s22 * gamma_stub
+        if abs(g_den) < 1e-12:
+            g_den = 1e-12
+        gamma_in = s11 + (s12 * s21 * gamma_stub) / g_den
+
+        z_den = 1.0 - gamma_in
+        if abs(z_den) < 1e-12:
+            z_den = 1e-12
+        z_in = 50.0 * (1.0 + gamma_in) / z_den
+
+        dist = region_distance(z_in, item['region'])
+        distances.append(dist)
+        points.append({
+            'freq_ghz': f,
+            'z_predicted': [z_in.real, z_in.imag],
+            'distance': dist
+        })
+
+    max_dist = max(distances) if distances else float('inf')
+    mean_dist = sum(distances) / len(distances) if distances else float('inf')
+    return max_dist, mean_dist, points
+
+
+def search_optimal_branch_dimensions(
+    graph: CircuitGraph,
+    role: str,
+    tap_node: str,
+    target: List[Dict[str, Any]],
+    w_root_candidates: Optional[List[float]] = None,
+    l_root_range: Tuple[float, float] = (1.5, 7.5),
+    w_tip_range: Tuple[float, float] = (2.0, 4.5),
+    l_tip_range: Tuple[float, float] = (1.5, 5.5),
+    l_root_steps: int = 13,
+    w_tip_steps: int = 6,
+    l_tip_steps: int = 9,
+    run_prefix: str = "branch_search"
+) -> Dict[str, Any]:
+    """
+    在指定挂点处，针对动态匹配的 Wroot，提取探针 S 参数并进行有限预算网格数值搜索。
+    选出最接近多频目标区域的最佳物理尺寸起点。
+    """
+    if w_root_candidates is None:
+        base_w = max(config.TL_MIN_WIDTH_MM, 0.85)
+        w_root_candidates = [base_w]
+
+    total_evals = 0
+    best_res = None
+    best_max_dist = float('inf')
+    best_mean_dist = float('inf')
+
+    probe_time_total = 0.0
+    search_time_total = 0.0
+
+    l_root_vals = np.linspace(l_root_range[0], l_root_range[1], l_root_steps)
+    w_tip_vals = np.linspace(w_tip_range[0], w_tip_range[1], w_tip_steps)
+    l_tip_vals = np.linspace(l_tip_range[0], l_tip_range[1], l_tip_steps)
+
+    for w_root in w_root_candidates:
+        # 为当前 Wroot 提取带严格匹配 MTEE (W3 = Wroot) 的探针两端口
+        s_params, p_time = extract_branch_probe_2port_s_parameters(
+            graph, role, tap_node, w_root, run_prefix=f"{run_prefix}_w{int(w_root*100)}"
+        )
+        probe_time_total += p_time
+
+        s_tick = time.monotonic()
+        for l_root in l_root_vals:
+            for w_tip in w_tip_vals:
+                for l_tip in l_tip_vals:
+                    total_evals += 1
+                    max_d, mean_d, pts = predict_branch_response(
+                        s_params, float(w_root), float(l_root), float(w_tip), float(l_tip), target
+                    )
+                    if max_d < best_max_dist - 1e-5 or (abs(max_d - best_max_dist) <= 1e-5 and mean_d < best_mean_dist):
+                        best_max_dist = max_d
+                        best_mean_dist = mean_d
+                        best_res = {
+                            "w_root": round(float(w_root), 4),
+                            "l_root": round(float(l_root), 4),
+                            "w_tip": round(float(w_tip), 4),
+                            "l_tip": round(float(l_tip), 4),
+                            "predicted_max_distance": max_d,
+                            "predicted_mean_distance": mean_d,
+                            "predicted_points": pts
+                        }
+        search_time_total += (time.monotonic() - s_tick)
+
+    if best_res is None:
+        raise RuntimeError("支路尺寸搜索未产生有效结果")
+
+    best_res.update({
+        "numeric_search_count": total_evals,
+        "probe_time_sec": probe_time_total,
+        "search_time_sec": search_time_total,
+        "ads_probe_calls": len(w_root_candidates)
+    })
+    return best_res

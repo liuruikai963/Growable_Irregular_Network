@@ -1,0 +1,11 @@
+{
+  "hfss_reused": true,
+  "hfss_process_sec": 0.0,
+  "ads_hb_sec": 6.2105763999861665,
+  "hfss_modeling_sec": null,
+  "initial_meshing_sec": null,
+  "adaptive_meshing_sec": null,
+  "frequency_sweep_sec": null,
+  "python_preparation_sec": 0.016854199988301843,
+  "elapsed_before_reporting_sec": 6.3388491999940015
+}

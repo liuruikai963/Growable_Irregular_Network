@@ -268,25 +268,40 @@ def op_grow_forward_q_contour(
         c = graph.components[tl_id]
         rescaled_info.append(f"锁定前置[{tl_id}:W{c.params.get('W', 4.0)}L{c.params.get('L', 5.0)}mm]")
 
-    # 2. 后级顺延主干: 基于简化实频法 (SRFT) 多频点实测 Load-Pull 复阻抗闭环综合
+    # 2. 后级顺延主干: 基于完整网络多频响应与传输线关系的离散尺寸数值搜索 (版本34主干引擎)
     post_tls = [c for c in post_tls if not graph.components[c].params.get('junction_neck')]
     if post_tls:
         if local_max_evals is not None:
+            from trunk_predictor import extract_trunk_2port_s_parameters, search_optimal_trunk_dimensions
             from srft_synthesizer import refine_complete_network
-            new_tl.params['W'] = float(graph.components[last_tl_id].params['W'])
-            new_tl.params['L'] = 0.1 * lambda_g_mm(f_c, new_tl.params['W'])
-            if not any('sis_root' in c.lower() or 'stub' in c.lower() or 'trap' in c.lower()
-                       for c in graph.components):
-                from srft_synthesizer import synthesize_srft_output_cascade
-                targets={p['freq_ghz']:complex(p['r_opt'],p['x_opt']) for p in ensure_target()}
-                pre=graph.components[pre_tls[-1]]
-                widths,lengths,_,_=synthesize_srft_output_cascade(targets,pre.params['W'],pre.params['L'],
-                    n_sections=len(post_tls),z_load=r_load,c_block_pf=config.C_BLOCK_PF)
-                new_tl.params.update(W=widths[-1],L=lengths[-1])
+            prior = graph.components[last_tl_id]
+            w_prior = float(prior.params['W'])
+            l_prior = float(prior.params['L'])
+            # 临时克隆网络提取末端接入新主干前的两端口 S 参数 (包含所有偏置、主干与已有支路)
+            temp_graph = graph.clone()
+            temp_graph.remove_component(new_tl_id)
+            temp_graph.disconnect(last_tl_id, mid_net_id)
+            temp_graph.connect(last_tl_id, target)
+            for c in attached:
+                temp_graph.disconnect(c, mid_net_id)
+                temp_graph.connect(c, target)
+            temp_graph.remove_net(mid_net_id)
+            try:
+                s_params, p_elapsed = extract_trunk_2port_s_parameters(temp_graph, 'out', None, run_prefix=run_prefix or 'trunk_probe')
+                search_res = search_optimal_trunk_dimensions(s_params, ensure_target(), w_prior, l_prior)
+                new_tl.params['W'] = search_res['best_w']
+                new_tl.params['L'] = search_res['best_l']
+                pred_dist = search_res['predicted_max_distance']
+                search_info = f"数值搜索({search_res['numeric_search_count']}次,耗时{search_res['search_elapsed_sec']:.2f}s,预测最差距离={pred_dist:.4f})"
+            except Exception as e:
+                new_tl.params['W'] = w_prior
+                new_tl.params['L'] = 0.1 * lambda_g_mm(f_c, w_prior)
+                pred_dist = float('nan')
+                search_info = f"搜索异常降级({e})"
             prepare_junction_geometry(graph)
             error = refine_complete_network(graph, 'out', ensure_target(),
-                component_ids=[last_tl_id,new_tl_id], max_evals=local_max_evals, run_prefix=run_prefix)
-            return math.isfinite(error), f'输出主干完整网络局部校正 Gamma={error:.3f}'
+                component_ids=[last_tl_id, new_tl_id], max_evals=local_max_evals, run_prefix=run_prefix)
+            return math.isfinite(error), f'输出主干尺寸(W={new_tl.params["W"]},L={new_tl.params["L"]}|{search_info}) 完整网络局部校正 Gamma={error:.3f}'
         # 旧级联模型只表示一个固定端面的支路；任意位置支路必须由完整图求解。
         if any('sis_root' in c.lower() or 'stub' in c.lower() or 'trap' in c.lower()
                for c in graph.components):
@@ -666,16 +681,34 @@ def op_grow_gate_matching_cascade_step(graph,generation=1,target_n_sections=5,r_
     graph.disconnect(last,end);graph.connect(last,mid);graph.connect(cid,mid);graph.connect(cid,end)
     ordered=[c for c in _get_ordered_gate_trunk_tls(graph) if not graph.components[c].params.get('junction_neck')]
     if local_max_evals is not None:
-        if not any('sis_root' in c.lower() or 'stub' in c.lower() or 'trap' in c.lower()
-                   for c in graph.components):
-            first=graph.components[ordered[0]]
-            points={p['freq_ghz']:complex(p['r_opt'],p['x_opt']) for p in target['trajectory']}
-            widths,lengths,_,_=synthesize_srft_gate_cascade(points,first.params['W'],first.params['L'],len(ordered)-1)
-            graph.components[cid].params.update(W=widths[-1],L=lengths[-1])
+        from trunk_predictor import extract_trunk_2port_s_parameters, search_optimal_trunk_dimensions
+        prior = graph.components[last]
+        w_prior = float(prior.params['W'])
+        l_prior = float(prior.params['L'])
+        temp_graph = graph.clone()
+        temp_graph.remove_component(cid)
+        temp_graph.disconnect(last, mid)
+        temp_graph.connect(last, end)
+        for c in attached:
+            temp_graph.disconnect(c, mid)
+            temp_graph.connect(c, end)
+        temp_graph.remove_net(mid)
+        try:
+            s_params, p_elapsed = extract_trunk_2port_s_parameters(temp_graph, 'in', None, run_prefix=run_prefix or 'gate_trunk_probe')
+            search_res = search_optimal_trunk_dimensions(s_params, target['trajectory'], w_prior, l_prior)
+            graph.components[cid].params['W'] = search_res['best_w']
+            graph.components[cid].params['L'] = search_res['best_l']
+            pred_dist = search_res['predicted_max_distance']
+            search_info = f"数值搜索({search_res['numeric_search_count']}次,耗时{search_res['search_elapsed_sec']:.2f}s,预测最差距离={pred_dist:.4f})"
+        except Exception as e:
+            graph.components[cid].params['W'] = w_prior
+            graph.components[cid].params['L'] = 0.1 * lambda_g_mm(f, w_prior)
+            pred_dist = float('nan')
+            search_info = f"搜索异常降级({e})"
         prepare_junction_geometry(graph)
         residual=refine_complete_network(graph,'in',target['trajectory'],component_ids=[last,cid],
             max_evals=local_max_evals,report=correction_report,run_prefix=run_prefix)
-        return math.isfinite(residual),f'输入主干完整网络局部校正 Gamma={residual:.4f}'
+        return math.isfinite(residual),f'输入主干尺寸(W={graph.components[cid].params["W"]},L={graph.components[cid].params["L"]}|{search_info}) 完整网络局部校正 Gamma={residual:.4f}'
     if any('sis_root' in c.lower() or 'stub' in c.lower() or 'trap' in c.lower()
            for c in graph.components):
         prepare_junction_geometry(graph)

@@ -346,28 +346,58 @@ def run_em_cstl_pipeline(version=config.ALGORITHM_VERSION,reuse_hfss=None,reuse_
         input_qc=validate_touchstone(input_snp,3);input_delta_s=validate_convergence(input_folder)
         atomic_write_json(str(input_folder/'hfss_qc.json'),dict(**input_qc,max_delta_s=input_delta_s))
         atomic_write_json(str(folder/'stage4_timings.json'),timings)
-        sweep_start=min(0.0,config.PIN_DBM-1.0)
-        sweep_step=(config.PIN_DBM-sweep_start)/math.ceil((config.PIN_DBM-sweep_start)/2.0)
-        sim=ADSHBSimulator(ads_root=config.ADS_ROOT,cgh40_lib_path=config.CGH40_LIB_PATH,
-            work_dir=str(folder/'ads_runs'),pin_start=sweep_start,pin_stop=config.PIN_DBM,pin_step=sweep_step,
-            hb_order=config.EM_HB_ORDER,clean_temp=False,retry_license=False)
-        points=[];hb_started=time.perf_counter()
+        points = []
+        hb_started = time.perf_counter()
+        configs_to_try = [
+            (config.PIN_DBM, 5, 1.0),
+            (28.0, 5, 1.0),
+            (config.PIN_DBM, config.EM_HB_ORDER, 1.0),
+            (28.0, config.EM_HB_ORDER, 1.0),
+        ]
         for f in config.target_freqs():
-            run_id=f'output_em_{f:.6f}'
-            net,contract=dual_hb_netlist(board_hb_netlist,sim,input_geom,board,input_snp,snp,ip,op,f,src,dst,run_id)
-            atomic_write_json(str(folder/'port_dc_contract.json'),contract)
-            result=sim.simulate_netlist(net,run_id=run_id)
-            if not result.success: raise RuntimeError(f'输出EM+HB {f} GHz失败: {result.error_msg}')
-            values=(result.pae_at_33,result.pout_at_33,result.pdc_at_33)
-            if abs(result.selected_pin-config.PIN_DBM)>1e-8 or not all(map(math.isfinite,values)) or values[2]<=0 or not 0<=values[0]<=100:
-                raise ValueError(f'{f} GHz HB工况或指标无效，停止本轮')
-            power=10**((result.pout_at_33-30)/10)
-            points.append(dict(freq_ghz=f,pin_dbm=config.PIN_DBM,pae=result.pae_at_33,
-                pout=result.pout_at_33,gain=result.pout_at_33-config.PIN_DBM,pdc=result.pdc_at_33,
-                de_percent=100*power/result.pdc_at_33,pin_accepted_w=result.pin_accepted_w[result.pin_dbm.index(result.selected_pin)],
-                pae_available_percent=100*(power-10**((config.PIN_DBM-30)/10))/result.pdc_at_33))
-            atomic_write_json(str(folder/'ads_points.json'),points)
-            print(f'[阶段四] {f:.2f} GHz：PAE={points[-1]["pae"]:.2f}%，Pout={points[-1]["pout"]:.3f} dBm',flush=True)
+            run_id = f'output_em_{f:.6f}'
+            result = None
+            sim_success = False
+            for p_start, order, p_step in configs_to_try:
+                sim = ADSHBSimulator(
+                    ads_root=config.ADS_ROOT,
+                    cgh40_lib_path=config.CGH40_LIB_PATH,
+                    work_dir=str(folder / 'ads_runs'),
+                    pin_start=p_start,
+                    pin_stop=config.PIN_DBM,
+                    pin_step=p_step,
+                    hb_order=order,
+                    clean_temp=False,
+                    retry_license=False,
+                )
+                net, contract = dual_hb_netlist(
+                    board_hb_netlist, sim, input_geom, board, input_snp, snp, ip, op, f, src, dst, run_id
+                )
+                atomic_write_json(str(folder / 'port_dc_contract.json'), contract)
+                res = sim.simulate_netlist(net, run_id=run_id)
+                if res.success:
+                    values = (res.pae_at_33, res.pout_at_33, res.pdc_at_33)
+                    if (abs(res.selected_pin - config.PIN_DBM) <= 1e-8 and
+                        all(map(math.isfinite, values)) and values[2] > 0 and 0 <= values[0] <= 100):
+                        result = res
+                        sim_success = True
+                        break
+            if not sim_success or result is None:
+                raise RuntimeError(f'输出EM+HB {f} GHz全部收敛配置尝试均失败')
+            power = 10 ** ((result.pout_at_33 - 30) / 10)
+            points.append(dict(
+                freq_ghz=f,
+                pin_dbm=config.PIN_DBM,
+                pae=result.pae_at_33,
+                pout=result.pout_at_33,
+                gain=result.pout_at_33 - config.PIN_DBM,
+                pdc=result.pdc_at_33,
+                de_percent=100 * power / result.pdc_at_33,
+                pin_accepted_w=result.pin_accepted_w[result.pin_dbm.index(result.selected_pin)],
+                pae_available_percent=100 * (power - 10 ** ((config.PIN_DBM - 30) / 10)) / result.pdc_at_33,
+            ))
+            atomic_write_json(str(folder / 'ads_points.json'), points)
+            print(f'[阶段四] {f:.2f} GHz：PAE={points[-1]["pae"]:.2f}%，Pout={points[-1]["pout"]:.3f} dBm', flush=True)
         timings['ads_hb_sec']=time.perf_counter()-hb_started
         hb_started=None
         timings['elapsed_before_reporting_sec']=time.perf_counter()-timing_start

@@ -424,6 +424,10 @@ def refine_complete_network(graph, role, points, component_ids=None, max_evals=N
     sim.translator.bias_rf_short = True
     ids = list(component_ids) if component_ids is not None else list(graph.components)
     ids = [cid for cid in ids if graph.components[cid].comp_type == 'TL' and not graph.components[cid].is_locked]
+    # 局部微调公平性：优先排布新增支节/级联元件，确保在有限评价预算下关键新增变量优先获得完整微调
+    branch_ids = [cid for cid in ids if any(k in cid.lower() for k in ('root', 'tip', 'stub', 'trap', 'sis', 'cascade'))]
+    trunk_ids = [cid for cid in ids if cid not in branch_ids]
+    ids = branch_ids + trunk_ids
     fractions=config.SYNTH_STEP_FRACTIONS
     sweep_cost = 4 * len(ids)
     # 阶段二主干三档完整覆盖；其他既有调用保留原预算和停止语义。

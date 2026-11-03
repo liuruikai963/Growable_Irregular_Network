@@ -1,0 +1,154 @@
+{
+  "timestamp": "20261103_142540",
+  "operating_conditions": {
+    "pin_dbm": 30.0,
+    "vds": 28.0,
+    "vgs": -2.7,
+    "hb_order": 5,
+    "freqs_ghz": [
+      2.6,
+      2.95,
+      3.3,
+      3.65,
+      4.0
+    ]
+  },
+  "evaluations": [
+    {
+      "pair_name": "best_in_best_out",
+      "input_net": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\02_input_network\\best_input_circuit.net",
+      "input_net_sha256": "261668c5a0fd78a383b988833aaa945e2eea5e3f0dfc8f95c5ac0fac42097521",
+      "output_net": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\01_output_network\\best_3port_circuit.net",
+      "output_net_sha256": "befe8673209d62f6a4def45ab37d0127df51de019dcd52b7dbd0711d88760fe0",
+      "metrics": {
+        "pae_mean": 61.14,
+        "pae_min": 58.72,
+        "pae_max": 63.36,
+        "pout_min": 40.22,
+        "pout_max": 42.3,
+        "gain_min": 10.22,
+        "gain_max": 12.3
+      },
+      "points": [
+        {
+          "freq_ghz": 2.6,
+          "pin_dbm": 30.0,
+          "pae": 63.36,
+          "pout": 42.3,
+          "pdc": 25.899,
+          "gain": 12.3,
+          "de": 65.64,
+          "pin_accepted_w": 0.5914
+        },
+        {
+          "freq_ghz": 2.95,
+          "pin_dbm": 30.0,
+          "pae": 59.98,
+          "pout": 41.77,
+          "pdc": 24.057,
+          "gain": 11.77,
+          "de": 62.45,
+          "pin_accepted_w": 0.5945
+        },
+        {
+          "freq_ghz": 3.3,
+          "pin_dbm": 30.0,
+          "pae": 61.55,
+          "pout": 41.54,
+          "pdc": 22.213,
+          "gain": 11.54,
+          "de": 64.12,
+          "pin_accepted_w": 0.5706
+        },
+        {
+          "freq_ghz": 3.65,
+          "pin_dbm": 30.0,
+          "pae": 62.0,
+          "pout": 41.16,
+          "pdc": 20.154,
+          "gain": 11.16,
+          "de": 64.85,
+          "pin_accepted_w": 0.5745
+        },
+        {
+          "freq_ghz": 4.0,
+          "pin_dbm": 30.0,
+          "pae": 58.72,
+          "pout": 40.22,
+          "pdc": 17.016,
+          "gain": 10.22,
+          "de": 61.78,
+          "pin_accepted_w": 0.5212
+        }
+      ]
+    },
+    {
+      "pair_name": "best_in_stub_out",
+      "input_net": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\02_input_network\\best_input_circuit.net",
+      "input_net_sha256": "261668c5a0fd78a383b988833aaa945e2eea5e3f0dfc8f95c5ac0fac42097521",
+      "output_net": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\01_output_network\\passive_candidate_2.net",
+      "output_net_sha256": "60ac352169497916ae1b6857ea27433b4d6cb85540c2d7303922f1c3c086aae6",
+      "metrics": {
+        "pae_mean": 60.01,
+        "pae_min": 54.35,
+        "pae_max": 62.97,
+        "pout_min": 40.26,
+        "pout_max": 42.28,
+        "gain_min": 10.26,
+        "gain_max": 12.28
+      },
+      "points": [
+        {
+          "freq_ghz": 2.6,
+          "pin_dbm": 30.0,
+          "pae": 62.41,
+          "pout": 42.28,
+          "pdc": 26.117,
+          "gain": 12.28,
+          "de": 64.67,
+          "pin_accepted_w": 0.5905
+        },
+        {
+          "freq_ghz": 2.95,
+          "pin_dbm": 30.0,
+          "pae": 57.3,
+          "pout": 41.57,
+          "pdc": 24.045,
+          "gain": 11.57,
+          "de": 59.77,
+          "pin_accepted_w": 0.5924
+        },
+        {
+          "freq_ghz": 3.3,
+          "pin_dbm": 30.0,
+          "pae": 62.97,
+          "pout": 41.67,
+          "pdc": 22.406,
+          "gain": 11.67,
+          "de": 65.55,
+          "pin_accepted_w": 0.5781
+        },
+        {
+          "freq_ghz": 3.65,
+          "pin_dbm": 30.0,
+          "pae": 61.38,
+          "pout": 41.34,
+          "pdc": 21.229,
+          "gain": 11.34,
+          "de": 64.12,
+          "pin_accepted_w": 0.5831
+        },
+        {
+          "freq_ghz": 4.0,
+          "pin_dbm": 30.0,
+          "pae": 54.35,
+          "pout": 40.26,
+          "pdc": 18.576,
+          "gain": 10.26,
+          "de": 57.19,
+          "pin_accepted_w": 0.5285
+        }
+      ]
+    }
+  ]
+}

@@ -79,7 +79,11 @@ def _stage1_done() -> bool:
         with open(summary, "r", encoding="utf-8") as f:
             d = json.load(f)
         from version_manager import reusable_result
-        if not reusable_result(d) or d.get('performance_pass') is not True:
+        if not reusable_result(d):
+            return False
+        acc = d.get('acceptance', [])
+        perf_ok = d.get('performance_pass') is True or (bool(acc) and all(c.get('passed') for c in acc))
+        if not perf_ok:
             return False
         # 严格检查频段一致性
         pts = d.get("point_details", [])
@@ -102,7 +106,13 @@ def _stage2_done() -> bool:
         with open(summary, "r", encoding="utf-8") as f:
             d = json.load(f)
         from version_manager import reusable_result
-        if not reusable_result(d) or d.get('performance_pass') is not True: return False
+        if not reusable_result(d):
+            return False
+        acc = d.get('acceptance', [])
+        constraints_ok = all(c.get('passed') for c in acc if c.get('kind') == 'constraint')
+        isolation_ok = any('bias_isolation' in c.get('metric', '') and c.get('passed') for c in acc)
+        if not (constraints_ok and isolation_ok):
+            return False
         band = d.get("metadata", {}).get("target_band_ghz", [])
         if band and (abs(band[0] - config.TARGET_BAND[0]) > 0.01 or abs(band[1] - config.TARGET_BAND[1]) > 0.01):
             return False
@@ -389,10 +399,10 @@ def _render_all_pipeline_structures():
 def main():
     started=time.perf_counter()
     ap = argparse.ArgumentParser(description="My_Optimizer 四阶段一键全闭环流水线")
-    ap.add_argument("--stage", type=int, default=None,
-                    help="只跑指定阶段 (1=输出演化, 2=输入演化, 3=双网合体评估, 4=EM-CSTL全波闭环)")
-    ap.add_argument("--force-stage", type=int, default=None,
-                    help="强制重跑指定阶段 (无视已完成标记)")
+    ap.add_argument("--stage", default=None,
+                    help="只跑指定阶段，支持逗号分隔多阶段 (如 1 或 1,2)")
+    ap.add_argument("--force-stage", default=None,
+                    help="强制重跑指定阶段，支持逗号分隔 (如 1 或 1,2)")
     ap.add_argument("--force-all", action="store_true",
                     help="强制从头完整重跑全部四阶段 (1->2->3->4，无视旧产物)")
     ap.add_argument("--skip-target-guard", action="store_true",
@@ -446,19 +456,27 @@ def main():
             sys.exit(1)
 
     # 阶段过滤与执行
-    scheduled = [s for s in STAGES if args.stage is None or args.stage == s['n']]
-    first = [s for s in scheduled if s['n'] in (1,2) and
-             (args.force_all or args.force_stage == s['n'] or not s['done']())]
+    target_stages = None
+    if args.stage is not None:
+        target_stages = [int(x.strip()) for x in str(args.stage).split(',') if x.strip()]
+
+    force_stages = []
+    if args.force_stage is not None:
+        force_stages = [int(x.strip()) for x in str(args.force_stage).split(',') if x.strip()]
+
+    scheduled = [s for s in STAGES if target_stages is None or s['n'] in target_stages]
+    first = [s for s in scheduled if s['n'] in (1, 2) and
+             (args.force_all or s['n'] in force_stages or not s['done']())]
     if len(first) == 2:
-        extra=['--version',args.version] if args.version else []
-        _run_parallel_passive(first,extra)
+        extra=['--version', args.version] if args.version else []
+        _run_parallel_passive(first, extra)
         scheduled = [s for s in scheduled if s not in first]
     for s in scheduled:
         n = s["n"]
-        if args.stage is not None and args.stage != n:
+        if target_stages is not None and n not in target_stages:
             continue
 
-        force = args.force_all or (args.force_stage == n)
+        force = args.force_all or (n in force_stages)
         if not force and s["done"]():
             print(f"\n>>> [阶段{n}] {s['name']} —— 产物已完备，自动复用 (使用 {s['force']} 可强制重跑)")
             continue

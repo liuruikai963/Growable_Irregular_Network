@@ -43,8 +43,9 @@ def split_trunk(graph, component_id, fraction, generation):
     return node, second_id
 
 
-def attach_stepped_stub(graph, node, generation, side=-1):
-    """在已选主干节点接入新的两段开路支节，不覆盖已有支路。"""
+def attach_stepped_stub(graph, node, generation, side=-1, dimensions=None):
+    """在已选主干节点接入新的两段开路支节，不覆盖已有支路。
+    支持显式传入由真实网络探针搜索出的物理尺寸起点 (w_root, l_root, w_tip, l_tip)。"""
     if side not in (-1,1):
         raise ValueError('支路方向必须为 -1 或 1')
     if node not in graph.nets:
@@ -57,20 +58,30 @@ def attach_stepped_stub(graph, node, generation, side=-1):
     has_terminal = any(graph.components[c].comp_type in ('Port','C','R') for c in graph.net_to_comps[node])
     if (len(main) != 2 and not (len(main) == 1 and has_terminal)) or branches:
         raise ValueError('挂接点须为主干节点且无现有支路')
-    center = math.sqrt(float(config.TARGET_BAND[0]) * float(config.TARGET_BAND[1]))
-    harmonic = 2 * center
-    w_root = max(config.TL_MIN_WIDTH_MM, 0.85)
-    cutoff = 299.792458 / (4 * (2 * config.TARGET_BAND[1]) * math.sqrt(config.SUB_ER)) * 0.82
-    w_tip = max(2.0, min(cutoff, 4.5))
-    theta = math.atan(math.sqrt(z0_from_w(w_tip) / z0_from_w(w_root)))
+
+    if dimensions:
+        w_root = float(dimensions['w_root'])
+        l_root = float(dimensions['l_root'])
+        w_tip = float(dimensions['w_tip'])
+        l_tip = float(dimensions['l_tip'])
+    else:
+        center = math.sqrt(float(config.TARGET_BAND[0]) * float(config.TARGET_BAND[1]))
+        harmonic = 2 * center
+        w_root = max(config.TL_MIN_WIDTH_MM, 0.85)
+        cutoff = 299.792458 / (4 * (2 * config.TARGET_BAND[1]) * math.sqrt(config.SUB_ER)) * 0.82
+        w_tip = max(2.0, min(cutoff, 4.5))
+        theta = math.atan(math.sqrt(z0_from_w(w_tip) / z0_from_w(w_root)))
+        l_root = theta * lambda_g_mm(harmonic, w_root) / (2 * math.pi)
+        l_tip = theta * lambda_g_mm(harmonic, w_tip) / (2 * math.pi)
+
     root_id = _component_id(graph, 'TL_sis_root')
     tip_id = _component_id(graph, 'TL_sis_pad')
     mid = _net_id(graph, 'N_sis_mid')
     end = _net_id(graph, 'N_sis_open')
     for n in (mid, end):
         graph.add_net(NetNode(n))
-    for cid, width, a, b in ((root_id, w_root, node, mid), (tip_id, w_tip, mid, end)):
-        length = theta * lambda_g_mm(harmonic, width) / (2 * math.pi)
+    for cid, width, length, a, b in ((root_id, w_root, l_root, node, mid),
+                                    (tip_id, w_tip, l_tip, mid, end)):
         graph.add_component(ComponentNode(cid, 'TL', {'W': width, 'L': length, 'layout_side':side},
                                           birth_generation=generation))
         graph.connect(cid, a)
@@ -78,7 +89,7 @@ def attach_stepped_stub(graph, node, generation, side=-1):
     return root_id, tip_id
 
 
-def append_offset_stub(graph, role, generation, length, side=-1):
+def append_offset_stub(graph, role, generation, length, side=-1, dimensions=None):
     """在末端新增偏移线与支路，保持已有支路连接到原主干端面。"""
     from physics_guided_operators import _get_ordered_gate_trunk_tls, _get_ordered_trunk_tls
     ordered = _get_ordered_gate_trunk_tls(graph) if role == 'in' else _get_ordered_trunk_tls(graph)
@@ -104,5 +115,5 @@ def append_offset_stub(graph, role, generation, length, side=-1):
     graph.add_component(ComponentNode(offset,'TL',{'W':width,'L':length},birth_generation=generation))
     graph.connect(offset,mid)
     graph.connect(offset,end)
-    root,tip=attach_stepped_stub(graph,end,generation,side=side)
+    root,tip=attach_stepped_stub(graph,end,generation,side=side,dimensions=dimensions)
     return offset,root,tip

@@ -1,22 +1,18 @@
 {
   "state": "DONE",
-  "version": "v29",
+  "version": "v34",
   "geometry_scope": "separate_input_output_3port",
-  "run_dir": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261101_140838",
+  "run_dir": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261103_160447",
   "timings": {
-    "hfss_reused": false,
-    "hfss_process_sec": 600.0828208000166,
-    "ads_hb_sec": 4.808651100000134,
+    "hfss_reused": true,
+    "hfss_process_sec": 0.0,
+    "ads_hb_sec": 6.2105763999861665,
     "hfss_modeling_sec": null,
-    "initial_meshing_sec": 7,
-    "adaptive_meshing_sec": 84,
-    "frequency_sweep_sec": 466,
-    "python_preparation_sec": 0.019272099976660684,
-    "hfss_analyze_sec": null,
-    "hfss_solution_sec": 558,
-    "profile_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261101_140838\\Filleted_Stepped_3Port.aedtresults\\Filleted_Stepped_3Port.results\\DV23_S20_V0.profile",
-    "input_hfss_process_sec": 1665.5275368999864,
-    "elapsed_before_reporting_sec": 2270.605519899982
+    "initial_meshing_sec": null,
+    "adaptive_meshing_sec": null,
+    "frequency_sweep_sec": null,
+    "python_preparation_sec": 0.016854199988301843,
+    "elapsed_before_reporting_sec": 6.3388491999940015
   },
   "hb_order": 4,
   "stage3_hb_order": 5,
@@ -32,8 +28,8 @@
       3.65,
       4.0
     ],
-    "input_sha256": "eb67b10f881d6b13a899b515e32cae6326c6a75ef21e40ade6cff13edeb8c513",
-    "output_sha256": "74c74fc2e15c0af9a516cdace72f556c41baa5fc3dfcef9590e4d0dd1488960c",
+    "input_sha256": "d01d99bd74f7b7842df6f9011eff0426319bb3c066f457d7e71184a22746c21b",
+    "output_sha256": "2433845f75a059a6ed6c4011663efdc977bc37a4bd101ce0aa487bbd1cb70b49",
     "config": {
       "TARGET_BAND": [
         2.6,
@@ -73,7 +69,7 @@
       "COPPER_MIN_CLEARANCE_MM": 0.05
     },
     "code_sha256": {
-      "pipeline_stage4_em_filleted.py": "e95b78d2947ba31ccb8df9fbba87358a7e3980de1374ed34b8c7ce533e17ccd9",
+      "pipeline_stage4_em_filleted.py": "b0188639bfbf5746e9a98ed06bf33435e8a4978158b40cb07c817d1d9cfc8b66",
       "core\\dual_em.py": "49d9a3f1a56e8a429812e0557556ca72f470040f56d0b26cacc6c2acfc9d5469",
       "core\\board_geometry.py": "217d9a67bb8f3d7f1165788ac1feb38a1e8ad2829ea65a29ab15e0af53204011",
       "core\\network_contract.py": "2ff07e502775af6fa98dc79630139bb7770bd567e4d04aa3c1573a8a16a05e19",
@@ -93,100 +89,100 @@
     {
       "freq_ghz": 2.6,
       "pin_dbm": 30.0,
-      "pae": 65.28709015937902,
-      "pout": 42.37865577883689,
-      "gain": 12.378655778836887,
-      "pdc": 25.654727275935034,
-      "de_percent": 67.40594096136103,
-      "pin_accepted_w": 0.5435853946324538,
-      "pae_available_percent": 63.508023867001455
+      "pae": 65.76846684520638,
+      "pout": 41.55451164260779,
+      "gain": 11.554511642607793,
+      "pdc": 21.067404841051278,
+      "de_percent": 67.89536436307186,
+      "pin_accepted_w": 0.44808211064299935,
+      "pae_available_percent": 63.14869524295588
     },
     {
       "freq_ghz": 2.95,
       "pin_dbm": 30.0,
-      "pae": 57.39484914195508,
-      "pout": 41.3624963287929,
-      "gain": 11.3624963287929,
-      "pdc": 22.751437477611816,
-      "de_percent": 60.15071464190234,
-      "pin_accepted_w": 0.6269990161875673,
-      "pae_available_percent": 55.75538796865792
+      "pae": 63.78707408788726,
+      "pout": 41.298081061115326,
+      "gain": 11.298081061115326,
+      "pdc": 20.307827362033642,
+      "de_percent": 66.39641692134866,
+      "pin_accepted_w": 0.5299008379029441,
+      "pae_available_percent": 61.47220724508588
     },
     {
       "freq_ghz": 3.3,
       "pin_dbm": 30.0,
-      "pae": 66.20161025128314,
-      "pout": 41.292211815787624,
-      "gain": 11.292211815787624,
-      "pdc": 19.229477447256485,
-      "de_percent": 70.02509375208467,
-      "pin_accepted_w": 0.7352358974861938,
-      "pae_available_percent": 64.82474443035792
+      "pae": 58.92122917057473,
+      "pout": 41.08305519276335,
+      "gain": 11.083055192763346,
+      "pdc": 20.737440275831524,
+      "de_percent": 61.88000940252116,
+      "pin_accepted_w": 0.61357528349299,
+      "pae_available_percent": 57.0578134771858
     },
     {
       "freq_ghz": 3.65,
       "pin_dbm": 30.0,
-      "pae": 68.56710380109834,
-      "pout": 40.99225031672188,
-      "gain": 10.99225031672188,
-      "pdc": 17.2977942143006,
-      "de_percent": 72.64978033833351,
-      "pin_accepted_w": 0.7062129858464861,
-      "pae_available_percent": 66.8686964173948
+      "pae": 60.97064700240487,
+      "pout": 41.142589529306946,
+      "gain": 11.142589529306946,
+      "pdc": 20.198255297500467,
+      "de_percent": 64.40878336562862,
+      "pin_accepted_w": 0.6944435601201444,
+      "pae_available_percent": 59.457860697947766
     },
     {
       "freq_ghz": 4.0,
       "pin_dbm": 30.0,
-      "pae": 50.55521634566011,
-      "pout": 37.9988958923055,
-      "gain": 7.998895892305498,
-      "pdc": 11.891635535220464,
-      "de_percent": 53.04543303515982,
-      "pin_accepted_w": 0.29612749275254363,
-      "pae_available_percent": 44.63616084515521
+      "pae": 62.33136976260594,
+      "pout": 40.31454773777993,
+      "gain": 10.314547737779932,
+      "pdc": 16.28122111218752,
+      "de_percent": 66.03402949327472,
+      "pin_accepted_w": 0.6028382177821168,
+      "pae_available_percent": 59.89198404650269
     }
   ],
-  "pae_mean": 62.52117911171403,
-  "pae_min": 50.55521634566011,
-  "pout_min": 37.9988958923055,
-  "gain_min": 7.998895892305498,
-  "de_mean": 65.76281893264525,
-  "de_peak": 72.64978033833351,
+  "pae_mean": 61.93221714119326,
+  "pae_min": 58.92122917057473,
+  "pout_min": 40.31454773777993,
+  "gain_min": 10.314547737779932,
+  "de_mean": 64.91247665441793,
+  "de_peak": 67.89536436307186,
   "em_qc": {
     "freq_min_ghz": 2.6,
     "freq_max_ghz": 16.0,
     "points": 269,
-    "max_singular_value": 0.9961759950088835,
-    "reciprocity_error": 1.1909133267491343e-13
+    "max_singular_value": 0.9963738875004899,
+    "reciprocity_error": 3.940998533813027e-14
   },
-  "max_delta_s": 0.016398,
-  "sparameter_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261101_140838\\Filleted_Stepped_3Port.s3p",
-  "sparameter_sha256": "eed638e86459e77c2f3e44e0424a95e262fb907152ee60d91547bad1021c102a",
-  "input_sparameter_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261101_140838\\input_3port\\Input_Network_3Port.s3p",
-  "input_sparameter_sha256": "41b75e76dd422b12a3cc7d26f054ed70d17a1ddbe899e3e71d3d61efc1c42809",
+  "max_delta_s": 0.011953,
+  "sparameter_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261103_160447\\Filleted_Stepped_3Port.s3p",
+  "sparameter_sha256": "a8b7b872394718b7b5751ff57419a45942d4bbb396ab309823d414a89ad81e75",
+  "input_sparameter_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261103_160447\\input_3port\\Input_Network_3Port.s3p",
+  "input_sparameter_sha256": "27d4bff9d6495810984d41b9751e56e936d6c82ebd5500ffd448c44bdfbd2e4b",
   "input_em_qc": {
     "freq_min_ghz": 2.6,
     "freq_max_ghz": 16.0,
     "points": 269,
-    "max_singular_value": 0.9966016000563793,
-    "reciprocity_error": 1.297842258882886e-11
+    "max_singular_value": 0.9965699224702039,
+    "reciprocity_error": 2.1102781533172738e-14
   },
-  "input_max_delta_s": 0.016331,
-  "elapsed_sec": 2270.628753423691,
+  "input_max_delta_s": 0.013693,
+  "elapsed_sec": 6.353485584259033,
   "corner_style": "filleted",
-  "solver_log": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261101_140838\\hfss_solver.log",
-  "input_sha256": "eb67b10f881d6b13a899b515e32cae6326c6a75ef21e40ade6cff13edeb8c513",
-  "output_sha256": "74c74fc2e15c0af9a516cdace72f556c41baa5fc3dfcef9590e4d0dd1488960c",
+  "solver_log": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261103_160447\\hfss_solver.log",
+  "input_sha256": "d01d99bd74f7b7842df6f9011eff0426319bb3c066f457d7e71184a22746c21b",
+  "output_sha256": "2433845f75a059a6ed6c4011663efdc977bc37a4bd101ce0aa487bbd1cb70b49",
   "capacitor_model": "unchanged_stage3_ADS_lumped_model; PartNumber_comment_is_not_manufacturer_model",
   "comparison_note": "输入输出分别EM提取；未包含输入输出间板级电磁耦合；阶段四HB阶数单列",
   "hb_power_sweep": [
-    0.0,
     30.0,
-    2.0
+    30.0,
+    1.0
   ],
   "geometry_sha256": {
-    "in": "59ff9b77b89d5e66e900119fced8f1985bf74ccb4901933af216a5e37c1b54ef",
-    "out": "0998fe5ad09169a5828c66eef975702f870fa349d41dd3b99336ab8d9e9642a5"
+    "in": "8cf2f284fe242c58e5a2fb6a897b5c4815b269203435118f06366da44cbf8c48",
+    "out": "ffe8909f9c0e6e0aa76121e5c6fcbf6f7c2c702c415092320019c6a8295796f0"
   },
   "execution_complete": true,
   "solver_valid": true,
@@ -195,7 +191,7 @@
   "acceptance": [
     {
       "metric": "整机平均PAE",
-      "value": 62.52117911171403,
+      "value": 61.93221714119326,
       "operator": ">=",
       "threshold": 65.0,
       "passed": false,
@@ -203,15 +199,15 @@
     },
     {
       "metric": "最低PAE",
-      "value": 50.55521634566011,
+      "value": 58.92122917057473,
       "operator": ">=",
       "threshold": 55.0,
-      "passed": false,
+      "passed": true,
       "kind": "performance"
     },
     {
       "metric": "Pout最低",
-      "value": 37.9988958923055,
+      "value": 40.31454773777993,
       "operator": ">=",
       "threshold": 40.5,
       "passed": false,
@@ -219,7 +215,7 @@
     },
     {
       "metric": "Gain最低",
-      "value": 7.998895892305498,
+      "value": 10.314547737779932,
       "operator": ">=",
       "threshold": 10.5,
       "passed": false,
@@ -228,13 +224,12 @@
   ],
   "unmet_requirements": [
     "整机平均PAE",
-    "最低PAE",
     "Pout最低",
     "Gain最低"
   ],
   "provenance": {
     "schema": 2,
-    "source_sha256": "66834cb2b8961a7d5b938948fe508b2bbc390656ca6510a9831256ab4d4284f3",
+    "source_sha256": "17e4ba22e09c6e7541882272e0c11684b29b8239e0b814036b0020537a03cfbd",
     "freqs_ghz": [
       2.6,
       2.95,
@@ -246,8 +241,8 @@
     "vds": 28.0,
     "vgs": -2.7,
     "netlists": {
-      "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\03_joint_evaluation\\best_joint_input_circuit.net": "eb67b10f881d6b13a899b515e32cae6326c6a75ef21e40ade6cff13edeb8c513",
-      "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\03_joint_evaluation\\best_joint_output_circuit.net": "74c74fc2e15c0af9a516cdace72f556c41baa5fc3dfcef9590e4d0dd1488960c"
+      "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\03_joint_evaluation\\best_joint_input_circuit.net": "d01d99bd74f7b7842df6f9011eff0426319bb3c066f457d7e71184a22746c21b",
+      "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\03_joint_evaluation\\best_joint_output_circuit.net": "2433845f75a059a6ed6c4011663efdc977bc37a4bd101ce0aa487bbd1cb70b49"
     }
   },
   "averaging": "trapezoidal_integral_over_frequency_span",
@@ -257,11 +252,11 @@
     "drive": "fixed_available_input_power; no_saturation_or_optimal_drive_claim"
   },
   "stage3_reference": {
-    "timestamp": "2026-11-01 14:05:07",
-    "pae_mean": 66.94,
-    "pae_min": 60.41,
-    "pout_min": 40.67
+    "timestamp": "2026-11-03 16:04:43",
+    "pae_mean": 63.16,
+    "pae_min": 60.89,
+    "pout_min": 40.85
   },
-  "pae_delta_pp": -4.418820888285971,
+  "pae_delta_pp": -1.2277828588067337,
   "hb_order_matches_stage3": false
 }
