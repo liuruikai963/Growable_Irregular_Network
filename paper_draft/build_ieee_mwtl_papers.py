@@ -52,8 +52,8 @@ IEEE_MWTL_CSS = """
 
 body {
     font-family: 'Times New Roman', 'SimSun', 'Songti SC', serif;
-    font-size: 9.5pt;
-    line-height: 1.35;
+    font-size: 9.0pt;
+    line-height: 1.28;
     color: #000000;
     margin: 0;
     padding: 0;
@@ -67,12 +67,13 @@ body {
 }
 
 h1.paper-title {
-    font-family: 'SimSun', 'Songti SC', 'STSong', 'SimHei', serif;
-    font-size: 22pt;
-    font-weight: bold;
-    line-height: 1.25;
-    margin: 0 0 6pt 0;
+    font-family: 'SimHei', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    font-size: 26pt;
+    font-weight: 900;
+    line-height: 1.28;
+    margin: 4pt 0 10pt 0;
     color: #000000;
+    letter-spacing: 0.5px;
 }
 
 .author-line {
@@ -132,15 +133,17 @@ h1.paper-title {
 }
 
 p {
-    margin: 0 0 6pt 0;
+    margin: 0 0 5.5pt 0;
     text-indent: 2em;
+    line-height: 1.28;
     orphans: 2;
     widows: 2;
 }
 
 p.first-para {
     text-indent: 0;
-    margin: 0 0 6pt 0;
+    margin: 0 0 5.5pt 0;
+    line-height: 1.28;
 }
 
 .drop-cap {

@@ -89,6 +89,41 @@ def attach_stepped_stub(graph, node, generation, side=-1, dimensions=None):
     return root_id, tip_id
 
 
+def attach_single_stub(graph, node, generation, side=-1, dimensions=None):
+    """在已选主干节点接入新的一段普通开路微带支路 (Ws, Ls)，替代两段阶梯结构。
+    严格对齐《版本35计划》第 4.1 节。"""
+    if side not in (-1, 1):
+        raise ValueError('支路方向必须为 -1 或 1')
+    if node not in graph.nets:
+        raise ValueError('支节连接节点不存在')
+    main = [cid for cid in graph.net_to_comps[node]
+            if graph.components[cid].comp_type == 'TL'
+            and not any(k in cid.lower() for k in ('bias', 'vgs', 'sis', 'stub', 'trap'))]
+    branches = [cid for cid in graph.net_to_comps[node]
+                if graph.components[cid].comp_type == 'TL' and cid not in main]
+    has_terminal = any(graph.components[c].comp_type in ('Port', 'C', 'R') for c in graph.net_to_comps[node])
+    if (len(main) != 2 and not (len(main) == 1 and has_terminal)) or branches:
+        raise ValueError('挂接点须为主干节点且无现有支路')
+
+    if dimensions:
+        w_stub = float(dimensions.get('w_stub', dimensions.get('w_root', 1.5)))
+        l_stub = float(dimensions.get('l_stub', dimensions.get('l_root', 4.0)))
+    else:
+        w_stub = max(config.TL_MIN_WIDTH_MM, 0.85)
+        center = math.sqrt(float(config.TARGET_BAND[0]) * float(config.TARGET_BAND[1]))
+        l_stub = lambda_g_mm(center, w_stub) / 4.0
+
+    # 命名仍使用 TL_sis 前缀，无缝兼容 board_geometry 的支路布局与触点识别
+    stub_id = _component_id(graph, 'TL_sis_stub')
+    end = _net_id(graph, 'N_sis_open')
+    graph.add_net(NetNode(end))
+    graph.add_component(ComponentNode(stub_id, 'TL', {'W': w_stub, 'L': l_stub, 'layout_side': side},
+                                      birth_generation=generation))
+    graph.connect(stub_id, node)
+    graph.connect(stub_id, end)
+    return stub_id
+
+
 def append_offset_stub(graph, role, generation, length, side=-1, dimensions=None):
     """在末端新增偏移线与支路，保持已有支路连接到原主干端面。"""
     from physics_guided_operators import _get_ordered_gate_trunk_tls, _get_ordered_trunk_tls

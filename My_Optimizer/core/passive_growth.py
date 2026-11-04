@@ -287,6 +287,15 @@ def _grow(role, target, evaluator=None, on_event=None):
             if on_event: on_event(event)
     history = History()
     started = time.monotonic()
+    time_breakdown = {
+        "probe_extraction_sec": 0.0,
+        "algebraic_search_sec": 0.0,
+        "geometry_check_sec": 0.0,
+        "full_eval_sec": 0.0,
+        "local_tune_sec": 0.0,
+        "terminal_tune_sec": 0.0,
+        "total_growth_sec": 0.0
+    }
     ordered_tls = _get_ordered_gate_trunk_tls if role == 'in' else _get_ordered_trunk_tls
     stop = 'round_limit'
     for generation in range(1, config.PASSIVE_GROWTH_MAX_STEPS+1):
@@ -355,10 +364,15 @@ def _grow(role, target, evaluator=None, on_event=None):
                                                  evaluator,parent['metrics'],split_equivalent,history.append):
                     found = True
                     branch=located['graph']
+                    s_stats = located.get('search_stats') or {}
+                    time_breakdown['probe_extraction_sec'] += float(s_stats.get('probe_time_sec', 0.0))
+                    time_breakdown['algebraic_search_sec'] += float(s_stats.get('search_time_sec', 0.0))
                     report={}
+                    tune_tick = time.monotonic()
                     residual=refine_complete_network(branch,role,target,component_ids=located['ids'],
                         run_prefix=uuid.uuid4().hex[:12],max_evals=config.PASSIVE_GROWTH_LOCAL_MAX_EVALS,
                         report=report)
+                    time_breakdown['local_tune_sec'] += (time.monotonic() - tune_tick)
                     if math.isfinite(residual):
                         result=evaluator.evaluate(branch)
                         pool.append(dict(graph=branch,metrics=result,action='branch',parent=parent_id,
@@ -369,12 +383,10 @@ def _grow(role, target, evaluator=None, on_event=None):
                         diff = result['max_distance'] - p_dist
                         pred_d = located.get('predicted_max_distance', float('nan'))
                         dim_info = located.get('predicted_dimensions') or {}
-                        w_r = dim_info.get('w_root', '?')
-                        l_r = dim_info.get('l_root', '?')
-                        w_t = dim_info.get('w_tip', '?')
-                        l_t = dim_info.get('l_tip', '?')
-                        print(f'[{role}]   -> 支路候选校正完成 [{located["location"]} {located["position"]:.3f}mm, side={located["side"]}]: '
-                              f'尺寸(Wroot={w_r},Lroot={l_r},Wtip={w_t},Ltip={l_t}mm) | '
+                        w_s = dim_info.get('w_stub', dim_info.get('w_root', '?'))
+                        l_s = dim_info.get('l_stub', dim_info.get('l_root', '?'))
+                        print(f'[{role}]   -> 单段支路候选校正完成 [{located["location"]} {located["position"]:.3f}mm, side={located["side"]}]: '
+                              f'尺寸(Wstub={w_s}, Lstub={l_s}mm) | '
                               f'预测最差距离={pred_d:.4f} -> 微调后实测={result["max_distance"]:.4f} ({"+" if diff>0 else ""}{diff:.4f}), '
                               f'均值={result.get("mean_distance",0):.4f}, 传输={result.get("min_matched_transfer_db",0):.2f}dB, '
                               f'隔离={result.get("isolation_db",0):.1f}dB', flush=True)
@@ -473,11 +485,14 @@ def _grow(role, target, evaluator=None, on_event=None):
             stop = 'no_further_improvement'
             break
     extend_passive_budget(config.PASSIVE_GROWTH_MAX_SOLVER_CALLS)
+    term_tick = time.monotonic()
     for candidate in beam:
         trial = candidate['graph'].clone()
         try:
+            sub_term_tick = time.monotonic()
             residual = refine_complete_network(trial,role,target,component_ids=None,
                                                complete_sweep=True,run_prefix=uuid.uuid4().hex[:12])
+            time_breakdown['terminal_tune_sec'] += (time.monotonic() - sub_term_tick)
         except PassiveBudgetExhausted:
             stop = 'solver_budget_exhausted_before_terminal_refine'
             break
@@ -507,9 +522,22 @@ def _grow(role, target, evaluator=None, on_event=None):
         elif stop == 'passive_targets_met':
             stop = 'post_refine_targets_not_met'
     history.append(dict(action='solver_budget', limit=passive_budget_usage()[0], used=passive_budget_usage()[1]))
-    history.append(dict(action='growth_complete',elapsed_sec=time.monotonic()-started,stop_reason=stop))
+    total_growth_sec = time.monotonic() - started
+    time_breakdown['total_growth_sec'] = total_growth_sec
+    # 输出耗时排行榜
+    print(f"\n[{role}] ==================== 阶段细分耗时排行榜 ====================", flush=True)
+    items = [(k, v) for k, v in time_breakdown.items() if k != 'total_growth_sec']
+    items.sort(key=lambda x: x[1], reverse=True)
+    tot = max(0.001, total_growth_sec)
+    for rank_i, (k, v) in enumerate(items, 1):
+        pct = (v / tot) * 100
+        print(f"[{role}]   TOP{rank_i}: {k:<22} = {v:7.2f}s ({pct:5.1f}%)", flush=True)
+    print(f"[{role}]   总计耗时: {tot:.2f}s", flush=True)
+    print(f"[{role}] ==========================================================\n", flush=True)
+
+    history.append(dict(action='growth_complete',elapsed_sec=total_growth_sec,stop_reason=stop,time_breakdown=time_breakdown))
     set_passive_budget(None)
-    return beam, history, stop
+    return beam, history, stop, time_breakdown
 
 
 def grow(role, target, evaluator=None, on_event=None):
@@ -535,22 +563,34 @@ def run_stage(role, out_dir=None, version=None):
     def record(event):
         with history_path.open('a',encoding='utf8') as stream:
             stream.write(json.dumps(event,ensure_ascii=False,allow_nan=False)+'\n')
-    beam, history, stop = grow(role,target,on_event=record)
+    grow_res = grow(role,target,on_event=record)
+    if len(grow_res) == 4:
+        beam, history, stop, time_breakdown = grow_res
+    else:
+        beam, history, stop = grow_res
+        time_breakdown = {}
     if not beam:
         raise RuntimeError('无可交付的无源候选')
+
+    # 版本35核心铁律: 清理历史多候选残留，每侧仅交付唯一最优网表
+    for old_cand in folder.glob('passive_candidate_*.net'):
+        try:
+            old_cand.unlink()
+        except OSError:
+            pass
+
     translator = ADSNetlistTranslator()
-    candidates=[]
-    for i, candidate in enumerate(beam,1):
-        path=folder/f'passive_candidate_{i}.net'
-        path.write_text(translator.generate_sparam_netlist(candidate['graph']),encoding='utf8')
-        metrics={k:v for k,v in candidate['metrics'].items() if k!='s_parameters'}
-        candidates.append(dict(path=str(path),sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
-                               topology=topology_fingerprint(candidate['graph']),metrics=metrics))
     net = folder/('best_input_circuit.net' if role=='in' else 'best_3port_circuit.net')
-    net.write_text(Path(candidates[0]['path']).read_text(encoding='utf8'),encoding='utf8')
-    best=candidates[0]['metrics']
+    net_text = translator.generate_sparam_netlist(beam[0]['graph'])
+    net.write_text(net_text, encoding='utf8')
+    best = beam[0]['metrics']
+    best_metrics = {k:v for k,v in best.items() if k!='s_parameters'}
+    candidates = [dict(path=str(net), sha256=hashlib.sha256(net.read_bytes()).hexdigest(),
+                       topology=topology_fingerprint(beam[0]['graph']), metrics=best_metrics)]
+
     summary=dict(version=version or config.ALGORITHM_VERSION,created_at=datetime.now().isoformat(),
         design='passive_growth',role=role,stop_reason=stop,candidates=candidates,history=history,history_file=str(history_path),
+        time_breakdown=time_breakdown,
         metadata={'target_band_ghz':list(config.TARGET_BAND),'evaluation':'passive_S_parameters'},
         point_details=best['response']['points'])
     goals=[('target_region_normalized_excess',best['normalized_excess'],'<=',0.0,'passive'),

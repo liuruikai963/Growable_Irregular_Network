@@ -1,0 +1,8 @@
+{
+  "freq_min_ghz": 2.6,
+  "freq_max_ghz": 16.0,
+  "points": 269,
+  "max_singular_value": 0.9960088318948561,
+  "reciprocity_error": 4.4152866198190765e-14,
+  "max_delta_s": 0.018114
+}

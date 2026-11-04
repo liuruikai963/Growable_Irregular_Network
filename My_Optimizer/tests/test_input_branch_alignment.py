@@ -16,7 +16,8 @@ from version_manager import atomic_write_json
 import config
 import license_manager
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 BASE = ROOT/'results/dual_em_junction_ablation/20261101_191929_097112500'
 DEST = ROOT/'results/input_branch_alignment'
 

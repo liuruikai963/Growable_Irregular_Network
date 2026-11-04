@@ -79,13 +79,15 @@ body {
 }
 
 .paper-title {
-    font-size: 22pt;
-    font-weight: bold;
-    font-family: 'SimSun', 'Songti SC', 'STSong', 'SimHei', serif;
-    line-height: 1.25;
+    font-size: 26pt;
+    font-weight: 900;
+    font-family: 'SimHei', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    line-height: 1.28;
     color: #000000;
-    margin: 0 0 10px 0;
-    padding: 0 10px;
+    margin: 4pt 0 12pt 0;
+    padding: 0 5px;
+    text-align: center;
+    letter-spacing: 0.5px;
 }
 
 .author-line {
@@ -150,15 +152,17 @@ body {
 }
 
 p {
-    margin: 0 0 6pt 0;
+    margin: 0 0 7.5pt 0;
     text-indent: 2em;
+    line-height: 1.34;
     orphans: 2;
     widows: 2;
 }
 
 p.first-para {
     text-indent: 0;
-    margin: 0 0 6pt 0;
+    margin: 0 0 7.5pt 0;
+    line-height: 1.34;
 }
 
 .drop-cap {

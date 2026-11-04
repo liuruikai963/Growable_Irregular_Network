@@ -6,7 +6,7 @@ import config
 from ads_simulator import PassiveBudgetExhausted, passive_budget_usage
 from board_geometry import prepare_geometry_seed, validate_geometry
 from microstrip import lambda_g_mm
-from passive_growth_operators import split_trunk, attach_stepped_stub, append_offset_stub
+from passive_growth_operators import split_trunk, attach_single_stub, attach_stepped_stub, append_offset_stub
 from branch_predictor import search_optimal_branch_dimensions
 
 
@@ -85,9 +85,10 @@ def branch_candidates(graph, role, generation, ordered, evaluator, baseline, equ
                 candidate, role, tap_node, evaluator.target,
                 run_prefix=f"{role}_{kind}_{int(position*10)}"
             )
-            print(f'[{role}]   -> 挂点 [{kind} {position:.3f} mm] 探针尺寸搜索完成: '
-                  f'Wroot={dim_res["w_root"]}mm, Lroot={dim_res["l_root"]}mm, '
-                  f'Wtip={dim_res["w_tip"]}mm, Ltip={dim_res["l_tip"]}mm | '
+            w_s = dim_res.get("w_stub", dim_res.get("w_root"))
+            l_s = dim_res.get("l_stub", dim_res.get("l_root"))
+            print(f'[{role}]   -> 挂点 [{kind} {position:.3f} mm] 单段支路探针尺寸搜索完成: '
+                  f'Wstub={w_s}mm, Lstub={l_s}mm | '
                   f'预测最差距离={dim_res["predicted_max_distance"]:.4f}, '
                   f'试算={dim_res["numeric_search_count"]}次, '
                   f'探针耗时={dim_res["probe_time_sec"]:.2f}s, 搜索耗时={dim_res["search_time_sec"]:.2f}s', flush=True)
@@ -97,11 +98,11 @@ def branch_candidates(graph, role, generation, ordered, evaluator, baseline, equ
                 attempt = candidate.clone()
                 try:
                     if kind == 'internal':
-                        root, tip = attach_stepped_stub(attempt, tap_node, generation, side=side, dimensions=dim_res)
-                        ids = [root, tip, component, tail]
+                        stub_id = attach_single_stub(attempt, tap_node, generation, side=side, dimensions=dim_res)
+                        ids = [stub_id, component, tail]
                     else:
-                        root, tip = attach_stepped_stub(attempt, tap_node, generation, side=side, dimensions=dim_res)
-                        ids = [root, tip, offset_tl_id]
+                        stub_id = attach_single_stub(attempt, tap_node, generation, side=side, dimensions=dim_res)
+                        ids = [stub_id, offset_tl_id]
                     prepare_geometry_seed(attempt, role)
                     validate_geometry(attempt, role)
                     break

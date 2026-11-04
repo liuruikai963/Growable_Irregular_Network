@@ -131,7 +131,8 @@ def extract_branch_probe_2port_s_parameters(
     proc = subprocess.run([sim_exe, f"{tag}.net"], cwd=work_dir, env=env,
                           capture_output=True, text=True, errors="replace", timeout=45)
     if proc.returncode != 0:
-        raise RuntimeError(f"支路两端口探针求解失败 (code {proc.returncode}): {proc.stderr or proc.stdout}")
+        err_msg = (proc.stderr or '') + '\n' + (proc.stdout or '')
+        raise RuntimeError(f"支路两端口探针求解失败 (code {proc.returncode}):\n{err_msg}\n网表内容:\n{net_content}")
 
     ds_path = work_dir / f"{tag}.net.ds"
     dump_proc = subprocess.run([dump_exe, str(ds_path)], cwd=work_dir, env=env,
@@ -217,6 +218,76 @@ def calculate_stub_gamma(
     return z_stub, gamma_stub
 
 
+def calculate_single_stub_gamma(
+    f_ghz: float,
+    w_stub: float,
+    l_stub: float
+) -> Tuple[complex, complex]:
+    """
+    版本35新增: 解析计算单段开路微带支路在频点 f_ghz 下的输入阻抗与反射系数。
+    无耗开路微带输入阻抗: Z_stub = -j * Z0 * cot(beta * l_stub)
+    """
+    z0 = z0_from_w(w_stub)
+    lg = lambda_g_mm(f_ghz, w_stub)
+    beta = 2.0 * math.pi / max(0.1, lg)
+    th = beta * l_stub
+
+    sin_th = math.sin(th)
+    cos_th = math.cos(th)
+    if abs(sin_th) < 1e-12:
+        sin_th = 1e-12 if sin_th >= 0 else -1e-12
+    cot_th = cos_th / sin_th
+    z_stub = -1j * z0 * cot_th
+
+    gamma_stub = (z_stub - 50.0) / (z_stub + 50.0)
+    return z_stub, gamma_stub
+
+
+def predict_single_branch_response(
+    s_params: Dict[float, List[complex]],
+    w_stub: float,
+    l_stub: float,
+    target: List[Dict[str, Any]]
+) -> Tuple[float, float, List[Dict[str, Any]]]:
+    """
+    版本35新增: 纯代数试算单段微带支路接入后器件端的五频呈现阻抗与目标区域距离。
+    """
+    points = []
+    distances = []
+
+    for item in target:
+        f = item['freq_ghz']
+        s_list = s_params.get(round(f, 2))
+        if not s_list:
+            continue
+        s11, s12, s21, s22 = s_list
+
+        z_stub, gamma_stub = calculate_single_stub_gamma(f, w_stub, l_stub)
+
+        # 探针双端口阻抗换算方程
+        g_den = 1.0 - s22 * gamma_stub
+        if abs(g_den) < 1e-12:
+            g_den = 1e-12
+        gamma_in = s11 + (s12 * s21 * gamma_stub) / g_den
+
+        z_den = 1.0 - gamma_in
+        if abs(z_den) < 1e-12:
+            z_den = 1e-12
+        z_in = 50.0 * (1.0 + gamma_in) / z_den
+
+        dist = region_distance(z_in, item['region'])
+        distances.append(dist)
+        points.append({
+            'freq_ghz': f,
+            'z_predicted': [z_in.real, z_in.imag],
+            'distance': dist
+        })
+
+    max_dist = max(distances) if distances else float('inf')
+    mean_dist = sum(distances) / len(distances) if distances else float('inf')
+    return max_dist, mean_dist, points
+
+
 def predict_branch_response(
     s_params: Dict[float, List[complex]],
     w_root: float,
@@ -269,22 +340,24 @@ def search_optimal_branch_dimensions(
     role: str,
     tap_node: str,
     target: List[Dict[str, Any]],
+    w_candidates: Optional[List[float]] = None,
+    l_range: Tuple[float, float] = (1.0, 12.0),
+    l_steps: int = 45,
     w_root_candidates: Optional[List[float]] = None,
-    l_root_range: Tuple[float, float] = (1.5, 7.5),
-    w_tip_range: Tuple[float, float] = (2.0, 4.5),
-    l_tip_range: Tuple[float, float] = (1.5, 5.5),
-    l_root_steps: int = 13,
-    w_tip_steps: int = 6,
-    l_tip_steps: int = 9,
-    run_prefix: str = "branch_search"
+    run_prefix: str = "branch_search",
+    **kwargs
 ) -> Dict[str, Any]:
     """
-    在指定挂点处，针对动态匹配的 Wroot，提取探针 S 参数并进行有限预算网格数值搜索。
+    版本35重构: 针对单段开路微带支路 (Ws, Ls)，在挂点处提取严格匹配 MTEE (W3=Ws) 的探针 S 参数并试算。
     选出最接近多频目标区域的最佳物理尺寸起点。
     """
-    if w_root_candidates is None:
-        base_w = max(config.TL_MIN_WIDTH_MM, 0.85)
-        w_root_candidates = [base_w]
+    if w_candidates is None:
+        if w_root_candidates is not None:
+            w_candidates = w_root_candidates
+        else:
+            base_w = max(config.TL_MIN_WIDTH_MM, 0.85)
+            # 默认测试基准线宽，保持单次探针高效率
+            w_candidates = [base_w]
 
     total_evals = 0
     best_res = None
@@ -294,37 +367,36 @@ def search_optimal_branch_dimensions(
     probe_time_total = 0.0
     search_time_total = 0.0
 
-    l_root_vals = np.linspace(l_root_range[0], l_root_range[1], l_root_steps)
-    w_tip_vals = np.linspace(w_tip_range[0], w_tip_range[1], w_tip_steps)
-    l_tip_vals = np.linspace(l_tip_range[0], l_tip_range[1], l_tip_steps)
+    l_vals = np.linspace(l_range[0], l_range[1], l_steps)
 
-    for w_root in w_root_candidates:
-        # 为当前 Wroot 提取带严格匹配 MTEE (W3 = Wroot) 的探针两端口
+    for w_s in w_candidates:
+        # 为当前 Ws 提取带严格匹配 MTEE (W3 = Ws) 的探针两端口
         s_params, p_time = extract_branch_probe_2port_s_parameters(
-            graph, role, tap_node, w_root, run_prefix=f"{run_prefix}_w{int(w_root*100)}"
+            graph, role, tap_node, w_s, run_prefix=f"{run_prefix}_w{int(w_s*100)}"
         )
         probe_time_total += p_time
 
         s_tick = time.monotonic()
-        for l_root in l_root_vals:
-            for w_tip in w_tip_vals:
-                for l_tip in l_tip_vals:
-                    total_evals += 1
-                    max_d, mean_d, pts = predict_branch_response(
-                        s_params, float(w_root), float(l_root), float(w_tip), float(l_tip), target
-                    )
-                    if max_d < best_max_dist - 1e-5 or (abs(max_d - best_max_dist) <= 1e-5 and mean_d < best_mean_dist):
-                        best_max_dist = max_d
-                        best_mean_dist = mean_d
-                        best_res = {
-                            "w_root": round(float(w_root), 4),
-                            "l_root": round(float(l_root), 4),
-                            "w_tip": round(float(w_tip), 4),
-                            "l_tip": round(float(l_tip), 4),
-                            "predicted_max_distance": max_d,
-                            "predicted_mean_distance": mean_d,
-                            "predicted_points": pts
-                        }
+        for l_s in l_vals:
+            total_evals += 1
+            max_d, mean_d, pts = predict_single_branch_response(
+                s_params, float(w_s), float(l_s), target
+            )
+            if max_d < best_max_dist - 1e-5 or (abs(max_d - best_max_dist) <= 1e-5 and mean_d < best_mean_dist):
+                best_max_dist = max_d
+                best_mean_dist = mean_d
+                best_res = {
+                    "w_stub": round(float(w_s), 4),
+                    "l_stub": round(float(l_s), 4),
+                    # 向后兼容字典键
+                    "w_root": round(float(w_s), 4),
+                    "l_root": round(float(l_s), 4),
+                    "w_tip": round(float(w_s), 4),
+                    "l_tip": 0.0,
+                    "predicted_max_distance": max_d,
+                    "predicted_mean_distance": mean_d,
+                    "predicted_points": pts
+                }
         search_time_total += (time.monotonic() - s_tick)
 
     if best_res is None:
@@ -334,6 +406,6 @@ def search_optimal_branch_dimensions(
         "numeric_search_count": total_evals,
         "probe_time_sec": probe_time_total,
         "search_time_sec": search_time_total,
-        "ads_probe_calls": len(w_root_candidates)
+        "ads_probe_calls": len(w_candidates)
     })
     return best_res

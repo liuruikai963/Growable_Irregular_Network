@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<annotation_files Simulator="hpeesofsim" Version="1.0" Time="周日 11月 1 14:46:32 2026">
+<annotation_files Simulator="hpeesofsim" Version="1.0" Time="周三 11月 4 03:00:01 2026">
  <File name="annotation_1.xml">
   <Controller name="HB1">
    <P>RFpower: 0.0000000000000000e+00</P>

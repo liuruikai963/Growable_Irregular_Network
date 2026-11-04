@@ -8,7 +8,8 @@ import time
 import argparse
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(ROOT / 'core'))
 import config
 from core.board_geometry import network_layout, apply_board_fillets

@@ -1,0 +1,157 @@
+{
+  "input": {
+    "ports": {
+      "1": {
+        "role": "in",
+        "net": "N_P3",
+        "ads_node": "N_gbias_far",
+        "x": 13.0839805,
+        "y": 24.185684,
+        "axis": "Y",
+        "width": 2.042363
+      },
+      "2": {
+        "role": "in",
+        "net": "net_net_net_src_rf",
+        "ads_node": "IN_net_net_net_src_rf",
+        "x": 0,
+        "y": 0,
+        "axis": "X",
+        "width": 3.269983
+      },
+      "3": {
+        "role": "in",
+        "net": "net_net_net_tee11",
+        "ads_node": "IN_net_net_net_tee11",
+        "x": 13.270736999999999,
+        "y": 0,
+        "axis": "X",
+        "width": 2.843188
+      }
+    },
+    "dc_edges": [
+      [
+        "IN_J1_P1",
+        "IN_J2_P1",
+        0.0006110625425288739
+      ],
+      [
+        "N_gate",
+        "IN_net_net_net_bias_lp_7",
+        0.025759695606387543
+      ],
+      [
+        "IN_net_net_net_bias_lp_7",
+        "N_gbias_far",
+        0.0007673356793327881
+      ],
+      [
+        "IN_J1_P1",
+        "N_gate",
+        0.0002290863904158827
+      ],
+      [
+        "IN_J1_P1",
+        "IN_net_net_N_sis_open_9",
+        0.004208806787421456
+      ],
+      [
+        "IN_net_net_gate_step_10",
+        "N_in_mat",
+        0.0012017773041491477
+      ],
+      [
+        "IN_J2_P1",
+        "IN_net_net_gate_step_10",
+        0.0002688775449760995
+      ],
+      [
+        "IN_J2_P1",
+        "IN_net_net_N_sis_open_12",
+        0.0006210090874048083
+      ]
+    ],
+    "rf_dc_separation": "ADS_Short_Mode_1_RF_and_Mode_minus1_DC_with_copper_resistance",
+    "dc_regularization_ohm": 1000000000000.0
+  },
+  "output": {
+    "ports": {
+      "1": {
+        "role": "out",
+        "net": "N_P1",
+        "ads_node": "N_drain",
+        "x": -0.522056,
+        "y": 0,
+        "axis": "X",
+        "width": 3.756914
+      },
+      "2": {
+        "role": "out",
+        "net": "net_net_N_main_rf",
+        "ads_node": "OUT_net_net_N_main_rf",
+        "x": 20.182842,
+        "y": 0,
+        "axis": "X",
+        "width": 4.348757
+      },
+      "3": {
+        "role": "out",
+        "net": "N_P3",
+        "ads_node": "N_vdd_feed",
+        "x": 0,
+        "y": 18.399302,
+        "axis": "Y",
+        "width": 3.50605
+      }
+    },
+    "dc_edges": [
+      [
+        "N_drain",
+        "OUT_net_net_N_offset_start_7",
+        0.0005677695483370099
+      ],
+      [
+        "N_drain",
+        "OUT_net_net_N_bias_lp_6",
+        0.006795895174314384
+      ],
+      [
+        "OUT_net_net_N_bias_lp_6",
+        "N_vdd_feed",
+        0.00029220098372834434
+      ],
+      [
+        "OUT_net_net_N_offset_start_7",
+        "OUT_J1_P1",
+        0.0007104455604563569
+      ],
+      [
+        "OUT_net_net_N_sis_open_8",
+        "OUT_J1_P1",
+        0.0009872601891126815
+      ],
+      [
+        "OUT_J1_P1",
+        "OUT_J2_P1",
+        0.0011824663373045635
+      ],
+      [
+        "OUT_net_net_N_step_fwd_4_10",
+        "OUT_net_net_N_main_rf",
+        0.00014484417357309775
+      ],
+      [
+        "OUT_J2_P1",
+        "OUT_net_net_N_step_fwd_4_10",
+        0.0005952608500040296
+      ],
+      [
+        "OUT_J2_P1",
+        "OUT_net_net_N_sis_open_12",
+        0.0006741677649729832
+      ]
+    ],
+    "rf_dc_separation": "ADS_Short_Mode_1_RF_and_Mode_minus1_DC_with_copper_resistance",
+    "dc_regularization_ohm": 1000000000000.0
+  }
+}

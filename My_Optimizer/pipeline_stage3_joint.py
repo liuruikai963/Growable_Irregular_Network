@@ -464,11 +464,8 @@ def run_joint_eval(
     if not os.path.exists(output_net):
         output_net = _pick_net_path(output_net_path, os.path.join("output_network", "best_3port_circuit.net"))
 
-    if input_net_path is None and output_net_path is None:
-        inputs=_passive_candidates(Path(CURRENT_DIR)/'results/02_input_network','input_summary.json',input_net)
-        outputs=_passive_candidates(Path(CURRENT_DIR)/'results/01_output_network','output_summary.json',output_net)
-        if len(inputs)>1 or len(outputs)>1:
-            input_net,output_net=_choose_joint_start(inputs,outputs,os.path.join(CURRENT_DIR,'runs','joint_pairs'))
+    # 版本35核心铁律: 直接锁定阶段一二唯一最优成果作为唯一种子，彻底取消多候选交叉初测
+    print(f"[阶段三] 严格锁定阶段一二唯一最佳成果: 输入={input_net}, 输出={output_net}", flush=True)
 
     if freqs_ghz is None:
         freqs_ghz = _get_target_freqs()

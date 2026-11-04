@@ -15,7 +15,8 @@ from pathlib import Path
 from shapely.geometry import Point
 from shapely.ops import unary_union
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(ROOT / 'core'))
 import config
 from ads_hb_simulator import ADSHBSimulator
