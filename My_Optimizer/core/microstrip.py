@@ -18,23 +18,48 @@ ETA0 = 376.730313668   # 自由空间波阻抗 (Ohm)
 C0_MM_GHZ = 299.792458  # 光速, 单位换算为 mm*GHz
 
 
-def validate_dimensions(w_mm, l_mm):
-    """仅校验全阶段共用工艺下限/网表精度；模型和搭接另行校验。"""
-    if not math.isfinite(w_mm) or w_mm < config.TL_MIN_WIDTH_MM - 1e-9:
-        raise ValueError(f'线宽 {w_mm} mm 小于工艺下限 {config.TL_MIN_WIDTH_MM} mm 或非有限')
-    if not math.isfinite(l_mm) or l_mm < config.TL_DIMENSION_RESOLUTION_MM:
-        raise ValueError(f'线长 {l_mm} mm 非正、非有限或低于网表分辨率')
+def validate_dimensions(w_mm: float, l_mm: float, comp_id: str = '', is_high_z_bias: bool = False, is_virtual: bool = False):
+    """
+    版本36规范：校验全阶段统一微带物理唯二下限。
+    - 探针临时引出段等虚拟数值结构豁免制造尺寸检查；
+    - 高阻偏置线 TL_bias: W >= 0.80 mm;
+    - 其余所有真实微带线 (主干、支路、低阻偏置线): W >= 1.00 mm, L >= 1.00 mm。
+    """
+    is_virt = is_virtual or 'probe' in comp_id.lower() or 'virtual' in comp_id.lower()
+    if is_virt:
+        if not math.isfinite(w_mm) or w_mm <= 0:
+            raise ValueError(f'虚拟微带线宽 {w_mm} 非正或非有限')
+        if not math.isfinite(l_mm) or l_mm <= 0:
+            raise ValueError(f'虚拟微带线长 {l_mm} 非正或非有限')
+        return
+
+    is_hz = is_high_z_bias or comp_id == 'TL_bias'
+    min_w = getattr(config, 'TL_BIAS_HIGH_Z_MIN_WIDTH_MM', 0.80) if is_hz else getattr(config, 'TL_MIN_WIDTH_MM', 1.00)
+    min_l = getattr(config, 'TL_MIN_LENGTH_MM', 1.00)
+
+    if not math.isfinite(w_mm) or w_mm < min_w - 1e-9:
+        raise ValueError(f'微带线 [{comp_id}] 线宽 {w_mm:.4f} mm 小于工程物理下限 {min_w:.2f} mm 或非有限')
+    if not math.isfinite(l_mm) or l_mm < min_l - 1e-9:
+        raise ValueError(f'微带线 [{comp_id}] 线长 {l_mm:.4f} mm 小于工程物理下限 {min_l:.2f} mm 或非有限')
 
 
-def parameter_bounds(value, parameter):
-    """每个W/L以自身初值建立搜索窗口，禁止把优化窗口称为物理界限。"""
+def parameter_bounds(value: float, parameter: str, comp_id: str = '', is_high_z_bias: bool = False):
+    """
+    版本36规范：解耦全局物理边界与局部步长，彻底废除人为夹板与动态限制。
+    - 下界：TL_bias W 为 0.80 mm，其余所有微带 W 为 1.00 mm，所有 L 为 1.00 mm；
+    - 上界：统一开放至 30.00 mm 安全极大值。
+    """
     if parameter not in ('W', 'L'):
         raise ValueError(f'未知微带尺寸参数: {parameter}')
-    minimum = config.TL_MIN_WIDTH_MM if parameter == 'W' else config.TL_DIMENSION_RESOLUTION_MM
-    span = config.TL_SEARCH_RELATIVE_SPAN
-    if not math.isfinite(value) or value < minimum - 1e-9 or not 0 < span < 1:
-        raise ValueError(f'非法尺寸初值或相对搜索比例: {parameter}={value}, span={span}')
-    return max(minimum, value * (1 - span)), value * (1 + span)
+    is_hz = is_high_z_bias or comp_id == 'TL_bias'
+    if parameter == 'W':
+        minimum = getattr(config, 'TL_BIAS_HIGH_Z_MIN_WIDTH_MM', 0.80) if is_hz else getattr(config, 'TL_MIN_WIDTH_MM', 1.00)
+    else:
+        minimum = getattr(config, 'TL_MIN_LENGTH_MM', 1.00)
+    maximum = getattr(config, 'TL_UNBOUNDED_MAX_MM', 30.00)
+    if not math.isfinite(value) or value < minimum - 1e-9:
+        raise ValueError(f'非法尺寸初值: {parameter}={value}, minimum={minimum}')
+    return minimum, maximum
 
 
 def eps_eff(w_mm: float, h_mm: float = DEFAULT_H_MM, er: float = DEFAULT_ER) -> float:
@@ -82,6 +107,34 @@ def lambda_g_mm(freq_ghz: float, w_mm: float,
 def quarter_wave_mm(freq_ghz: float, w_mm: float,
                     h_mm: float = DEFAULT_H_MM, er: float = DEFAULT_ER) -> float:
     return lambda_g_mm(freq_ghz, w_mm, h_mm, er) / 4.0
+
+
+def adaptive_harmonic_stub_length_bounds(
+    f_min_ghz: float = None,
+    f_max_ghz: float = None,
+    w_stub_mm: float = 1.50,
+    h_mm: float = DEFAULT_H_MM,
+    er: float = DEFAULT_ER,
+    margin_mm: float = 1.00
+) -> Tuple[float, float, Tuple[float, float]]:
+    if f_min_ghz is None or f_max_ghz is None:
+        freqs = getattr(config, 'target_freqs', lambda: [2.6, 2.95, 3.3, 3.65, 4.0])()
+        f_min_ghz = min(freqs)
+        f_max_ghz = max(freqs)
+
+    f2_min = 2.0 * f_min_ghz
+    f2_max = 2.0 * f_max_ghz
+
+    l_q_min = quarter_wave_mm(f2_max, w_stub_mm, h_mm, er)
+    l_q_max = quarter_wave_mm(f2_min, w_stub_mm, h_mm, er)
+
+    h_min = max(getattr(config, 'TL_MIN_LENGTH_MM', 1.00), round(l_q_min - margin_mm, 2))
+    h_max = round(l_q_max + margin_mm, 2)
+
+    abs_min = getattr(config, 'TL_MIN_LENGTH_MM', 1.00)
+    abs_max = 15.00
+
+    return h_min, h_max, (abs_min, abs_max)
 
 
 def te10_cutoff_width_mm(freq_ghz: float, er: float = DEFAULT_ER) -> float:

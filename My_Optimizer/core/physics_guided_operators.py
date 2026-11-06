@@ -116,7 +116,8 @@ def op_seed_output_bias_ladder(
     from microstrip import lambda_g_mm
     band = getattr(config, "TARGET_BAND", (3.2, 4.3))
     f_center = float(freq_ghz) if freq_ghz is not None else math.sqrt(float(band[0]) * float(band[1]))
-    w_high, w_low = 0.90, 4.20
+    w_high = float(getattr(config, "TL_BIAS_HIGH_Z_MIN_WIDTH_MM", 0.80))
+    w_low = 3.85
     l_high = round(lambda_g_mm(f_center, w_high) * 0.222, 2)
     l_low = round(lambda_g_mm(f_center, w_low) * 0.042, 2)
     mid = graph.new_net_id("N_bias_lp")
@@ -332,7 +333,7 @@ def op_grow_forward_q_contour(
             c1 = graph.components[root]
             c2 = graph.components[pad]
             stub_sections = [
-                (float(c1.params.get('W', 0.85)), float(c1.params.get('L', 6.0))),
+                (float(c1.params.get('W', config.TL_MIN_WIDTH_MM)), float(c1.params.get('L', 6.0))),
                 (float(c2.params.get('W', 3.20)), float(c2.params.get('L', 5.0))),
             ]
 
@@ -542,7 +543,7 @@ def op_mount_stepped_harmonic_stub(
 
     # 2. 高阻细微带: 由工艺加工极限与趋肤损耗可靠性动态定界
     w_min_process = config.TL_MIN_WIDTH_MM
-    w1 = round(max(w_min_process, 0.85), 3)
+    w1 = round(max(w_min_process, config.TL_MIN_WIDTH_MM), 3)
     z1 = round(z0_from_w(w1), 2)
 
     # 3. 自适应阻抗比与谐振电长度
@@ -600,7 +601,8 @@ def op_seed_gate_bias_ladder(
     from microstrip import lambda_g_mm
     band = getattr(config, "TARGET_BAND", (3.2, 4.3))
     f_c = math.sqrt(float(band[0]) * float(band[1]))
-    w_high, w_low = 0.45, 4.00
+    w_high = float(getattr(config, "TL_BIAS_HIGH_Z_MIN_WIDTH_MM", 0.80))
+    w_low = 3.85
     l_high = round(lambda_g_mm(f_c, w_high) * 0.222, 2)
     l_low = round(lambda_g_mm(f_c, w_low) * 0.042, 2)
     mid = graph.new_net_id("net_bias_lp")

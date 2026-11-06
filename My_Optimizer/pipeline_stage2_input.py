@@ -190,13 +190,14 @@ def evaluate_joint_stability(
     }
 
 
-def run_track_input_cascade(version=None):
+def run_track_input_cascade(version=None, out_dir=None):
     from passive_growth import run_stage
-    return run_stage('in',version=version)
+    return run_stage('in',version=version,out_dir=out_dir)
 
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser(description='输入无源网络生长')
     parser.add_argument('--version',default=config.ALGORITHM_VERSION)
+    parser.add_argument('--out-dir',default=None)
     args=parser.parse_args()
-    run_track_input_cascade(version=args.version)
+    run_track_input_cascade(version=args.version,out_dir=args.out_dir)

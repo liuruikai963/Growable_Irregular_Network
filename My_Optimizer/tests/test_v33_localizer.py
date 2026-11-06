@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT),str(ROOT/'core')]
+import config
 from ads_simulator import set_passive_budget
 from branch_localizer import branch_candidates
 from circuit_graph import create_3port_input_skeleton,create_3port_skeleton
@@ -36,7 +37,7 @@ class LocalizerTest(unittest.TestCase):
                 size=float(graph.components['TL_main'].params['L'])
                 class Evaluator:
                     def evaluate(self,trial):
-                        roots=[c for c in trial.components if 'sis_root' in c]
+                        roots=[c for c in trial.components if any(k in c for k in ('sis_root', 'sis_stub'))]
                         split=[c for c in trial.components if c.startswith('TL_split')]
                         distance=1.0
                         if roots and split:
@@ -57,7 +58,7 @@ class LocalizerTest(unittest.TestCase):
                 internal=[r for r in result if r['location']=='internal']
                 self.assertEqual(len(internal),3)
                 self.assertEqual([round(r['position']/size,6) for r in internal],[.333333,.5,.666667])
-                self.assertEqual(len([r for r in result if r['location']=='extension']),1)
+                self.assertEqual(len([r for r in result if r['location']=='extension']),len(config.PASSIVE_BRANCH_EXTENSION_FRACTIONS))
 
     def test_new_branch_keeps_existing_branch(self):
         graph=create_3port_skeleton(False);op_seed_output_bias_ladder(graph)
@@ -65,7 +66,7 @@ class LocalizerTest(unittest.TestCase):
         original,_=attach_stepped_stub(graph,node,1)
         class Evaluator:
             def evaluate(self,trial):
-                roots=[c for c in trial.components if 'sis_root' in c]
+                roots=[c for c in trial.components if any(k in c for k in ('sis_root', 'sis_stub'))]
                 distance=.1 if len(roots)>1 else .5
                 return dict(dc_connected=True,dc_feed_resistance_ohm=0,isolation_db=-30,
                             max_distance=distance,mean_distance=distance,min_matched_transfer_db=-1)
@@ -83,10 +84,10 @@ class LocalizerTest(unittest.TestCase):
         for cid in ('TL_main',tail):
             self.assertEqual([round(r['fraction'],6) for r in internal if r['component']==cid],
                              [.333333,.5,.666667])
-        self.assertEqual(sum(r['location']=='extension' for r in result),1)
+        self.assertEqual(sum(r['location']=='extension' for r in result),len(config.PASSIVE_BRANCH_EXTENSION_FRACTIONS))
         for candidate in result:
             self.assertIn(original,candidate['graph'].components)
-            self.assertEqual(len([c for c in candidate['graph'].components if 'sis_root' in c]),2)
+            self.assertEqual(len([c for c in candidate['graph'].components if any(k in c for k in ('sis_root', 'sis_stub'))]),2)
 
 
 if __name__=='__main__': unittest.main()

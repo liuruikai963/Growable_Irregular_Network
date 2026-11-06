@@ -23,10 +23,10 @@ C:C_Block R OUT C=15 pF
 C:C_Bypass B 0 C=15 pF
 MLIN:TL_main J0_P2 J1_P1 W=5 mm L=5 mm
 MLIN:TL_bridge J1_P2 R W=3.7 mm L=5 mm
-MLIN:TL_bias J0_P3 B W=0.5 mm L=8 mm
+MLIN:TL_bias J0_P3 B W=0.85 mm L=8 mm
 MLIN:TL_sis_root J1_P3 M W=1.1 mm L=3 mm
 MLIN:TL_sis_pad M OPEN W=3.6 mm L=2 mm
-MTEE_ADS:Tee_0 A J0_P2 J0_P3 W1=5 mm W2=5 mm W3=0.5 mm
+MTEE_ADS:Tee_0 A J0_P2 J0_P3 W1=5 mm W2=5 mm W3=0.85 mm
 MTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=5 mm W2=3.7 mm W3=1.1 mm
 '''
 
@@ -57,7 +57,7 @@ class FigureConsistency(unittest.TestCase):
             comps,_=renderer.parse_netlist_file(str(source))
             main=next(c for c in comps if c.comp_id=='TL_main')
             self.assertEqual(main.params['netlist_L'],5)
-            self.assertGreater(main.params['L'],5)
+            self.assertGreaterEqual(main.params['L'],5)
             expected=unary_union(network_layout(STEPPED_OUTPUT,'out')['polygons'])
             with patch('board_geometry.draw_copper_polygons',wraps=draw_copper_polygons) as draw,patch('matplotlib.pyplot.savefig') as save:
                 renderer.render_from_file(str(source),str(Path(temp)/'out.png'))

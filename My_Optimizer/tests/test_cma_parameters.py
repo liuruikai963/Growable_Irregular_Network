@@ -38,7 +38,7 @@ class IndependentParameters(unittest.TestCase):
         # Another line changes N without any hard-coded component count.
         with tempfile.TemporaryDirectory() as folder:
             path=Path(folder)/'input.net'
-            path.write_text(self.texts[0]+'\nMLIN:Extra a b W=0.7 mm L=2.0 mm\n',encoding='utf8')
+            path.write_text(self.texts[0]+'\nMLIN:Extra a b W=1.2 mm L=2.0 mm\n',encoding='utf8')
             extra=_build_tunable_interface(str(path),str(self.op))
             self.assertEqual(extra['n_vars'],t['n_vars']+2)
 

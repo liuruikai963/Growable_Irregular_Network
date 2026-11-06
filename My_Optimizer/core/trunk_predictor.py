@@ -202,10 +202,11 @@ def search_optimal_trunk_dimensions(
     target: List[Dict[str, Any]],
     w_init: float,
     l_init: float,
-    w_range: Tuple[float, float] = (1.2, 4.5),
-    l_range: Tuple[float, float] = (1.5, 9.0),
-    w_steps: int = 12,
-    l_steps: int = 16
+    w_range: Tuple[float, float] = (1.00, 5.00),
+    l_range: Tuple[float, float] = (1.00, 15.00),
+    w_steps: int = 17,
+    l_steps: int = 29,
+    c_block_pf: float = 15.0
 ) -> Dict[str, Any]:
     """
     在工艺允许范围内进行有限预算离散数值网格搜索，选取使五频目标区域偏差较小的一组 W/L。
@@ -225,7 +226,7 @@ def search_optimal_trunk_dimensions(
     for w in w_vals:
         for l in l_vals:
             eval_count += 1
-            max_d, mean_d, pts = predict_trunk_step_response(s_params, float(w), float(l), target)
+            max_d, mean_d, pts = predict_trunk_step_response(s_params, float(w), float(l), target, c_block_pf)
             if max_d < best_max_dist - 1e-5 or (abs(max_d - best_max_dist) <= 1e-5 and mean_d < best_mean_dist):
                 best_max_dist = max_d
                 best_mean_dist = mean_d

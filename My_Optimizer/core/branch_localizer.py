@@ -1,4 +1,5 @@
-"""按各段主干比例和末端延长范围生成支路，基于真实网络探针搜索最优尺寸，逐个交由统一评价。"""
+# -*- coding: utf-8 -*-
+"""按各段主干比例、阶梯原生节点、已有 MTEE 升级 MCROSS 和末端延长范围生成支路，基于真实网络探针搜索最优尺寸，逐个交由统一评价。"""
 import math
 import time
 
@@ -32,17 +33,59 @@ def branch_candidates(graph, role, generation, ordered, evaluator, baseline, equ
         segments.append((cid, total, length, forward))
         current = nodes[1] if forward else nodes[0]
         total += length
+
+    trials = []
+
+    # 1. 阶梯交界原生节点 (Degree=2 -> Degree=3 MTEE) 与 已有 MTEE 升级 MCROSS (Degree=3 -> Degree=4 MCROSS)
+    junction_nodes = []
+    for i in range(len(ordered) - 1):
+        c1, c2 = ordered[i], ordered[i + 1]
+        shared = set(graph.comp_to_nets[c1]) & set(graph.comp_to_nets[c2])
+        for n in shared:
+            if n != start:
+                junction_nodes.append((n, c1, c2))
+
+    for n, c1, c2 in junction_nodes:
+        tls_at_n = [c for c in graph.net_to_comps.get(n, []) if graph.components[c].comp_type == 'TL']
+        existing_branches = [c for c in tls_at_n if any(k in c.lower() for k in ('bias', 'sis_root', 'stub', 'trap'))]
+        idx2 = ordered.index(c2)
+        pos = sum(float(graph.components[c].params['L']) for c in ordered[:idx2])
+
+        if len(existing_branches) == 0:
+            # 原生阶梯节点 (Degree=2)，零切分挂接首根支路升级为 MTEE 3 端口
+            trials.append(('step_junction', n, pos, None, None))
+        elif len(existing_branches) == 1:
+            # 既有 MTEE 节点 (Degree=3)，允许在已有支路对面反向挂接第 2 根支路升级为 MCROSS 4 端口
+            ex_side = int(graph.components[existing_branches[0]].params.get('layout_side', -1))
+            opp_side = -ex_side
+            trials.append(('cross_junction', n, pos, existing_branches[0], opp_side))
+        else:
+            # 已有 2 根支路 (Degree=4)，绝对硬性物理拦截（绝无 5 端口）
+            continue
+
+    # 2. 内部切分自适应动态剪枝 (短线跳过，中线切1/2，长线全开)
+    for cid, offset, segment_length, direction in segments:
+        if segment_length < 2.0:
+            fractions = ()
+        elif segment_length < 3.0:
+            fractions = (0.5,)
+        else:
+            fractions = config.PASSIVE_BRANCH_SPLIT_FRACTIONS
+
+        for f in fractions:
+            if 0 < f < 1:
+                trials.append(('internal', float(f), offset + float(f) * segment_length, cid, direction))
+
+    # 3. 末端延伸黄金三点离散探索 (0.25, 0.50, 0.75 lambda_g)
     last = ordered[-1]
     center = math.sqrt(config.TARGET_BAND[0] * config.TARGET_BAND[1])
     upper = lambda_g_mm(center, float(graph.components[last].params['W'])) / 4
-    lower = max(config.TL_MIN_WIDTH_MM, 0.85) + config.TL_DIMENSION_RESOLUTION_MM
-    trials = [('internal', float(f), offset + float(f) * segment_length, cid, direction)
-              for cid, offset, segment_length, direction in segments
-              for f in config.PASSIVE_BRANCH_SPLIT_FRACTIONS if 0 < f < 1]
+    lower = float(getattr(config, 'TL_MIN_LENGTH_MM', 1.00))
     if upper >= lower:
-        trials += [('extension', lower + float(f) * (upper-lower),
-                    total + lower + float(f) * (upper-lower), None, None)
+        trials += [('extension', lower + float(f) * (upper - lower),
+                    total + lower + float(f) * (upper - lower), None, None)
                    for f in config.PASSIVE_BRANCH_EXTENSION_FRACTIONS if 0 <= f <= 1]
+
     for kind, value, position, component, direction in trials:
         tick = time.monotonic()
         calls = passive_budget_usage()[1]
@@ -50,11 +93,13 @@ def branch_candidates(graph, role, generation, ordered, evaluator, baseline, equ
         try:
             candidate = graph.clone()
             if kind == 'internal':
-                node, tail = split_trunk(candidate, component, value if direction else 1-value, generation)
+                node, tail = split_trunk(candidate, component, value if direction else 1 - value, generation)
                 validate_geometry(candidate, role)
                 if not equivalent(baseline, evaluator.evaluate(candidate)):
                     raise ValueError('拆分前后响应超差')
                 tap_node = node
+            elif kind in ('step_junction', 'cross_junction'):
+                tap_node = value  # value 即节点名称
             else:
                 # 末端延伸挂点：先在 candidate 上增加延伸线
                 from circuit_graph import ComponentNode, NetNode
@@ -81,8 +126,15 @@ def branch_candidates(graph, role, generation, ordered, evaluator, baseline, equ
                 tap_node = end_net
 
             # 基于真实网络二端口探针数值搜索出该挂点的最佳物理尺寸起点
+            eval_target = getattr(evaluator, 'target', None)
+            if not eval_target:
+                try:
+                    from target_guard import ensure_target
+                    eval_target = ensure_target()
+                except Exception:
+                    eval_target = []
             dim_res = search_optimal_branch_dimensions(
-                candidate, role, tap_node, evaluator.target,
+                candidate, role, tap_node, eval_target,
                 run_prefix=f"{role}_{kind}_{int(position*10)}"
             )
             w_s = dim_res.get("w_stub", dim_res.get("w_root"))
@@ -94,12 +146,20 @@ def branch_candidates(graph, role, generation, ordered, evaluator, baseline, equ
                   f'探针耗时={dim_res["probe_time_sec"]:.2f}s, 搜索耗时={dim_res["search_time_sec"]:.2f}s', flush=True)
 
             side_errors = []
-            for side in (-1, 1):
+            allowed_sides = (direction,) if kind == 'cross_junction' else (-1, 1)
+
+            for side in allowed_sides:
                 attempt = candidate.clone()
                 try:
                     if kind == 'internal':
                         stub_id = attach_single_stub(attempt, tap_node, generation, side=side, dimensions=dim_res)
                         ids = [stub_id, component, tail]
+                    elif kind == 'step_junction':
+                        stub_id = attach_single_stub(attempt, tap_node, generation, side=side, dimensions=dim_res)
+                        ids = [stub_id]
+                    elif kind == 'cross_junction':
+                        stub_id = attach_single_stub(attempt, tap_node, generation, side=side, dimensions=dim_res)
+                        ids = [stub_id, component]
                     else:
                         stub_id = attach_single_stub(attempt, tap_node, generation, side=side, dimensions=dim_res)
                         ids = [stub_id, offset_tl_id]
@@ -123,10 +183,10 @@ def branch_candidates(graph, role, generation, ordered, evaluator, baseline, equ
                        search_stats=dim_res)
         except PassiveBudgetExhausted:
             raise
-        except ValueError as exc:
+        except (ValueError, RuntimeError) as exc:
             print(f'[{role}] 支路候选被拒 [{kind} {position:.3f} mm]: {exc}', flush=True)
             on_event(dict(action='branch_location', success=False, location=kind,
                           component=component, fraction=value if kind == 'internal' else None,
                           position_mm=position, detail=str(exc),
-                          elapsed_sec=time.monotonic()-tick,
-                          solver_calls=passive_budget_usage()[1]-calls))
+                          elapsed_sec=time.monotonic() - tick,
+                          solver_calls=passive_budget_usage()[1] - calls))

@@ -7,6 +7,7 @@ Section II-A: Circuit Graph Representation
 """
 
 import copy
+import math
 import os
 import sys
 from typing import Dict, List, Optional, Set, Tuple
@@ -450,12 +451,49 @@ def initial_output_bias_params(freq_ghz: Optional[float] = None) -> Dict[str, fl
         import math
         band = getattr(config, "TARGET_BAND", (3.2, 4.3))
         f_center = float(freq_ghz) if freq_ghz is not None else math.sqrt(float(band[0]) * float(band[1]))
-        return {"W": 0.90, "L": round(lambda_g_mm(f_center, 0.90) * 0.250, 2)}
+        w_b = float(getattr(config, "TL_BIAS_HIGH_Z_MIN_WIDTH_MM", 0.80))
+        return {"W": w_b, "L": round(lambda_g_mm(f_center, w_b) * 0.250, 2)}
     except Exception:
-        return {"W": 0.90, "L": 16.80}
+        return {"W": 0.80, "L": 16.80}
 
 
-def create_3port_skeleton(include_bias: bool = True) -> CircuitGraph:
+def initial_trunk_width_mm(is_input: bool = False) -> float:
+    """
+    版本37: 初始骨架微带线宽解析推导 (消灭写死常数与 50Ω 开局闲置)
+    - 输出侧 (Drain): Z0_seed = sqrt(50.0 * R_load_mean) ≈ sqrt(50 * 15.0) ≈ 27.4 Ω -> W ≈ 3.96 mm
+    - 输入侧 (Gate): Z0_seed = sqrt(50.0 * 8.0) = 20.0 Ω (兼顾 17:1 降阻与工艺线宽上限) -> W ≈ 5.88 mm
+    """
+    try:
+        from microstrip import w_from_z0
+        if is_input:
+            # 输入侧: 目标实部极低 (2.5~6.5Ω)，取几何均值中间过渡阻抗 20Ω，开局即分担强力降阻任务
+            z0 = 20.0
+            return round(float(w_from_z0(z0)), 2)
+        else:
+            # 输出侧: 由 Load-Pull 标称最优负载阻抗实部均值 (~15.0Ω) 导出
+            z0 = math.sqrt(50.0 * 15.0)
+            return round(float(w_from_z0(z0)), 2)
+    except Exception:
+        return 5.88 if is_input else 3.96
+
+
+def initial_trunk_length_mm(w_mm: float) -> float:
+    """
+    版本37: 初始骨架微带线长解析推导 (Commensurate Line Richards 变换 λg/8 黄金基元)
+    f0 = sqrt(f_min * f_max)
+    L_init = round(lambda_g(f0, w_mm) / 8.0, 2) ≈ 6.5~6.6 mm (45° 电长度)
+    """
+    try:
+        import config
+        from microstrip import lambda_g_mm
+        band = getattr(config, "TARGET_BAND", (2.6, 4.0))
+        f_center = math.sqrt(float(band[0]) * float(band[1]))
+        return round(float(lambda_g_mm(f_center, w_mm)) * 0.125, 2)
+    except Exception:
+        return 6.52
+
+
+def create_3port_skeleton(include_bias: bool = True, seed_dimensions=None) -> CircuitGraph:
     """
     创建创新点二核心：Drain–RF–VDD 三端口最简初始一体化骨架
     遵循《算法纯粹自生长与拒斥人为干预铁律》:
@@ -493,12 +531,13 @@ def create_3port_skeleton(include_bias: bool = True) -> CircuitGraph:
         band = getattr(config, "TARGET_BAND", (3.2, 4.3))
         f_center = math.sqrt(float(band[0]) * float(band[1]))
         # 主干单根初始骨架: 设定为约 35° 电长度 (~0.10 λg)
-        l_main = round(lambda_g_mm(f_center, 4.02) * 0.100, 2)
+        w_main, l_main = seed_dimensions if seed_dimensions is not None else (initial_trunk_width_mm(is_input=False), initial_trunk_length_mm(initial_trunk_width_mm(is_input=False)))
     except Exception:
         cap_pn = "GRM1555C1H150GA01"
         c_block_val = 15.0
         c_bypass_val = 15.0
-        l_main = 4.20
+        w_main = 3.96
+        l_main = 6.63
 
     c_block = ComponentNode(node_id="C_Block", comp_type="C", params={"C": c_block_val, "part_number": cap_pn, "package": "0402"}, is_locked=True)
     c_bypass = ComponentNode(node_id="C_Bypass", comp_type="C", params={"C": c_bypass_val, "part_number": cap_pn, "package": "0402"}, is_locked=True)
@@ -506,7 +545,7 @@ def create_3port_skeleton(include_bias: bool = True) -> CircuitGraph:
     g.add_component(c_bypass)
 
     # 3. 单主干种子；偏置线可由阶段一启动算子随后接入
-    tl_main = ComponentNode(node_id="TL_main", comp_type="TL", params={"W": 4.02, "L": l_main})
+    tl_main = ComponentNode(node_id="TL_main", comp_type="TL", params={"W": w_main, "L": l_main})
     g.add_component(tl_main)
     if include_bias:
         g.add_component(ComponentNode(node_id="TL_bias", comp_type="TL",
@@ -548,7 +587,7 @@ def create_3port_skeleton(include_bias: bool = True) -> CircuitGraph:
     return g
 
 
-def create_3port_input_skeleton(include_bias: bool = True) -> CircuitGraph:
+def create_3port_input_skeleton(include_bias: bool = True, seed_dimensions=None) -> CircuitGraph:
     """
     版本二十一: 输入匹配网络三端口自生长初始骨架 (Source–Gate–Vgs)
     严格遵循《算法纯粹自生长与拒斥人为干预铁律》:
@@ -585,16 +624,19 @@ def create_3port_input_skeleton(include_bias: bool = True) -> CircuitGraph:
         r_stab_val = float(getattr(config, "IN_R_STAB_OHM", 3.0))
         band_in = getattr(config, "TARGET_BAND", (3.2, 4.3))
         f_center_in = math.sqrt(float(band_in[0]) * float(band_in[1]))
-        l_main_in = round(lambda_g_mm(f_center_in, 1.66) * 0.100, 2)
+        w_main_in, l_main_in = seed_dimensions if seed_dimensions is not None else (initial_trunk_width_mm(is_input=True), initial_trunk_length_mm(initial_trunk_width_mm(is_input=True)))
         # 偏置初值: 严格定锚基波中心频点四分之一波长 (~0.250 λg, 90° 电长度)
-        l_bias_in = round(lambda_g_mm(f_center_in, 0.60) * 0.250, 2)
+        w_bias_in = float(getattr(config, "TL_BIAS_HIGH_Z_MIN_WIDTH_MM", 0.80))
+        l_bias_in = round(lambda_g_mm(f_center_in, w_bias_in) * 0.250, 2)
     except Exception:
         cap_pn = "GRM1555C1H150GA01"
         c_block_in_val = 15.0
         c_byp_gate_val = 15.0
         c_stab_val = 15.0
         r_stab_val = 3.0
-        l_main_in = 4.20
+        w_main_in = 5.88
+        l_main_in = 6.52
+        w_bias_in = 0.80
         l_bias_in = 16.80
 
     c_block = ComponentNode(node_id="C_Block_In", comp_type="C", params={"C": c_block_in_val, "part_number": cap_pn, "package": "0402"}, is_locked=True)
@@ -607,11 +649,11 @@ def create_3port_input_skeleton(include_bias: bool = True) -> CircuitGraph:
     g.add_component(c_stab)
 
     # 3. 初始自生长微带 (严格 2 根微带起步, 拒斥预制阶梯初值)
-    tl_main = ComponentNode(node_id="TL_main", comp_type="TL", params={"W": 1.66, "L": l_main_in})
+    tl_main = ComponentNode(node_id="TL_main", comp_type="TL", params={"W": w_main_in, "L": l_main_in})
     g.add_component(tl_main)
     if include_bias:
         g.add_component(ComponentNode(node_id="TL_bias", comp_type="TL",
-                                      params={"W": 0.60, "L": l_bias_in}))
+                                      params={"W": w_bias_in, "L": l_bias_in}))
 
     # 4. 网络连接节点
     net_src = NetNode("net_P_Source")

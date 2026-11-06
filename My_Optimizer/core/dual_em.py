@@ -56,5 +56,5 @@ def dual_hb_netlist(build, sim, input_board_data, output_board, input_s3p, outpu
     extra = re.sub(r'\bN_gate\b', 'IN_'+dst, extra)
     for p in in_map['ports'].values():
         p['ads_node'] = {'N_in_mat':'IN_'+src,'N_gate':'IN_'+dst}.get(p['ads_node'],p['ads_node'])
-    out = '\n'.join(line for line in out.splitlines() if not re.match(r'^(MLIN|MSTEP|MTEE(?:_ADS)?):IN_',line))
+    out = '\n'.join(line for line in out.splitlines() if not re.match(r'^(MLIN|MSTEP|MTEE(?:_ADS)?|MSCROSS|MCROSO):IN_',line))
     return out+'\n'+extra, {'input':in_map,'output':out_map}

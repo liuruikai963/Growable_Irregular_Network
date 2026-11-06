@@ -1,0 +1,15 @@
+{
+  "pipeline_start": "2026-11-06 18:47:08",
+  "pipeline_end": "2026-11-06 18:47:08",
+  "total_wall_sec": 0.01,
+  "stage_timings": [
+    {
+      "stage_id": 0,
+      "stage_name": "阶段零: 离线双侧物理谐波牵引",
+      "start_time": "2026-11-06 18:47:08",
+      "end_time": "2026-11-06 18:47:08",
+      "duration_sec": 0.01,
+      "status": "DONE (CACHE_VERIFIED)"
+    }
+  ]
+}

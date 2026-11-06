@@ -90,7 +90,7 @@ class PassiveCorrection(unittest.TestCase):
         self.assertEqual(len(report['sweeps']),1)
         self.assertEqual(report['stop_reason'],'no_improvement')
         n=sum(c.comp_type=='TL' and not c.is_locked for c in graph.components.values())
-        self.assertEqual(sim.simulate.call_count,1+4*n)
+        self.assertEqual(sim.simulate.call_count + report.get('cache_hits', 0), 1 + 4 * n)
 
     def test_nonterminal_correction_reuses_identical_geometry(self):
         graph=create_3port_skeleton();report={}

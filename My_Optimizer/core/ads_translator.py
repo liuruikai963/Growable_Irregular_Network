@@ -85,32 +85,48 @@ class ADSNetlistTranslator:
 
         from network_contract import junctions, validate_graph_junctions
         validate_graph_junctions(graph)
-        endpoints, deductions, tees = {}, {}, []
+        endpoints, tees = {}, []
         junction_list = junctions(graph)
         for i, j in enumerate(junction_list):
-            ns = [f'J{i}_P{k}' for k in (1,2,3)]
-            if len(j['main']) == 1:
-                ns[0] = map_net(j['net'])
-                main_pins = (2,)
+            is_cross = (j.get('type') == 'CROSS' or len(j.get('branches', [])) == 2)
+            if is_cross:
+                ns = [f'J{i}_P{k}' for k in (1, 2, 3, 4)]
+                if len(j['main']) == 1:
+                    ns[0] = map_net(j['net'])
+                    main_pins = (2,)
+                else:
+                    main_pins = (1, 2)
+                for cid, pin in zip(j['main'], main_pins):
+                    endpoints[cid, j['net']] = ns[pin - 1]
+                branches = j.get('branches', [j['branch']])
+                endpoints[branches[0], j['net']] = ns[2]
+                endpoints[branches[1], j['net']] = ns[3]
+                widths = ' '.join(f'W{k}={w:.6f} mm' for k, w in enumerate(j['widths'], 1))
+                tees.append(f'MSCROSS:Cross_{i} {" ".join(ns)} {widths} Subst="MSub1"')
             else:
-                main_pins = (1,2)
-            for cid, pin in zip(j['main'], main_pins):
-                endpoints[cid,j['net']] = ns[pin-1]
-                deductions[cid] = deductions.get(cid,0) + j['widths'][2]/2
-            endpoints[j['branch'],j['net']] = ns[2]
-            widths = ' '.join(f'W{k}={w:.6f} mm' for k,w in enumerate(j['widths'],1))
-            tees.append(f'MTEE_ADS:Tee_{i} {" ".join(ns)} {widths} Subst="MSub1"')
+                ns = [f'J{i}_P{k}' for k in (1, 2, 3)]
+                if len(j['main']) == 1:
+                    ns[0] = map_net(j['net'])
+                    main_pins = (2,)
+                else:
+                    main_pins = (1, 2)
+                for cid, pin in zip(j['main'], main_pins):
+                    endpoints[cid, j['net']] = ns[pin - 1]
+                endpoints[j['branch'], j['net']] = ns[2]
+                widths = ' '.join(f'W{k}={w:.6f} mm' for k, w in enumerate(j['widths'], 1))
+                tees.append(f'MTEE_ADS:Tee_{i} {" ".join(ns)} {widths} Subst="MSub1"')
+
         # MSTEP 彻底废除，相邻不同宽度的 MLIN 共享同一网络节点直接相连
         lines = []
         for comp_id, comp in graph.components.items():
             nets = graph.comp_to_nets.get(comp_id, [])
             if comp.comp_type == 'TL' and len(nets) == 2:
-                n1_str = endpoints.get((comp_id,nets[0]), map_net(nets[0]))
-                n2_str = endpoints.get((comp_id,nets[1]), map_net(nets[1]))
+                n1_str = endpoints.get((comp_id, nets[0]), map_net(nets[0]))
+                n2_str = endpoints.get((comp_id, nets[1]), map_net(nets[1]))
                 w = comp.params.get('W', 1.66)
-                l = comp.params.get('L', 5.0) - deductions.get(comp_id,0)
+                l = comp.params.get('L', 5.0)  # 彻底废除 MTEE 扣减，标称长度回归本质
                 from microstrip import validate_dimensions
-                validate_dimensions(float(w), float(l))
+                validate_dimensions(float(w), float(l), comp_id=comp_id)
                 note = f" ; layout_side={int(comp.params['layout_side'])}" if 'layout_side' in comp.params else ''
                 lines.append(f'MLIN:{comp_id} {n1_str} {n2_str} W={w:.6f} mm L={l:.6f} mm Subst="MSub1"{note}')
             elif comp.comp_type == 'C' and len(nets) == 2:

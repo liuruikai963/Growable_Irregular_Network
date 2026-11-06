@@ -1,0 +1,152 @@
+{
+  "timestamp": "20261104_180424",
+  "operating_conditions": {
+    "pin_dbm": 30.0,
+    "vds": 28.0,
+    "vgs": -2.7,
+    "hb_order": 5,
+    "freqs_ghz": [
+      2.6,
+      2.95,
+      3.3,
+      3.65,
+      4.0
+    ]
+  },
+  "v35_results": {
+    "label": "Version_35",
+    "input_net": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\v35_backup\\v35_input_circuit.net",
+    "input_sha": "9deee97d0d921bae614c4d2a86dc2e67cc90e3c8c2fea96b3f198709e2967055",
+    "output_net": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\v35_backup\\v35_output_circuit.net",
+    "output_sha": "34c53d3b78a77087858541f38890934f76dc1c31642b61110b363d26c9b5ff5d",
+    "metrics": {
+      "pae_mean": 61.51,
+      "pae_min": 54.25,
+      "pae_max": 63.75,
+      "pout_min": 40.01,
+      "pout_max": 42.25,
+      "gain_min": 10.01,
+      "gain_max": 12.25
+    },
+    "points": [
+      {
+        "freq_ghz": 2.6,
+        "pin_dbm": 30.0,
+        "pae": 63.75,
+        "pout": 42.25,
+        "pdc": 25.431,
+        "gain": 12.25,
+        "de": 66.06,
+        "pin_accepted_w": 0.5876
+      },
+      {
+        "freq_ghz": 2.95,
+        "pin_dbm": 30.0,
+        "pae": 61.72,
+        "pout": 41.66,
+        "pdc": 22.809,
+        "gain": 11.66,
+        "de": 64.24,
+        "pin_accepted_w": 0.5744
+      },
+      {
+        "freq_ghz": 3.3,
+        "pin_dbm": 30.0,
+        "pae": 62.41,
+        "pout": 41.38,
+        "pdc": 21.164,
+        "gain": 11.38,
+        "de": 64.93,
+        "pin_accepted_w": 0.533
+      },
+      {
+        "freq_ghz": 3.65,
+        "pin_dbm": 30.0,
+        "pae": 62.89,
+        "pout": 41.13,
+        "pdc": 19.752,
+        "gain": 11.13,
+        "de": 65.75,
+        "pin_accepted_w": 0.5647
+      },
+      {
+        "freq_ghz": 4.0,
+        "pin_dbm": 30.0,
+        "pae": 54.25,
+        "pout": 40.01,
+        "pdc": 17.49,
+        "gain": 10.01,
+        "de": 57.26,
+        "pin_accepted_w": 0.5256
+      }
+    ]
+  },
+  "v36_results": {
+    "label": "Version_36",
+    "input_net": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\02_input_network\\best_input_circuit.net",
+    "input_sha": "d12c6475e8a72dd9573f5923cad6e969b0aaa467bbb6df74c0c8d89009df2cbe",
+    "output_net": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\01_output_network\\best_3port_circuit.net",
+    "output_sha": "5907e7f5d7b458c2e58cdbcac3cbae5b33f4664b3c3bab21e0350bdb9cc3d355",
+    "metrics": {
+      "pae_mean": 58.7,
+      "pae_min": 56.2,
+      "pae_max": 61.72,
+      "pout_min": 39.96,
+      "pout_max": 41.83,
+      "gain_min": 9.96,
+      "gain_max": 11.83
+    },
+    "points": [
+      {
+        "freq_ghz": 2.6,
+        "pin_dbm": 30.0,
+        "pae": 61.72,
+        "pout": 41.83,
+        "pdc": 23.967,
+        "gain": 11.83,
+        "de": 63.6,
+        "pin_accepted_w": 0.4503
+      },
+      {
+        "freq_ghz": 2.95,
+        "pin_dbm": 30.0,
+        "pae": 60.4,
+        "pout": 41.43,
+        "pdc": 22.222,
+        "gain": 11.43,
+        "de": 62.53,
+        "pin_accepted_w": 0.4724
+      },
+      {
+        "freq_ghz": 3.3,
+        "pin_dbm": 30.0,
+        "pae": 56.58,
+        "pout": 40.86,
+        "pdc": 20.715,
+        "gain": 10.86,
+        "de": 58.78,
+        "pin_accepted_w": 0.4556
+      },
+      {
+        "freq_ghz": 3.65,
+        "pin_dbm": 30.0,
+        "pae": 58.85,
+        "pout": 40.53,
+        "pdc": 18.47,
+        "gain": 10.53,
+        "de": 61.15,
+        "pin_accepted_w": 0.424
+      },
+      {
+        "freq_ghz": 4.0,
+        "pin_dbm": 30.0,
+        "pae": 56.2,
+        "pout": 39.96,
+        "pdc": 16.895,
+        "gain": 9.96,
+        "de": 58.71,
+        "pin_accepted_w": 0.4233
+      }
+    ]
+  }
+}

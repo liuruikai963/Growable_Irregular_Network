@@ -184,6 +184,28 @@ def plot_filleted_em_layout(geo_data,out_png,source=None):
     with plt.rc_context(STYLE):
         fig,ax=plt.subplots(figsize=(11,7))
         draw_copper_polygons(ax,polygons,fc='#d89a47',ec='#765023',lw=1,zorder=2)
+        try:
+            from board_geometry import network_layout
+            cand = Path('My_Optimizer/results/03_joint_evaluation/best_joint_output_circuit.net')
+            if not cand.exists():
+                cand = Path('My_Optimizer/results/01_output_network/best_3port_circuit.net')
+            if cand.exists():
+                out_net = network_layout(cand.read_text(encoding='utf-8'), 'out', lumped_pads=False)
+                j_cells = list(out_net.get('connections', {}).values())
+                if j_cells:
+                    flat_cells = []
+                    for jc in j_cells:
+                        if jc.geom_type == 'MultiPolygon': flat_cells.extend(jc.geoms)
+                        else: flat_cells.append(jc)
+                    draw_copper_polygons(ax, flat_cells, fc='#FFF59D', ec='#E65100', lw=1.5, linestyle='--', alpha=0.55, zorder=5)
+        except Exception:
+            pass
+        import matplotlib.patches as mpatches
+        legend_elements = [
+            mpatches.Patch(facecolor='#d89a47', edgecolor='#765023', label='普通微带传输线 (3D FEM 倒圆角铜箔)'),
+            mpatches.Patch(facecolor='#FFF59D', edgecolor='#E65100', linestyle='--', label='MTEE 物理三通单元 (MTEE Cell 接口参考面)'),
+        ]
+        ax.legend(handles=legend_elements, loc='upper left', framealpha=0.9, fontsize=9)
         for p in geo_data.get('ground_pads',[]):
             draw_copper_polygons(ax,[box(p['x']-p['width']/2,p['y']-p['length']/2,p['x']+p['width']/2,p['y']+p['length']/2)],fc='#d89a47',ec='#765023',lw=1,zorder=2)
         for i,(p,name) in enumerate(zip(ports,('Drain','RF · 隔直电容前','VDD'))):

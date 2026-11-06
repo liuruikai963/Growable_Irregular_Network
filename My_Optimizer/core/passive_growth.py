@@ -12,8 +12,7 @@ from board_geometry import validate_geometry, geometry_step, prepare_geometry_se
 from circuit_graph import create_3port_input_skeleton, create_3port_skeleton
 from network_contract import port_net, source_region_response, validate_graph_junctions
 from physical_growth_dispatch import normalized_region_deficit
-from physics_guided_operators import (op_seed_gate_bias_ladder, op_seed_output_bias_ladder,
-    _get_ordered_gate_trunk_tls, _get_ordered_trunk_tls,
+from physics_guided_operators import (_get_ordered_gate_trunk_tls, _get_ordered_trunk_tls,
     op_grow_forward_q_contour, op_grow_gate_matching_cascade_step)
 from srft_synthesizer import refine_complete_network
 from target_guard import region_distance
@@ -171,6 +170,7 @@ class PassiveEvaluator:
         return dict(response=response, max_distance=max(distances), mean_distance=sum(distances)/len(distances),
                     normalized_excess=deficit['max_normalized_excess'],
                     dc_connected=r_dc is not None, dc_feed_resistance_ohm=r_dc, isolation_db=max(iso_db),
+                     isolation_points_db=[dict(freq_ghz=float(f), value_db=v) for f,v in zip(config.target_freqs(),iso_db)],
                     harmonic_response=harmonic_response, harmonic_reference_error=harmonic_error,
                     isolation_parameter='S32' if self.role == 'in' else 'S31',
                     min_s21_db=min(sp.s21_db), min_matched_transfer_db=min(transfer), s_parameters=dict(
@@ -218,7 +218,7 @@ def tune_bias(graph, metrics, evaluator, role):
     from microstrip import parameter_bounds
     current, best = graph, metrics
     ids=[cid for cid,c in graph.components.items() if c.comp_type=='TL' and 'bias' in cid.lower() and not c.is_locked]
-    bounds={(cid,p):parameter_bounds(float(graph.components[cid].params[p]),p)
+    bounds={(cid,p):parameter_bounds(float(graph.components[cid].params[p]), p, comp_id=cid)
             for cid in ids for p in ('W','L')}
     if not rank(best)[0]:
         return current,best
@@ -248,7 +248,11 @@ def choose_candidates(candidates, width):
     """距离接近时优先保留不同拓扑；明显变差的候选不予保留。"""
     ordered = sorted((c for c in candidates if not rank(c['metrics'])[0]), key=lambda c: rank(c['metrics']))
     if not ordered:
-        return []
+        # 偏置未达标时保留可用候选继续搜索，实际状态仍保留在 metrics。
+        ordered = sorted((c for c in candidates if c['metrics']['dc_connected']),
+                         key=lambda c: (c['metrics']['isolation_db'], rank(c['metrics'])))
+        if not ordered:
+            return []
     best_distance = ordered[0]['metrics']['max_distance']
     near = [c for c in ordered if c['metrics']['max_distance'] <= best_distance+config.PASSIVE_RANK_DISTANCE_TOLERANCE]
     best = _select_near(near)
@@ -273,19 +277,41 @@ def _grow(role, target, evaluator=None, on_event=None):
     if role not in ('in', 'out') or not target:
         raise ValueError('无效生长方向或空目标')
     evaluator = evaluator or PassiveEvaluator(role, target)
-    graph = create_3port_input_skeleton(False) if role == 'in' else create_3port_skeleton(False)
-    ok, message = (op_seed_gate_bias_ladder(graph) if role == 'in' else op_seed_output_bias_ladder(graph))
-    if not ok:
-        raise ValueError('偏置构建失败: '+message)
+    from trunk_predictor import search_optimal_trunk_dimensions
+    identity = {round(float(p['freq_ghz']), 2): (0j, 1+0j, 1+0j, 0j) for p in target}
+    if len(identity) != len(target) or any(not p.get('region') for p in target):
+        raise ValueError('首段主干目标频点重复或目标区域为空')
+    block = config.IN_C_BLOCK_PF if role == 'in' else config.C_BLOCK_PF
+    seed = search_optimal_trunk_dimensions(identity, target, 1.0, 1.0, c_block_pf=block)
+    dims = (seed['best_w'], seed['best_l'])
+    print(f'[{role}] 首段主干多频搜索 W={dims[0]:.4f} L={dims[1]:.4f} mm '
+          f'最差距离={seed["predicted_max_distance"]:.5f} 试算={seed["numeric_search_count"]} '
+          f'耗时={seed["search_elapsed_sec"]:.3f}s', flush=True)
+    graph = create_3port_input_skeleton(False, dims) if role == 'in' else create_3port_skeleton(False, dims)
     set_passive_budget(config.PASSIVE_GROWTH_MAX_SOLVER_CALLS-config.PASSIVE_GROWTH_TERMINAL_RESERVE)
-    first = evaluator.evaluate(graph)
-    graph,first=tune_bias(graph,first,evaluator,role)
+    from bias_growth import grow_bias
+    graph,first,bias_events = grow_bias(graph, role, target, evaluator, tune_bias, on_event)
+    # 首段主干在偏置形成后按完整网络重新校正，保留较好的结果。
+    trial = graph.clone()
+    ids = [cid for cid,c in trial.components.items() if c.comp_type == 'TL' and
+           (cid == 'TL_main' or 'bias' in cid.lower()) and not c.is_locked]
+    residual = refine_complete_network(trial, role, target, component_ids=ids,
+                                      max_evals=config.BIAS_TUNE_MAX_EVALS,
+                                      run_prefix=uuid.uuid4().hex[:12])
+    if math.isfinite(residual):
+        corrected = evaluator.evaluate(trial)
+        if _better(corrected, first):
+            graph,first = trial,corrected
     beam = [dict(graph=graph, metrics=first, action='bias', parent=None)]
     class History(list):
         def append(self, event):
             super().append(event)
             if on_event: on_event(event)
-    history = History()
+    history = History(bias_events)
+    history.append(dict(action='seed_search', dimensions={'W':dims[0], 'L':dims[1]},
+                        numeric_search_count=seed['numeric_search_count'],
+                        predicted_max_distance=seed['predicted_max_distance'],
+                        elapsed_sec=seed['search_elapsed_sec']))
     started = time.monotonic()
     time_breakdown = {
         "probe_extraction_sec": 0.0,
@@ -421,11 +447,13 @@ def _grow(role, target, evaluator=None, on_event=None):
         unchanged = all(item['action'] in ('bias','retained') for item in new_beam)
         selected_ids = {id(item) for item in new_beam}
         selected_topologies = {topology_fingerprint(item['graph']) for item in new_beam}
-        best_distance = min(item['metrics']['max_distance'] for item in pool if not rank(item['metrics'])[0])
+        eligible = [item for item in pool if not rank(item['metrics'])[0]] or [item for item in pool if item['metrics']['dc_connected']]
+        best_distance = min(item['metrics']['max_distance'] for item in eligible)
         for item in pool:
             signature=topology_fingerprint(item['graph'])
             if id(item) in selected_ids:
-                reason='保留：通过硬约束及综合优胜'
+                reason=('保留：馈电或隔离未达标，继续探索' if rank(item['metrics'])[0]
+                        else '保留：通过硬约束及综合优胜')
             elif rank(item['metrics'])[0]:
                 reason='淘汰：硬约束未通过 (隔离/馈电电阻)'
             elif item['metrics']['max_distance'] > best_distance+config.PASSIVE_GROWTH_DIVERSITY_TOLERANCE:
@@ -467,7 +495,8 @@ def _grow(role, target, evaluator=None, on_event=None):
         for idx, item in enumerate(invalid_pool, len(ranked_pool) + 1):
             act = item.get('action', 'unknown')
             loc_str = f"({item.get('location', '')} {item.get('position_mm', 0):.2f}mm)" if act == 'branch' else ""
-            print(f'  #{idx} [淘汰] {act} {loc_str}: 硬约束未通过 (隔离={item["metrics"].get("isolation_db",0):.1f}dB, 连通={item["metrics"].get("dc_connected")})', flush=True)
+            tag = '[保留继续探索，未达标]' if id(item) in selected_ids else '[淘汰]'
+            print(f'  #{idx} {tag} {act} {loc_str}: 硬约束未通过 (隔离={item["metrics"].get("isolation_db",0):.1f}dB, 连通={item["metrics"].get("dc_connected")})', flush=True)
 
         print(f'[{role}] 第 {generation} 轮筛选完成：保留 {len(beam)} 条路线，'
               f'最差频点距离 {beam[0]["metrics"]["max_distance"]:.5g}，'

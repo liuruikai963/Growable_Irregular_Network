@@ -1,0 +1,308 @@
+{
+  "run_id": "base",
+  "accepted": true,
+  "input_netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Source_Gate_VGS_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block_In N_P1 net_net_src_rf C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass_Gate N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nR:R_Stab net_net_tee11 N_P2 R=3.000 ; Package=\"0402\"\nC:C_Stab net_net_tee11 N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 net_gate_step_8 W=6.076063 mm L=6.478272 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_net_bias_lp_7 W=0.800000 mm L=15.796788 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_net_bias_lp_7 N_P3 W=5.520785 mm L=1.656347 mm Subst=\"MSub1\"\nMLIN:TL_in_cascade_4 net_gate_step_8 net_net_src_rf W=3.853409 mm L=1.080000 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 net_net_tee11 J0_P2 J0_P3 W1=6.076063 mm W2=6.076063 mm W3=0.800000 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
+  "output_netlist": "; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 J1_P1 W=3.497472 mm L=2.895322 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=0.895795 mm L=10.189302 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=4.028807 mm L=1.878654 mm Subst=\"MSub1\"\nMLIN:TL_fwd_4 net_N_step_fwd_2_7 net_N_step_fwd_4_10 W=2.980800 mm L=5.464800 mm Subst=\"MSub1\"\nMLIN:TL_split_5 J1_P2 net_N_step_fwd_2_7 W=3.336084 mm L=5.361708 mm Subst=\"MSub1\"\nMLIN:TL_sis_stub_6 J1_P3 net_N_sis_open_9 W=3.175055 mm L=4.542237 mm Subst=\"MSub1\" ; layout_side=-1\nMLIN:TL_fwd_7 net_N_step_fwd_4_10 net_N_main_rf W=2.250000 mm L=5.262400 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=3.497472 mm W2=3.497472 mm W3=0.895795 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=3.497472 mm W2=3.336084 mm W3=3.175055 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n",
+  "success": true,
+  "score": 65.22903194620416,
+  "loss": -0.6522903194620416,
+  "pae_mean": 65.22903194620416,
+  "pae_min": 62.093457091724865,
+  "gain_mean": 11.630011828968827,
+  "gain_min": 10.611692877947291,
+  "pout_min": 40.61169287794729,
+  "pout_max": 42.063839194282906,
+  "res": {
+    "2.6": {
+      "pae": 62.46851687835306,
+      "pout": 42.063839194282906,
+      "pdc": 25.026474305684058,
+      "gain": 12.063839194282906,
+      "de": 64.26644076992675,
+      "pin_sat": 30.0,
+      "pin_accepted_w": 0.44995696076042885,
+      "pae_available_percent": 60.270672177892685
+    },
+    "2.95": {
+      "pae": 68.3851954532034,
+      "pout": 42.015222885780815,
+      "pdc": 22.365160234155532,
+      "gain": 12.015222885780815,
+      "de": 71.1132086486322,
+      "pin_sat": 30.0,
+      "pin_accepted_w": 0.6101245223665535,
+      "pae_available_percent": 66.6419686059482
+    },
+    "3.3": {
+      "pae": 65.39456105336365,
+      "pout": 41.67088275868113,
+      "pdc": 21.3089836579879,
+      "gain": 11.670882758681131,
+      "de": 68.94861385650296,
+      "pin_sat": 30.0,
+      "pin_accepted_w": 0.7573325310172274,
+      "pae_available_percent": 64.25575747231244
+    },
+    "3.65": {
+      "pae": 64.85538429321063,
+      "pout": 41.49617563529827,
+      "pdc": 20.649852615159325,
+      "gain": 11.496175635298272,
+      "de": 68.34403365707301,
+      "pin_sat": 30.0,
+      "pin_accepted_w": 0.7204009518972742,
+      "pae_available_percent": 63.501384081618475
+    },
+    "4.0": {
+      "pae": 62.093457091724865,
+      "pout": 40.61169287794729,
+      "pdc": 17.72161486378586,
+      "gain": 10.611692877947291,
+      "de": 64.96298823272095,
+      "pin_sat": 30.0,
+      "pin_accepted_w": 0.5085272572037149,
+      "pae_available_percent": 59.32016161851943
+    }
+  },
+  "bias_isolation_db": {
+    "in": -27.1424370523863,
+    "out": -29.022490567945013
+  },
+  "hb_metrics": {
+    "pae_mean": 65.22903194620416,
+    "pae_min": 62.093457091724865,
+    "pout_min": 40.61169287794729,
+    "gain_mean": 11.630011828968827,
+    "gain_min": 10.611692877947291,
+    "points": {
+      "2.6": {
+        "pae": 62.46851687835306,
+        "pout": 42.063839194282906,
+        "pdc": 25.026474305684058,
+        "gain": 12.063839194282906,
+        "de": 64.26644076992675,
+        "pin_sat": 30.0,
+        "pin_accepted_w": 0.44995696076042885,
+        "pae_available_percent": 60.270672177892685
+      },
+      "2.95": {
+        "pae": 68.3851954532034,
+        "pout": 42.015222885780815,
+        "pdc": 22.365160234155532,
+        "gain": 12.015222885780815,
+        "de": 71.1132086486322,
+        "pin_sat": 30.0,
+        "pin_accepted_w": 0.6101245223665535,
+        "pae_available_percent": 66.6419686059482
+      },
+      "3.3": {
+        "pae": 65.39456105336365,
+        "pout": 41.67088275868113,
+        "pdc": 21.3089836579879,
+        "gain": 11.670882758681131,
+        "de": 68.94861385650296,
+        "pin_sat": 30.0,
+        "pin_accepted_w": 0.7573325310172274,
+        "pae_available_percent": 64.25575747231244
+      },
+      "3.65": {
+        "pae": 64.85538429321063,
+        "pout": 41.49617563529827,
+        "pdc": 20.649852615159325,
+        "gain": 11.496175635298272,
+        "de": 68.34403365707301,
+        "pin_sat": 30.0,
+        "pin_accepted_w": 0.7204009518972742,
+        "pae_available_percent": 63.501384081618475
+      },
+      "4.0": {
+        "pae": 62.093457091724865,
+        "pout": 40.61169287794729,
+        "pdc": 17.72161486378586,
+        "gain": 10.611692877947291,
+        "de": 64.96298823272095,
+        "pin_sat": 30.0,
+        "pin_accepted_w": 0.5085272572037149,
+        "pae_available_percent": 59.32016161851943
+      }
+    },
+    "s11_worst": -2.9281917288115666,
+    "isolation": {
+      "in": -27.1424370523863,
+      "out": -29.022490567945013
+    },
+    "stability": {
+      "full_band_k_min": 1.496534632044079,
+      "in_band_k_min": 1.496534632044079,
+      "in_band_b1_min": 1.1560316068803518,
+      "in_band_k_mean": 1.7918296429392213,
+      "interpretation": "K>1 and B1>0 certify unconditional stability at sampled frequencies; failing a point is not proof of oscillation",
+      "in_band_k_range": [
+        1.496534632044079,
+        2.084468571561507
+      ],
+      "is_in_band_unconditionally_stable": true,
+      "total_points": 5,
+      "stable_points_count": 5,
+      "points": [
+        {
+          "freq_ghz": 2.6,
+          "k": 1.496534632044079,
+          "b1": 1.3665028444003278,
+          "s11_mag": 0.6933338991106166,
+          "s_complex": {
+            "s11": [
+              -0.345104047030359,
+              0.60134440413061
+            ],
+            "s12": [
+              -0.029973638348607,
+              -0.00576755096496834
+            ],
+            "s21": [
+              -1.55360868337807,
+              -5.82322524850338
+            ],
+            "s22": [
+              0.0438302480426584,
+              0.198799984160039
+            ]
+          },
+          "delta_abs": 0.2697527143701989,
+          "s21_mag": 6.026910670971903,
+          "is_stable": true
+        },
+        {
+          "freq_ghz": 2.95,
+          "k": 1.6466187368640868,
+          "b1": 1.2513296311946167,
+          "s11_mag": 0.5613148281771859,
+          "s_complex": {
+            "s11": [
+              0.0871858435327946,
+              0.554502448163269
+            ],
+            "s12": [
+              -0.0306233115675816,
+              0.0169403957590422
+            ],
+            "s21": [
+              -5.43215344629176,
+              -3.22154056731641
+            ],
+            "s22": [
+              0.0991551118217824,
+              0.0236823447291512
+            ]
+          },
+          "delta_abs": 0.23098076864688638,
+          "s21_mag": 6.315585063232446,
+          "is_stable": true
+        },
+        {
+          "freq_ghz": 3.3,
+          "k": 1.7927110437241165,
+          "b1": 1.1560316068803518,
+          "s11_mag": 0.44884562895486474,
+          "s_complex": {
+            "s11": [
+              0.430470810144363,
+              0.127111290787026
+            ],
+            "s12": [
+              -0.0102709020271857,
+              0.035798171556375
+            ],
+            "s21": [
+              -5.89181006869951,
+              2.0734183678138
+            ],
+            "s22": [
+              -0.030286921348094,
+              -0.063663870005896
+            ]
+          },
+          "delta_abs": 0.20114772134593795,
+          "s21_mag": 6.24599788773712,
+          "is_stable": true
+        },
+        {
+          "freq_ghz": 3.65,
+          "k": 1.9374871893658883,
+          "b1": 1.249666822438945,
+          "s11_mag": 0.5406327856158437,
+          "s_complex": {
+            "s11": [
+              0.301221479260223,
+              -0.448942567947204
+            ],
+            "s12": [
+              0.0176454849402105,
+              0.0296998135107998
+            ],
+            "s21": [
+              -1.71348411418753,
+              5.17506044871435
+            ],
+            "s22": [
+              -0.0887800310538807,
+              0.0490893406225835
+            ]
+          },
+          "delta_abs": 0.17979246137453556,
+          "s21_mag": 5.451355653176611,
+          "is_stable": true
+        },
+        {
+          "freq_ghz": 4.0,
+          "k": 2.084468571561507,
+          "b1": 1.4658316930926247,
+          "s11_mag": 0.713822796792319,
+          "s_complex": {
+            "s11": [
+              -0.167044042372164,
+              -0.694002358157647
+            ],
+            "s12": [
+              0.027449805095501,
+              0.00775118142781432
+            ],
+            "s21": [
+              2.22378615417902,
+              3.64469487940536
+            ],
+            "s22": [
+              0.0549171136495819,
+              0.10109100411074
+            ]
+          },
+          "delta_abs": 0.17457379999319705,
+          "s21_mag": 4.269546301831374,
+          "is_stable": true
+        }
+      ],
+      "failed_frequencies_ghz": [],
+      "raw_dataset": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\runs\\joint_stability_verify\\65433aafdf6179164d6b\\joint_stability.ds",
+      "raw_dump": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\runs\\joint_stability_verify\\65433aafdf6179164d6b\\sparameters_dump.txt"
+    },
+    "stability_gap": 0.0
+  },
+  "objective": {
+    "rank": [
+      0,
+      0.0,
+      -65.22903194620416,
+      -62.093457091724865,
+      4.571808271188433,
+      0.0
+    ],
+    "loss": -0.6522903194620416,
+    "score": 65.22903194620416,
+    "gaps": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "evaluation_key": "cc58ae77587513c5af721d52bd6e4b8c93f6f4765b6340b2c315dfa486b54783"
+}

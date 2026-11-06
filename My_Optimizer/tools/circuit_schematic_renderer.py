@@ -624,6 +624,17 @@ class CircuitSchematicRenderer:
         from shapely.ops import unary_union
         net=topo['layout'];graph=net['graph'];coords=net['coords'];tags=topo['tags']
         draw_copper_polygons(ax,net['polygons'],fc='#d89a47',ec='#765023',lw=1,zorder=2)
+        # 绘制每段微带线自身独立实体边界，确保相邻 MLIN (如 TL_main, TL_split_5) 完整保留其标称长度与边界，绝不与 MTEE 混淆
+        for cid, poly in net.get('segments', {}).items():
+            draw_copper_polygons(ax, [poly], fc='none', ec='#765023', lw=1.1, linestyle='-', zorder=4)
+        junction_cells = list(net.get('connections', {}).values())
+        if junction_cells:
+            flat_cells = []
+            for jc in junction_cells:
+                if jc.geom_type == 'MultiPolygon': flat_cells.extend(jc.geoms)
+                else: flat_cells.append(jc)
+            # MTEE 物理三通单元：以纯净浅金黄色与清晰虚线边框区隔显示（无遮挡文字，纯色彩区分）
+            draw_copper_polygons(ax, flat_cells, fc='#FFF59D', ec='#E65100', lw=1.5, linestyle='--', alpha=0.55, zorder=5)
         for p in net['ground_pads']:
             draw_copper_polygons(ax,[box(p['x']-p['width']/2,p['y']-p['length']/2,p['x']+p['width']/2,p['y']+p['length']/2)],fc='#d89a47',ec='#765023',lw=1,zorder=2)
             ax.annotate('GND',(p['x'],p['y']),xytext=(18,12),textcoords='offset points',fontsize=8,color='#176ca4')
@@ -656,9 +667,15 @@ class CircuitSchematicRenderer:
                 ax.annotate('开路',coords[node],xytext=(18,-15),textcoords='offset points',fontsize=8,color='#9f3030',arrowprops=dict(arrowstyle='-',color='#9f3030',lw=.6))
         ax.set_xlim(x0-.22*width,x1+.22*width);ax.set_ylim(y0-.15*height,y1+.16*height)
         ax.set_aspect('equal');ax.set_xlabel('x (mm)');ax.set_ylabel('y (mm)')
-        ax.set_title('View (b) 共享几何模型 · 按比例',fontsize=12,color='#20364b',pad=18)
+        ax.set_title('View (b) 物理微带版图 · 普通微带(深橙)与MTEE接头(浅黄) · 按比例',fontsize=12,color='#20364b',pad=18)
         ax.grid(color='#e8edf1',lw=.5)
         for spine in ax.spines.values(): spine.set_color('#c7d1da')
+        import matplotlib.patches as mpatches
+        legend_elements = [
+            mpatches.Patch(facecolor='#d89a47', edgecolor='#765023', label='普通微带线 (MLIN · 完整标称尺寸)'),
+            mpatches.Patch(facecolor='#FFF59D', edgecolor='#E65100', linestyle='--', label='MTEE 物理三通单元 (MTEE Cell 接口参考面)'),
+        ]
+        ax.legend(handles=legend_elements, loc='upper left', framealpha=0.9, fontsize=8.5)
 
     def _render_tee_schematic(self, ax, topo):
         """为真实三通分配独立器件槽位；所有坐标仅用于不按比例原理图。"""

@@ -85,10 +85,24 @@ def network_layout(text,role,x0=0,lumped_pads=True,check=True):
         if not pending: break
         if not progress: raise ValueError(f'{role}: 无法几何布置微带 {pending}')
     # 接头中心区域和 MLIN 共用同一总中心距，铜箔不额外延长。
-    connections={}
+    # 版本37重构: 废除随意补铜，正规构建显式 MTEE / MCROSS 微带连接单元 (消除线宽突变时的多余铜箔悬翼)
+    connections = {}
     for j in junctions(graph):
-        x,y=coords[j['net']];w=max(j['widths'][:2]);root=j['widths'][2]
-        connections[j['net']]=box(x-root/2,y-w/2,x+root/2,y+w/2)
+        x, y = coords[j['net']]
+        root = max(j['widths'][2:])
+        left_ws = [float(graph.components[c].params['W']) for c in j['main']
+                   if c in segments and segments[c].bounds[2] <= x + 1e-6]
+        right_ws = [float(graph.components[c].params['W']) for c in j['main']
+                    if c in segments and segments[c].bounds[0] >= x - 1e-6]
+        w_left = left_ws[0] if left_ws else (right_ws[0] if right_ws else j['widths'][0])
+        w_right = right_ws[0] if right_ws else (left_ws[0] if left_ws else j['widths'][1])
+        if abs(w_left - w_right) < 1e-6:
+            connections[j['net']] = box(x - root / 2, y - w_left / 2, x + root / 2, y + w_left / 2)
+        else:
+            connections[j['net']] = unary_union([
+                box(x - root / 2, y - w_left / 2, x, y + w_left / 2),
+                box(x, y - w_right / 2, x + root / 2, y + w_right / 2)
+            ])
         metal.append(connections[j['net']])
     if check:
         validate_copper_segments(graph,segments,coords,connections,{c for c,_,_ in path})
@@ -140,11 +154,11 @@ def network_layout(text,role,x0=0,lumped_pads=True,check=True):
         # 三通中心不做端口；外部端口或器件焊盘端面为参考面。
         for j in junctions(graph):
             if j['net']==n and len(j['main'])==1 and n==start:
-                x-=j['widths'][2]/2
+                x-=max(j['widths'][2:])/2
         ports.append(dict(net=n,x=x,y=y,width=w,axis='Y' if abs(y)>1e-9 else 'X'))
     if not lumped_pads and len(polygons)!=1:
         raise ValueError('输出三端口铜箔必须连通，禁止将断路作为有效微带网络')
-    return dict(role=role,graph=graph,polygons=polygons,ports=ports,coords=coords,segments=segments,
+    return dict(role=role,graph=graph,polygons=polygons,ports=ports,coords=coords,segments=segments,connections=connections,
         lumped=lumped,ground_pads=ground_pads,labels=labels,length=coords[stop][0]-x0)
 
 
@@ -183,9 +197,12 @@ def validate_copper_segments(graph,segments,coords,connections,horizontal):
 
 def validate_geometry(graph,role):
     from microstrip import validate_dimensions
-    for comp in graph.components.values():
-        if comp.comp_type=='TL': validate_dimensions(float(comp.params['W']),float(comp.params['L']))
-    return network_layout(graph,role)
+    for comp_id, comp in graph.components.items():
+        if comp.comp_type=='TL': validate_dimensions(float(comp.params['W']), float(comp.params['L']), comp_id=comp_id)
+    layout = network_layout(graph,role)
+    from ads_translator import ADSNetlistTranslator
+    ADSNetlistTranslator().generate_elements(graph)
+    return layout
 
 
 def geometry_step(current,proposal,role):
@@ -305,11 +322,22 @@ def render_joint_layouts(input_path,output_path,out_dir,board=None):
         grid=fig.add_gridspec(1,2,width_ratios=[1.8,1],left=.055,right=.98,bottom=.13,top=.86,wspace=.12)
         ax=fig.add_subplot(grid[0,0]);detail=fig.add_subplot(grid[0,1]);detail.axis('off')
         fig.suptitle('阶段三网表版图 · '+title,x=.055,y=.965,ha='left',fontsize=21,fontweight='bold',color='#20364b')
-        fig.text(.055,.915,'铜箔按实际比例绘制  |  蓝色为 ADS 集总器件连接示意  |  临时焊盘，非加工定稿',color='#526474',fontsize=11)
+        fig.text(.055,.915,'铜箔按实际比例绘制  |  深橙铜箔：普通微带线 (MLIN)  |  浅亮黄色：MTEE 物理三通微带单元  |  蓝色：集总器件',color='#526474',fontsize=11)
         rows=[];device_lines=[];main_labels=[];branch_labels=[];overlaps=[]
         for net in nets:
             role=net['role'];prefix='I' if role=='in' else 'O';graph=net['graph'];coords=net.get('coords',{})
             draw_copper_polygons(ax,net['polygons'],facecolor='#d89a47',edgecolor='#765023',lw=.9,zorder=2)
+            # 绘制每段微带线自身独立实体边界，确保相邻 MLIN (如 TL_main, TL_split_5) 完整保留其标称长度与边界，绝不与 MTEE 混淆
+            for cid, poly in net.get('segments', {}).items():
+                draw_copper_polygons(ax, [poly], facecolor='none', edgecolor='#765023', lw=1.1, linestyle='-', zorder=4)
+            junction_cells = list(net.get('connections', {}).values())
+            if junction_cells:
+                flat_cells = []
+                for jc in junction_cells:
+                    if jc.geom_type == 'MultiPolygon': flat_cells.extend(jc.geoms)
+                    else: flat_cells.append(jc)
+                # MTEE 物理三通单元：以纯净浅金黄色与清晰虚线边框区隔显示（无遮挡文字，纯色彩区分）
+                draw_copper_polygons(ax, flat_cells, facecolor='#FFF59D', edgecolor='#E65100', lw=1.5, linestyle='--', alpha=0.55, zorder=5)
             for p in net['ground_pads']:
                 ax.add_patch(PatchPolygon(list(box(p['x']-p['width']/2,p['y']-p['length']/2,
                     p['x']+p['width']/2,p['y']+p['length']/2).exterior.coords),facecolor='#d89a47',edgecolor='#765023',lw=.9,zorder=2))
@@ -402,6 +430,13 @@ def render_joint_layouts(input_path,output_path,out_dir,board=None):
         ax.set_aspect('equal');ax.set_xlabel('x (mm)',labelpad=10);ax.set_ylabel('y (mm)')
         ax.grid(color='#e8edf1',lw=.5,zorder=0)
         for spine in ax.spines.values(): spine.set_color('#c7d1da')
+        import matplotlib.patches as mpatches
+        legend_elements = [
+            mpatches.Patch(facecolor='#d89a47', edgecolor='#765023', label='普通微带传输线 (MLIN · 完整标称尺寸)'),
+            mpatches.Patch(facecolor='#FFF59D', edgecolor='#E65100', linestyle='--', label='MTEE 物理三通单元 (MTEE Cell 接口参考面)'),
+            mpatches.Patch(facecolor='white', edgecolor='#176ca4', linestyle='--', label='ADS 集总器件连接示意'),
+        ]
+        ax.legend(handles=legend_elements, loc='upper left', framealpha=0.92, fontsize=9.5)
         table_height=min(.6,.034*(len(rows)+1))
         detail.text(0,1,'微带尺寸 · 与原始 ADS 网表一致',fontsize=12,fontweight='bold',color='#20364b')
         table=detail.table(cellText=rows,colLabels=['编号','微带实例','W / mm','L / mm'],cellLoc='left',colLoc='left',

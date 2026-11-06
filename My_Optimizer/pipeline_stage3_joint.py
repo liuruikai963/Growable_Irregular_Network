@@ -81,10 +81,10 @@ def _build_tunable_interface(in_net_path,out_net_path):
     meta=[];x=[];lb=[];ub=[];std=[]
     for role,items in (('in',inputs),('out',outputs)):
         for item in items:
-            validate_dimensions(item['w'], item['l'])
+            validate_dimensions(item['w'], item['l'], comp_id=item['name'])
             for key,param in (('w','W'), ('l','L')):
                 value=float(item[key])
-                low,high=parameter_bounds(value,param)
+                low,high=parameter_bounds(value, param, comp_id=item['name'])
                 sigma=value*config.CO_TUNE_INITIAL_RELATIVE_STEP
                 meta.append(dict(role=role,name=item['name'],param=param));x.append(value)
                 lb.append(low);ub.append(high);std.append(sigma)
@@ -101,6 +101,13 @@ def _inject_vector_to_netlists(x_vec: List[float], var_meta: List[Dict[str, Any]
     if len(x_vec)!=len(var_meta):
         raise ValueError('CMA向量维数与独立W/L映射不一致')
     for value,meta in zip(x_vec,var_meta):
+        is_hz = (meta['name'] == 'TL_bias')
+        min_allowed = getattr(config, 'TL_BIAS_HIGH_Z_MIN_WIDTH_MM', 0.80) if (meta['param'] == 'W' and is_hz) else (
+            getattr(config, 'TL_MIN_WIDTH_MM', 1.00) if meta['param'] == 'W' else getattr(config, 'TL_MIN_LENGTH_MM', 1.00)
+        )
+        if float(value) < min_allowed - 1e-9:
+            raise AssertionError(f"CMA尝试注入低于物理下限尺寸: {meta['name']}.{meta['param']} = {float(value):.6f} mm < {min_allowed:.2f} mm")
+
         text=cur_in if meta['role']=='in' else cur_out
         pattern=rf'(MLIN:{re.escape(meta["name"])}\s+[^\n]*?\b{meta["param"]}=)[0-9.]+'
         text,count=re.subn(pattern,lambda m:m[1]+f'{float(value):.6f}',text)
@@ -486,7 +493,7 @@ def run_joint_eval(
 
     # 读取输入与输出网络元数据版本
     in_version = "v21"
-    in_sum_path = os.path.join(CURRENT_DIR, "results", "02_input_network", "input_summary.json")
+    in_sum_path = os.path.join(os.path.dirname(input_net), "input_summary.json")
     if os.path.exists(in_sum_path):
         try:
             with open(in_sum_path, "r", encoding="utf-8") as f:
@@ -496,7 +503,7 @@ def run_joint_eval(
             pass
 
     out_version = "v20"
-    out_sum_path = os.path.join(CURRENT_DIR, "results", "01_output_network", "output_summary.json")
+    out_sum_path = os.path.join(os.path.dirname(output_net), "output_summary.json")
     if os.path.exists(out_sum_path):
         try:
             with open(out_sum_path, "r", encoding="utf-8") as f:

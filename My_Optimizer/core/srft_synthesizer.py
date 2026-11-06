@@ -477,7 +477,7 @@ def refine_complete_network(graph, role, points, component_ids=None, max_evals=N
         net=sim.translator.generate_sparam_netlist(candidate)
         return dict(source_region=response,netlist=net,
                     netlist_sha256=hashlib.sha256(net.encode('utf8')).hexdigest())
-    bounds = {(cid, param): parameter_bounds(float(graph.components[cid].params[param]), param)
+    bounds = {(cid, param): parameter_bounds(float(graph.components[cid].params[param]), param, comp_id=cid)
               for cid in ids for param in ("W", "L")}
     current=graph.clone(); best,response=cost(current)
     if report is not None:

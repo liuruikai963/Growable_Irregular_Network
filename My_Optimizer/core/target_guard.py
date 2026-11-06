@@ -130,9 +130,13 @@ def region_from_samples(samples):
 
 
 def region_distance(z, region):
-    """仅对已验证离散样本求距离，不把未经仿真的包络内部认定为合格。"""
+    """仅对已验证离散样本求距离，不把未经仿真的包络内部认定为合格。支持 dict 与 [r, x] 两种格式。"""
     gamma = (z-50)/(z+50)
-    return min(abs(gamma-(complex(s['r'],s['x'])-50)/(complex(s['r'],s['x'])+50)) for s in region)
+    def _to_complex(s):
+        if isinstance(s, dict):
+            return complex(float(s['r']), float(s['x']))
+        return complex(float(s[0]), float(s[1]))
+    return min(abs(gamma-(_to_complex(s)-50)/(_to_complex(s)+50)) for s in region)
 
 
 def _run_rescan() -> bool:

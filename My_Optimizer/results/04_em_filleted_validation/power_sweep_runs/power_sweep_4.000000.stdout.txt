@@ -13,7 +13,7 @@ Warning detected by hpeesofsim during netlist flattening.
     Capacitor `X1.X2.C8' is shorted.
 
 
-8 spare nodes and 8 spare devices are removed.
+2 spare nodes and 2 spare devices are removed.
 The details can be found in file 'D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\04_em_filleted_validation\power_sweep_runs\.\power_sweep_4.000000_data\spare_removal.txt'.
 
 
@@ -65,5 +65,5 @@ Flushing data (please wait) ...
      ... data flush done.
 
 Resource usage:
-  Total stopwatch time     =     0.47 seconds.
+  Total stopwatch time     =     0.42 seconds.
 

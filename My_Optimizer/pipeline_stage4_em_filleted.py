@@ -161,7 +161,7 @@ def board_hb_netlist(sim,board,snp,input_path,output_path,freq,run_id='dual_net_
     text=sim.build_dual_network_hb_netlist(str(input_path),str(output_path),run_id=run_id,rf_freq_ghz=freq)
     # 仅替换EM覆盖网络的分布元件；原输入网和外置器件逐行保留。
     roles='|'.join('IN' if net['role']=='in' else 'OUT' for net in board['networks'])
-    text='\n'.join(line for line in text.splitlines() if not re.match(rf'^(MLIN|MSTEP|MTEE(?:_ADS)?):(?:{roles})_',line))
+    text='\n'.join(line for line in text.splitlines() if not re.match(rf'^(MLIN|MSTEP|MTEE(?:_ADS)?|MSCROSS|MCROSO):(?:{roles})_',line))
     ports=[];extra=[];mapping={};dc_edges=[]
     for net in board['networks']:
         graph=net['graph'];role=net['role'];prefix='IN' if role=='in' else 'OUT'
@@ -349,8 +349,6 @@ def run_em_cstl_pipeline(version=config.ALGORITHM_VERSION,reuse_hfss=None,reuse_
         points = []
         hb_started = time.perf_counter()
         configs_to_try = [
-            (config.PIN_DBM, 5, 1.0),
-            (28.0, 5, 1.0),
             (config.PIN_DBM, config.EM_HB_ORDER, 1.0),
             (28.0, config.EM_HB_ORDER, 1.0),
         ]

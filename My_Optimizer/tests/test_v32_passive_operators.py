@@ -176,7 +176,7 @@ class PassiveOperatorTests(unittest.TestCase):
     def test_growth_attempts_branch_without_hb(self):
         class FakeEvaluator:
             def evaluate(self, graph):
-                count = sum('sis_root' in cid for cid in graph.components)
+                count = sum(any(k in cid for k in ('sis_root', 'sis_stub')) for cid in graph.components)
                 value = .1 if count else .2
                 return dict(dc_connected=True,isolation_db=-30,max_distance=value,
                     mean_distance=value,min_s21_db=-.1,min_matched_transfer_db=-.1,normalized_excess=1,
@@ -187,17 +187,17 @@ class PassiveOperatorTests(unittest.TestCase):
              patch('passive_growth.validate_geometry'), \
              patch('passive_growth.prepare_geometry_seed'), \
              patch('config.PASSIVE_GROWTH_MAX_STEPS',1):
-            beam, history, stop = grow('out',[{'freq_ghz': 3.0}],FakeEvaluator())
+            beam, history, stop, *_ = grow('out',[{'freq_ghz': 3.0}],FakeEvaluator())
         self.assertEqual(stop,'round_limit')
         self.assertTrue(any(item['action']=='trunk' for item in history))
         self.assertTrue(any(item['action']=='branch' and item['success'] for item in history))
-        self.assertTrue(any('sis_root' in cid for cid in beam[0]['graph'].components))
+        self.assertTrue(any(any(k in cid for k in ('sis_root', 'sis_stub')) for cid in beam[0]['graph'].components))
         self.assertTrue(any(item.get('selected') and item.get('dimensions') and item.get('reason') for item in history))
 
     def test_two_growth_steps_can_retain_a_second_branch(self):
         class FakeEvaluator:
             def evaluate(self, graph):
-                count=sum('sis_root' in cid for cid in graph.components)
+                count=sum(any(k in cid for k in ('sis_root', 'sis_stub')) for cid in graph.components)
                 value=.3-.08*count
                 return dict(dc_connected=True,isolation_db=-30,max_distance=value,mean_distance=value,
                     min_s21_db=-.1,min_matched_transfer_db=-.1,normalized_excess=1,
@@ -208,8 +208,8 @@ class PassiveOperatorTests(unittest.TestCase):
              patch('passive_growth.validate_geometry'), \
              patch('passive_growth.prepare_geometry_seed'), \
              patch('config.PASSIVE_GROWTH_MAX_STEPS',2):
-            beam, _, _ = grow('out',[{'freq_ghz':3.0}],FakeEvaluator())
-        self.assertEqual(sum('sis_root' in cid for cid in beam[0]['graph'].components),2)
+            beam, *_ = grow('out',[{'freq_ghz':3.0}],FakeEvaluator())
+        self.assertEqual(sum(any(k in cid for k in ('sis_root', 'sis_stub')) for cid in beam[0]['graph'].components),2)
 
     def test_source_tuner_uses_load_target_without_output_network(self):
         from gate_target_guard import source_netlist

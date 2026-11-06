@@ -28,8 +28,9 @@ def split_trunk(graph, component_id, fraction, generation):
         raise ValueError('主干分段对象或位置无效')
     length = float(original.params['L'])
     first, second = length * fraction, length * (1 - fraction)
-    if min(first, second) < config.TL_DIMENSION_RESOLUTION_MM:
-        raise ValueError('分段长度低于工艺分辨率')
+    min_l = float(getattr(config, 'TL_MIN_LENGTH_MM', 1.00))
+    if min(first, second) < min_l - 1e-9:
+        raise ValueError(f'分段长度 {min(first, second):.4f} mm 小于工程物理下限 {min_l:.2f} mm')
     node = _net_id(graph, 'N_branch_tap')
     second_id = _component_id(graph, 'TL_split')
     graph.add_net(NetNode(node))
@@ -67,7 +68,7 @@ def attach_stepped_stub(graph, node, generation, side=-1, dimensions=None):
     else:
         center = math.sqrt(float(config.TARGET_BAND[0]) * float(config.TARGET_BAND[1]))
         harmonic = 2 * center
-        w_root = max(config.TL_MIN_WIDTH_MM, 0.85)
+        w_root = float(getattr(config, 'TL_MIN_WIDTH_MM', 1.00))
         cutoff = 299.792458 / (4 * (2 * config.TARGET_BAND[1]) * math.sqrt(config.SUB_ER)) * 0.82
         w_tip = max(2.0, min(cutoff, 4.5))
         theta = math.atan(math.sqrt(z0_from_w(w_tip) / z0_from_w(w_root)))
@@ -109,7 +110,7 @@ def attach_single_stub(graph, node, generation, side=-1, dimensions=None):
         w_stub = float(dimensions.get('w_stub', dimensions.get('w_root', 1.5)))
         l_stub = float(dimensions.get('l_stub', dimensions.get('l_root', 4.0)))
     else:
-        w_stub = max(config.TL_MIN_WIDTH_MM, 0.85)
+        w_stub = float(getattr(config, 'TL_MIN_WIDTH_MM', 1.00))
         center = math.sqrt(float(config.TARGET_BAND[0]) * float(config.TARGET_BAND[1]))
         l_stub = lambda_g_mm(center, w_stub) / 4.0
 

@@ -22,26 +22,47 @@ def junctions(graph):
     for node, cids in graph.net_to_comps.items():
         tls = [c for c in cids if graph.components[c].comp_type == 'TL']
         branches = [c for c in tls if any(k in c.lower() for k in ('bias', 'sis_root', 'stub', 'trap'))]
-        if len(tls) < 2 or len(branches) != 1:
+        if len(tls) < 2 or len(branches) not in (1, 2):
             continue
-        branch = branches[0]
-        main = [c for c in tls if c != branch]
+        main = [c for c in tls if c not in branches]
+        if len(main) == 0:
+            continue
         if len(main) not in (1, 2):
-            raise ValueError(f'{node}: 三通主路数量异常')
-        if len(main) == 1 and not any(graph.components[c].comp_type in ('Port','C','R') for c in cids):
+            raise ValueError(f'{node}: 接头主路数量异常')
+        if len(main) == 1 and not any(graph.components[c].comp_type in ('Port', 'C', 'R') for c in cids):
             continue
         ws = [float(graph.components[c].params['W']) for c in main]
         if len(ws) == 1:
             ws.append(ws[0])
-        result.append({'net': node, 'main': main, 'branch': branch,
-                       'widths': ws + [float(graph.components[branch].params['W'])]})
+        b_ws = [float(graph.components[b].params['W']) for b in branches]
+        j_type = 'CROSS' if len(branches) == 2 else 'TEE'
+        result.append({
+            'net': node,
+            'type': j_type,
+            'main': main,
+            'branch': branches[0],
+            'branches': branches,
+            'widths': ws + b_ws
+        })
     return result
 
 
-def validate_junction_widths(widths):
-    """MTEE_ADS 基础几何检查，宽主干直通三通由阶段四 HFSS 全波倒圆角精确建模。"""
-    if len(widths) != 3 or not all(math.isfinite(w) and w >= config.TL_MIN_WIDTH_MM for w in widths):
-        raise ValueError(f"MTEE_ADS 线宽异常: {widths}")
+def validate_junction_widths(widths, branch_comp_id=''):
+    """MTEE_ADS 或 MSCROSS 基础几何检查，宽主干直通三通/十字接头由阶段四 HFSS 全波倒圆角精确建模。"""
+    if len(widths) not in (3, 4):
+        raise ValueError(f"接头端口数异常: {widths}")
+    min_w_main = getattr(config, 'TL_MIN_WIDTH_MM', 1.00)
+    is_hz = (branch_comp_id == 'TL_bias') or ('bias' in str(branch_comp_id).lower() and 'lp' not in str(branch_comp_id).lower())
+    min_w_branch = getattr(config, 'TL_BIAS_HIGH_Z_MIN_WIDTH_MM', 0.80) if is_hz else min_w_main
+
+    w1, w2 = widths[0], widths[1]
+    if not (math.isfinite(w1) and w1 >= min_w_main - 1e-9):
+        raise ValueError(f"接头主路端口 1 线宽异常: {w1:.4f} < {min_w_main:.2f}")
+    if not (math.isfinite(w2) and w2 >= min_w_main - 1e-9):
+        raise ValueError(f"接头主路端口 2 线宽异常: {w2:.4f} < {min_w_main:.2f}")
+    for k, w_b in enumerate(widths[2:], 3):
+        if not (math.isfinite(w_b) and w_b >= min_w_branch - 1e-9):
+            raise ValueError(f"接头支路端口 {k} [{branch_comp_id}] 线宽异常: {w_b:.4f} < {min_w_branch:.2f}")
 
 
 def prepare_junction_geometry(graph):
@@ -51,7 +72,7 @@ def prepare_junction_geometry(graph):
 
 def validate_graph_junctions(graph):
     for j in junctions(graph):
-        validate_junction_widths(j['widths'])
+        validate_junction_widths(j['widths'], branch_comp_id=j.get('branch', ''))
 
 
 def place_stub_on_uniform_trunk(graph):
@@ -60,77 +81,107 @@ def place_stub_on_uniform_trunk(graph):
 
 
 def graph_from_netlist(text, role='out'):
-    """保留 R/C 和动态实例；MTEE 外边界还原为共享中心节点和中心间主路长度。"""
+    """保留 R/C 和动态实例；微带尺寸直接映射为网表标称值，彻底废除 MTEE 扣减补偿。"""
     graph = CircuitGraph('InputNetwork' if role == 'in' else 'OutputNetwork')
-    parent, extra = {}, {}
+    parent = {}
     def find(n):
-        parent.setdefault(n,n)
+        parent.setdefault(n, n)
         if parent[n] != n:
             parent[n] = find(parent[n])
         return parent[n]
     tees = []
     for line in text.splitlines():
-        if re.match(r'\s*MSTEP:',line):
-            t=line.split()
+        if re.match(r'\s*MSTEP:', line):
+            t = line.split()
             parent[find(t[2])] = find(t[1])
-        if re.match(r'\s*MTEE(?:_ADS)?:',line):
-            t=line.split(); widths=[float(re.search(rf'W{i}=([\d.eE+-]+)',line)[1]) for i in (1,2,3)]
-            tees.append((t[1:4],widths))
-            for n in t[2:4]: parent[find(n)] = find(t[1])
-            for n in t[1:3]: extra[n]=widths[2]/2
-    def add(cid,typ,nodes,params):
-        graph.add_component(ComponentNode(cid,typ,params))
+        if re.match(r'\s*MTEE(?:_ADS)?:', line):
+            t = line.split()
+            widths = [float(re.search(rf'W{i}=([\d.eE+-]+)', line)[1]) for i in (1, 2, 3)]
+            tees.append((t[1:4], widths))
+            for n in t[2:4]:
+                parent[find(n)] = find(t[1])
+        if re.match(r'\s*(?:MSCROSS|MCROSO):', line):
+            t = line.split()
+            widths = [float(re.search(rf'W{i}=([\d.eE+-]+)', line)[1]) for i in (1, 2, 3, 4)]
+            tees.append((t[1:5], widths))
+            for n in t[2:5]:
+                parent[find(n)] = find(t[1])
+    def add(cid, typ, nodes, params):
+        graph.add_component(ComponentNode(cid, typ, params))
         for node in nodes:
-            n=find(node)
-            if n not in graph.nets: graph.add_net(NetNode(n,n=='0'))
-            graph.connect(cid,n)
+            n = find(node)
+            if n not in graph.nets:
+                graph.add_net(NetNode(n, n == '0'))
+            graph.connect(cid, n)
     for line in text.splitlines():
-        t=line.split()
-        if not t: continue
+        t = line.split()
+        if not t:
+            continue
         if t[0].startswith('MLIN:'):
-            w=float(re.search(r'W=([\d.eE+-]+)',line)[1]); l=float(re.search(r'L=([\d.eE+-]+)',line)[1])
-            cid=t[0].split(':')[1]
-            params={'W':w,'L':l+sum(extra.get(n,0) for n in t[1:3])}
-            side=re.search(r'\blayout_side=(-?1)\b',line)
-            if side: params['layout_side']=int(side[1])
-            if 'junction_neck=1' in line: params['junction_neck']=True
-            add(cid,'TL',t[1:3],params)
-        elif t[0].startswith(('C:','R:')):
-            typ=t[0][0]; value=float(re.search(rf'\b{typ}=([\d.eE+-]+)',line)[1])
-            add(t[0].split(':')[1],typ,t[1:3],{typ:value})
+            w = float(re.search(r'W=([\d.eE+-]+)', line)[1])
+            l = float(re.search(r'L=([\d.eE+-]+)', line)[1])
+            cid = t[0].split(':')[1]
+            params = {'W': w, 'L': l}
+            side = re.search(r'\blayout_side=(-?1)\b', line)
+            if side:
+                params['layout_side'] = int(side[1])
+            if 'junction_neck=1' in line:
+                params['junction_neck'] = True
+            add(cid, 'TL', t[1:3], params)
+        elif t[0].startswith(('C:', 'R:')):
+            typ = t[0][0]
+            value = float(re.search(rf'\b{typ}=([\d.eE+-]+)', line)[1])
+            add(t[0].split(':')[1], typ, t[1:3], {typ: value})
         elif t[0].startswith('Port:'):
-            m=re.search(r'Num=(\d+)',line)
-            if not m: continue
-            num=int(m[1]); ids=('P_Source','P_Gate','P_VGS') if role=='in' else ('P_Drain','P_RF_Out','P_VDD')
-            if num <= 3: add(ids[num-1],'Port',[t[1]],{'Z0':50.0})
+            m = re.search(r'Num=(\d+)', line)
+            if not m:
+                continue
+            num = int(m[1])
+            ids = ('P_Source', 'P_Gate', 'P_VGS') if role == 'in' else ('P_Drain', 'P_RF_Out', 'P_VDD')
+            if num <= 3:
+                add(ids[num-1], 'Port', [t[1]], {'Z0': 50.0})
     return graph
 
 
 def refresh_netlist_junctions(text, role):
-    """CMA 改 MLIN 后重新编译三通；网表解析还原中心距，避免接头重复计长。"""
+    """CMA 改 MLIN 后重新编译接头，网表与图尺寸直接保持一致。"""
     from ads_translator import ADSNetlistTranslator
-    # Update reference-plane offsets before parsing, so a changed branch W does
-    # not silently subtract its width change from adjacent MLIN net lengths.
     widths = {}
     for line in text.splitlines():
         if line.lstrip().startswith('MLIN:'):
-            fields=line.split();w=float(re.search(r'\bW=([\d.eE+-]+)',line)[1])
-            for node in fields[1:3]: widths.setdefault(node,[]).append(w)
+            fields = line.split()
+            w = float(re.search(r'\bW=([\d.eE+-]+)', line)[1])
+            for node in fields[1:3]:
+                widths.setdefault(node, []).append(w)
     def update_tee(match):
-        line=match[0];nodes=line.split()[1:4]
-        ws=[widths.get(n,[]) for n in nodes]
-        for i in (0,1):
-            if not ws[i]: ws[i]=ws[1-i]
-        if any(len(w)!=1 for w in ws):
+        line = match[0]
+        nodes = line.split()[1:4]
+        ws = [widths.get(n, []) for n in nodes]
+        for i in (0, 1):
+            if not ws[i]:
+                ws[i] = ws[1-i]
+        if any(len(w) != 1 for w in ws):
             raise ValueError(f'MTEE端口未唯一对应微带: {nodes}')
-        for i,w in enumerate(ws,1):
-            line=re.sub(rf'\bW{i}=[\d.eE+-]+',f'W{i}={w[0]:.6f}',line)
+        for i, w in enumerate(ws, 1):
+            line = re.sub(rf'\bW{i}=[\d.eE+-]+', f'W{i}={w[0]:.6f}', line)
         return line
-    text=re.sub(r'^\s*MTEE(?:_ADS)?:[^\r\n]+',update_tee,text,flags=re.M)
-    graph=graph_from_netlist(text,role)
+    def update_cross(match):
+        line = match[0]
+        nodes = line.split()[1:5]
+        ws = [widths.get(n, []) for n in nodes]
+        for i in (0, 1):
+            if not ws[i]:
+                ws[i] = ws[1-i]
+        for i, w in enumerate(ws, 1):
+            if w:
+                line = re.sub(rf'\bW{i}=[\d.eE+-]+', f'W{i}={w[0]:.6f}', line)
+        return line
+    text = re.sub(r'^\s*MTEE(?:_ADS)?:[^\r\n]+', update_tee, text, flags=re.M)
+    text = re.sub(r'^\s*(?:MSCROSS|MCROSO):[^\r\n]+', update_cross, text, flags=re.M)
+    graph = graph_from_netlist(text, role)
     validate_graph_junctions(graph)
     from board_geometry import validate_geometry
-    validate_geometry(graph,role)
+    validate_geometry(graph, role)
     return ADSNetlistTranslator().generate_sparam_netlist(graph)
 
 

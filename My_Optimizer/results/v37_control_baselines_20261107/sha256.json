@@ -1,0 +1,14 @@
+{
+  "working_tree_vs_index.patch": "11e8ec0fb668f37a4b4f68388d6cf38f8415c45d01ef5bbc57ae7d186bad89f7",
+  "previous\\pre_cma_base.json": "aa183fa5979f7538beab42d7a3339ef25366bddb7e0d08578a7c5f8de8ec248d",
+  "previous\\01_output_network\\best_3port_circuit.net": "2c66de5626e5ab857d545c93f79933babf00d5710e22a472041472f51b13bd47",
+  "previous\\01_output_network\\output_summary.json": "184482f3808c988cd763552df65e5fe5c92fcb91cfa3fedb0157976d2c87f28e",
+  "previous\\02_input_network\\best_input_circuit.net": "d0db3cc82c685dcda2f304f8fcbe265f502e7914475b2552f3535fb56303291c",
+  "previous\\02_input_network\\input_summary.json": "28b09292695499503343633f1698748e57c5eeae0d4f4a50e5e79e2ed3201998",
+  "previous\\03_joint_evaluation\\joint_eval_summary.json": "2e15e9c51c60079ea394cd43aaaae97678a7544d9ad4bdd32e4c3febc993c2f4",
+  "current\\01_output_network\\best_3port_circuit.net": "3eeb8f7c65c58fc2931a34d114d787ad2f280079e7823430db3cebfd706171f3",
+  "current\\01_output_network\\output_summary.json": "698edf00cbef72e48ca889ae2dd374ad3a6bb6b0346f23f1d6a620fdfd554650",
+  "current\\02_input_network\\best_input_circuit.net": "d6e985249763da83e7760f6d2f33c847a32db1e223e632719b8ae2dcad462dca",
+  "current\\02_input_network\\input_summary.json": "7775ae0956b9b1d0e95b31b6aa0c087d95a3ab1a7a12f9af1c459eaa037adcd0",
+  "current\\03_joint_evaluation\\joint_eval_summary.json": "9af244a1aa9d8133be74df1fb131d5329d12df769b972b2d064b18b88f6ef27a"
+}
