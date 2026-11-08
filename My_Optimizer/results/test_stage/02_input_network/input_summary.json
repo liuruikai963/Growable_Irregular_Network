@@ -1,12 +1,12 @@
 {
   "version": "v29",
-  "created_at": "2026-11-06T20:21:38.474040",
+  "created_at": "2026-11-07T08:31:26.473057",
   "design": "passive_growth",
   "role": "in",
   "stop_reason": "no_further_improvement",
   "candidates": [
     {
-      "path": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\20261106_194605_632828\\02_input_network\\best_input_circuit.net",
+      "path": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\02_input_network\\best_input_circuit.net",
       "sha256": "d6e985249763da83e7760f6d2f33c847a32db1e223e632719b8ae2dcad462dca",
       "topology": "173db70b569a7cd8f94aafa130e0045894a36b33e71edf805db93903f62227b2",
       "metrics": {
@@ -270,11 +270,11 @@
         "min_matched_transfer_db": -1.5389435385639774
       },
       "probe_calls": 4,
-      "probe_sec": 3.258294400118757,
-      "scan_sec": 0.03558329999214038,
+      "probe_sec": 7.297541000007186,
+      "scan_sec": 0.035279400006402284,
       "scan_count": 156,
       "solver_calls": 16,
-      "elapsed_sec": 15.10775999998441
+      "elapsed_sec": 19.30625239998335
     },
     {
       "action": "bias_decision",
@@ -289,17 +289,17 @@
         "W": 5.0,
         "L": 8.5
       },
-      "numeric_search_count": 493,
+      "numeric_search_count": 323,
       "predicted_max_distance": 0.2659870920090882,
-      "elapsed_sec": 0.0657216000254266
+      "elapsed_sec": 0.044056500017177314
     },
     {
       "generation": 1,
       "parent": "d774bd6bca33f206a42b1fbd81fbe41615e3f6f0ea8ad72f75593769f71ad45f",
       "action": "trunk",
       "success": true,
-      "detail": "输入主干尺寸(W=3.603456,L=1.351296|数值搜索(493次,耗时0.17s,预测最差距离=0.2406)) 完整网络局部校正 Gamma=0.2411",
-      "elapsed_sec": 22.346203900000546,
+      "detail": "输入主干尺寸(W=3.603456,L=1.351296|数值搜索(323次,耗时0.05s,预测最差距离=0.2406)) 完整网络局部校正 Gamma=0.2411",
+      "elapsed_sec": 21.80846820003353,
       "solver_calls": 28
     },
     {
@@ -366,8 +366,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.961060300061945,
-        "search_time_sec": 0.10407309996662661,
+        "probe_time_sec": 7.3399868999258615,
+        "search_time_sec": 0.044438500015530735,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.3180508599976628,
@@ -441,7 +441,7 @@
             "before_distance": 0.3188733601317748,
             "after_distance": 0.2683472558005867,
             "improvement": 0.05052610433118809,
-            "elapsed_sec": 8.531302099989261
+            "elapsed_sec": 8.350186900002882
           },
           {
             "fraction": 0.04,
@@ -452,7 +452,7 @@
             "before_distance": 0.2683472558005867,
             "after_distance": 0.24779933939603727,
             "improvement": 0.02054791640454945,
-            "elapsed_sec": 8.443330300040543
+            "elapsed_sec": 8.27792090002913
           },
           {
             "fraction": 0.02,
@@ -463,7 +463,7 @@
             "before_distance": 0.24779933939603727,
             "after_distance": 0.2419693570563818,
             "improvement": 0.005829982339655454,
-            "elapsed_sec": 3.0786487000295892
+            "elapsed_sec": 2.9962302000494674
           }
         ],
         "after_distance": 0.2419693570563818,
@@ -521,10 +521,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 20.949720199976582,
+        "elapsed_sec": 20.515738299989607,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 32.63689299998805,
+      "elapsed_sec": 32.422925199964084,
       "solver_calls": 33
     },
     {
@@ -591,8 +591,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.5894657000899315,
-        "search_time_sec": 0.1042551000136882,
+        "probe_time_sec": 6.576746699924115,
+        "search_time_sec": 0.0419156999560073,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.3311861833404208,
@@ -666,7 +666,7 @@
             "before_distance": 0.33215939951053547,
             "after_distance": 0.2801286696022697,
             "improvement": 0.052030729908265794,
-            "elapsed_sec": 8.027194600028452
+            "elapsed_sec": 8.193216699990444
           },
           {
             "fraction": 0.04,
@@ -677,7 +677,7 @@
             "before_distance": 0.2801286696022697,
             "after_distance": 0.2588481992622418,
             "improvement": 0.02128047034002789,
-            "elapsed_sec": 8.816240299958736
+            "elapsed_sec": 8.321915799984708
           },
           {
             "fraction": 0.02,
@@ -688,7 +688,7 @@
             "before_distance": 0.2588481992622418,
             "after_distance": 0.2531694627949831,
             "improvement": 0.005678736467258694,
-            "elapsed_sec": 3.118032399972435
+            "elapsed_sec": 2.928843199973926
           }
         ],
         "after_distance": 0.2531694627949831,
@@ -746,10 +746,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 20.847777999995742,
+        "elapsed_sec": 20.375646799977403,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 32.0670484000002,
+      "elapsed_sec": 31.452043100027367,
       "solver_calls": 33
     },
     {
@@ -816,8 +816,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.838569000014104,
-        "search_time_sec": 0.10858930001268163,
+        "probe_time_sec": 6.756251799990423,
+        "search_time_sec": 0.043021000106818974,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.3558517436248134,
@@ -891,7 +891,7 @@
             "before_distance": 0.3571103584413544,
             "after_distance": 0.30280748290140264,
             "improvement": 0.05430287553995178,
-            "elapsed_sec": 8.697889400005806
+            "elapsed_sec": 8.401894800015725
           },
           {
             "fraction": 0.04,
@@ -902,7 +902,7 @@
             "before_distance": 0.30280748290140264,
             "after_distance": 0.2791232247308851,
             "improvement": 0.023684258170517558,
-            "elapsed_sec": 8.433335800014902
+            "elapsed_sec": 8.673224200028926
           },
           {
             "fraction": 0.02,
@@ -913,7 +913,7 @@
             "before_distance": 0.2791232247308851,
             "after_distance": 0.2734521325545983,
             "improvement": 0.005671092176286752,
-            "elapsed_sec": 2.893258399970364
+            "elapsed_sec": 2.972226599988062
           }
         ],
         "after_distance": 0.2734521325545983,
@@ -971,10 +971,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 20.939963300013915,
+        "elapsed_sec": 20.933142699999735,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 32.45346900000004,
+      "elapsed_sec": 32.29547890002141,
       "solver_calls": 33
     },
     {
@@ -1041,8 +1041,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.517810299934354,
-        "search_time_sec": 0.10639779997291043,
+        "probe_time_sec": 6.843993099988438,
+        "search_time_sec": 0.04112969996640459,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.3758806568151853,
@@ -1116,7 +1116,7 @@
             "before_distance": 0.3773724311897448,
             "after_distance": 0.320884725152835,
             "improvement": 0.05648770603690978,
-            "elapsed_sec": 8.224258700036444
+            "elapsed_sec": 8.116245899989735
           },
           {
             "fraction": 0.04,
@@ -1127,7 +1127,7 @@
             "before_distance": 0.320884725152835,
             "after_distance": 0.2949976848849688,
             "improvement": 0.0258870402678662,
-            "elapsed_sec": 8.530521500040777
+            "elapsed_sec": 8.390118299983442
           },
           {
             "fraction": 0.02,
@@ -1138,7 +1138,7 @@
             "before_distance": 0.2949976848849688,
             "after_distance": 0.28946830082983555,
             "improvement": 0.005529384055133257,
-            "elapsed_sec": 3.0601984999957494
+            "elapsed_sec": 2.93565459997626
           }
         ],
         "after_distance": 0.28946830082983555,
@@ -1196,10 +1196,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 20.654430700000376,
+        "elapsed_sec": 20.427976200007834,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 31.907853800046723,
+      "elapsed_sec": 31.62523310002871,
       "solver_calls": 33
     },
     {
@@ -1266,8 +1266,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.629655500000808,
-        "search_time_sec": 0.10500010004034266,
+        "probe_time_sec": 6.756847499986179,
+        "search_time_sec": 0.041381599905434996,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.38305000203568224,
@@ -1341,7 +1341,7 @@
             "before_distance": 0.3846200170330266,
             "after_distance": 0.3271645001142859,
             "improvement": 0.057455516918740734,
-            "elapsed_sec": 8.161479100002907
+            "elapsed_sec": 8.631843200011645
           },
           {
             "fraction": 0.04,
@@ -1352,7 +1352,7 @@
             "before_distance": 0.3271645001142859,
             "after_distance": 0.3009293881984764,
             "improvement": 0.02623511191580946,
-            "elapsed_sec": 8.757431600010023
+            "elapsed_sec": 8.707375800004229
           },
           {
             "fraction": 0.02,
@@ -1363,7 +1363,7 @@
             "before_distance": 0.3009293881984764,
             "after_distance": 0.29584564991366036,
             "improvement": 0.005083738284816064,
-            "elapsed_sec": 2.8901774000260048
+            "elapsed_sec": 2.9918263999861665
           }
         ],
         "after_distance": 0.29584564991366036,
@@ -1421,10 +1421,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 20.632059199968353,
+        "elapsed_sec": 21.334732199960854,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 31.853109000017866,
+      "elapsed_sec": 32.69581579999067,
       "solver_calls": 33
     },
     {
@@ -1491,8 +1491,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.892671000037808,
-        "search_time_sec": 0.09920830006012693,
+        "probe_time_sec": 6.513868200068828,
+        "search_time_sec": 0.03894960001343861,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.5700297658559391,
@@ -1565,7 +1565,7 @@
             "before_distance": 0.5719363179437121,
             "after_distance": 0.5024441548901717,
             "improvement": 0.06949216305354045,
-            "elapsed_sec": 5.190153900010046
+            "elapsed_sec": 5.51343170000473
           },
           {
             "fraction": 0.04,
@@ -1576,7 +1576,7 @@
             "before_distance": 0.5024441548901717,
             "after_distance": 0.4719779566196535,
             "improvement": 0.030466198270518163,
-            "elapsed_sec": 5.12429989996599
+            "elapsed_sec": 5.189497999963351
           },
           {
             "fraction": 0.02,
@@ -1587,7 +1587,7 @@
             "before_distance": 0.4719779566196535,
             "after_distance": 0.45771828208389786,
             "improvement": 0.014259674535755662,
-            "elapsed_sec": 5.791189700015821
+            "elapsed_sec": 5.079088099999353
           }
         ],
         "after_distance": 0.45771828208389786,
@@ -1645,10 +1645,10 @@
         "solver_calls": 22,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 16.8234074000502,
+        "elapsed_sec": 16.514119100000244,
         "stop_reason": "step_schedule_completed"
       },
-      "elapsed_sec": 26.028200200002175,
+      "elapsed_sec": 25.37959760002559,
       "solver_calls": 25
     },
     {
@@ -1715,8 +1715,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.748477700049989,
-        "search_time_sec": 0.10572290007257834,
+        "probe_time_sec": 6.814395600173157,
+        "search_time_sec": 0.03974439995363355,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.6785014375137887,
@@ -1789,7 +1789,7 @@
             "before_distance": 0.678758635534267,
             "after_distance": 0.6111211571720285,
             "improvement": 0.06763747836223843,
-            "elapsed_sec": 5.406242800003383
+            "elapsed_sec": 5.0831034000148065
           },
           {
             "fraction": 0.04,
@@ -1800,7 +1800,7 @@
             "before_distance": 0.6111211571720285,
             "after_distance": 0.577251826999917,
             "improvement": 0.03386933017211158,
-            "elapsed_sec": 5.2857725999783725
+            "elapsed_sec": 5.517850300006103
           },
           {
             "fraction": 0.02,
@@ -1811,7 +1811,7 @@
             "before_distance": 0.577251826999917,
             "after_distance": 0.5606216222597301,
             "improvement": 0.016630204740186838,
-            "elapsed_sec": 5.327655399974901
+            "elapsed_sec": 5.2025178000330925
           }
         ],
         "after_distance": 0.5606216222597301,
@@ -1869,10 +1869,10 @@
         "solver_calls": 22,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 16.746600100013893,
+        "elapsed_sec": 16.521885699999984,
         "stop_reason": "step_schedule_completed"
       },
-      "elapsed_sec": 25.7251676999731,
+      "elapsed_sec": 25.58597849996295,
       "solver_calls": 25
     },
     {
@@ -1939,8 +1939,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.695742900017649,
-        "search_time_sec": 0.08860099996672943,
+        "probe_time_sec": 6.787745199981146,
+        "search_time_sec": 0.03975150000769645,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.7326013043394745,
@@ -2013,7 +2013,7 @@
             "before_distance": 0.7335836113335346,
             "after_distance": 0.6435215019624043,
             "improvement": 0.09006210937113024,
-            "elapsed_sec": 5.065585800039116
+            "elapsed_sec": 5.150976700009778
           },
           {
             "fraction": 0.04,
@@ -2024,7 +2024,7 @@
             "before_distance": 0.6435215019624043,
             "after_distance": 0.5990606943953104,
             "improvement": 0.04446080756709392,
-            "elapsed_sec": 5.138686300022528
+            "elapsed_sec": 5.323598299990408
           },
           {
             "fraction": 0.02,
@@ -2035,7 +2035,7 @@
             "before_distance": 0.5990606943953104,
             "after_distance": 0.5773554209161204,
             "improvement": 0.021705273479190046,
-            "elapsed_sec": 5.2779877000139095
+            "elapsed_sec": 5.3107070999685675
           }
         ],
         "after_distance": 0.5773554209161204,
@@ -2093,10 +2093,10 @@
         "solver_calls": 22,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 16.326764299999923,
+        "elapsed_sec": 16.701026100025047,
         "stop_reason": "step_schedule_completed"
       },
-      "elapsed_sec": 25.26534390001325,
+      "elapsed_sec": 26.0029041999951,
       "solver_calls": 25
     },
     {
@@ -3816,7 +3816,7 @@
       "generation": 1,
       "action": "round_complete",
       "routes": 3,
-      "elapsed_sec": 280.3390096000512,
+      "elapsed_sec": 279.60774669999955,
       "solver_usage": 337
     },
     {
@@ -3824,8 +3824,8 @@
       "parent": "d774bd6bca33f206a42b1fbd81fbe41615e3f6f0ea8ad72f75593769f71ad45f",
       "action": "trunk",
       "success": true,
-      "detail": "输入主干尺寸(W=3.603456,L=1.351296|数值搜索(493次,耗时0.16s,预测最差距离=0.2406)) 完整网络局部校正 Gamma=0.2411",
-      "elapsed_sec": 21.672269200033043,
+      "detail": "输入主干尺寸(W=3.603456,L=1.351296|数值搜索(323次,耗时0.04s,预测最差距离=0.2406)) 完整网络局部校正 Gamma=0.2411",
+      "elapsed_sec": 22.505525699991267,
       "solver_calls": 28
     },
     {
@@ -3892,8 +3892,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.791363399941474,
-        "search_time_sec": 0.10769429989159107,
+        "probe_time_sec": 7.087420600058977,
+        "search_time_sec": 0.039669600082561374,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.3180508599976628,
@@ -3967,7 +3967,7 @@
             "before_distance": 0.3188733601317748,
             "after_distance": 0.2683472558005867,
             "improvement": 0.05052610433118809,
-            "elapsed_sec": 8.57605140004307
+            "elapsed_sec": 8.336165799992159
           },
           {
             "fraction": 0.04,
@@ -3978,7 +3978,7 @@
             "before_distance": 0.2683472558005867,
             "after_distance": 0.24779933939603727,
             "improvement": 0.02054791640454945,
-            "elapsed_sec": 8.335615699994378
+            "elapsed_sec": 8.092732799996156
           },
           {
             "fraction": 0.02,
@@ -3989,7 +3989,7 @@
             "before_distance": 0.24779933939603727,
             "after_distance": 0.2419693570563818,
             "improvement": 0.005829982339655454,
-            "elapsed_sec": 3.095928800001275
+            "elapsed_sec": 3.2346482999855652
           }
         ],
         "after_distance": 0.2419693570563818,
@@ -4047,10 +4047,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 20.830499700037763,
+        "elapsed_sec": 20.398815100023057,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 32.26734800002305,
+      "elapsed_sec": 32.19330730004003,
       "solver_calls": 33
     },
     {
@@ -4117,8 +4117,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.685455399972852,
-        "search_time_sec": 0.09465360001195222,
+        "probe_time_sec": 6.86861989996396,
+        "search_time_sec": 0.03942699998151511,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.3311861833404208,
@@ -4192,7 +4192,7 @@
             "before_distance": 0.33215939951053547,
             "after_distance": 0.2801286696022697,
             "improvement": 0.052030729908265794,
-            "elapsed_sec": 8.537000699958298
+            "elapsed_sec": 8.320228800002951
           },
           {
             "fraction": 0.04,
@@ -4203,7 +4203,7 @@
             "before_distance": 0.2801286696022697,
             "after_distance": 0.2588481992622418,
             "improvement": 0.02128047034002789,
-            "elapsed_sec": 8.319575799978338
+            "elapsed_sec": 8.371119399962481
           },
           {
             "fraction": 0.02,
@@ -4214,7 +4214,7 @@
             "before_distance": 0.2588481992622418,
             "after_distance": 0.2531694627949831,
             "improvement": 0.005678736467258694,
-            "elapsed_sec": 3.0005749000119977
+            "elapsed_sec": 3.0148311000084504
           }
         ],
         "after_distance": 0.2531694627949831,
@@ -4272,10 +4272,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 20.60596389998682,
+        "elapsed_sec": 20.44632200000342,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 31.95253100001719,
+      "elapsed_sec": 31.87166960001923,
       "solver_calls": 33
     },
     {
@@ -4342,8 +4342,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.729130599997006,
-        "search_time_sec": 0.09912939992500469,
+        "probe_time_sec": 6.908322000061162,
+        "search_time_sec": 0.03952480008592829,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.3558517436248134,
@@ -4417,7 +4417,7 @@
             "before_distance": 0.3571103584413544,
             "after_distance": 0.30280748290140264,
             "improvement": 0.05430287553995178,
-            "elapsed_sec": 8.391159099992365
+            "elapsed_sec": 8.541961800015997
           },
           {
             "fraction": 0.04,
@@ -4428,7 +4428,7 @@
             "before_distance": 0.30280748290140264,
             "after_distance": 0.2791232247308851,
             "improvement": 0.023684258170517558,
-            "elapsed_sec": 8.30833829997573
+            "elapsed_sec": 8.649971799983177
           },
           {
             "fraction": 0.02,
@@ -4439,7 +4439,7 @@
             "before_distance": 0.2791232247308851,
             "after_distance": 0.2734521325545983,
             "improvement": 0.005671092176286752,
-            "elapsed_sec": 3.105875900015235
+            "elapsed_sec": 2.9349103000131436
           }
         ],
         "after_distance": 0.2734521325545983,
@@ -4497,10 +4497,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 20.631958000012673,
+        "elapsed_sec": 20.95471069996711,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 31.83527599996887,
+      "elapsed_sec": 32.463441199972294,
       "solver_calls": 33
     },
     {
@@ -4567,8 +4567,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 7.370460600068327,
-        "search_time_sec": 0.10497769998619333,
+        "probe_time_sec": 6.753706499992404,
+        "search_time_sec": 0.03994939994299784,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.3758806568151853,
@@ -4642,7 +4642,7 @@
             "before_distance": 0.3773724311897448,
             "after_distance": 0.320884725152835,
             "improvement": 0.05648770603690978,
-            "elapsed_sec": 8.481885400018655
+            "elapsed_sec": 8.279831499967258
           },
           {
             "fraction": 0.04,
@@ -4653,7 +4653,7 @@
             "before_distance": 0.320884725152835,
             "after_distance": 0.2949976848849688,
             "improvement": 0.0258870402678662,
-            "elapsed_sec": 8.507733800041024
+            "elapsed_sec": 8.209655900020152
           },
           {
             "fraction": 0.02,
@@ -4664,7 +4664,7 @@
             "before_distance": 0.2949976848849688,
             "after_distance": 0.28946830082983555,
             "improvement": 0.005529384055133257,
-            "elapsed_sec": 3.0925207000109367
+            "elapsed_sec": 2.8979630999965593
           }
         ],
         "after_distance": 0.28946830082983555,
@@ -4722,10 +4722,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 20.94784909998998,
+        "elapsed_sec": 20.298501099983696,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 33.008303400012664,
+      "elapsed_sec": 31.642776700027753,
       "solver_calls": 33
     },
     {
@@ -4792,8 +4792,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.790332000062335,
-        "search_time_sec": 0.0921739999903366,
+        "probe_time_sec": 6.563240000104997,
+        "search_time_sec": 0.03956569993169978,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.38305000203568224,
@@ -4867,7 +4867,7 @@
             "before_distance": 0.3846200170330266,
             "after_distance": 0.3271645001142859,
             "improvement": 0.057455516918740734,
-            "elapsed_sec": 8.143447700014804
+            "elapsed_sec": 8.314180299988948
           },
           {
             "fraction": 0.04,
@@ -4878,7 +4878,7 @@
             "before_distance": 0.3271645001142859,
             "after_distance": 0.3009293881984764,
             "improvement": 0.02623511191580946,
-            "elapsed_sec": 8.411849799973425
+            "elapsed_sec": 8.303016499965452
           },
           {
             "fraction": 0.02,
@@ -4889,7 +4889,7 @@
             "before_distance": 0.3009293881984764,
             "after_distance": 0.29584564991366036,
             "improvement": 0.005083738284816064,
-            "elapsed_sec": 3.0458406999823637
+            "elapsed_sec": 3.1272440000320785
           }
         ],
         "after_distance": 0.29584564991366036,
@@ -4947,10 +4947,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 20.4249377999804,
+        "elapsed_sec": 20.587861599982716,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 31.733402499987278,
+      "elapsed_sec": 31.776490800024476,
       "solver_calls": 33
     },
     {
@@ -5017,8 +5017,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.683840200013947,
-        "search_time_sec": 0.10291520005557686,
+        "probe_time_sec": 6.785394400067162,
+        "search_time_sec": 0.040707499952986836,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.5700297658559391,
@@ -5091,7 +5091,7 @@
             "before_distance": 0.5719363179437121,
             "after_distance": 0.5024441548901717,
             "improvement": 0.06949216305354045,
-            "elapsed_sec": 5.433088899997529
+            "elapsed_sec": 5.251728399947751
           },
           {
             "fraction": 0.04,
@@ -5102,7 +5102,7 @@
             "before_distance": 0.5024441548901717,
             "after_distance": 0.4719779566196535,
             "improvement": 0.030466198270518163,
-            "elapsed_sec": 5.701482699951157
+            "elapsed_sec": 5.104123299999628
           },
           {
             "fraction": 0.02,
@@ -5113,7 +5113,7 @@
             "before_distance": 0.4719779566196535,
             "after_distance": 0.45771828208389786,
             "improvement": 0.014259674535755662,
-            "elapsed_sec": 5.6345292999758385
+            "elapsed_sec": 5.250371499976609
           }
         ],
         "after_distance": 0.45771828208389786,
@@ -5171,10 +5171,10 @@
         "solver_calls": 22,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 17.516507100022864,
+        "elapsed_sec": 16.327260599995498,
         "stop_reason": "step_schedule_completed"
       },
-      "elapsed_sec": 26.590565700025763,
+      "elapsed_sec": 25.537014599947724,
       "solver_calls": 25
     },
     {
@@ -5241,8 +5241,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.8059440000215545,
-        "search_time_sec": 0.09964529995340854,
+        "probe_time_sec": 6.9971919999225065,
+        "search_time_sec": 0.04114669997943565,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.6785014375137887,
@@ -5315,7 +5315,7 @@
             "before_distance": 0.678758635534267,
             "after_distance": 0.6111211571720285,
             "improvement": 0.06763747836223843,
-            "elapsed_sec": 5.54415929998504
+            "elapsed_sec": 5.174844299966935
           },
           {
             "fraction": 0.04,
@@ -5326,7 +5326,7 @@
             "before_distance": 0.6111211571720285,
             "after_distance": 0.577251826999917,
             "improvement": 0.03386933017211158,
-            "elapsed_sec": 5.43135099997744
+            "elapsed_sec": 5.39464010001393
           },
           {
             "fraction": 0.02,
@@ -5337,7 +5337,7 @@
             "before_distance": 0.577251826999917,
             "after_distance": 0.5606216222597301,
             "improvement": 0.016630204740186838,
-            "elapsed_sec": 5.435249499976635
+            "elapsed_sec": 5.032007399946451
           }
         ],
         "after_distance": 0.5606216222597301,
@@ -5395,10 +5395,10 @@
         "solver_calls": 22,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 17.124241699988488,
+        "elapsed_sec": 16.369165200041607,
         "stop_reason": "step_schedule_completed"
       },
-      "elapsed_sec": 26.265692899993155,
+      "elapsed_sec": 25.795115599990822,
       "solver_calls": 25
     },
     {
@@ -5465,8 +5465,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.950012200046331,
-        "search_time_sec": 0.10396269999910146,
+        "probe_time_sec": 6.738008399959654,
+        "search_time_sec": 0.04065550013910979,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.7326013043394745,
@@ -5539,7 +5539,7 @@
             "before_distance": 0.7335836113335346,
             "after_distance": 0.6435215019624043,
             "improvement": 0.09006210937113024,
-            "elapsed_sec": 5.64021560002584
+            "elapsed_sec": 5.335203299997374
           },
           {
             "fraction": 0.04,
@@ -5550,7 +5550,7 @@
             "before_distance": 0.6435215019624043,
             "after_distance": 0.5990606943953104,
             "improvement": 0.04446080756709392,
-            "elapsed_sec": 5.456393699976616
+            "elapsed_sec": 5.314203299989458
           },
           {
             "fraction": 0.02,
@@ -5561,7 +5561,7 @@
             "before_distance": 0.5990606943953104,
             "after_distance": 0.5773554209161204,
             "improvement": 0.021705273479190046,
-            "elapsed_sec": 5.336710900010075
+            "elapsed_sec": 5.655270599992946
           }
         ],
         "after_distance": 0.5773554209161204,
@@ -5619,10 +5619,10 @@
         "solver_calls": 22,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 17.33463950001169,
+        "elapsed_sec": 17.113775000034366,
         "stop_reason": "step_schedule_completed"
       },
-      "elapsed_sec": 26.73847919999389,
+      "elapsed_sec": 26.053095299983397,
       "solver_calls": 25
     },
     {
@@ -5630,8 +5630,8 @@
       "parent": "9e9682da74c8130a4cda11fd93d64ede1a965a989dd72ed2cdc8231ef620526d",
       "action": "trunk",
       "success": true,
-      "detail": "输入主干尺寸(W=4.32768,L=1.0|数值搜索(493次,耗时0.13s,预测最差距离=0.2544)) 完整网络局部校正 Gamma=0.2624",
-      "elapsed_sec": 20.804217399971094,
+      "detail": "输入主干尺寸(W=4.32768,L=1.0|数值搜索(323次,耗时0.05s,预测最差距离=0.2544)) 完整网络局部校正 Gamma=0.2624",
+      "elapsed_sec": 19.327588300046045,
       "solver_calls": 25
     },
     {
@@ -5698,8 +5698,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.634903600031976,
-        "search_time_sec": 0.09591390000423416,
+        "probe_time_sec": 6.8999314999673516,
+        "search_time_sec": 0.040240400237962604,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.4088642126047603,
@@ -5771,7 +5771,7 @@
             "before_distance": 0.4106572280497537,
             "after_distance": 0.3942728642563853,
             "improvement": 0.016384363793368384,
-            "elapsed_sec": 2.3171432999661192
+            "elapsed_sec": 2.457806799968239
           },
           {
             "fraction": 0.04,
@@ -5782,7 +5782,7 @@
             "before_distance": 0.3942728642563853,
             "after_distance": 0.3872697301217047,
             "improvement": 0.007003134134680622,
-            "elapsed_sec": 2.2565064000082202
+            "elapsed_sec": 2.305048900016118
           },
           {
             "fraction": 0.02,
@@ -5793,7 +5793,7 @@
             "before_distance": 0.3872697301217047,
             "after_distance": 0.3840156071497582,
             "improvement": 0.0032541229719464937,
-            "elapsed_sec": 2.377226000011433
+            "elapsed_sec": 2.5364864000002854
           }
         ],
         "after_distance": 0.3840156071497582,
@@ -5851,10 +5851,10 @@
         "solver_calls": 10,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 7.861261999991257,
+        "elapsed_sec": 8.143773100047838,
         "stop_reason": "step_schedule_completed"
       },
-      "elapsed_sec": 16.733575999969617,
+      "elapsed_sec": 17.363672800012864,
       "solver_calls": 13
     },
     {
@@ -5921,8 +5921,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.781436600082088,
-        "search_time_sec": 0.0990825000917539,
+        "probe_time_sec": 6.8361074000713415,
+        "search_time_sec": 0.03927610017126426,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.3313126168121204,
@@ -5996,7 +5996,7 @@
             "before_distance": 0.3323021242742942,
             "after_distance": 0.2807946656928789,
             "improvement": 0.051507458581415255,
-            "elapsed_sec": 8.518624800024554
+            "elapsed_sec": 8.149356200010516
           },
           {
             "fraction": 0.04,
@@ -6007,7 +6007,7 @@
             "before_distance": 0.2807946656928789,
             "after_distance": 0.26039393302673447,
             "improvement": 0.02040073266614445,
-            "elapsed_sec": 8.4048710000352
+            "elapsed_sec": 8.153517099970486
           },
           {
             "fraction": 0.02,
@@ -6018,7 +6018,7 @@
             "before_distance": 0.26039393302673447,
             "after_distance": 0.25871033720884956,
             "improvement": 0.0016835958178849086,
-            "elapsed_sec": 3.0671087999944575
+            "elapsed_sec": 3.0699102000216953
           }
         ],
         "after_distance": 0.25871033720884956,
@@ -6076,10 +6076,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 20.90877520001959,
+        "elapsed_sec": 20.211366900010034,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 32.4226015000022,
+      "elapsed_sec": 31.412500499980524,
       "solver_calls": 33
     },
     {
@@ -6146,8 +6146,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.969305400096346,
-        "search_time_sec": 0.09717819996876642,
+        "probe_time_sec": 6.542934599972796,
+        "search_time_sec": 0.04063260002294555,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.33273561046616207,
@@ -6221,7 +6221,7 @@
             "before_distance": 0.3336979847665034,
             "after_distance": 0.2810283621893303,
             "improvement": 0.052669622577173114,
-            "elapsed_sec": 8.585818699968513
+            "elapsed_sec": 8.19500780000817
           },
           {
             "fraction": 0.04,
@@ -6232,7 +6232,7 @@
             "before_distance": 0.2810283621893303,
             "after_distance": 0.2607030336336059,
             "improvement": 0.020325328555724387,
-            "elapsed_sec": 8.427239499986172
+            "elapsed_sec": 8.775389500020538
           },
           {
             "fraction": 0.02,
@@ -6243,7 +6243,7 @@
             "before_distance": 0.2607030336336059,
             "after_distance": 0.2592939581945253,
             "improvement": 0.0014090754390806426,
-            "elapsed_sec": 3.1259359000250697
+            "elapsed_sec": 3.295253499993123
           }
         ],
         "after_distance": 0.2592939581945253,
@@ -6301,10 +6301,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 21.04648240003735,
+        "elapsed_sec": 21.106641299964394,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 32.63622290000785,
+      "elapsed_sec": 32.42340780002996,
       "solver_calls": 33
     },
     {
@@ -6371,8 +6371,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.683660700102337,
-        "search_time_sec": 0.09593980014324188,
+        "probe_time_sec": 6.660936700063758,
+        "search_time_sec": 0.039639600086957216,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.36081759008754816,
@@ -6446,7 +6446,7 @@
             "before_distance": 0.3621043480688898,
             "after_distance": 0.30672741236650247,
             "improvement": 0.05537693570238733,
-            "elapsed_sec": 8.51660879998235
+            "elapsed_sec": 8.367708400008269
           },
           {
             "fraction": 0.04,
@@ -6457,7 +6457,7 @@
             "before_distance": 0.30672741236650247,
             "after_distance": 0.2860337695690278,
             "improvement": 0.020693642797474654,
-            "elapsed_sec": 8.756967399967834
+            "elapsed_sec": 8.51591430004919
           },
           {
             "fraction": 0.02,
@@ -6468,7 +6468,7 @@
             "before_distance": 0.2860337695690278,
             "after_distance": 0.28403902867853087,
             "improvement": 0.001994740890496949,
-            "elapsed_sec": 3.1264586999895982
+            "elapsed_sec": 3.2559304000460543
           }
         ],
         "after_distance": 0.28403902867853087,
@@ -6526,10 +6526,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 21.224549199978355,
+        "elapsed_sec": 20.975908800028265,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 32.82705730001908,
+      "elapsed_sec": 32.19489759998396,
       "solver_calls": 33
     },
     {
@@ -6596,8 +6596,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 7.141254600021057,
-        "search_time_sec": 0.11638999992283061,
+        "probe_time_sec": 6.632358800037764,
+        "search_time_sec": 0.04085330001544207,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.38523802731340184,
@@ -6671,7 +6671,7 @@
             "before_distance": 0.38680372704421434,
             "after_distance": 0.3316892455688035,
             "improvement": 0.055114481475410815,
-            "elapsed_sec": 8.62736230000155
+            "elapsed_sec": 8.0945302999462
           },
           {
             "fraction": 0.04,
@@ -6682,7 +6682,7 @@
             "before_distance": 0.3316892455688035,
             "after_distance": 0.3095123017159067,
             "improvement": 0.022176943852896813,
-            "elapsed_sec": 8.766764400003012
+            "elapsed_sec": 8.511724000039976
           },
           {
             "fraction": 0.02,
@@ -6693,7 +6693,7 @@
             "before_distance": 0.3095123017159067,
             "after_distance": 0.307054576706689,
             "improvement": 0.002457725009217704,
-            "elapsed_sec": 2.975167100026738
+            "elapsed_sec": 3.1038449000334367
           }
         ],
         "after_distance": 0.307054576706689,
@@ -6751,10 +6751,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 21.340693300007842,
+        "elapsed_sec": 20.551307899993844,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 33.05204300000332,
+      "elapsed_sec": 31.711616199987475,
       "solver_calls": 33
     },
     {
@@ -6821,8 +6821,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.747037900029682,
-        "search_time_sec": 0.10999010008526966,
+        "probe_time_sec": 6.781033999810461,
+        "search_time_sec": 0.04088589985622093,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.3949967335218754,
@@ -6896,7 +6896,7 @@
             "before_distance": 0.39666761684755214,
             "after_distance": 0.3433522883675424,
             "improvement": 0.05331532848000975,
-            "elapsed_sec": 8.708363200013991
+            "elapsed_sec": 8.617185099981725
           },
           {
             "fraction": 0.04,
@@ -6907,7 +6907,7 @@
             "before_distance": 0.3433522883675424,
             "after_distance": 0.32055135661413847,
             "improvement": 0.02280093175340392,
-            "elapsed_sec": 9.08343459997559
+            "elapsed_sec": 8.554672099999152
           },
           {
             "fraction": 0.02,
@@ -6918,7 +6918,7 @@
             "before_distance": 0.32055135661413847,
             "after_distance": 0.3175831454489757,
             "improvement": 0.0029682111651627707,
-            "elapsed_sec": 3.0630989000201225
+            "elapsed_sec": 3.1965578999952413
           }
         ],
         "after_distance": 0.3175831454489757,
@@ -6976,10 +6976,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 21.882448100019246,
+        "elapsed_sec": 21.306798700010404,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 33.03316160000395,
+      "elapsed_sec": 32.627887499984354,
       "solver_calls": 33
     },
     {
@@ -7046,8 +7046,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.79324010014534,
-        "search_time_sec": 0.10219290014356375,
+        "probe_time_sec": 6.76755539997248,
+        "search_time_sec": 0.04042300005676225,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.5234997789685659,
@@ -7120,7 +7120,7 @@
             "before_distance": 0.5251797931359804,
             "after_distance": 0.46641949275517247,
             "improvement": 0.05876030038080793,
-            "elapsed_sec": 5.17504329996882
+            "elapsed_sec": 5.280654600006528
           },
           {
             "fraction": 0.04,
@@ -7131,7 +7131,7 @@
             "before_distance": 0.46641949275517247,
             "after_distance": 0.4403465798071556,
             "improvement": 0.02607291294801689,
-            "elapsed_sec": 5.122043599956669
+            "elapsed_sec": 5.277334799990058
           },
           {
             "fraction": 0.02,
@@ -7142,7 +7142,7 @@
             "before_distance": 0.4403465798071556,
             "after_distance": 0.42809153042561426,
             "improvement": 0.012255049381541316,
-            "elapsed_sec": 5.529060299973935
+            "elapsed_sec": 5.233751699968707
           }
         ],
         "after_distance": 0.42809153042561426,
@@ -7200,10 +7200,10 @@
         "solver_calls": 22,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 16.74371410004096,
+        "elapsed_sec": 16.52480330003891,
         "stop_reason": "step_schedule_completed"
       },
-      "elapsed_sec": 25.907383000012487,
+      "elapsed_sec": 25.690414900018368,
       "solver_calls": 25
     },
     {
@@ -7270,8 +7270,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.676520800043363,
-        "search_time_sec": 0.09613249986432493,
+        "probe_time_sec": 6.59091420006007,
+        "search_time_sec": 0.04489250003825873,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.5609926734251407,
@@ -7344,7 +7344,7 @@
             "before_distance": 0.5631326843360781,
             "after_distance": 0.48563826621748074,
             "improvement": 0.07749441811859736,
-            "elapsed_sec": 5.6714997999952175
+            "elapsed_sec": 5.315556299989112
           },
           {
             "fraction": 0.04,
@@ -7355,7 +7355,7 @@
             "before_distance": 0.48563826621748074,
             "after_distance": 0.462040730690272,
             "improvement": 0.023597535527208724,
-            "elapsed_sec": 5.630806699977256
+            "elapsed_sec": 5.263563100015745
           },
           {
             "fraction": 0.02,
@@ -7366,7 +7366,7 @@
             "before_distance": 0.462040730690272,
             "after_distance": 0.4504611060413963,
             "improvement": 0.011579624648875741,
-            "elapsed_sec": 5.6263908999972045
+            "elapsed_sec": 5.345936400000937
           }
         ],
         "after_distance": 0.4504611060413963,
@@ -7424,10 +7424,10 @@
         "solver_calls": 22,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 17.679967499978375,
+        "elapsed_sec": 16.648773799999617,
         "stop_reason": "step_schedule_completed"
       },
-      "elapsed_sec": 26.58835639996687,
+      "elapsed_sec": 25.568129000021145,
       "solver_calls": 25
     },
     {
@@ -7494,8 +7494,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.747767299995758,
-        "search_time_sec": 0.06647680001333356,
+        "probe_time_sec": 6.780443999974523,
+        "search_time_sec": 0.04005520010832697,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.616120832501351,
@@ -7568,7 +7568,7 @@
             "before_distance": 0.6161608296786477,
             "after_distance": 0.5429023261843688,
             "improvement": 0.07325850349427887,
-            "elapsed_sec": 5.267225999967195
+            "elapsed_sec": 5.374272599990945
           },
           {
             "fraction": 0.04,
@@ -7579,7 +7579,7 @@
             "before_distance": 0.5429023261843688,
             "after_distance": 0.5174355127453311,
             "improvement": 0.025466813439037783,
-            "elapsed_sec": 5.408393099962268
+            "elapsed_sec": 5.613052100001369
           },
           {
             "fraction": 0.02,
@@ -7590,7 +7590,7 @@
             "before_distance": 0.5174355127453311,
             "after_distance": 0.507601152356112,
             "improvement": 0.009834360389219032,
-            "elapsed_sec": 5.266239899967331
+            "elapsed_sec": 5.3714286999893375
           }
         ],
         "after_distance": 0.507601152356112,
@@ -7648,10 +7648,10 @@
         "solver_calls": 22,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 16.76825760002248,
+        "elapsed_sec": 17.29097739997087,
         "stop_reason": "step_schedule_completed"
       },
-      "elapsed_sec": 26.023518999980297,
+      "elapsed_sec": 26.444900700007565,
       "solver_calls": 25
     },
     {
@@ -7659,8 +7659,8 @@
       "parent": "a15473ba139967e2f8b2fb7e34aa0143c5aa34739cea97c4e217a5aa541805a8",
       "action": "trunk",
       "success": true,
-      "detail": "输入主干尺寸(W=4.111296,L=1.298304|数值搜索(493次,耗时0.17s,预测最差距离=0.2256)) 完整网络局部校正 Gamma=0.2169",
-      "elapsed_sec": 22.277917300001718,
+      "detail": "输入主干尺寸(W=4.111296,L=1.298304|数值搜索(323次,耗时0.05s,预测最差距离=0.2256)) 完整网络局部校正 Gamma=0.2169",
+      "elapsed_sec": 22.338445900008082,
       "solver_calls": 28
     },
     {
@@ -7671,7 +7671,7 @@
       "fraction": null,
       "position_mm": 1.765693,
       "detail": "两侧支路均无法满足几何条件: 1: 挂接点须为主干节点且无现有支路",
-      "elapsed_sec": 6.77496249997057,
+      "elapsed_sec": 6.874904899974354,
       "solver_calls": 0
     },
     {
@@ -7738,8 +7738,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.59397580003133,
-        "search_time_sec": 0.10294159990735352,
+        "probe_time_sec": 6.813999100064393,
+        "search_time_sec": 0.04045089997816831,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.3169491018119618,
@@ -7813,7 +7813,7 @@
             "before_distance": 0.3180939653997785,
             "after_distance": 0.2793854281784859,
             "improvement": 0.03870853722129264,
-            "elapsed_sec": 8.360529600002337
+            "elapsed_sec": 8.225311500020325
           },
           {
             "fraction": 0.04,
@@ -7824,7 +7824,7 @@
             "before_distance": 0.2793854281784859,
             "after_distance": 0.26249762878420296,
             "improvement": 0.01688779939428292,
-            "elapsed_sec": 8.597616799990647
+            "elapsed_sec": 8.48247970000375
           },
           {
             "fraction": 0.02,
@@ -7835,7 +7835,7 @@
             "before_distance": 0.26249762878420296,
             "after_distance": 0.25755755843934847,
             "improvement": 0.004940070344854497,
-            "elapsed_sec": 3.036405399965588
+            "elapsed_sec": 3.3127514999941923
           }
         ],
         "after_distance": 0.25755755843934847,
@@ -7893,10 +7893,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 20.827115899999626,
+        "elapsed_sec": 20.873061900027096,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 31.918451199948322,
+      "elapsed_sec": 32.431940499984194,
       "solver_calls": 33
     },
     {
@@ -7963,8 +7963,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 7.002601699903607,
-        "search_time_sec": 0.09735519997775555,
+        "probe_time_sec": 6.939961699943524,
+        "search_time_sec": 0.039864499936811626,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.32266286822167406,
@@ -8038,7 +8038,7 @@
             "before_distance": 0.32387160333117027,
             "after_distance": 0.2833061287238006,
             "improvement": 0.040565474607369645,
-            "elapsed_sec": 8.501067999983206
+            "elapsed_sec": 8.222675499971956
           },
           {
             "fraction": 0.04,
@@ -8049,7 +8049,7 @@
             "before_distance": 0.2833061287238006,
             "after_distance": 0.2657023158303194,
             "improvement": 0.01760381289348123,
-            "elapsed_sec": 8.620403000037186
+            "elapsed_sec": 8.363192200020421
           },
           {
             "fraction": 0.02,
@@ -8060,7 +8060,7 @@
             "before_distance": 0.2657023158303194,
             "after_distance": 0.2609118737191396,
             "improvement": 0.0047904421111797935,
-            "elapsed_sec": 3.0400989000336267
+            "elapsed_sec": 2.9152017000014894
           }
         ],
         "after_distance": 0.2609118737191396,
@@ -8118,10 +8118,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 21.085137900023255,
+        "elapsed_sec": 20.448719199979678,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 32.59670819999883,
+      "elapsed_sec": 31.934952300041914,
       "solver_calls": 33
     },
     {
@@ -8188,8 +8188,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.613610099884681,
-        "search_time_sec": 0.10366530006285757,
+        "probe_time_sec": 6.554903300013393,
+        "search_time_sec": 0.03927740000654012,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.3313079927525708,
@@ -8263,7 +8263,7 @@
             "before_distance": 0.3326060024383083,
             "after_distance": 0.2889252189327156,
             "improvement": 0.04368078350559268,
-            "elapsed_sec": 8.28488610003842
+            "elapsed_sec": 8.265344100014772
           },
           {
             "fraction": 0.04,
@@ -8274,7 +8274,7 @@
             "before_distance": 0.2889252189327156,
             "after_distance": 0.27013590602429133,
             "improvement": 0.018789312908424283,
-            "elapsed_sec": 8.952538700017612
+            "elapsed_sec": 8.517229699995369
           },
           {
             "fraction": 0.02,
@@ -8285,7 +8285,7 @@
             "before_distance": 0.27013590602429133,
             "after_distance": 0.26575437202839913,
             "improvement": 0.004381533995892195,
-            "elapsed_sec": 3.06960769998841
+            "elapsed_sec": 3.0787464000168256
           }
         ],
         "after_distance": 0.26575437202839913,
@@ -8343,10 +8343,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 21.14547390001826,
+        "elapsed_sec": 20.68590939999558,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 32.27911820000736,
+      "elapsed_sec": 32.09914740000386,
       "solver_calls": 33
     },
     {
@@ -8413,8 +8413,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.574326500005554,
-        "search_time_sec": 0.10375880019273609,
+        "probe_time_sec": 6.502439500007313,
+        "search_time_sec": 0.039768099901266396,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.3350915646340793,
@@ -8488,7 +8488,7 @@
             "before_distance": 0.3364003497244558,
             "after_distance": 0.2908673713646037,
             "improvement": 0.045532978359852094,
-            "elapsed_sec": 8.30151710001519
+            "elapsed_sec": 8.27088999998523
           },
           {
             "fraction": 0.04,
@@ -8499,7 +8499,7 @@
             "before_distance": 0.2908673713646037,
             "after_distance": 0.2713758572223916,
             "improvement": 0.01949151414221212,
-            "elapsed_sec": 8.425491200003307
+            "elapsed_sec": 8.363977800006978
           },
           {
             "fraction": 0.02,
@@ -8510,7 +8510,7 @@
             "before_distance": 0.2713758572223916,
             "after_distance": 0.2675687741253201,
             "improvement": 0.0038070830970715064,
-            "elapsed_sec": 2.932349099952262
+            "elapsed_sec": 2.920020100020338
           }
         ],
         "after_distance": 0.2675687741253201,
@@ -8568,10 +8568,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 20.48606149997795,
+        "elapsed_sec": 20.373393499990925,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 31.75869769998826,
+      "elapsed_sec": 31.837269700015895,
       "solver_calls": 33
     },
     {
@@ -8638,8 +8638,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.449340300052427,
-        "search_time_sec": 0.09871340007521212,
+        "probe_time_sec": 7.233052099996712,
+        "search_time_sec": 0.03940970008261502,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.3347327890481722,
@@ -8713,7 +8713,7 @@
             "before_distance": 0.3360068391910759,
             "after_distance": 0.29020045857932797,
             "improvement": 0.04580638061174791,
-            "elapsed_sec": 8.516611099999864
+            "elapsed_sec": 8.13379900000291
           },
           {
             "fraction": 0.04,
@@ -8724,7 +8724,7 @@
             "before_distance": 0.29020045857932797,
             "after_distance": 0.2705974781197964,
             "improvement": 0.01960298045953157,
-            "elapsed_sec": 8.346463399997447
+            "elapsed_sec": 8.3143459999701
           },
           {
             "fraction": 0.02,
@@ -8735,7 +8735,7 @@
             "before_distance": 0.2705974781197964,
             "after_distance": 0.26714224505142903,
             "improvement": 0.0034552330683673693,
-            "elapsed_sec": 3.026720700028818
+            "elapsed_sec": 2.973341100034304
           }
         ],
         "after_distance": 0.26714224505142903,
@@ -8793,10 +8793,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 20.77518759999657,
+        "elapsed_sec": 20.246157700021286,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 31.837880899955053,
+      "elapsed_sec": 32.49999919999391,
       "solver_calls": 33
     },
     {
@@ -8863,8 +8863,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.87347520008916,
-        "search_time_sec": 0.09894010005518794,
+        "probe_time_sec": 6.743142700055614,
+        "search_time_sec": 0.039070800063200295,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.44517201313574956,
@@ -8937,7 +8937,7 @@
             "before_distance": 0.44672727115074723,
             "after_distance": 0.3897485557676084,
             "improvement": 0.05697871538313881,
-            "elapsed_sec": 5.185289099987131
+            "elapsed_sec": 5.355434500030242
           },
           {
             "fraction": 0.04,
@@ -8948,7 +8948,7 @@
             "before_distance": 0.3897485557676084,
             "after_distance": 0.36462824125859283,
             "improvement": 0.025120314509015584,
-            "elapsed_sec": 5.569414299970958
+            "elapsed_sec": 5.140807299991138
           },
           {
             "fraction": 0.02,
@@ -8959,7 +8959,7 @@
             "before_distance": 0.36462824125859283,
             "after_distance": 0.3528634123114039,
             "improvement": 0.011764828947188943,
-            "elapsed_sec": 5.247102199995425
+            "elapsed_sec": 5.219801800034475
           }
         ],
         "after_distance": 0.3528634123114039,
@@ -9017,10 +9017,10 @@
         "solver_calls": 22,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 16.73327019996941,
+        "elapsed_sec": 16.448531700007152,
         "stop_reason": "step_schedule_completed"
       },
-      "elapsed_sec": 25.935479399980977,
+      "elapsed_sec": 25.52250320004532,
       "solver_calls": 25
     },
     {
@@ -9087,8 +9087,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.666641000017989,
-        "search_time_sec": 0.1004700000048615,
+        "probe_time_sec": 6.739546800032258,
+        "search_time_sec": 0.04839849995914847,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.5248170682556108,
@@ -9161,7 +9161,7 @@
             "before_distance": 0.5269808132572025,
             "after_distance": 0.44654999646062854,
             "improvement": 0.08043081679657393,
-            "elapsed_sec": 5.435189499985427
+            "elapsed_sec": 5.42090210004244
           },
           {
             "fraction": 0.04,
@@ -9172,7 +9172,7 @@
             "before_distance": 0.44654999646062854,
             "after_distance": 0.4112353591529763,
             "improvement": 0.03531463730765222,
-            "elapsed_sec": 5.484282799996436
+            "elapsed_sec": 5.302700200001709
           },
           {
             "fraction": 0.02,
@@ -9183,7 +9183,7 @@
             "before_distance": 0.4112353591529763,
             "after_distance": 0.39484051680668947,
             "improvement": 0.016394842346286853,
-            "elapsed_sec": 5.360094800009392
+            "elapsed_sec": 5.436849699995946
           }
         ],
         "after_distance": 0.39484051680668947,
@@ -9241,10 +9241,10 @@
         "solver_calls": 22,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 17.010574600019027,
+        "elapsed_sec": 16.90995419997489,
         "stop_reason": "step_schedule_completed"
       },
-      "elapsed_sec": 26.068441899958998,
+      "elapsed_sec": 25.867600500001572,
       "solver_calls": 25
     },
     {
@@ -9311,8 +9311,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 7.015570500050671,
-        "search_time_sec": 0.09572730003856122,
+        "probe_time_sec": 6.865673000051174,
+        "search_time_sec": 0.03944950003642589,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.570507447647175,
@@ -9385,7 +9385,7 @@
             "before_distance": 0.5705146259608678,
             "after_distance": 0.5122278175580458,
             "improvement": 0.058286808402821966,
-            "elapsed_sec": 5.0914596999646164
+            "elapsed_sec": 5.150648000009824
           },
           {
             "fraction": 0.04,
@@ -9396,7 +9396,7 @@
             "before_distance": 0.5122278175580458,
             "after_distance": 0.4838201272580137,
             "improvement": 0.028407690300032096,
-            "elapsed_sec": 5.112255799991544
+            "elapsed_sec": 5.260504499950912
           },
           {
             "fraction": 0.02,
@@ -9407,7 +9407,7 @@
             "before_distance": 0.4838201272580137,
             "after_distance": 0.4712618315584028,
             "improvement": 0.012558295699610922,
-            "elapsed_sec": 5.41529899998568
+            "elapsed_sec": 5.592323700024281
           }
         ],
         "after_distance": 0.4712618315584028,
@@ -9465,10 +9465,10 @@
         "solver_calls": 22,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 16.67623530002311,
+        "elapsed_sec": 16.816669999971054,
         "stop_reason": "step_schedule_completed"
       },
-      "elapsed_sec": 26.17609329998959,
+      "elapsed_sec": 26.245688800001517,
       "solver_calls": 25
     },
     {
@@ -14789,7 +14789,7 @@
       "generation": 2,
       "action": "round_complete",
       "routes": 3,
-      "elapsed_sec": 859.986022099969,
+      "elapsed_sec": 852.5392743000411,
       "solver_usage": 1217
     },
     {
@@ -14797,8 +14797,8 @@
       "parent": "173db70b569a7cd8f94aafa130e0045894a36b33e71edf805db93903f62227b2",
       "action": "trunk",
       "success": true,
-      "detail": "输入主干尺寸(W=4.111296,L=1.298304|数值搜索(493次,耗时0.23s,预测最差距离=0.2331)) 完整网络局部校正 Gamma=0.2332",
-      "elapsed_sec": 22.619650800013915,
+      "detail": "输入主干尺寸(W=4.111296,L=1.298304|数值搜索(323次,耗时0.06s,预测最差距离=0.2331)) 完整网络局部校正 Gamma=0.2332",
+      "elapsed_sec": 22.208760900015477,
       "solver_calls": 28
     },
     {
@@ -14809,7 +14809,7 @@
       "fraction": null,
       "position_mm": 1.765693,
       "detail": "两侧支路均无法满足几何条件: 1: 挂接点须为主干节点且无现有支路",
-      "elapsed_sec": 7.087019900034647,
+      "elapsed_sec": 6.77421659999527,
       "solver_calls": 0
     },
     {
@@ -14876,8 +14876,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 7.372791400004644,
-        "search_time_sec": 0.07356410002103075,
+        "probe_time_sec": 6.8564355999697,
+        "search_time_sec": 0.04251389985438436,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.34058191749729466,
@@ -14949,7 +14949,7 @@
             "before_distance": 0.34182124213244686,
             "after_distance": 0.3286249479046465,
             "improvement": 0.013196294227800331,
-            "elapsed_sec": 2.320764100004453
+            "elapsed_sec": 2.1926116999820806
           },
           {
             "fraction": 0.04,
@@ -14960,7 +14960,7 @@
             "before_distance": 0.3286249479046465,
             "after_distance": 0.32300651588970236,
             "improvement": 0.0056184320149441636,
-            "elapsed_sec": 2.3011847999878228
+            "elapsed_sec": 2.3490150999859907
           },
           {
             "fraction": 0.02,
@@ -14971,7 +14971,7 @@
             "before_distance": 0.32300651588970236,
             "after_distance": 0.3204009265969669,
             "improvement": 0.0026055892927354662,
-            "elapsed_sec": 2.188477400050033
+            "elapsed_sec": 2.4152373999822885
           }
         ],
         "after_distance": 0.3204009265969669,
@@ -15029,10 +15029,10 @@
         "solver_calls": 10,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 7.781602600007318,
+        "elapsed_sec": 7.886004499974661,
         "stop_reason": "step_schedule_completed"
       },
-      "elapsed_sec": 17.592819100013003,
+      "elapsed_sec": 17.047049499989953,
       "solver_calls": 13
     },
     {
@@ -15099,8 +15099,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.72422530001495,
-        "search_time_sec": 0.09929490002105013,
+        "probe_time_sec": 6.909925700048916,
+        "search_time_sec": 0.04006830003345385,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.30712634235352704,
@@ -15174,7 +15174,7 @@
             "before_distance": 0.3082611269050863,
             "after_distance": 0.2750642008984475,
             "improvement": 0.03319692600663876,
-            "elapsed_sec": 8.263899100013077
+            "elapsed_sec": 8.167849800025579
           },
           {
             "fraction": 0.04,
@@ -15185,7 +15185,7 @@
             "before_distance": 0.2750642008984475,
             "after_distance": 0.26052815806652346,
             "improvement": 0.014536042831924056,
-            "elapsed_sec": 9.171864100033417
+            "elapsed_sec": 8.524850800051354
           },
           {
             "fraction": 0.02,
@@ -15196,7 +15196,7 @@
             "before_distance": 0.26052815806652346,
             "after_distance": 0.25813629771191204,
             "improvement": 0.002391860354611419,
-            "elapsed_sec": 3.057228700025007
+            "elapsed_sec": 2.930772199993953
           }
         ],
         "after_distance": 0.25813629771191204,
@@ -15254,10 +15254,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 21.340230499976315,
+        "elapsed_sec": 20.43989939999301,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 32.70247160003055,
+      "elapsed_sec": 31.74374209996313,
       "solver_calls": 33
     },
     {
@@ -15324,8 +15324,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.639242799894419,
-        "search_time_sec": 0.08017220004694536,
+        "probe_time_sec": 6.806520499812905,
+        "search_time_sec": 0.03987109987065196,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.3132631145242028,
@@ -15399,7 +15399,7 @@
             "before_distance": 0.3144640784740651,
             "after_distance": 0.2796495507875266,
             "improvement": 0.03481452768653848,
-            "elapsed_sec": 8.659648000029847
+            "elapsed_sec": 8.47323870001128
           },
           {
             "fraction": 0.04,
@@ -15410,7 +15410,7 @@
             "before_distance": 0.2796495507875266,
             "after_distance": 0.2644783978127452,
             "improvement": 0.015171152974781443,
-            "elapsed_sec": 8.468873900012113
+            "elapsed_sec": 8.517600300023332
           },
           {
             "fraction": 0.02,
@@ -15421,7 +15421,7 @@
             "before_distance": 0.2644783978127452,
             "after_distance": 0.2617098588989078,
             "improvement": 0.0027685389138373817,
-            "elapsed_sec": 2.9531999999890104
+            "elapsed_sec": 3.004227700002957
           }
         ],
         "after_distance": 0.2617098588989078,
@@ -15479,10 +15479,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 21.10666869999841,
+        "elapsed_sec": 20.81472850003047,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 32.172861900005955,
+      "elapsed_sec": 32.03475689998595,
       "solver_calls": 33
     },
     {
@@ -15549,8 +15549,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.977092800021637,
-        "search_time_sec": 0.08860410010674968,
+        "probe_time_sec": 6.741474099922925,
+        "search_time_sec": 0.040070599992759526,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.32345887875606055,
@@ -15624,7 +15624,7 @@
             "before_distance": 0.32476339837579205,
             "after_distance": 0.2871503876223635,
             "improvement": 0.037613010753428544,
-            "elapsed_sec": 8.093227899982594
+            "elapsed_sec": 8.664443799993023
           },
           {
             "fraction": 0.04,
@@ -15635,7 +15635,7 @@
             "before_distance": 0.2871503876223635,
             "after_distance": 0.27088787683964366,
             "improvement": 0.01626251078271984,
-            "elapsed_sec": 8.256532499974128
+            "elapsed_sec": 8.602876199991442
           },
           {
             "fraction": 0.02,
@@ -15646,7 +15646,7 @@
             "before_distance": 0.27088787683964366,
             "after_distance": 0.2672930997548875,
             "improvement": 0.00359477708475614,
-            "elapsed_sec": 2.9248318999889307
+            "elapsed_sec": 3.1488588000065647
           }
         ],
         "after_distance": 0.2672930997548875,
@@ -15704,10 +15704,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 20.11432579997927,
+        "elapsed_sec": 21.235779899987392,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 31.69224069995107,
+      "elapsed_sec": 32.584941799985245,
       "solver_calls": 33
     },
     {
@@ -15774,8 +15774,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.539098299923353,
-        "search_time_sec": 0.09294059994863346,
+        "probe_time_sec": 6.699843299924396,
+        "search_time_sec": 0.03954710002290085,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.32999648351872213,
@@ -15849,7 +15849,7 @@
             "before_distance": 0.33134528529575,
             "after_distance": 0.2918534126673767,
             "improvement": 0.03949187262837334,
-            "elapsed_sec": 8.438742799975444
+            "elapsed_sec": 8.450665499956813
           },
           {
             "fraction": 0.04,
@@ -15860,7 +15860,7 @@
             "before_distance": 0.2918534126673767,
             "after_distance": 0.27485225870707464,
             "improvement": 0.01700115396030205,
-            "elapsed_sec": 8.649937299953308
+            "elapsed_sec": 8.575679300003685
           },
           {
             "fraction": 0.02,
@@ -15871,7 +15871,7 @@
             "before_distance": 0.27485225870707464,
             "after_distance": 0.27034176491346207,
             "improvement": 0.004510493793612569,
-            "elapsed_sec": 3.147571599984076
+            "elapsed_sec": 2.9204788999632
           }
         ],
         "after_distance": 0.27034176491346207,
@@ -15929,10 +15929,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 21.070377200026996,
+        "elapsed_sec": 20.78060800000094,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 32.22630889998982,
+      "elapsed_sec": 32.23635760002071,
       "solver_calls": 33
     },
     {
@@ -15999,8 +15999,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.803947100008372,
-        "search_time_sec": 0.09235030005220324,
+        "probe_time_sec": 6.722840700065717,
+        "search_time_sec": 0.03994160005822778,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.3315379638737456,
@@ -16074,7 +16074,7 @@
             "before_distance": 0.33287786144749587,
             "after_distance": 0.29293044342596575,
             "improvement": 0.03994741802153012,
-            "elapsed_sec": 8.189631000044756
+            "elapsed_sec": 8.301765000040177
           },
           {
             "fraction": 0.04,
@@ -16085,7 +16085,7 @@
             "before_distance": 0.29293044342596575,
             "after_distance": 0.2757386395333029,
             "improvement": 0.017191803892662838,
-            "elapsed_sec": 8.615221100044437
+            "elapsed_sec": 8.640367700019851
           },
           {
             "fraction": 0.02,
@@ -16096,7 +16096,7 @@
             "before_distance": 0.2757386395333029,
             "after_distance": 0.2707443289052741,
             "improvement": 0.0049943106280287974,
-            "elapsed_sec": 3.043343700002879
+            "elapsed_sec": 3.1303317999700084
           }
         ],
         "after_distance": 0.2707443289052741,
@@ -16154,10 +16154,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 20.7828373000375,
+        "elapsed_sec": 20.892163199954666,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 32.11479019996477,
+      "elapsed_sec": 32.19806540000718,
       "solver_calls": 33
     },
     {
@@ -16224,8 +16224,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.565786499937531,
-        "search_time_sec": 0.10795880004297942,
+        "probe_time_sec": 6.691746000025887,
+        "search_time_sec": 0.04022849997272715,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.5180593706300303,
@@ -16298,7 +16298,7 @@
             "before_distance": 0.5192950076234456,
             "after_distance": 0.45986351874635445,
             "improvement": 0.059431488877091154,
-            "elapsed_sec": 5.384389300015755
+            "elapsed_sec": 5.394633499963675
           },
           {
             "fraction": 0.04,
@@ -16309,7 +16309,7 @@
             "before_distance": 0.45986351874635445,
             "after_distance": 0.4327355318239114,
             "improvement": 0.02712798692244306,
-            "elapsed_sec": 5.373111599998083
+            "elapsed_sec": 5.271217199973762
           },
           {
             "fraction": 0.02,
@@ -16320,7 +16320,7 @@
             "before_distance": 0.4327355318239114,
             "after_distance": 0.41986473266473623,
             "improvement": 0.012870799159175161,
-            "elapsed_sec": 5.351776099996641
+            "elapsed_sec": 5.733478399983142
           }
         ],
         "after_distance": 0.41986473266473623,
@@ -16378,10 +16378,10 @@
         "solver_calls": 22,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 16.855473699979484,
+        "elapsed_sec": 17.246242000022903,
         "stop_reason": "step_schedule_completed"
       },
-      "elapsed_sec": 25.932510500017088,
+      "elapsed_sec": 26.14258709998103,
       "solver_calls": 25
     },
     {
@@ -16448,8 +16448,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.9062059000716545,
-        "search_time_sec": 0.09977720002643764,
+        "probe_time_sec": 6.886976399924606,
+        "search_time_sec": 0.04169710003770888,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.6326785526612081,
@@ -16522,7 +16522,7 @@
             "before_distance": 0.634490211816321,
             "after_distance": 0.5469593238627957,
             "improvement": 0.08753088795352537,
-            "elapsed_sec": 5.615489100047853
+            "elapsed_sec": 5.3050769999972545
           },
           {
             "fraction": 0.04,
@@ -16533,7 +16533,7 @@
             "before_distance": 0.5469593238627957,
             "after_distance": 0.506895807356534,
             "improvement": 0.04006351650626172,
-            "elapsed_sec": 5.469264200015459
+            "elapsed_sec": 5.294614700018428
           },
           {
             "fraction": 0.02,
@@ -16544,7 +16544,7 @@
             "before_distance": 0.506895807356534,
             "after_distance": 0.48793784927343437,
             "improvement": 0.01895795808309958,
-            "elapsed_sec": 5.282082999998238
+            "elapsed_sec": 5.1129232999519445
           }
         ],
         "after_distance": 0.48793784927343437,
@@ -16602,10 +16602,10 @@
         "solver_calls": 22,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 17.124510499997996,
+        "elapsed_sec": 16.44100300001446,
         "stop_reason": "step_schedule_completed"
       },
-      "elapsed_sec": 26.409773599996697,
+      "elapsed_sec": 25.72767179994844,
       "solver_calls": 25
     },
     {
@@ -16672,8 +16672,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.640910899906885,
-        "search_time_sec": 0.09644789999583736,
+        "probe_time_sec": 6.823220100079197,
+        "search_time_sec": 0.04108900000574067,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.6446742926830564,
@@ -16746,7 +16746,7 @@
             "before_distance": 0.6442450980741595,
             "after_distance": 0.5881909052929323,
             "improvement": 0.05605419278122725,
-            "elapsed_sec": 5.2068079999880865
+            "elapsed_sec": 5.186956199991982
           },
           {
             "fraction": 0.04,
@@ -16757,7 +16757,7 @@
             "before_distance": 0.5881909052929323,
             "after_distance": 0.5532828575095903,
             "improvement": 0.034908047783342,
-            "elapsed_sec": 5.395568899984937
+            "elapsed_sec": 5.27847749995999
           },
           {
             "fraction": 0.02,
@@ -16768,7 +16768,7 @@
             "before_distance": 0.5532828575095903,
             "after_distance": 0.5434643490908893,
             "improvement": 0.009818508418701022,
-            "elapsed_sec": 5.383932599972468
+            "elapsed_sec": 5.552468899986707
           }
         ],
         "after_distance": 0.5434643490908893,
@@ -16826,10 +16826,10 @@
         "solver_calls": 22,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 16.823513399984222,
+        "elapsed_sec": 16.852081299992278,
         "stop_reason": "step_schedule_completed"
       },
-      "elapsed_sec": 25.782292200019583,
+      "elapsed_sec": 26.013404699973762,
       "solver_calls": 25
     },
     {
@@ -16837,8 +16837,8 @@
       "parent": "a15473ba139967e2f8b2fb7e34aa0143c5aa34739cea97c4e217a5aa541805a8",
       "action": "trunk",
       "success": true,
-      "detail": "输入主干尺寸(W=4.111296,L=1.298304|数值搜索(493次,耗时0.17s,预测最差距离=0.2256)) 完整网络局部校正 Gamma=0.2169",
-      "elapsed_sec": 21.951361800020095,
+      "detail": "输入主干尺寸(W=4.111296,L=1.298304|数值搜索(323次,耗时0.04s,预测最差距离=0.2256)) 完整网络局部校正 Gamma=0.2169",
+      "elapsed_sec": 22.13399510004092,
       "solver_calls": 28
     },
     {
@@ -16849,7 +16849,7 @@
       "fraction": null,
       "position_mm": 1.765693,
       "detail": "两侧支路均无法满足几何条件: 1: 挂接点须为主干节点且无现有支路",
-      "elapsed_sec": 6.799242700042669,
+      "elapsed_sec": 6.912173200049438,
       "solver_calls": 0
     },
     {
@@ -16916,8 +16916,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.608801600057632,
-        "search_time_sec": 0.09963719989173114,
+        "probe_time_sec": 6.635605000075884,
+        "search_time_sec": 0.039088700024876744,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.3169491018119618,
@@ -16991,7 +16991,7 @@
             "before_distance": 0.3180939653997785,
             "after_distance": 0.2793854281784859,
             "improvement": 0.03870853722129264,
-            "elapsed_sec": 8.399534000025596
+            "elapsed_sec": 8.568247099989094
           },
           {
             "fraction": 0.04,
@@ -17002,7 +17002,7 @@
             "before_distance": 0.2793854281784859,
             "after_distance": 0.26249762878420296,
             "improvement": 0.01688779939428292,
-            "elapsed_sec": 8.38356789998943
+            "elapsed_sec": 8.49963709997246
           },
           {
             "fraction": 0.02,
@@ -17013,7 +17013,7 @@
             "before_distance": 0.26249762878420296,
             "after_distance": 0.25755755843934847,
             "improvement": 0.004940070344854497,
-            "elapsed_sec": 2.9430439000134356
+            "elapsed_sec": 3.3961493999813683
           }
         ],
         "after_distance": 0.25755755843934847,
@@ -17071,10 +17071,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 20.46481600002153,
+        "elapsed_sec": 21.306025099998806,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 31.866503799974453,
+      "elapsed_sec": 32.516051899991,
       "solver_calls": 33
     },
     {
@@ -17141,8 +17141,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.79215670004487,
-        "search_time_sec": 0.09836370003176853,
+        "probe_time_sec": 7.144223200040869,
+        "search_time_sec": 0.03915470000356436,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.32266286822167406,
@@ -17216,7 +17216,7 @@
             "before_distance": 0.32387160333117027,
             "after_distance": 0.2833061287238006,
             "improvement": 0.040565474607369645,
-            "elapsed_sec": 8.492954499961343
+            "elapsed_sec": 8.370592899969779
           },
           {
             "fraction": 0.04,
@@ -17227,7 +17227,7 @@
             "before_distance": 0.2833061287238006,
             "after_distance": 0.2657023158303194,
             "improvement": 0.01760381289348123,
-            "elapsed_sec": 8.275826099968981
+            "elapsed_sec": 8.305494900036138
           },
           {
             "fraction": 0.02,
@@ -17238,7 +17238,7 @@
             "before_distance": 0.2657023158303194,
             "after_distance": 0.2609118737191396,
             "improvement": 0.0047904421111797935,
-            "elapsed_sec": 2.9457485000020824
+            "elapsed_sec": 3.052258800016716
           }
         ],
         "after_distance": 0.2609118737191396,
@@ -17296,10 +17296,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 20.47409480001079,
+        "elapsed_sec": 20.566440400027204,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 31.935026000021026,
+      "elapsed_sec": 32.39978420000989,
       "solver_calls": 33
     },
     {
@@ -17366,8 +17366,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.62721559999045,
-        "search_time_sec": 0.10716850002063438,
+        "probe_time_sec": 6.648360900057014,
+        "search_time_sec": 0.03903550002723932,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.3313079927525708,
@@ -17441,7 +17441,7 @@
             "before_distance": 0.3326060024383083,
             "after_distance": 0.2889252189327156,
             "improvement": 0.04368078350559268,
-            "elapsed_sec": 8.310122499999125
+            "elapsed_sec": 8.806288599967957
           },
           {
             "fraction": 0.04,
@@ -17452,7 +17452,7 @@
             "before_distance": 0.2889252189327156,
             "after_distance": 0.27013590602429133,
             "improvement": 0.018789312908424283,
-            "elapsed_sec": 8.46437890001107
+            "elapsed_sec": 8.396326899994165
           },
           {
             "fraction": 0.02,
@@ -17463,7 +17463,7 @@
             "before_distance": 0.27013590602429133,
             "after_distance": 0.26575437202839913,
             "improvement": 0.004381533995892195,
-            "elapsed_sec": 3.1980242999852635
+            "elapsed_sec": 3.2225192000041716
           }
         ],
         "after_distance": 0.26575437202839913,
@@ -17521,10 +17521,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 20.723892299982253,
+        "elapsed_sec": 21.243962899956387,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 31.883956100034993,
+      "elapsed_sec": 32.44432459998643,
       "solver_calls": 33
     },
     {
@@ -17591,8 +17591,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.604793700040318,
-        "search_time_sec": 0.09932580008171499,
+        "probe_time_sec": 6.707868599973153,
+        "search_time_sec": 0.04026349994819611,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.3350915646340793,
@@ -17666,7 +17666,7 @@
             "before_distance": 0.3364003497244558,
             "after_distance": 0.2908673713646037,
             "improvement": 0.045532978359852094,
-            "elapsed_sec": 8.471741599962115
+            "elapsed_sec": 8.254026599985082
           },
           {
             "fraction": 0.04,
@@ -17677,7 +17677,7 @@
             "before_distance": 0.2908673713646037,
             "after_distance": 0.2713758572223916,
             "improvement": 0.01949151414221212,
-            "elapsed_sec": 8.328348800016101
+            "elapsed_sec": 8.19297740003094
           },
           {
             "fraction": 0.02,
@@ -17688,7 +17688,7 @@
             "before_distance": 0.2713758572223916,
             "after_distance": 0.2675687741253201,
             "improvement": 0.0038070830970715064,
-            "elapsed_sec": 3.1199028000119142
+            "elapsed_sec": 3.3863740999950096
           }
         ],
         "after_distance": 0.2675687741253201,
@@ -17746,10 +17746,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 20.77382189995842,
+        "elapsed_sec": 20.60140240000328,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 31.8547464000294,
+      "elapsed_sec": 31.787571499997284,
       "solver_calls": 33
     },
     {
@@ -17816,8 +17816,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.676905699947383,
-        "search_time_sec": 0.0947796999826096,
+        "probe_time_sec": 6.738203799992334,
+        "search_time_sec": 0.03913839999586344,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.3347327890481722,
@@ -17891,7 +17891,7 @@
             "before_distance": 0.3360068391910759,
             "after_distance": 0.29020045857932797,
             "improvement": 0.04580638061174791,
-            "elapsed_sec": 8.553035299992189
+            "elapsed_sec": 8.5322474000277
           },
           {
             "fraction": 0.04,
@@ -17902,7 +17902,7 @@
             "before_distance": 0.29020045857932797,
             "after_distance": 0.2705974781197964,
             "improvement": 0.01960298045953157,
-            "elapsed_sec": 8.35569170000963
+            "elapsed_sec": 8.34915899997577
           },
           {
             "fraction": 0.02,
@@ -17913,7 +17913,7 @@
             "before_distance": 0.2705974781197964,
             "after_distance": 0.26714224505142903,
             "improvement": 0.0034552330683673693,
-            "elapsed_sec": 3.2455924000241794
+            "elapsed_sec": 3.0996824000030756
           }
         ],
         "after_distance": 0.26714224505142903,
@@ -17971,10 +17971,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 21.0096672999789,
+        "elapsed_sec": 20.813277299981564,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 32.18696000002092,
+      "elapsed_sec": 32.28084660001332,
       "solver_calls": 33
     },
     {
@@ -18041,8 +18041,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.85419289994752,
-        "search_time_sec": 0.09711340005742386,
+        "probe_time_sec": 6.636850600072648,
+        "search_time_sec": 0.03937199985375628,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.44517201313574956,
@@ -18115,7 +18115,7 @@
             "before_distance": 0.44672727115074723,
             "after_distance": 0.3897485557676084,
             "improvement": 0.05697871538313881,
-            "elapsed_sec": 5.56950300000608
+            "elapsed_sec": 5.423723099986091
           },
           {
             "fraction": 0.04,
@@ -18126,7 +18126,7 @@
             "before_distance": 0.3897485557676084,
             "after_distance": 0.36462824125859283,
             "improvement": 0.025120314509015584,
-            "elapsed_sec": 5.226107299968135
+            "elapsed_sec": 5.413966799969785
           },
           {
             "fraction": 0.02,
@@ -18137,7 +18137,7 @@
             "before_distance": 0.36462824125859283,
             "after_distance": 0.3528634123114039,
             "improvement": 0.011764828947188943,
-            "elapsed_sec": 5.559961699997075
+            "elapsed_sec": 5.374682900030166
           }
         ],
         "after_distance": 0.3528634123114039,
@@ -18195,10 +18195,10 @@
         "solver_calls": 22,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 17.098863399995025,
+        "elapsed_sec": 17.071236699994188,
         "stop_reason": "step_schedule_completed"
       },
-      "elapsed_sec": 26.432852099998854,
+      "elapsed_sec": 26.17747470003087,
       "solver_calls": 25
     },
     {
@@ -18265,8 +18265,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.736769299895968,
-        "search_time_sec": 0.10231059999205172,
+        "probe_time_sec": 6.8932033000164665,
+        "search_time_sec": 0.04315950005548075,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.5248170682556108,
@@ -18339,7 +18339,7 @@
             "before_distance": 0.5269808132572025,
             "after_distance": 0.44654999646062854,
             "improvement": 0.08043081679657393,
-            "elapsed_sec": 5.1830956999910995
+            "elapsed_sec": 5.121794400038198
           },
           {
             "fraction": 0.04,
@@ -18350,7 +18350,7 @@
             "before_distance": 0.44654999646062854,
             "after_distance": 0.4112353591529763,
             "improvement": 0.03531463730765222,
-            "elapsed_sec": 5.256681099999696
+            "elapsed_sec": 5.458283499989193
           },
           {
             "fraction": 0.02,
@@ -18361,7 +18361,7 @@
             "before_distance": 0.4112353591529763,
             "after_distance": 0.39484051680668947,
             "improvement": 0.016394842346286853,
-            "elapsed_sec": 5.30017909995513
+            "elapsed_sec": 5.404374400037341
           }
         ],
         "after_distance": 0.39484051680668947,
@@ -18419,10 +18419,10 @@
         "solver_calls": 22,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 16.485603000037372,
+        "elapsed_sec": 16.80869499995606,
         "stop_reason": "step_schedule_completed"
       },
-      "elapsed_sec": 25.646826400014106,
+      "elapsed_sec": 26.125015300000086,
       "solver_calls": 25
     },
     {
@@ -18489,8 +18489,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.748852500109933,
-        "search_time_sec": 0.10188880009809509,
+        "probe_time_sec": 6.670287000015378,
+        "search_time_sec": 0.039233499905094504,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.570507447647175,
@@ -18563,7 +18563,7 @@
             "before_distance": 0.5705146259608678,
             "after_distance": 0.5122278175580458,
             "improvement": 0.058286808402821966,
-            "elapsed_sec": 5.31153450004058
+            "elapsed_sec": 5.405718500027433
           },
           {
             "fraction": 0.04,
@@ -18574,7 +18574,7 @@
             "before_distance": 0.5122278175580458,
             "after_distance": 0.4838201272580137,
             "improvement": 0.028407690300032096,
-            "elapsed_sec": 5.302527500025462
+            "elapsed_sec": 5.122900200018194
           },
           {
             "fraction": 0.02,
@@ -18585,7 +18585,7 @@
             "before_distance": 0.4838201272580137,
             "after_distance": 0.4712618315584028,
             "improvement": 0.012558295699610922,
-            "elapsed_sec": 5.480803399987053
+            "elapsed_sec": 5.351126900000963
           }
         ],
         "after_distance": 0.4712618315584028,
@@ -18643,10 +18643,10 @@
         "solver_calls": 22,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 17.017410499975085,
+        "elapsed_sec": 16.869206800009124,
         "stop_reason": "step_schedule_completed"
       },
-      "elapsed_sec": 26.062698800000362,
+      "elapsed_sec": 25.851115600031335,
       "solver_calls": 25
     },
     {
@@ -18654,8 +18654,8 @@
       "parent": "d774bd6bca33f206a42b1fbd81fbe41615e3f6f0ea8ad72f75593769f71ad45f",
       "action": "trunk",
       "success": true,
-      "detail": "输入主干尺寸(W=3.603456,L=1.351296|数值搜索(493次,耗时0.16s,预测最差距离=0.2406)) 完整网络局部校正 Gamma=0.2411",
-      "elapsed_sec": 22.121748999983538,
+      "detail": "输入主干尺寸(W=3.603456,L=1.351296|数值搜索(323次,耗时0.04s,预测最差距离=0.2406)) 完整网络局部校正 Gamma=0.2411",
+      "elapsed_sec": 21.877363400009926,
       "solver_calls": 28
     },
     {
@@ -18722,8 +18722,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.631373299926054,
-        "search_time_sec": 0.10005809995345771,
+        "probe_time_sec": 6.716091799957212,
+        "search_time_sec": 0.039214299991726875,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.3180508599976628,
@@ -18797,7 +18797,7 @@
             "before_distance": 0.3188733601317748,
             "after_distance": 0.2683472558005867,
             "improvement": 0.05052610433118809,
-            "elapsed_sec": 8.738157400046475
+            "elapsed_sec": 8.497231499990448
           },
           {
             "fraction": 0.04,
@@ -18808,7 +18808,7 @@
             "before_distance": 0.2683472558005867,
             "after_distance": 0.24779933939603727,
             "improvement": 0.02054791640454945,
-            "elapsed_sec": 8.529058500018436
+            "elapsed_sec": 8.705654999997932
           },
           {
             "fraction": 0.02,
@@ -18819,7 +18819,7 @@
             "before_distance": 0.24779933939603727,
             "after_distance": 0.2419693570563818,
             "improvement": 0.005829982339655454,
-            "elapsed_sec": 3.1333746000309475
+            "elapsed_sec": 2.9959732000133954
           }
         ],
         "after_distance": 0.2419693570563818,
@@ -18877,10 +18877,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 21.22871010005474,
+        "elapsed_sec": 20.929489400004968,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 32.354171800019685,
+      "elapsed_sec": 32.338510199973825,
       "solver_calls": 33
     },
     {
@@ -18947,8 +18947,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.599437499942724,
-        "search_time_sec": 0.09729820000939071,
+        "probe_time_sec": 6.975836599944159,
+        "search_time_sec": 0.04030689992941916,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.3311861833404208,
@@ -19022,7 +19022,7 @@
             "before_distance": 0.33215939951053547,
             "after_distance": 0.2801286696022697,
             "improvement": 0.052030729908265794,
-            "elapsed_sec": 8.463661299960222
+            "elapsed_sec": 8.92689350002911
           },
           {
             "fraction": 0.04,
@@ -19033,7 +19033,7 @@
             "before_distance": 0.2801286696022697,
             "after_distance": 0.2588481992622418,
             "improvement": 0.02128047034002789,
-            "elapsed_sec": 8.45795209996868
+            "elapsed_sec": 8.39166910003405
           },
           {
             "fraction": 0.02,
@@ -19044,7 +19044,7 @@
             "before_distance": 0.2588481992622418,
             "after_distance": 0.2531694627949831,
             "improvement": 0.005678736467258694,
-            "elapsed_sec": 3.0340280000236817
+            "elapsed_sec": 2.9594066999852657
           }
         ],
         "after_distance": 0.2531694627949831,
@@ -19102,10 +19102,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 20.677703200024553,
+        "elapsed_sec": 21.008044999965932,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 31.932968400011305,
+      "elapsed_sec": 32.37968249997357,
       "solver_calls": 33
     },
     {
@@ -19172,8 +19172,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 7.107632299943361,
-        "search_time_sec": 0.09579099988332018,
+        "probe_time_sec": 6.882172100013122,
+        "search_time_sec": 0.03989819990238175,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.3558517436248134,
@@ -19247,7 +19247,7 @@
             "before_distance": 0.3571103584413544,
             "after_distance": 0.30280748290140264,
             "improvement": 0.05430287553995178,
-            "elapsed_sec": 8.035804900049698
+            "elapsed_sec": 8.725207299983595
           },
           {
             "fraction": 0.04,
@@ -19258,7 +19258,7 @@
             "before_distance": 0.30280748290140264,
             "after_distance": 0.2791232247308851,
             "improvement": 0.023684258170517558,
-            "elapsed_sec": 8.307500599999912
+            "elapsed_sec": 8.275696000026073
           },
           {
             "fraction": 0.02,
@@ -19269,7 +19269,7 @@
             "before_distance": 0.2791232247308851,
             "after_distance": 0.2734521325545983,
             "improvement": 0.005671092176286752,
-            "elapsed_sec": 3.0876452999655157
+            "elapsed_sec": 3.0354937000083737
           }
         ],
         "after_distance": 0.2734521325545983,
@@ -19327,10 +19327,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 20.278963400050998,
+        "elapsed_sec": 20.863202299980912,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 32.00401219999185,
+      "elapsed_sec": 32.20807860000059,
       "solver_calls": 33
     },
     {
@@ -19397,8 +19397,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.622477799945045,
-        "search_time_sec": 0.10043930006213486,
+        "probe_time_sec": 6.770186400099192,
+        "search_time_sec": 0.04006379988277331,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.3758806568151853,
@@ -19472,7 +19472,7 @@
             "before_distance": 0.3773724311897448,
             "after_distance": 0.320884725152835,
             "improvement": 0.05648770603690978,
-            "elapsed_sec": 8.332487199979369
+            "elapsed_sec": 8.624349699995946
           },
           {
             "fraction": 0.04,
@@ -19483,7 +19483,7 @@
             "before_distance": 0.320884725152835,
             "after_distance": 0.2949976848849688,
             "improvement": 0.0258870402678662,
-            "elapsed_sec": 8.23588180000661
+            "elapsed_sec": 8.06995229999302
           },
           {
             "fraction": 0.02,
@@ -19494,7 +19494,7 @@
             "before_distance": 0.2949976848849688,
             "after_distance": 0.28946830082983555,
             "improvement": 0.005529384055133257,
-            "elapsed_sec": 3.11406429996714
+            "elapsed_sec": 2.9968507000012323
           }
         ],
         "after_distance": 0.28946830082983555,
@@ -19552,10 +19552,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 20.543139399960637,
+        "elapsed_sec": 20.614704000006896,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 31.779253799992148,
+      "elapsed_sec": 31.852532299992163,
       "solver_calls": 33
     },
     {
@@ -19622,8 +19622,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.772102099901531,
-        "search_time_sec": 0.09921920002670959,
+        "probe_time_sec": 6.636376299953554,
+        "search_time_sec": 0.040839399967808276,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.38305000203568224,
@@ -19697,7 +19697,7 @@
             "before_distance": 0.3846200170330266,
             "after_distance": 0.3271645001142859,
             "improvement": 0.057455516918740734,
-            "elapsed_sec": 8.188007699965965
+            "elapsed_sec": 8.140621500031557
           },
           {
             "fraction": 0.04,
@@ -19708,7 +19708,7 @@
             "before_distance": 0.3271645001142859,
             "after_distance": 0.3009293881984764,
             "improvement": 0.02623511191580946,
-            "elapsed_sec": 8.706420600006822
+            "elapsed_sec": 8.292903400026262
           },
           {
             "fraction": 0.02,
@@ -19719,7 +19719,7 @@
             "before_distance": 0.3009293881984764,
             "after_distance": 0.29584564991366036,
             "improvement": 0.005083738284816064,
-            "elapsed_sec": 2.908088800031692
+            "elapsed_sec": 3.0791190000018105
           }
         ],
         "after_distance": 0.29584564991366036,
@@ -19777,10 +19777,10 @@
         "solver_calls": 27,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 20.714502100017853,
+        "elapsed_sec": 20.36755990004167,
         "stop_reason": "evaluation_budget"
       },
-      "elapsed_sec": 31.990890199958812,
+      "elapsed_sec": 31.416133999999147,
       "solver_calls": 33
     },
     {
@@ -19847,8 +19847,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.69916799996281,
-        "search_time_sec": 0.09562160004861653,
+        "probe_time_sec": 6.956474199949298,
+        "search_time_sec": 0.04088089999277145,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.5700297658559391,
@@ -19921,7 +19921,7 @@
             "before_distance": 0.5719363179437121,
             "after_distance": 0.5024441548901717,
             "improvement": 0.06949216305354045,
-            "elapsed_sec": 5.272783399967011
+            "elapsed_sec": 5.6356136000249535
           },
           {
             "fraction": 0.04,
@@ -19932,7 +19932,7 @@
             "before_distance": 0.5024441548901717,
             "after_distance": 0.4719779566196535,
             "improvement": 0.030466198270518163,
-            "elapsed_sec": 5.326833200000692
+            "elapsed_sec": 5.4028937999974005
           },
           {
             "fraction": 0.02,
@@ -19943,7 +19943,7 @@
             "before_distance": 0.4719779566196535,
             "after_distance": 0.45771828208389786,
             "improvement": 0.014259674535755662,
-            "elapsed_sec": 5.312204700021539
+            "elapsed_sec": 5.146327700000256
           }
         ],
         "after_distance": 0.45771828208389786,
@@ -20001,10 +20001,10 @@
         "solver_calls": 22,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 16.64868220000062,
+        "elapsed_sec": 16.9123905999586,
         "stop_reason": "step_schedule_completed"
       },
-      "elapsed_sec": 25.858636100019794,
+      "elapsed_sec": 26.176631800015457,
       "solver_calls": 25
     },
     {
@@ -20071,8 +20071,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.7410517000244,
-        "search_time_sec": 0.09496620012214407,
+        "probe_time_sec": 6.759471800003666,
+        "search_time_sec": 0.04024800000479445,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.6785014375137887,
@@ -20145,7 +20145,7 @@
             "before_distance": 0.678758635534267,
             "after_distance": 0.6111211571720285,
             "improvement": 0.06763747836223843,
-            "elapsed_sec": 5.49272389995167
+            "elapsed_sec": 5.285907599958591
           },
           {
             "fraction": 0.04,
@@ -20156,7 +20156,7 @@
             "before_distance": 0.6111211571720285,
             "after_distance": 0.577251826999917,
             "improvement": 0.03386933017211158,
-            "elapsed_sec": 5.336315599968657
+            "elapsed_sec": 5.285014500026591
           },
           {
             "fraction": 0.02,
@@ -20167,7 +20167,7 @@
             "before_distance": 0.577251826999917,
             "after_distance": 0.5606216222597301,
             "improvement": 0.016630204740186838,
-            "elapsed_sec": 5.14937739999732
+            "elapsed_sec": 5.314363199984655
           }
         ],
         "after_distance": 0.5606216222597301,
@@ -20225,10 +20225,10 @@
         "solver_calls": 22,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 16.722263799980283,
+        "elapsed_sec": 16.613670099992305,
         "stop_reason": "step_schedule_completed"
       },
-      "elapsed_sec": 25.898511499981396,
+      "elapsed_sec": 25.619187299977057,
       "solver_calls": 25
     },
     {
@@ -20295,8 +20295,8 @@
           }
         ],
         "numeric_search_count": 225,
-        "probe_time_sec": 6.569734400138259,
-        "search_time_sec": 0.09455329994671047,
+        "probe_time_sec": 6.877144300087821,
+        "search_time_sec": 0.03899089992046356,
         "ads_probe_calls": 9
       },
       "predicted_max_distance": 0.7326013043394745,
@@ -20369,7 +20369,7 @@
             "before_distance": 0.7335836113335346,
             "after_distance": 0.6435215019624043,
             "improvement": 0.09006210937113024,
-            "elapsed_sec": 5.213657099986449
+            "elapsed_sec": 5.580044100002851
           },
           {
             "fraction": 0.04,
@@ -20380,7 +20380,7 @@
             "before_distance": 0.6435215019624043,
             "after_distance": 0.5990606943953104,
             "improvement": 0.04446080756709392,
-            "elapsed_sec": 5.187449099961668
+            "elapsed_sec": 5.147072400024626
           },
           {
             "fraction": 0.02,
@@ -20391,7 +20391,7 @@
             "before_distance": 0.5990606943953104,
             "after_distance": 0.5773554209161204,
             "improvement": 0.021705273479190046,
-            "elapsed_sec": 5.224749899993185
+            "elapsed_sec": 5.443528600037098
           }
         ],
         "after_distance": 0.5773554209161204,
@@ -20449,10 +20449,10 @@
         "solver_calls": 22,
         "cache_hits": 3,
         "skipped": 0,
-        "elapsed_sec": 16.44828840001719,
+        "elapsed_sec": 17.09153570001945,
         "stop_reason": "step_schedule_completed"
       },
-      "elapsed_sec": 25.372290899977088,
+      "elapsed_sec": 26.260332999983802,
       "solver_calls": 25
     },
     {
@@ -25572,7 +25572,7 @@
       "generation": 3,
       "action": "round_complete",
       "routes": 3,
-      "elapsed_sec": 853.393078699999,
+      "elapsed_sec": 854.6105206999928,
       "solver_usage": 2088
     },
     {
@@ -25960,28 +25960,28 @@
     },
     {
       "action": "growth_complete",
-      "elapsed_sec": 2097.639242800011,
+      "elapsed_sec": 2090.843126600026,
       "stop_reason": "no_further_improvement",
       "time_breakdown": {
-        "probe_extraction_sec": 392.2066250005155,
-        "algebraic_search_sec": 5.717512900941074,
+        "probe_extraction_sec": 393.7640119002899,
+        "algebraic_search_sec": 2.347481599834282,
         "geometry_check_sec": 0.0,
         "full_eval_sec": 0.0,
-        "local_tune_sec": 1099.850001699815,
-        "terminal_tune_sec": 97.4350557999569,
-        "total_growth_sec": 2097.639242800011
+        "local_tune_sec": 1093.657897300087,
+        "terminal_tune_sec": 97.32671749999281,
+        "total_growth_sec": 2090.843126600026
       }
     }
   ],
-  "history_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\20261106_194605_632828\\02_input_network\\growth_history_20261106_194605_b654c9c0.jsonl",
+  "history_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\02_input_network\\growth_history_20261107_075556_7afea7a9.jsonl",
   "time_breakdown": {
-    "probe_extraction_sec": 392.2066250005155,
-    "algebraic_search_sec": 5.717512900941074,
+    "probe_extraction_sec": 393.7640119002899,
+    "algebraic_search_sec": 2.347481599834282,
     "geometry_check_sec": 0.0,
     "full_eval_sec": 0.0,
-    "local_tune_sec": 1099.850001699815,
-    "terminal_tune_sec": 97.4350557999569,
-    "total_growth_sec": 2097.639242800011
+    "local_tune_sec": 1093.657897300087,
+    "terminal_tune_sec": 97.32671749999281,
+    "total_growth_sec": 2090.843126600026
   },
   "metadata": {
     "target_band_ghz": [
@@ -26089,7 +26089,7 @@
   ],
   "provenance": {
     "schema": 2,
-    "source_sha256": "5cb005548900a6c5951e50593667e12a86c8854b9d5514c7557eccbb3e93163b",
+    "source_sha256": "a93be7a781b14300879decb089242fa73bda71a743ccae8184ecfd80dc772e26",
     "freqs_ghz": [
       2.6,
       2.95,
@@ -26101,7 +26101,7 @@
     "vds": 28.0,
     "vgs": -2.7,
     "netlists": {
-      "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\20261106_194605_632828\\02_input_network\\best_input_circuit.net": "d6e985249763da83e7760f6d2f33c847a32db1e223e632719b8ae2dcad462dca"
+      "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\02_input_network\\best_input_circuit.net": "d6e985249763da83e7760f6d2f33c847a32db1e223e632719b8ae2dcad462dca"
     }
   },
   "averaging": "trapezoidal_integral_over_frequency_span",
@@ -26112,7 +26112,7 @@
   },
   "structure_figure": {
     "state": "DONE",
-    "path": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\20261106_194605_632828\\02_input_network\\best_input_3port_structure.png",
+    "path": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\02_input_network\\best_input_3port_structure.png",
     "source_sha256": "d6e985249763da83e7760f6d2f33c847a32db1e223e632719b8ae2dcad462dca"
   }
 }

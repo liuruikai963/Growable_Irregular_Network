@@ -15,7 +15,7 @@
       3.65,
       4.0
     ],
-    "scan_time": "2026-11-06 19:46:05",
+    "scan_time": "2026-11-07 07:55:55",
     "generating_script": "scan_harmonic_pull.py",
     "target_type": "source_second_harmonic_region",
     "reference_plane": "Tee11_before_stabilizer",

@@ -16,11 +16,13 @@ C:C_Block_In N_P1 net_net_net_src_rf C=15.000 pF ; PartNumber="GRM1555C1H150GA01
 C:C_Bypass_Gate N_P3 0 C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
 R:R_Stab net_net_net_tee11 N_P2 R=3.000 ; Package="0402"
 C:C_Stab net_net_net_tee11 N_P2 C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
-MLIN:TL_main J0_P2 net_net_gate_step_8 W=8.153530 mm L=5.343158 mm Subst="MSub1"
-MLIN:TL_bias J0_P3 net_net_net_bias_lp_7 W=0.800797 mm L=12.378213 mm Subst="MSub1"
-MLIN:TL_bias_lp_3 net_net_net_bias_lp_7 N_P3 W=3.020542 mm L=1.645029 mm Subst="MSub1"
-MLIN:TL_in_cascade_4 net_net_gate_step_8 net_net_net_src_rf W=3.619987 mm L=1.101244 mm Subst="MSub1"
-MTEE_ADS:Tee_0 net_net_net_tee11 J0_P2 J0_P3 W1=8.153530 mm W2=8.153530 mm W3=0.800797 mm Subst="MSub1"
+MLIN:TL_main J1_P1 net_net_gate_step_9 W=4.350409 mm L=3.420802 mm Subst="MSub1"
+MLIN:TL_bias J0_P3 N_P3 W=0.924980 mm L=12.787978 mm Subst="MSub1"
+MLIN:TL_split_3 J1_P2 J0_P2 W=9.507503 mm L=1.828469 mm Subst="MSub1"
+MLIN:TL_sis_stub_4 J1_P3 net_net_N_sis_open_8 W=1.029712 mm L=3.779024 mm Subst="MSub1" ; layout_side=-1
+MLIN:TL_in_cascade_5 net_net_gate_step_9 net_net_net_src_rf W=2.877808 mm L=1.280203 mm Subst="MSub1"
+MTEE_ADS:Tee_0 net_net_net_tee11 J0_P2 J0_P3 W1=9.507503 mm W2=9.507503 mm W3=0.924980 mm Subst="MSub1"
+MTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=4.350409 mm W2=9.507503 mm W3=1.029712 mm Subst="MSub1"
 
 ; --- 4. 仿真控制器 (S_Param) ---
 SweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz

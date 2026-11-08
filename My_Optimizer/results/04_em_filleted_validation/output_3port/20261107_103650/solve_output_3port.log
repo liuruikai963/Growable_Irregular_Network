@@ -1,0 +1,35 @@
+ 
+Ansys Electronics Desktop Version 2023.1.0, Build: 2022-11-20 22:10:41
+Location: D:\study\scientific research\HFSS\AnsysEM\v231\Win64\ansysedt.exe
+Batch Script: D:/study/research/project/HFSS/Growable_Irregular_Network/My_Optimizer/results/04_em_filleted_validation/output_3port/20261107_103650/solve_output_3port.py
+Starting Batch Run: 10:36:53 上午  11月 07, 2026
+Running as user: Wizard\27277
+[error] Request name electronics_desktop does not exist in the licensing pool.
+The desired vendor daemon is down.
+ Check the lmgrd log file, or try lmreread.
+Feature
+electronics_desktop
+Vendor
+Host
+WIZARD
+License path
+1055@WIZARD;
+FlexNet Licensing error
+-97,121
+
+
+[Exiting application]
+[error] Request name electronics_desktop does not exist in the licensing pool.
+The desired vendor daemon is down.
+ Check the lmgrd log file, or try lmreread.
+Feature
+electronics_desktop
+Vendor
+Host
+WIZARD
+License path
+1055@WIZARD;
+FlexNet Licensing error
+-97,121
+
+

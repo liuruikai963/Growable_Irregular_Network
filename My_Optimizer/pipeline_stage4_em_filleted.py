@@ -22,7 +22,7 @@ from version_manager import atomic_write_json
 from dual_em import input_board, dual_hb_netlist
 
 
-def write_hfss_script(board,folder,reuse=False):
+def write_hfss_script(board,folder,reuse=False,adaptive_frequency=None):
     """使用 AEDT 内置 IronPython，全部对象、端口和参考面由同一几何定义派生。"""
     for net in board['networks']: validate_port_contacts(net)
     folder=Path(folder).resolve();folder.mkdir(parents=True,exist_ok=True)
@@ -100,7 +100,7 @@ for index,p in enumerate(data["ports"]):
 box("Air",x0-AIR,y0-AIR,-AIR,x1-x0+2*AIR,y1-y0+2*AIR,H+2*AIR,"air")
 bound.AssignRadiation(["NAME:Radiation","Objects:=",["Air"]])
 analysis=design.GetModule("AnalysisSetup")
-analysis.InsertSetup("HfssDriven",["NAME:Setup1","Frequency:=",str(FMAX)+"GHz","MaxDeltaS:=",DELTA,
+analysis.InsertSetup("HfssDriven",["NAME:Setup1","Frequency:=",str(FSETUP)+"GHz","MaxDeltaS:=",DELTA,
     "MaximumPasses:=",PASSES,"MinimumPasses:=",2,"MinimumConvergedPasses:=",CONVERGED_PASSES])
 analysis.InsertFrequencySweep("Setup1",["NAME:Sweep1","IsEnabled:=",True,"Type:=","Interpolating",
     "RangeType:=","LinearStep","RangeStart:=",str(FMIN)+"GHz","RangeEnd:=",str(FMAX)+"GHz",
@@ -114,6 +114,7 @@ project.Save()
     constants=dict(ER=config.SUB_ER,TAND=config.SUB_TAND,H=config.SUB_H_MM,T=config.COPPER_T_MM,
         COND=config.COPPER_COND,MARGIN=config.EM_SUBSTRATE_MARGIN_MM,AIR=max(config.EM_AIRBOX_HEIGHT_MM,299.792458/config.TARGET_BAND[0]/4),
         FMIN=config.TARGET_BAND[0],FMAX=config.EM_HB_ORDER*config.TARGET_BAND[1],FSTEP=config.F_STEP,
+        FSETUP=adaptive_frequency if adaptive_frequency is not None else config.EM_HB_ORDER*config.TARGET_BAND[1],
         DELTA=config.EM_MAX_DELTA_S,PASSES=config.EM_MAX_PASSES,DATA_PATH=str(data_path),
         CONVERGED_PASSES=config.EM_MIN_CONVERGED_PASSES,INTERP_TOL=config.EM_INTERPOLATION_TOLERANCE_PERCENT,
         TIMING_PATH=str(folder/'hfss_timings.json'),

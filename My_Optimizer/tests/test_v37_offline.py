@@ -34,7 +34,7 @@ class Version37Offline(unittest.TestCase):
         a=search_optimal_trunk_dimensions(identity,self.target,1,1)
         target=[dict(freq_ghz=p['freq_ghz'],region=[dict(r=40,x=10)]) for p in self.target]
         b=search_optimal_trunk_dimensions(identity,target,1,1)
-        self.assertEqual(a['numeric_search_count'],493)
+        self.assertEqual(a['numeric_search_count'],323)
         self.assertNotEqual((a['best_w'],a['best_l']),(b['best_w'],b['best_l']))
 
     def test_search_budget_and_branch_grid(self):

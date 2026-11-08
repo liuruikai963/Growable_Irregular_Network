@@ -158,7 +158,7 @@ def network_layout(text,role,x0=0,lumped_pads=True,check=True):
         ports.append(dict(net=n,x=x,y=y,width=w,axis='Y' if abs(y)>1e-9 else 'X'))
     if not lumped_pads and len(polygons)!=1:
         raise ValueError('输出三端口铜箔必须连通，禁止将断路作为有效微带网络')
-    return dict(role=role,graph=graph,polygons=polygons,ports=ports,coords=coords,segments=segments,connections=connections,
+    return dict(role=role,graph=graph,polygons=polygons,ports=ports,coords=coords,segments=segments,
         lumped=lumped,ground_pads=ground_pads,labels=labels,length=coords[stop][0]-x0)
 
 
@@ -322,22 +322,11 @@ def render_joint_layouts(input_path,output_path,out_dir,board=None):
         grid=fig.add_gridspec(1,2,width_ratios=[1.8,1],left=.055,right=.98,bottom=.13,top=.86,wspace=.12)
         ax=fig.add_subplot(grid[0,0]);detail=fig.add_subplot(grid[0,1]);detail.axis('off')
         fig.suptitle('阶段三网表版图 · '+title,x=.055,y=.965,ha='left',fontsize=21,fontweight='bold',color='#20364b')
-        fig.text(.055,.915,'铜箔按实际比例绘制  |  深橙铜箔：普通微带线 (MLIN)  |  浅亮黄色：MTEE 物理三通微带单元  |  蓝色：集总器件',color='#526474',fontsize=11)
+        fig.text(.055,.915,'铜箔按实际比例绘制  |  蓝色为 ADS 集总器件连接示意  |  临时焊盘，非加工定稿',color='#526474',fontsize=11)
         rows=[];device_lines=[];main_labels=[];branch_labels=[];overlaps=[]
         for net in nets:
             role=net['role'];prefix='I' if role=='in' else 'O';graph=net['graph'];coords=net.get('coords',{})
             draw_copper_polygons(ax,net['polygons'],facecolor='#d89a47',edgecolor='#765023',lw=.9,zorder=2)
-            # 绘制每段微带线自身独立实体边界，确保相邻 MLIN (如 TL_main, TL_split_5) 完整保留其标称长度与边界，绝不与 MTEE 混淆
-            for cid, poly in net.get('segments', {}).items():
-                draw_copper_polygons(ax, [poly], facecolor='none', edgecolor='#765023', lw=1.1, linestyle='-', zorder=4)
-            junction_cells = list(net.get('connections', {}).values())
-            if junction_cells:
-                flat_cells = []
-                for jc in junction_cells:
-                    if jc.geom_type == 'MultiPolygon': flat_cells.extend(jc.geoms)
-                    else: flat_cells.append(jc)
-                # MTEE 物理三通单元：以纯净浅金黄色与清晰虚线边框区隔显示（无遮挡文字，纯色彩区分）
-                draw_copper_polygons(ax, flat_cells, facecolor='#FFF59D', edgecolor='#E65100', lw=1.5, linestyle='--', alpha=0.55, zorder=5)
             for p in net['ground_pads']:
                 ax.add_patch(PatchPolygon(list(box(p['x']-p['width']/2,p['y']-p['length']/2,
                     p['x']+p['width']/2,p['y']+p['length']/2).exterior.coords),facecolor='#d89a47',edgecolor='#765023',lw=.9,zorder=2))
@@ -430,13 +419,6 @@ def render_joint_layouts(input_path,output_path,out_dir,board=None):
         ax.set_aspect('equal');ax.set_xlabel('x (mm)',labelpad=10);ax.set_ylabel('y (mm)')
         ax.grid(color='#e8edf1',lw=.5,zorder=0)
         for spine in ax.spines.values(): spine.set_color('#c7d1da')
-        import matplotlib.patches as mpatches
-        legend_elements = [
-            mpatches.Patch(facecolor='#d89a47', edgecolor='#765023', label='普通微带传输线 (MLIN · 完整标称尺寸)'),
-            mpatches.Patch(facecolor='#FFF59D', edgecolor='#E65100', linestyle='--', label='MTEE 物理三通单元 (MTEE Cell 接口参考面)'),
-            mpatches.Patch(facecolor='white', edgecolor='#176ca4', linestyle='--', label='ADS 集总器件连接示意'),
-        ]
-        ax.legend(handles=legend_elements, loc='upper left', framealpha=0.92, fontsize=9.5)
         table_height=min(.6,.034*(len(rows)+1))
         detail.text(0,1,'微带尺寸 · 与原始 ADS 网表一致',fontsize=12,fontweight='bold',color='#20364b')
         table=detail.table(cellText=rows,colLabels=['编号','微带实例','W / mm','L / mm'],cellLoc='left',colLoc='left',

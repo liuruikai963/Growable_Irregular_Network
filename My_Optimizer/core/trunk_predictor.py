@@ -203,9 +203,9 @@ def search_optimal_trunk_dimensions(
     w_init: float,
     l_init: float,
     w_range: Tuple[float, float] = (1.00, 5.00),
-    l_range: Tuple[float, float] = (1.00, 15.00),
+    l_range: Tuple[float, float] = (1.00, 10.00),
     w_steps: int = 17,
-    l_steps: int = 29,
+    l_steps: int = 19,
     c_block_pf: float = 15.0
 ) -> Dict[str, Any]:
     """

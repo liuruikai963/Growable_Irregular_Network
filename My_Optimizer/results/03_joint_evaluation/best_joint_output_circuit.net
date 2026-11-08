@@ -14,15 +14,16 @@ Port:P3 N_P3 0 Num=3 Z=50.0
 ; --- 3. 微带与电容元件 (MLIN, C) ---
 C:C_Block net_net_N_main_rf N_P2 C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
 C:C_Bypass N_P3 0 C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
-MLIN:TL_main J0_P2 J1_P1 W=4.181667 mm L=2.454246 mm Subst="MSub1"
-MLIN:TL_bias J0_P3 net_net_N_bias_lp_6 W=0.915123 mm L=12.319743 mm Subst="MSub1"
-MLIN:TL_bias_lp_3 net_net_N_bias_lp_6 N_P3 W=4.771069 mm L=1.592400 mm Subst="MSub1"
-MLIN:TL_fwd_4 net_net_N_step_fwd_2_7 net_net_N_step_fwd_4_10 W=3.468438 mm L=5.958069 mm Subst="MSub1"
-MLIN:TL_split_5 J1_P2 net_net_N_step_fwd_2_7 W=4.027986 mm L=7.400752 mm Subst="MSub1"
-MLIN:TL_sis_stub_6 J1_P3 net_net_N_sis_open_9 W=3.322879 mm L=5.536502 mm Subst="MSub1" ; layout_side=-1
-MLIN:TL_fwd_7 net_net_N_step_fwd_4_10 net_net_N_main_rf W=2.434594 mm L=2.242244 mm Subst="MSub1"
-MTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=4.181667 mm W2=4.181667 mm W3=0.915123 mm Subst="MSub1"
-MTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=4.181667 mm W2=4.027986 mm W3=3.322879 mm Subst="MSub1"
+MLIN:TL_main J0_P2 J1_P1 W=1.792199 mm L=1.544300 mm Subst="MSub1"
+MLIN:TL_bias J0_P3 N_P3 W=1.310563 mm L=15.215635 mm Subst="MSub1"
+MLIN:TL_split_3 J2_P1 net_net_N_step_fwd_3_8 W=2.481992 mm L=5.356253 mm Subst="MSub1"
+MLIN:TL_sis_stub_4 J2_P3 net_net_N_sis_open_7 W=1.218330 mm L=3.808989 mm Subst="MSub1" ; layout_side=-1
+MLIN:TL_fwd_5 net_net_N_step_fwd_3_8 net_net_N_main_rf W=3.497367 mm L=6.136849 mm Subst="MSub1"
+MLIN:TL_split_6 J1_P2 J2_P2 W=4.715267 mm L=2.888538 mm Subst="MSub1"
+MLIN:TL_sis_stub_7 J1_P3 net_net_N_sis_open_10 W=1.032612 mm L=6.360995 mm Subst="MSub1" ; layout_side=-1
+MTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=1.792199 mm W2=1.792199 mm W3=1.310563 mm Subst="MSub1"
+MTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=1.792199 mm W2=4.715267 mm W3=1.032612 mm Subst="MSub1"
+MTEE_ADS:Tee_2 J2_P1 J2_P2 J2_P3 W1=2.481992 mm W2=4.715267 mm W3=1.218330 mm Subst="MSub1"
 
 ; --- 4. 仿真控制器 (S_Param) ---
 SweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz
