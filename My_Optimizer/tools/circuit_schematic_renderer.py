@@ -110,11 +110,12 @@ class CircuitSchematicRenderer:
             components.append(CircuitComponentData(c_id, c_type, params, nets))
 
         for tee in CircuitSchematicRenderer._parse_tees(elements):
-            neighbors = [set(graph.comp_to_nets[cid]) for cid in tee.params['attached'] if cid]
-            shared = set.intersection(*neighbors)
-            if len(shared) != 1:
-                raise ValueError(f'{tee.comp_id}: 三通图节点不唯一')
-            tee.nets = [shared.pop()]
+            from network_contract import junctions
+            index=re.fullmatch(r'Tee_(\d+)',tee.comp_id)
+            refs=junctions(graph)
+            if not index or int(index[1])>=len(refs):
+                raise ValueError(f'{tee.comp_id}: 无法唯一映射三通节点')
+            tee.nets = [refs[int(index[1])]['net']]
             components.append(tee)
         return components, circuit_name
 
@@ -303,6 +304,7 @@ class CircuitSchematicRenderer:
             'p2_node': p2_node,
             'p3_node': p3_node,
             'main_tls': main_tls,
+            'main_comps': main_comps,
             'main_nodes': main_nodes,
             'bias_tls': bias_tls,
             'bias_nodes': bias_nodes,
@@ -370,7 +372,7 @@ class CircuitSchematicRenderer:
         self._render_layout_view(ax_lay, topo)
 
         detail=fig.add_axes([.56,.075,.41,.14]);detail.axis('off')
-        rows=[[topo['tags'][c.comp_id],c.comp_id,f"{c.params['W']:.6f}",f"{c.params.get('netlist_L',c.params['L']):.6f}"] for c in tls]
+        rows=[[topo['tags'][c.comp_id],c.comp_id+(' · 固定接口' if c.params.get('interface_role') else ''),f"{c.params['W']:.6f}",f"{c.params.get('netlist_L',c.params['L']):.6f}"] for c in tls]
         table=detail.table(cellText=rows,colLabels=['编号','MLIN 实例','W / mm','净长 L / mm'],cellLoc='left',colLoc='left',bbox=[0,0,1,1],colWidths=[.10,.44,.22,.24])
         table.auto_set_font_size(False);table.set_fontsize(8.5)
         for (r,c),cell in table.get_celld().items():
@@ -409,7 +411,7 @@ class CircuitSchematicRenderer:
         ax.set_facecolor('#FFFFFF')
         ax.axis('off')
 
-        if topo.get('tees'):
+        if topo.get('main_comps'):
             self._render_tee_schematic(ax, topo)
             return
         if topo.get('is_input', False):
@@ -686,10 +688,18 @@ class CircuitSchematicRenderer:
             else: coords[node]=x
             if i < len(topo['main_nodes'])-1:
                 nxt=topo['main_nodes'][i+1]
-                tl=next((c for c in topo['main_tls'] if node in c.nets and nxt in c.nets),None)
-                if tl:
-                    line_symbol(tl,(x,y),(x+2.4,y))
-                    x+=2.4
+                element=next((c for c in topo['main_comps'] if node in c.nets and nxt in c.nets),None)
+                if element is None:
+                    raise ValueError(f'主路径缺少连接元件: {node} -> {nxt}')
+                if element.comp_type == 'TL':
+                    line_symbol(element,(x,y),(x+2.4,y));x+=2.4
+                elif element.comp_type in ('R','C') and 'stab' in element.comp_id.lower():
+                    self._draw_parallel_rc_symbol(ax,x,x+3.0,y,topo['r_stab'],topo['c_stab']);x+=3.0
+                elif element.comp_type == 'C':
+                    wire((x,y),(x+.875,y));self._draw_capacitor_symbol(ax,x+1.0,y,element.comp_id,element.params['C'])
+                    wire((x+1.125,y),(x+2,y));x+=2.0
+                else:
+                    raise ValueError(f'不支持的主路径元件: {element.comp_id}')
         # 三通两侧连线只到器件引脚；器件内部不以普通节点短接符号表示。
         for node,cx in coords.items():
             if node in tees:
@@ -697,22 +707,14 @@ class CircuitSchematicRenderer:
         left=min(coords.values())-.65 if topo['main_nodes'][0] in tees else min(coords.values())
         right=max(coords.values())+.65 if topo['main_nodes'][-1] in tees else max(coords.values())
         self._draw_port_symbol(ax,left-1.5,y,'Port 1','RF 输入 · 50 Ω' if topo['is_input'] else 'Drain','#1976D2','left')
-        if topo['is_input'] and topo['c_block']:
-            self._draw_capacitor_symbol(ax,left-.75,y,topo['c_block'].comp_id,topo['c_block'].params['C'])
-            wire((left-1.18,y),(left-.875,y));wire((left-.625,y),(left,y))
-        else: wire((left-1.18,y),(left,y))
-        if topo['is_input']:
-            wire((right,y),(right+2,y))
-            self._draw_parallel_rc_symbol(ax,right+2,right+5,y,topo['r_stab'],topo['c_stab'])
-            right+=5
-        elif topo['c_block']:
-            wire((right,y),(right+.875,y))
-            self._draw_capacitor_symbol(ax,right+1,y,topo['c_block'].comp_id,topo['c_block'].params['C'])
-            right+=1.125
+        wire((left-1.18,y),(left,y))
         wire((right,y),(right+1.0,y))
         self._draw_port_symbol(ax,right+1.32,y,'Port 2','Gate' if topo['is_input'] else 'RF 输出 · 50 Ω','#388E3C','right')
         ymax,ymin=7.0,-1.8
-        for node,tee in tees.items():
+        junction_nodes=set(tees)
+        junction_nodes.update(n for n in topo['main_nodes'] if topo['main_stubs'].get(n)
+                              or any(n in c.nets for c in topo['bias_tls']))
+        for node in sorted(junction_nodes,key=lambda n:coords[n]):
             cx=coords[node]
             chains=topo['main_stubs'].get(node,[])
             branch = next((c for c in topo['bias_tls'] if node in c.nets),None)

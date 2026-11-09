@@ -86,6 +86,9 @@ def matched_transfer_db(sp, target, response, role):
 
 class PassiveEvaluator:
     def __init__(self, role, target):
+        if role == 'in' and target and target[0].get('reference_plane') != 'gate_after_stabilizer':
+            from network_contract import source_targets_at_gate
+            target = source_targets_at_gate(target)
         self.role, self.target = role, target
         freqs = config.target_freqs()
         opts = dict(ads_root=config.ADS_ROOT, f_start_ghz=freqs[0], f_stop_ghz=freqs[-1],
@@ -135,6 +138,8 @@ class PassiveEvaluator:
             raise ValueError('无源偏置隔离结果缺失')
         harmonic_points = [dict(freq_ghz=2*f,region=[dict(r=50.0,x=0.0)]) for f in config.target_freqs()]
         if self.role == 'in':
+            if self.target[0].get('reference_plane') == 'gate_after_stabilizer':
+                for p in harmonic_points: p['reference_plane'] = 'gate_after_stabilizer'
             harmonic_response = source_region_response(graph,harmonic_points,
                 lambda g: self.harmonic_sim.simulate(g,run_id='harmonic_'+tag))['points']
         else:
@@ -276,21 +281,43 @@ def _grow(role, target, evaluator=None, on_event=None):
     """每轮分别尝试主干和支路；返回末端候选及完整决策记录。"""
     if role not in ('in', 'out') or not target:
         raise ValueError('无效生长方向或空目标')
+    if role == 'in' and target[0].get('reference_plane') != 'gate_after_stabilizer':
+        from network_contract import source_targets_at_gate
+        target = source_targets_at_gate(target)
     evaluator = evaluator or PassiveEvaluator(role, target)
-    from trunk_predictor import search_optimal_trunk_dimensions
-    identity = {round(float(p['freq_ghz']), 2): (0j, 1+0j, 1+0j, 0j) for p in target}
-    if len(identity) != len(target) or any(not p.get('region') for p in target):
+    from trunk_predictor import search_first_trunk_dimensions
+    if len({round(float(p['freq_ghz']), 2) for p in target}) != len(target) or any(not p.get('region') for p in target):
         raise ValueError('首段主干目标频点重复或目标区域为空')
-    block = config.IN_C_BLOCK_PF if role == 'in' else config.C_BLOCK_PF
-    seed = search_optimal_trunk_dimensions(identity, target, 1.0, 1.0, c_block_pf=block)
+    graph = create_3port_input_skeleton(False, (1.6,1.6)) if role == 'in' else create_3port_skeleton(False, (1.6,1.6))
+    # 接口属于固定外置骨架，首段和偏置探针均需看到其实际终接。
+    from circuit_graph import add_fixed_interfaces
+    graph=add_fixed_interfaces(graph,role)
+    set_passive_budget(config.PASSIVE_GROWTH_MAX_SOLVER_CALLS-config.PASSIVE_GROWTH_TERMINAL_RESERVE)
+    seed = search_first_trunk_dimensions(graph, role, target, evaluator.target_sim)
     dims = (seed['best_w'], seed['best_l'])
     print(f'[{role}] 首段主干多频搜索 W={dims[0]:.4f} L={dims[1]:.4f} mm '
           f'最差距离={seed["predicted_max_distance"]:.5f} 试算={seed["numeric_search_count"]} '
           f'耗时={seed["search_elapsed_sec"]:.3f}s', flush=True)
-    graph = create_3port_input_skeleton(False, dims) if role == 'in' else create_3port_skeleton(False, dims)
-    set_passive_budget(config.PASSIVE_GROWTH_MAX_SOLVER_CALLS-config.PASSIVE_GROWTH_TERMINAL_RESERVE)
+    graph.components['TL_main'].params.update(W=dims[0],L=dims[1])
+    if role == 'in':
+        seed_actual = source_region_response(graph,target,lambda g:evaluator.target_sim.simulate(
+            g,run_id='seed_verify_'+uuid.uuid4().hex[:12]))['max_distance']
+    else:
+        verified=evaluator.target_sim.simulate(graph,run_id='seed_verify_'+uuid.uuid4().hex[:12])
+        if not verified.success: raise RuntimeError('首段ADS验证失败: '+verified.error_msg)
+        values=[]
+        for p in target:
+            i=min(range(len(verified.freqs_ghz)),key=lambda j:abs(verified.freqs_ghz[j]-float(p['freq_ghz'])))
+            if abs(verified.freqs_ghz[i]-float(p['freq_ghz']))>1e-5:
+                raise ValueError('首段ADS验证缺少目标频点')
+            g=verified.s11_complex[i]
+            if g is None or abs(1-g)<1e-12: raise ValueError('首段ADS验证阻抗无效')
+            values.append(region_distance(50*(1+g)/(1-g),p['region']))
+        seed_actual=max(values)
+    print(f'[{role}] 首段 ADS 验证：最差距离={seed_actual:.5f}',flush=True)
     from bias_growth import grow_bias
     graph,first,bias_events = grow_bias(graph, role, target, evaluator, tune_bias, on_event)
+    first=evaluator.evaluate(graph)
     # 首段主干在偏置形成后按完整网络重新校正，保留较好的结果。
     trial = graph.clone()
     ids = [cid for cid,c in trial.components.items() if c.comp_type == 'TL' and
@@ -311,6 +338,8 @@ def _grow(role, target, evaluator=None, on_event=None):
     history.append(dict(action='seed_search', dimensions={'W':dims[0], 'L':dims[1]},
                         numeric_search_count=seed['numeric_search_count'],
                         predicted_max_distance=seed['predicted_max_distance'],
+                        ads_max_distance=seed_actual,
+                        probe_calls=seed['probe_calls'], probe_sec=seed['probe_sec'],
                         elapsed_sec=seed['search_elapsed_sec']))
     started = time.monotonic()
     time_breakdown = {

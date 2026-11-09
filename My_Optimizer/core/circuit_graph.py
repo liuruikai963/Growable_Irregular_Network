@@ -493,6 +493,38 @@ def initial_trunk_length_mm(w_mm: float) -> float:
         return 6.52
 
 
+def add_fixed_interfaces(graph: CircuitGraph, role: str) -> CircuitGraph:
+    """将射频及偏置端的固定接口微带并入现有网络；不得重复插入。"""
+    import config
+    from network_contract import port_net
+    if role not in ('in', 'out'):
+        raise ValueError('固定接口角色必须是 in 或 out')
+    for kind in ('rf', 'bias'):
+        tag = f'{role}_{kind}_interface'
+        if any(c.params.get('interface_role') == tag for c in graph.components.values()):
+            raise ValueError(f'固定接口重复: {tag}')
+        port_role = ('source' if role == 'in' else 'rf') if kind == 'rf' else 'bias'
+        node = port_net(graph, port_role)
+        port = next(cid for cid in graph.net_to_comps[node] if graph.components[cid].comp_type == 'Port')
+        new_node = graph.new_net_id('N_interface')
+        graph.add_net(NetNode(new_node))
+        graph.disconnect(port, node)
+        graph.connect(port, new_node)
+        if kind == 'bias':
+            bypass = [cid for cid in graph.net_to_comps[node] if graph.components[cid].comp_type == 'C'
+                      and any(graph.nets[n].is_ground for n in graph.comp_to_nets[cid])]
+            if len(bypass) != 1:
+                raise ValueError(f'{role} 偏置接口需要唯一接地去耦电容')
+            graph.disconnect(bypass[0], node)
+            graph.connect(bypass[0], new_node)
+        cid = graph.new_comp_id('TL_bias_interface' if kind == 'bias' else 'TL_rf_interface')
+        graph.add_component(ComponentNode(cid, 'TL', {'W': config.FIXED_INTERFACE_WIDTH_MM,
+            'L': config.FIXED_INTERFACE_LENGTH_MM, 'interface_role': tag}, is_locked=True))
+        graph.connect(cid, node)
+        graph.connect(cid, new_node)
+    return graph
+
+
 def create_3port_skeleton(include_bias: bool = True, seed_dimensions=None) -> CircuitGraph:
     """
     创建创新点二核心：Drain–RF–VDD 三端口最简初始一体化骨架
@@ -567,7 +599,7 @@ def create_3port_skeleton(include_bias: bool = True, seed_dimensions=None) -> Ci
     g.connect("P_Drain", "N_drain_net")
     g.connect("TL_main", "N_drain_net")
     if include_bias:
-        g.connect("TL_bias", "N_drain_net")
+        g.connect("TL_bias", "N_main_rf")
 
     g.connect("TL_main", "N_main_rf")
     g.connect("C_Block", "N_main_rf")
@@ -660,21 +692,22 @@ def create_3port_input_skeleton(include_bias: bool = True, seed_dimensions=None)
     net_src_rf = NetNode("net_src_rf")
     net_tee11 = NetNode("net_tee11")
     net_gate = NetNode("net_P_Gate")
+    net_rc_device = NetNode("net_rc_device")
     net_vgs = NetNode("net_P_VGS")
     net_gnd = NetNode("N_GND", is_ground=True)
     
-    for n in (net_src, net_src_rf, net_tee11, net_gate, net_vgs, net_gnd):
+    for n in (net_src, net_src_rf, net_tee11, net_gate, net_rc_device, net_vgs, net_gnd):
         g.add_net(n)
 
     # 5. 拓扑物理连线
     # 源口 -> C_Block_In -> net_src_rf
     g.connect("P_Source", "net_P_Source")
     g.connect("C_Block_In", "net_P_Source")
-    g.connect("C_Block_In", "net_src_rf")
+    g.connect("C_Block_In", "net_tee11")
 
-    # 主干微带 TL_main: net_src_rf -> net_tee11
-    g.connect("TL_main", "net_src_rf")
-    g.connect("TL_main", "net_tee11")
+    # 第一根主干位于稳定 RC 与器件栅极之间。
+    g.connect("TL_main", "net_rc_device")
+    g.connect("TL_main", "net_P_Gate")
 
     # Optional legacy single-line bias; the production stage seeds this through its ladder operator.
     if include_bias:
@@ -688,9 +721,9 @@ def create_3port_input_skeleton(include_bias: bool = True, seed_dimensions=None)
 
     # 栅端稳定并联 RC 对: net_tee11 -> (R_Stab // C_Stab) -> net_P_Gate
     g.connect("R_Stab", "net_tee11")
-    g.connect("R_Stab", "net_P_Gate")
+    g.connect("R_Stab", "net_rc_device")
     g.connect("C_Stab", "net_tee11")
-    g.connect("C_Stab", "net_P_Gate")
+    g.connect("C_Stab", "net_rc_device")
 
     # 栅口: net_P_Gate -> P_Gate
     g.connect("P_Gate", "net_P_Gate")

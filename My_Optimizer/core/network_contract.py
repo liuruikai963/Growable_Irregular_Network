@@ -22,6 +22,24 @@ def junctions(graph):
     for node, cids in graph.net_to_comps.items():
         tls = [c for c in cids if graph.components[c].comp_type == 'TL']
         branches = [c for c in tls if any(k in c.lower() for k in ('bias', 'sis_root', 'stub', 'trap'))]
+        if len(tls)==1 and len(branches)==1 and 'bias' in branches[0].lower():
+            # 初始输入偏置接点：两侧为隔直 C 和并联稳定 RC，主微带尚未长出。
+            groups={}
+            for cid in cids:
+                comp=graph.components[cid]; ns=graph.comp_to_nets[cid]
+                if comp.comp_type in ('C','R') and len(ns)==2:
+                    other=next(n for n in ns if n!=node)
+                    if not graph.nets[other].is_ground: groups.setdefault(other,[]).append(cid)
+            adjacent=[graph.components[c] for n in groups for c in graph.net_to_comps[n]
+                      if graph.components[c].comp_type=='TL' and c not in branches
+                      and not graph.components[c].params.get('interface_role')]
+            external_port = len(groups)==1 and any(graph.components[c].comp_type=='Port' for c in cids)
+            if (len(groups)==2 or external_port) and adjacent:
+                w=float(adjacent[0].params['W'])
+                result.append(dict(net=node,type='TEE',main=[],branch=branches[0],branches=branches,
+                                   widths=[w,w,float(graph.components[branches[0]].params['W'])],
+                                   lumped_groups=list(groups.values()),external_port=external_port))
+            continue
         if len(tls) < 2 or len(branches) not in (1, 2):
             continue
         main = [c for c in tls if c not in branches]
@@ -127,7 +145,12 @@ def graph_from_netlist(text, role='out'):
                 params['layout_side'] = int(side[1])
             if 'junction_neck=1' in line:
                 params['junction_neck'] = True
+            role_match = re.search(r'\binterface_role=(in_rf_interface|in_bias_interface|out_rf_interface|out_bias_interface)\b', line)
+            if role_match:
+                params['interface_role'] = role_match[1]
             add(cid, 'TL', t[1:3], params)
+            if role_match:
+                graph.components[cid].is_locked = True
         elif t[0].startswith(('C:', 'R:')):
             typ = t[0][0]
             value = float(re.search(rf'\b{typ}=([\d.eE+-]+)', line)[1])
@@ -157,6 +180,19 @@ def refresh_netlist_junctions(text, role):
         line = match[0]
         nodes = line.split()[1:4]
         ws = [widths.get(n, []) for n in nodes]
+        if not ws[0] and not ws[1]:
+            # 输入初始接点两侧是隔直电容与稳定 RC，器件侧微带位于 RC 另一端。
+            nearby=[]
+            for raw in text.splitlines():
+                t=raw.split()
+                if len(t)<3 or not t[0].startswith('R:') or 'stab' not in t[0].lower(): continue
+                for node in nodes[:2]:
+                    if node in t[1:3]:
+                        other=t[2] if t[1]==node else t[1]
+                        nearby.extend(widths.get(other,[]))
+            if len(nearby)!=1:
+                raise ValueError(f'MTEE集总主路缺少唯一器件侧微带: {nodes}')
+            ws[0]=ws[1]=nearby
         for i in (0, 1):
             if not ws[i]:
                 ws[i] = ws[1-i]
@@ -282,6 +318,24 @@ def evaluation_record(graph, result, role):
                 evaluation_key=result.evaluation_key)
 
 
+def source_targets_at_gate(points):
+    """将 RC 之前的源阻抗样本换算到栅极；目标文件本身不修改。"""
+    out = []
+    for point in points:
+        omega = 2*math.pi*float(point['freq_ghz'])*1e9
+        zrc = 1/(1/float(config.IN_R_STAB_OHM)+1j*omega*float(config.IN_C_STAB_PF)*1e-12)
+        row = dict(point)
+        row['region'] = [dict(s, r=float(s['r'])+zrc.real, x=float(s['x'])+zrc.imag)
+                         if isinstance(s,dict) else [float(s[0])+zrc.real,float(s[1])+zrc.imag]
+                         for s in point['region']]
+        if 'r_opt' in row and 'x_opt' in row:
+            row['r_opt'] = float(row['r_opt'])+zrc.real
+            row['x_opt'] = float(row['x_opt'])+zrc.imag
+        row['reference_plane'] = 'gate_after_stabilizer'
+        out.append(row)
+    return out
+
+
 def source_region_response(graph, points, simulate):
     """Source impedance before the stabilizing RC, as in source-pull.
 
@@ -292,7 +346,8 @@ def source_region_response(graph, points, simulate):
     model = graph.clone()
     gate = port_net(model,'gate')
     stabilizers = [c for c in model.components if 'stab' in c.lower() and model.components[c].comp_type in ('R','C')]
-    if stabilizers:
+    gate_reference = bool(points and points[0].get('reference_plane') == 'gate_after_stabilizer')
+    if stabilizers and not gate_reference:
         endpoints = model.comp_to_nets[stabilizers[0]]
         if gate not in endpoints or len(endpoints)!=2:
             raise ValueError('源目标参考面：稳定RC端点异常')
@@ -319,4 +374,4 @@ def source_region_response(graph, points, simulate):
         distance=region_distance(z,point['region'])
         if not math.isfinite(distance): raise ValueError('源区域距离非有限')
         values.append(dict(freq_ghz=f,z_source=[z.real,z.imag],distance=distance))
-    return dict(reference_plane='Tee11_before_stabilizer',max_distance=max(v['distance'] for v in values),points=values)
+    return dict(reference_plane='gate_after_stabilizer' if gate_reference else 'Tee11_before_stabilizer',max_distance=max(v['distance'] for v in values),points=values)

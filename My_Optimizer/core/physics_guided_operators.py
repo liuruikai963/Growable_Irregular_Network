@@ -109,7 +109,7 @@ def op_seed_output_bias_ladder(
            for cid, c in graph.components.items()):
         return False, "启动偏置已存在；阶梯偏置只允许一次完整构建"
     required = {"P_Drain", "P_VDD", "TL_main", "C_Bypass"}
-    if not required.issubset(graph.components) or not {"N_drain_net", "N_vdd_in"}.issubset(graph.nets):
+    if not required.issubset(graph.components) or not {"N_main_rf", "N_vdd_in"}.issubset(graph.nets):
         return False, "单主干种子缺少输出偏置接口"
 
     import config
@@ -127,7 +127,7 @@ def op_seed_output_bias_ladder(
     low_id = graph.new_comp_id("TL_bias_lp")
     graph.add_component(ComponentNode(low_id, "TL", params={"W": w_low, "L": l_low},
                                       birth_generation=generation))
-    graph.connect("TL_bias", "N_drain_net")
+    graph.connect("TL_bias", "N_main_rf")
     graph.connect("TL_bias", mid)
     graph.connect(low_id, mid)
     graph.connect(low_id, "N_vdd_in")
@@ -225,7 +225,7 @@ def op_grow_forward_q_contour(
 
     attached = [cid for cid in graph.net_to_comps[target] if cid != last_tl_id
                 and graph.components[cid].comp_type == 'TL'
-                and any(k in cid.lower() for k in ('sis_root','stub','trap'))]
+                and any(k in cid.lower() for k in ('bias','sis_root','stub','trap'))]
     for cid in attached:
         graph.disconnect(cid,target)
         graph.connect(cid,mid_net_id)
@@ -289,7 +289,10 @@ def op_grow_forward_q_contour(
             temp_graph.remove_net(mid_net_id)
             try:
                 s_params, p_elapsed = extract_trunk_2port_s_parameters(temp_graph, 'out', None, run_prefix=run_prefix or 'trunk_probe')
-                search_res = search_optimal_trunk_dimensions(s_params, ensure_target(), w_prior, l_prior)
+                pad=next((c for c in temp_graph.components.values() if c.params.get('interface_role')=='out_rf_interface'),None)
+                pad_dims=(pad.params['W'],pad.params['L']) if pad else None
+                search_res = search_optimal_trunk_dimensions(s_params, ensure_target(), w_prior, l_prior,
+                    c_block_pf=config.C_BLOCK_PF,rf_interface=pad_dims)
                 new_tl.params['W'] = search_res['best_w']
                 new_tl.params['L'] = search_res['best_l']
                 pred_dist = search_res['predicted_max_distance']
@@ -625,41 +628,29 @@ def op_seed_gate_bias_ladder(
 
 
 def _get_ordered_gate_trunk_tls(graph: CircuitGraph) -> List[str]:
-    """
-    按从栅端 Tee11 到源端 net_src_rf 的拓扑顺序提取输入主干微带线 ID 列表。
-    """
-    start_net = "net_tee11"
-    end_net = "net_src_rf"
-    if start_net not in graph.nets or end_net not in graph.nets:
-        # 回退: 提取所有非偏置的主干微带
-        return [c_id for c_id, c in graph.components.items() if c.comp_type == 'TL' and 'bias' not in c_id.lower()]
-
-    ordered = []
-    curr_net = start_net
-    visited_nets = {start_net}
-    visited_tls = set()
-
-    while curr_net != end_net:
-        comps = graph.net_to_comps.get(curr_net, [])
-        next_tl = None
-        for cid in comps:
-            comp = graph.components[cid]
-            if (comp.comp_type == 'TL' and cid not in visited_tls
-                    and not any(k in cid.lower() for k in ('bias', 'vgs', 'stub', 'trap', 'harm', 'sis'))):
-                next_tl = cid
-                break
-        if not next_tl:
-            break
-        ordered.append(next_tl)
-        visited_tls.add(next_tl)
-        nets = graph.comp_to_nets.get(next_tl, [])
-        next_net = nets[1] if nets[0] == curr_net else nets[0]
-        if next_net in visited_nets:
-            break
-        visited_nets.add(next_net)
-        curr_net = next_net
-
-    return ordered
+    """从 Gate 向源端遍历微带，并越过稳定 RC；不包含固定接口。"""
+    from collections import deque
+    from network_contract import port_net
+    start=port_net(graph,'gate')
+    end='net_src_rf' if graph.net_to_comps.get('net_src_rf') else 'net_tee11'
+    queue=deque([(start,[])]); seen={start}
+    while queue:
+        node,ordered=queue.popleft()
+        if node==end: return ordered
+        for cid in graph.net_to_comps.get(node,[]):
+            comp=graph.components[cid]; ns=graph.comp_to_nets[cid]
+            if len(ns)!=2: continue
+            if comp.comp_type=='TL':
+                if comp.is_locked or comp.params.get('interface_role') or any(k in cid.lower() for k in ('bias','vgs','stub','trap','harm','sis')):
+                    continue
+                next_ordered=ordered+[cid]
+            elif comp.comp_type=='R' and 'stab' in cid.lower():
+                next_ordered=ordered
+            else: continue
+            other=ns[1] if ns[0]==node else ns[0]
+            if other not in seen:
+                seen.add(other);queue.append((other,next_ordered))
+    raise ValueError('输入主干未通过稳定 RC 连接至射频侧')
 
 
 def op_grow_gate_matching_cascade_step(graph,generation=1,target_n_sections=5,r_tee=None,r_source=50.0,*,correction_report=None,run_prefix=None,local_max_evals=None):
@@ -668,9 +659,37 @@ def op_grow_gate_matching_cascade_step(graph,generation=1,target_n_sections=5,r_
     from microstrip import w_from_z0,lambda_g_mm
     import config
     target=extract_gate_z_trajectory(verbose=False)
+    from network_contract import source_targets_at_gate
+    target=dict(target,trajectory=source_targets_at_gate(target['trajectory']))
     ordered=_get_ordered_gate_trunk_tls(graph)
     if sum(not graph.components[c].params.get('junction_neck') for c in ordered)>=target_n_sections:
         return False,'达到本候选匹配节数'
+    if not graph.net_to_comps.get('net_src_rf'):
+        # 首根器件侧主干与后续主干之间隔着并联稳定 RC；第二段接在 RC 的射频侧。
+        block='C_Block_In'; tee='net_tee11'; end='net_src_rf'
+        if block not in graph.components or tee not in graph.comp_to_nets[block] or graph.net_to_comps[end]:
+            return False,'第二根主干的隔直电容/RC边界不符合预期'
+        graph.disconnect(block,tee);graph.connect(block,end)
+        cid=graph.new_comp_id('TL_in_cascade')
+        first=graph.components['TL_main']
+        graph.add_component(ComponentNode(cid,'TL',{'W':float(first.params['W']),'L':float(first.params['L'])},birth_generation=generation))
+        graph.connect(cid,tee);graph.connect(cid,end)
+        prepare_junction_geometry(graph)
+        if local_max_evals is not None:
+            from trunk_predictor import extract_trunk_2port_s_parameters,search_optimal_trunk_dimensions
+            probe=graph.clone();probe.remove_component(cid)
+            probe.disconnect(block,end);probe.connect(block,tee)
+            s_params,_=extract_trunk_2port_s_parameters(probe,'in',None,
+                run_prefix=run_prefix or 'gate_second_probe',end_node=tee)
+            pad=next((c for c in probe.components.values() if c.params.get('interface_role')=='in_rf_interface'),None)
+            pad_dims=(pad.params['W'],pad.params['L']) if pad else None
+            seed=search_optimal_trunk_dimensions(s_params,target['trajectory'],first.params['W'],first.params['L'],
+                c_block_pf=config.IN_C_BLOCK_PF,rf_interface=pad_dims)
+            graph.components[cid].params.update(W=seed['best_w'],L=seed['best_l'])
+            residual=refine_complete_network(graph,'in',target['trajectory'],component_ids=['TL_main',cid],
+                max_evals=local_max_evals,report=correction_report,run_prefix=run_prefix)
+            return math.isfinite(residual),f'输入第二根主干探针试算{seed["numeric_search_count"]}组，完整网络校正距离={residual:.4f}'
+        return True,'输入第二根主干接入 RC 与隔直电容之间'
     last=ordered[-1];end='net_src_rf';mid=graph.new_net_id('gate_step')
     graph.add_net(NetNode(mid));cid=graph.new_comp_id('TL_in_cascade')
     f=math.sqrt(config.TARGET_BAND[0]*config.TARGET_BAND[1])
@@ -697,7 +716,10 @@ def op_grow_gate_matching_cascade_step(graph,generation=1,target_n_sections=5,r_
         temp_graph.remove_net(mid)
         try:
             s_params, p_elapsed = extract_trunk_2port_s_parameters(temp_graph, 'in', None, run_prefix=run_prefix or 'gate_trunk_probe')
-            search_res = search_optimal_trunk_dimensions(s_params, target['trajectory'], w_prior, l_prior)
+            pad=next((c for c in temp_graph.components.values() if c.params.get('interface_role')=='in_rf_interface'),None)
+            pad_dims=(pad.params['W'],pad.params['L']) if pad else None
+            search_res = search_optimal_trunk_dimensions(s_params, target['trajectory'], w_prior, l_prior,
+                c_block_pf=config.IN_C_BLOCK_PF,rf_interface=pad_dims)
             graph.components[cid].params['W'] = search_res['best_w']
             graph.components[cid].params['L'] = search_res['best_l']
             pred_dist = search_res['predicted_max_distance']

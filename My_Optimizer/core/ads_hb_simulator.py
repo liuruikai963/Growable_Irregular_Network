@@ -457,7 +457,7 @@ Gain_Transducer=Pdel_dBm-RFpower
             toks=line.split()
             if not toks or ':' not in toks[0]: continue
             typ,name=toks[0].split(':',1)
-            count=3 if typ.startswith('MTEE') else 2
+            count=4 if typ in ('MSCROSS','MCROSO') else 3 if typ.startswith('MTEE') else 2
             nodes=[mapping.get(n, '0' if n=='0' else prefix+'_'+n) for n in toks[1:count+1]]
             transformed.append(' '.join([typ+':'+prefix+'_'+name]+nodes+toks[count+1:]))
         return transformed

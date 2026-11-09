@@ -54,17 +54,18 @@ class TerminalHB(unittest.TestCase):
             self.assertEqual(m['pae_min'],40)
             with self.assertRaises(ValueError):hb_metrics({1:points[1],2:points[2]})
 
-    def test_source_plane_removes_rc_and_uses_s22_not_s11(self):
+    def test_gate_source_plane_keeps_rc_and_uses_s22_not_s11(self):
         graph=create_3port_input_skeleton();original=copy.deepcopy(graph.comp_to_nets)
-        points=[dict(freq_ghz=f,region=[dict(r=50,x=0)]) for f in config.target_freqs()]
+        points=[dict(freq_ghz=f,region=[dict(r=50,x=0)],reference_plane='gate_after_stabilizer') for f in config.target_freqs()]
         def simulate(model):
-            self.assertFalse(any('stab' in c.lower() for c in model.components))
-            self.assertNotEqual(port_net(model,'gate'),port_net(graph,'gate'))
+            self.assertIn('R_Stab',model.components)
+            self.assertIn('C_Stab',model.components)
+            self.assertEqual(port_net(model,'gate'),port_net(graph,'gate'))
             return SimpleNamespace(success=True,freqs_ghz=config.target_freqs(),
                 s22_complex=[0j]*len(points),s11_complex=[.9+0j]*len(points))
         response=source_region_response(graph,points,simulate)
         self.assertEqual(response['max_distance'],0)
-        self.assertEqual(response['reference_plane'],'Tee11_before_stabilizer')
+        self.assertEqual(response['reference_plane'],'gate_after_stabilizer')
         self.assertEqual(graph.comp_to_nets,original)
         self.assertEqual(response['points'][0]['z_source'],[50.0,0.0])
 

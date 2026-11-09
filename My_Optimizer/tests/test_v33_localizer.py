@@ -29,7 +29,11 @@ class LocalizerTest(unittest.TestCase):
             with self.assertRaises(ValueError): verified_fine_samples(path,evidence)
             with self.assertRaises(ValueError): verified_fine_samples(path,scan_evidence(path))
 
-    def test_both_sides_generate_all_declared_positions(self):
+    @patch('target_guard.ensure_target', return_value=[dict(freq_ghz=3.3,region=[dict(r=50,x=0)])])
+    @patch('branch_localizer.search_optimal_branch_dimensions', return_value=dict(
+        w_stub=1.5,l_stub=5.0,predicted_max_distance=.1,predicted_points=[],
+        numeric_search_count=0,probe_time_sec=0,search_time_sec=0))
+    def test_both_sides_generate_all_declared_positions(self, _probe, _target):
         for role in ('in','out'):
             with self.subTest(role=role):
                 graph=create_3port_input_skeleton(False) if role=='in' else create_3port_skeleton(False)
@@ -56,11 +60,17 @@ class LocalizerTest(unittest.TestCase):
                 finally:
                     set_passive_budget(None)
                 internal=[r for r in result if r['location']=='internal']
-                self.assertEqual(len(internal),3)
-                self.assertEqual([round(r['position']/size,6) for r in internal],[.333333,.5,.666667])
-                self.assertEqual(len([r for r in result if r['location']=='extension']),len(config.PASSIVE_BRANCH_EXTENSION_FRACTIONS))
+                self.assertEqual(len(internal),len(config.PASSIVE_BRANCH_SPLIT_FRACTIONS))
+                self.assertEqual([round(r['position']/size,6) for r in internal],
+                                 [round(f,6) for f in config.PASSIVE_BRANCH_SPLIT_FRACTIONS])
+                extensions=0 if role=='in' else len(config.PASSIVE_BRANCH_EXTENSION_FRACTIONS)
+                self.assertEqual(len([r for r in result if r['location']=='extension']),extensions)
 
-    def test_new_branch_keeps_existing_branch(self):
+    @patch('target_guard.ensure_target', return_value=[dict(freq_ghz=3.3,region=[dict(r=50,x=0)])])
+    @patch('branch_localizer.search_optimal_branch_dimensions', return_value=dict(
+        w_stub=1.5,l_stub=5.0,predicted_max_distance=.1,predicted_points=[],
+        numeric_search_count=0,probe_time_sec=0,search_time_sec=0))
+    def test_new_branch_keeps_existing_branch(self, _probe, _target):
         graph=create_3port_skeleton(False);op_seed_output_bias_ladder(graph)
         node,tail=split_trunk(graph,'TL_main',.5,1)
         original,_=attach_stepped_stub(graph,node,1)

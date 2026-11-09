@@ -24,6 +24,8 @@ def split_trunk(graph, component_id, fraction, generation):
     """在现有线段内部建节点；先仅分段，保持线宽及中心线总长。"""
     original = graph.components[component_id]
     nodes = list(graph.comp_to_nets[component_id])
+    if original.is_locked or original.params.get('interface_role'):
+        raise ValueError(f'固定接口不可拆分: {component_id}')
     if original.comp_type != 'TL' or len(nodes) != 2 or not 0 < fraction < 1:
         raise ValueError('主干分段对象或位置无效')
     length = float(original.params['L'])

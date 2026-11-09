@@ -46,11 +46,19 @@ def extract_branch_probe_2port_s_parameters(
     # 使用临时克隆图构建探针
     probe_graph = graph.clone()
 
+    # 初始偏置扫描中，固定偏置接口尚未通过新生偏置线连接主网；
+    # 它的短路终接由 bias_growth 解析加载，避免探针内保留孤立铜线。
+    if probe_prefix.startswith('TL_bias'):
+        for cid in list(probe_graph.components):
+            if probe_graph.components[cid].params.get('interface_role') == f'{role}_bias_interface':
+                probe_graph.components[cid].is_locked=False
+                probe_graph.remove_component(cid)
+
     if role == 'in':
         # 输入侧参考面严格对齐 source_region_response: 移出稳定网络，定位到 tee 节点
         gate = port_net(probe_graph, 'gate')
         stabilizers = [c for c in probe_graph.components if 'stab' in c.lower() and probe_graph.components[c].comp_type in ('R', 'C')]
-        if stabilizers:
+        if stabilizers and gate in probe_graph.comp_to_nets[stabilizers[0]]:
             endpoints = probe_graph.comp_to_nets[stabilizers[0]]
             dev_net = next(n for n in endpoints if n != gate)
             for c in stabilizers:
@@ -68,7 +76,8 @@ def extract_branch_probe_2port_s_parameters(
     main_tls = [c for c in cids_at_node if probe_graph.components[c].comp_type == 'TL'
                 and not any(k in c.lower() for k in ('bias', 'vgs', 'sis', 'stub', 'trap'))]
 
-    if not main_tls:
+    if not main_tls and not (role == 'in' and probe_prefix.startswith('TL_bias')
+                             and any(probe_graph.components[c].comp_type in ('R','C') for c in cids_at_node)):
         raise ValueError(f"挂点 {tap_node} 处无有效主干微带")
 
     # 在 tap_node 处添加一个临时的微带根部引出段，其线宽严格为 w_root

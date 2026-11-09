@@ -9,7 +9,7 @@ sys.path[:0] = [str(ROOT), str(ROOT/'core')]
 
 import config
 import bias_growth
-from circuit_graph import create_3port_skeleton
+from circuit_graph import create_3port_skeleton,add_fixed_interfaces
 from passive_growth import choose_candidates
 from trunk_predictor import search_optimal_trunk_dimensions
 
@@ -21,7 +21,7 @@ def metric(isolation):
 
 class Evaluator:
     def evaluate(self, graph):
-        n = sum(c.comp_type == 'TL' and 'bias' in k for k,c in graph.components.items())
+        n = sum(c.comp_type == 'TL' and 'bias' in k and not c.params.get('interface_role') for k,c in graph.components.items())
         return metric(-27 if n == 2 else -20)
 
 
@@ -46,11 +46,12 @@ class Version37Offline(unittest.TestCase):
 
     def test_bias_second_segment_and_no_third(self):
         graph=create_3port_skeleton(False,(3,5))
+        add_fixed_interfaces(graph,'out')
         s={round(p['freq_ghz'],2):(0j,.2+0j,.2+0j,0j) for p in self.target}
         with patch.object(bias_growth,'extract_branch_probe_2port_s_parameters',return_value=(s,.01)), patch('srft_synthesizer.refine_complete_network',return_value=float('inf')):
             out, result, events=bias_growth.grow_bias(graph,'out',self.target,Evaluator(),lambda g,m,e,r:(g,m))
         self.assertEqual(len([e for e in events if e['action']=='bias_growth']),2)
-        self.assertEqual(len([c for k,c in out.components.items() if 'bias' in k and c.comp_type=='TL']),2)
+        self.assertEqual(len([c for k,c in out.components.items() if 'bias' in k and c.comp_type=='TL' and not c.params.get('interface_role')]),2)
         self.assertEqual(result['isolation_db'],-27)
 
     def test_unmet_bias_can_remain_searchable(self):
@@ -60,16 +61,18 @@ class Version37Offline(unittest.TestCase):
 
     def test_first_bias_acceptable_needs_no_second(self):
         graph=create_3port_skeleton(False,(3,5))
+        add_fixed_interfaces(graph,'out')
         s={round(p['freq_ghz'],2):(0j,.2+0j,.2+0j,0j) for p in self.target}
         class Good:
             def evaluate(self, graph): return metric(-27)
         with patch.object(bias_growth,'extract_branch_probe_2port_s_parameters',return_value=(s,.01)), patch('srft_synthesizer.refine_complete_network',return_value=float('inf')):
             out, result, events=bias_growth.grow_bias(graph,'out',self.target,Good(),lambda g,m,e,r:(g,m))
         self.assertEqual(len([e for e in events if e['action']=='bias_growth']),1)
-        self.assertEqual(sum(c.comp_type=='TL' and 'bias' in k for k,c in out.components.items()),1)
+        self.assertEqual(sum(c.comp_type=='TL' and 'bias' in k and not c.params.get('interface_role') for k,c in out.components.items()),1)
 
     def test_failed_second_reverts_but_stays_unmet(self):
         graph=create_3port_skeleton(False,(3,5))
+        add_fixed_interfaces(graph,'out')
         s={round(p['freq_ghz'],2):(0j,.2+0j,.2+0j,0j) for p in self.target}
         class Bad:
             def evaluate(self, graph): return metric(-20)
@@ -77,7 +80,7 @@ class Version37Offline(unittest.TestCase):
             out, result, events=bias_growth.grow_bias(graph,'out',self.target,Bad(),lambda g,m,e,r:(g,m))
         self.assertEqual(len([e for e in events if e['action']=='bias_growth']),2)
         self.assertFalse(events[-1]['selected'])
-        self.assertEqual(sum(c.comp_type=='TL' and 'bias' in k for k,c in out.components.items()),1)
+        self.assertEqual(sum(c.comp_type=='TL' and 'bias' in k and not c.params.get('interface_role') for k,c in out.components.items()),1)
         self.assertEqual(result['isolation_db'],-20)
 
 

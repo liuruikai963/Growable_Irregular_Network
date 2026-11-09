@@ -66,11 +66,13 @@ def _scan_network_mlins(net_path: str) -> List[Dict[str, Any]]:
     matches = re.findall(pattern, text)
     mlins = []
     for m in matches:
+        line = next(line for line in text.splitlines() if line.lstrip().startswith('MLIN:'+m[0]+' '))
         mlins.append({
             "name": m[0],
             "nodes_info": m[1],
             "w": float(m[2]),
-            "l": float(m[3])
+            "l": float(m[3]),
+            "fixed_interface": bool(re.search(r'\binterface_role=(?:in|out)_(?:rf|bias)_interface\b', line))
         })
     return mlins
 
@@ -82,6 +84,10 @@ def _build_tunable_interface(in_net_path,out_net_path):
     for role,items in (('in',inputs),('out',outputs)):
         for item in items:
             validate_dimensions(item['w'], item['l'], comp_id=item['name'])
+            if item['fixed_interface']:
+                if abs(item['w']-config.FIXED_INTERFACE_WIDTH_MM)>1e-6 or abs(item['l']-config.FIXED_INTERFACE_LENGTH_MM)>1e-6:
+                    raise ValueError(f'固定接口尺寸不一致: {item["name"]}')
+                continue
             for key,param in (('w','W'), ('l','L')):
                 value=float(item[key])
                 low,high=parameter_bounds(value, param, comp_id=item['name'])

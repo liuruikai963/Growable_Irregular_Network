@@ -198,7 +198,12 @@ def validate_copper_segments(graph,segments,coords,connections,horizontal):
 def validate_geometry(graph,role):
     from microstrip import validate_dimensions
     for comp_id, comp in graph.components.items():
-        if comp.comp_type=='TL': validate_dimensions(float(comp.params['W']), float(comp.params['L']), comp_id=comp_id)
+        if comp.comp_type=='TL':
+            validate_dimensions(float(comp.params['W']), float(comp.params['L']), comp_id=comp_id)
+            if comp.params.get('interface_role') and (not comp.is_locked or
+               abs(float(comp.params['W'])-config.FIXED_INTERFACE_WIDTH_MM)>1e-6 or
+               abs(float(comp.params['L'])-config.FIXED_INTERFACE_LENGTH_MM)>1e-6):
+                raise ValueError(f'{comp_id}: 固定接口尺寸或锁定状态无效')
     layout = network_layout(graph,role)
     from ads_translator import ADSNetlistTranslator
     ADSNetlistTranslator().generate_elements(graph)

@@ -33,7 +33,7 @@ def _bias_cost(metrics):
 
 def _insert(graph, role, width, length, second=False):
     graph = graph.clone()
-    start = 'net_tee11' if role == 'in' else 'N_drain_net'
+    start = 'net_tee11' if role == 'in' else 'N_main_rf'
     end = 'net_P_VGS' if role == 'in' else 'N_vdd_in'
     if second:
         middle = graph.new_net_id('N_bias_lp')
@@ -55,8 +55,12 @@ def grow_bias(graph, role, target, evaluator, tune_bias, on_event=None):
     """最多两段；不达标返回最优可用网络和明确状态，不伪装达标。"""
     started = time.monotonic()
     calls_before = (passive_budget_usage() or (0, 0))[1]
-    tap = 'net_tee11' if role == 'in' else 'N_drain_net'
+    tap = 'net_tee11' if role == 'in' else 'N_main_rf'
     freqs = [float(p['freq_ghz']) for p in target]
+    fixed_bias=[c for c in graph.components.values() if c.params.get('interface_role') == f'{role}_bias_interface']
+    if len(fixed_bias)!=1:
+        raise ValueError(f'{role}: 偏置快速搜索需要唯一固定偏置接口')
+    pad=fixed_bias[0]
     lengths = np.linspace(config.PASSIVE_BIAS_LENGTH_MIN_MM, config.PASSIVE_BIAS_LENGTH_MAX_MM,
                           config.PASSIVE_BIAS_LENGTH_POINTS)
     probes = {}
@@ -78,7 +82,8 @@ def grow_bias(graph, role, target, evaluator, tune_bias, on_event=None):
                 errors, loading = [], []
                 for item in target:
                     f = float(item['freq_ghz'])
-                    z = _line(0j, f, w, float(length))
+                    z = _line(0j, f, float(pad.params['W']), float(pad.params['L']))
+                    z = _line(z, f, w, float(length))
                     if previous is not None:
                         z = _line(z, f, previous[0], previous[1])
                     gamma = (z-50)/(z+50)

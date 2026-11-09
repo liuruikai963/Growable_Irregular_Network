@@ -105,7 +105,12 @@ class ADSNetlistTranslator:
                 tees.append(f'MSCROSS:Cross_{i} {" ".join(ns)} {widths} Subst="MSub1"')
             else:
                 ns = [f'J{i}_P{k}' for k in (1, 2, 3)]
-                if len(j['main']) == 1:
+                if j.get('lumped_groups'):
+                    main_pins = ()
+                    if j.get('external_port'): ns[0] = map_net(j['net'])
+                    for pin,group in enumerate(j['lumped_groups'],2 if j.get('external_port') else 1):
+                        for cid in group: endpoints[cid,j['net']] = ns[pin-1]
+                elif len(j['main']) == 1:
                     ns[0] = map_net(j['net'])
                     main_pins = (2,)
                 else:
@@ -127,17 +132,21 @@ class ADSNetlistTranslator:
                 l = comp.params.get('L', 5.0)  # 彻底废除 MTEE 扣减，标称长度回归本质
                 from microstrip import validate_dimensions
                 validate_dimensions(float(w), float(l), comp_id=comp_id)
-                note = f" ; layout_side={int(comp.params['layout_side'])}" if 'layout_side' in comp.params else ''
+                annotations=[]
+                if 'layout_side' in comp.params: annotations.append(f"layout_side={int(comp.params['layout_side'])}")
+                if comp.params.get('interface_role'):
+                    annotations.append(f"interface_role={comp.params['interface_role']}")
+                note = ' ; '+' '.join(annotations) if annotations else ''
                 lines.append(f'MLIN:{comp_id} {n1_str} {n2_str} W={w:.6f} mm L={l:.6f} mm Subst="MSub1"{note}')
             elif comp.comp_type == 'C' and len(nets) == 2:
-                n1_str = map_net(nets[0])
-                n2_str = map_net(nets[1])
+                n1_str = endpoints.get((comp_id,nets[0]),map_net(nets[0]))
+                n2_str = endpoints.get((comp_id,nets[1]),map_net(nets[1]))
                 c_val = comp.params.get('C', 15.0)
                 pn = comp.params.get('part_number', 'GRM1555C1H150GA01')
                 lines.append(f'C:{comp_id} {n1_str} {n2_str} C={c_val:.3f} pF ; PartNumber="{pn}"')
             elif comp.comp_type == 'R' and len(nets) == 2:
-                n1_str = map_net(nets[0])
-                n2_str = map_net(nets[1])
+                n1_str = endpoints.get((comp_id,nets[0]),map_net(nets[0]))
+                n2_str = endpoints.get((comp_id,nets[1]),map_net(nets[1]))
                 r_val = comp.params.get('R', 3.0)
                 lines.append(f'R:{comp_id} {n1_str} {n2_str} R={r_val:.3f} ; Package="0402"')
 

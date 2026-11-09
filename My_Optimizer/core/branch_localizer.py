@@ -15,7 +15,8 @@ def branch_candidates(graph, role, generation, ordered, evaluator, baseline, equ
     """沿晶体管至外端依次遍历每段主干，利用真实网络探针搜索尺寸，返回全部可行候选。"""
     if not ordered:
         return
-    start = 'net_tee11' if role == 'in' else 'N_drain'
+    from network_contract import port_net
+    start = port_net(graph, 'gate' if role == 'in' else 'drain')
     if start not in graph.nets:
         from network_contract import port_net
         start = port_net(graph, 'gate' if role == 'in' else 'drain')
@@ -24,6 +25,10 @@ def branch_candidates(graph, role, generation, ordered, evaluator, baseline, equ
     segments = []
     for cid in ordered:
         nodes = graph.comp_to_nets[cid]
+        if role == 'in' and current not in nodes and 'R_Stab' in graph.components:
+            rc_nodes=graph.comp_to_nets['R_Stab']
+            if current in rc_nodes:
+                current=next(n for n in rc_nodes if n != current)
         if current not in nodes:
             raise ValueError('主干顺序与晶体管参考面不连通')
         length = float(graph.components[cid].params['L'])
@@ -81,7 +86,7 @@ def branch_candidates(graph, role, generation, ordered, evaluator, baseline, equ
     center = math.sqrt(config.TARGET_BAND[0] * config.TARGET_BAND[1])
     upper = lambda_g_mm(center, float(graph.components[last].params['W'])) / 4
     lower = float(getattr(config, 'TL_MIN_LENGTH_MM', 1.00))
-    if upper >= lower:
+    if upper >= lower and not (role == 'in' and not graph.net_to_comps.get('net_src_rf')):
         trials += [('extension', lower + float(f) * (upper - lower),
                     total + lower + float(f) * (upper - lower), None, None)
                    for f in config.PASSIVE_BRANCH_EXTENSION_FRACTIONS if 0 <= f <= 1]
@@ -111,7 +116,7 @@ def branch_candidates(graph, role, generation, ordered, evaluator, baseline, equ
                 candidate.add_net(NetNode(offset_start_net))
                 moved_cids = [last_comp] + [c for c in candidate.net_to_comps[end_net]
                                             if c != last_comp and candidate.components[c].comp_type == 'TL'
-                                            and any(k in c.lower() for k in ('sis_root', 'stub', 'trap'))]
+                                            and any(k in c.lower() for k in ('bias', 'sis_root', 'stub', 'trap'))]
                 for c in moved_cids:
                     candidate.disconnect(c, end_net)
                     candidate.connect(c, offset_start_net)
