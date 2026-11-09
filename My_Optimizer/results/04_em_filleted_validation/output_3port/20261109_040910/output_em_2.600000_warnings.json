@@ -1,0 +1,15 @@
+{
+  "freq_ghz": 2.6,
+  "paths": [
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261109_040910\\ads_runs\\output_em_2.600000.stdout.txt",
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261109_040910\\ads_runs\\output_em_2.600000.stderr.txt",
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261109_040910\\ads_runs\\output_em_2.600000_data\\logFile.txt"
+  ],
+  "truncation_warnings": [
+    "An HB truncation error may be present.",
+    "o The HB truncation error is due to using a finite order",
+    "o Number of waveforms violating the HB truncation error check:",
+    "o Estimated max HB truncation error: 7.986e-03 @ waveform X1._net415 .",
+    "o The maximal HB truncation error estimate is greater than the"
+  ]
+}

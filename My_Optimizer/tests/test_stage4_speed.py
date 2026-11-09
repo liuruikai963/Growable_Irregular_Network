@@ -43,7 +43,7 @@ class Stage4Settings(unittest.TestCase):
         poly=box(0,0,8,8);net=dict(role='out',ports=[],polygons=[poly],ground_pads=[])
         board=dict(networks=[net],polygons=[poly],bounds=poly.bounds,name='Speed_Test')
         self.assertEqual(config.HB_ORDER,5)
-        self.assertEqual(config.EM_HB_ORDER,4)
+        self.assertEqual(config.EM_HB_ORDER,7)
         for band in ((2.6,4.0),(3.0,5.0),(1.8,3.6)):
             with tempfile.TemporaryDirectory() as folder,patch.object(config,'TARGET_BAND',band):
                 script,_=stage.write_hfss_script(board,folder)
@@ -51,21 +51,22 @@ class Stage4Settings(unittest.TestCase):
                 constants={node.targets[0].id:ast.literal_eval(node.value) for node in tree.body
                            if isinstance(node,ast.Assign) and isinstance(node.targets[0],ast.Name)
                            and isinstance(node.value,ast.Constant)}
-                self.assertAlmostEqual(constants['FMAX'],4*band[1])
+                self.assertAlmostEqual(constants['FMAX'],7*band[1])
+                self.assertEqual(constants['FSETUP'],16.0)
                 self.assertEqual(constants['CONVERGED_PASSES'],1)
-                self.assertEqual(constants['INTERP_TOL'],.5)
+                self.assertEqual(constants['INTERP_TOL'],1.0)
                 self.assertEqual(constants['DELTA'],.02)
                 compile(script.read_text(encoding='utf8'),str(script),'exec')
         self.assertEqual(config.HB_ORDER,5)
 
-    def test_touchstone_checks_fourth_harmonic_coverage_and_keeps_density_guard(self):
+    def test_touchstone_checks_seventh_harmonic_coverage_and_keeps_density_guard(self):
         with tempfile.TemporaryDirectory() as folder:
             path=Path(folder)/'fixture.s3p'
+            touchstone(path,7*config.TARGET_BAND[1])
+            self.assertGreaterEqual(stage.validate_touchstone(path,3)['freq_max_ghz'],28-1e-8)
             touchstone(path,4*config.TARGET_BAND[1])
-            self.assertGreaterEqual(stage.validate_touchstone(path,3)['freq_max_ghz'],16-1e-8)
-            touchstone(path,3*config.TARGET_BAND[1])
             with self.assertRaisesRegex(ValueError,'全部HB谐波'):stage.validate_touchstone(path,3)
-            path.write_text('# GHz S RI R 50\n2.6 '+' '.join(['0 0']*9)+'\n16 '+' '.join(['0 0']*9)+'\n')
+            path.write_text('# GHz S RI R 50\n2.6 '+' '.join(['0 0']*9)+'\n28 '+' '.join(['0 0']*9)+'\n')
             with self.assertRaisesRegex(ValueError,'密度不足'):stage.validate_touchstone(path,3)
 
     def test_convergence_accepts_one_pass_but_not_failed_delta_or_unconfirmed_status(self):
@@ -112,7 +113,8 @@ class Stage4Timing(unittest.TestCase):
         (upstream/'joint_eval_summary.json').write_text(json.dumps(dict(state='DONE',freqs_ghz=list(config.target_freqs()),pin_sweep=[30,30,1],pae_mean=60)))
         constructor=ADSHBSimulator
         def sim_factory(**kwargs):
-            self.assertEqual(kwargs['hb_order'],4)
+            self.assertEqual(kwargs['hb_order'],7)
+            self.assertEqual(kwargs['pin_start'],kwargs['pin_stop'])
             with patch('ads_hb_simulator.ads_environment',return_value={}):sim=constructor(**kwargs)
             result=HBSimulationResult(success=True,pin_dbm=[config.PIN_DBM],selected_pin=config.PIN_DBM,pae_at_33=60,
                 pout_at_33=42,pdc_at_33=25,pin_accepted_w=[.5])
@@ -120,15 +122,15 @@ class Stage4Timing(unittest.TestCase):
             build=sim.build_dual_network_hb_netlist
             def netlist(*args,**options):
                 text=build(*args,**options)
-                self.assertIn('Order[1]=4',text)
-                self.assertIn('MaxOrder=5',text)
+                self.assertIn('Order[1]=7',text)
+                self.assertIn('MaxOrder=8',text)
                 return text
             sim.build_dual_network_hb_netlist=netlist
             return sim
         def process(command,**kwargs):
             folder=Path(kwargs['cwd'])
             name='Input_Network_3Port.s3p' if folder.name=='input_3port' else 'Filleted_Stepped_3Port.s3p'
-            touchstone(folder/name,4*config.TARGET_BAND[1])
+            touchstone(folder/name,7*config.TARGET_BAND[1])
             convergence(folder/'convergence.csv');profile(folder)
             (folder/'hfss_timings.json').write_text(json.dumps(dict(hfss_modeling_sec=2,hfss_analyze_sec=411)))
             return SimpleNamespace(poll=lambda:0,returncode=0,pid=0)
@@ -144,10 +146,10 @@ class Stage4Timing(unittest.TestCase):
             stack.enter_context(redirect_stdout(io.StringIO()))
             return stage.run_em_cstl_pipeline()
 
-    def test_orchestration_uses_fourth_order_and_writes_separate_times(self):
+    def test_orchestration_uses_seventh_order_and_writes_separate_times(self):
         with tempfile.TemporaryDirectory() as folder:
             summary=self.run_pipeline(Path(folder))
-            self.assertEqual(summary['hb_order'],4)
+            self.assertEqual(summary['hb_order'],7)
             self.assertEqual(summary['stage3_hb_order'],5)
             self.assertFalse(summary['hb_order_matches_stage3'])
             self.assertEqual(summary['timings']['adaptive_meshing_sec'],100)

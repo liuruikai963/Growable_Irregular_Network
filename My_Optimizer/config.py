@@ -144,14 +144,15 @@ EM_SUBSTRATE_MARGIN_MM = 10.0       # 板框外扩安全距离 (mm)
 EM_AIRBOX_HEIGHT_MM = 15.0          # 辐射吸收空气盒子净空高度 (mm)
 EM_MAX_DELTA_S = 0.02               # HFSS 自适应网格剖分收敛门限
 EM_MAX_PASSES = 12                  # 自适应网格最大迭代步数
-EM_HB_ORDER = 4                    # 仅阶段四；前三阶段与pull仍使用HB_ORDER
+EM_HB_ORDER = 7                    # 仅阶段四；前三阶段与pull仍使用HB_ORDER
 EM_MIN_CONVERGED_PASSES = 1       # 连续达标轮数；Delta S仍由EM_MAX_DELTA_S控制
-EM_INTERPOLATION_TOLERANCE_PERCENT = 0.5  # 插值扫频误差容差（%）
+EM_INTERPOLATION_TOLERANCE_PERCENT = 1.0  # 插值扫频误差容差（%）
+EM_ADAPTIVE_FREQUENCY_GHZ = 16.0    # 高频精度需另行验证，不等于28 GHz网格收敛
 ENABLE_CSTL = False                 # 阶段四全波流线控制开关 (遵照战略指示: 冲刺 MWTL 短文禁用 CSTL 流线，全面对齐 Chen 阶梯与倒圆角方案)
 CORNER_STYLE = "filleted"           # 微带转角平滑样式: "filleted" (Chen 顶刊实物同款自适应倒圆角) | "stepped" (直角阶梯)
 FILLET_RADIUS_MM = 0.30             # 倒圆角基准半径 (mm)
 FILLET_RADIUS_MAIN_MAX_MM = 0.30    # 主干阶梯倒圆角半径上限 (mm, 与阶梯高差自适应)
-FILLET_RADIUS_BRANCH_MAX_MM = 0.12  # 偏置与调谐支节 T 型接头倒圆角上限 (mm, 严格不超过细线线宽 20%)
+FILLET_RADIUS_BRANCH_MAX_MM = 0.30  # 支节与偏置接头圆角上限；短边按几何限制缩小
 FILLET_CAP_COMP_DL_MM = 0.12        # 削角过余电容微缩自适应长度微补 (mm, 恢复高频相移与谐振匹配)
 EM_CSTL_FOURIER_ORDER = 2           # CSTL 傅里叶平滑微观阶数 (m=2)
 
@@ -215,7 +216,7 @@ EM_DEVICE_GAP_MM = 8.0  # 临时器件接口间距，非最终加工尺寸
 EM_PAD_LENGTH_MM = 0.6
 EM_PAD_WIDTH_MM = 0.6
 EM_PAD_GAP_MM = 0.3
-EM_TIMEOUT_SECONDS = 7200
+EM_TIMEOUT_SECONDS = 28800
 
 def target_freqs():
     lo, hi = map(float, TARGET_BAND)

@@ -544,17 +544,27 @@ def apply_board_fillets(board):
     """复用既有切线圆角，固定所有外部端口和器件参考面，逐岛检查拓扑。"""
     from shapely.geometry import Polygon
     if config.CORNER_STYLE!='filleted': return board
-    minimum=min(c.params['W'] for n in board['networks'] for c in n['graph'].components.values() if c.comp_type=='TL')
-    radius=min(config.FILLET_RADIUS_MAIN_MAX_MM,config.FILLET_RADIUS_BRANCH_MAX_MM,minimum*.2)
+    radius=min(config.FILLET_RADIUS_MAIN_MAX_MM,config.FILLET_RADIUS_BRANCH_MAX_MM)
     all_polygons=[]
     for net in board['networks']:
+        open_ends=[]
+        for node,cids in net['graph'].net_to_comps.items():
+            if len(cids)!=1 or node not in net.get('coords',{}): continue
+            c=net['graph'].components[cids[0]]
+            if c.comp_type=='TL' and any(k in cids[0].lower() for k in ('sis','stub','trap')):
+                x,y=net['coords'][node];w=float(c.params['W'])
+                open_ends.append(LineString([(x-w/2,y),(x+w/2,y)]))
         def protected(x,y):
-            return any(abs(x-p['x'])<=p['width']/2+radius and abs(y-p['y'])<=p['width']/2+radius for p in net['ports'])
+            return (any(abs(x-p['x'])<=p['width']/2+radius and abs(y-p['y'])<=p['width']/2+radius for p in net['ports'])
+                    or any(edge.distance(Point(x,y))<1e-6 for edge in open_ends))
         updated=[]
         for poly in net['polygons']:
             new=Polygon(fillet_polygon_vertices(list(poly.exterior.coords),radius,protected),
                         [list(h.coords) for h in poly.interiors])
             if not new.is_valid or new.area<=0: raise ValueError('圆角生成无效铜箔')
+            for edge in open_ends:
+                if poly.boundary.buffer(1e-7).covers(edge) and not new.boundary.buffer(1e-7).covers(edge):
+                    raise ValueError('圆角改变开路支路端面')
             updated.append(new)
         union=unary_union(updated)
         count=len(union.geoms) if union.geom_type=='MultiPolygon' else 1

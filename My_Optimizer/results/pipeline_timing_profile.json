@@ -1,15 +1,31 @@
 {
-  "pipeline_start": "2026-11-06 18:47:08",
-  "pipeline_end": "2026-11-06 18:47:08",
-  "total_wall_sec": 0.01,
+  "pipeline_start": "2026-11-09 03:16:20",
+  "pipeline_end": "2026-11-09 04:48:01",
+  "total_wall_sec": 5501.09,
   "stage_timings": [
     {
       "stage_id": 0,
       "stage_name": "阶段零: 离线双侧物理谐波牵引",
-      "start_time": "2026-11-06 18:47:08",
-      "end_time": "2026-11-06 18:47:08",
+      "start_time": "2026-11-09 03:16:16",
+      "end_time": "2026-11-09 03:16:16",
       "duration_sec": 0.01,
       "status": "DONE (CACHE_VERIFIED)"
+    },
+    {
+      "stage_id": 3,
+      "stage_name": "双网大信号进化（CMA-ES 联合驱动）",
+      "start_time": "2026-11-09 03:16:16",
+      "end_time": "2026-11-09 04:09:10",
+      "duration_sec": 3173.78,
+      "status": "DONE"
+    },
+    {
+      "stage_id": 4,
+      "stage_name": "三维仿真HFSS（3D EM 场路协同终验）",
+      "start_time": "2026-11-09 04:09:10",
+      "end_time": "2026-11-09 04:47:56",
+      "duration_sec": 2325.41,
+      "status": "DONE"
     }
   ]
 }

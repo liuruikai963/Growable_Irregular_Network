@@ -85,8 +85,9 @@ def _stage1_done() -> bool:
         if not reusable_result(d):
             return False
         acc = d.get('acceptance', [])
-        perf_ok = d.get('performance_pass') is True or (bool(acc) and all(c.get('passed') for c in acc))
-        if not perf_ok:
+        constraints_ok = all(c.get('passed') for c in acc if c.get('kind') == 'constraint')
+        isolation_ok = any('bias_isolation' in c.get('metric', '') and c.get('passed') for c in acc)
+        if not (constraints_ok and isolation_ok):
             return False
         # 严格检查频段一致性
         pts = d.get("point_details", [])

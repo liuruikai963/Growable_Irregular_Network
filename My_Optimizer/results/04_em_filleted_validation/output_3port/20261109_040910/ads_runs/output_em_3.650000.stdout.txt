@@ -1,0 +1,40 @@
+
+hpeesofsim (*) 510.shp Jul 22 2019, MINT version 5
+    (64-bit windows built: Mon Jul 22, 2019 22:53:59 +0000)
+
+Parsing the netlist ...
+Flattening the netlist ...
+
+Warning detected by hpeesofsim during netlist flattening.
+    Resistor `X1.X2.R2' is shorted.
+
+
+Warning detected by hpeesofsim during netlist flattening.
+    Capacitor `X1.X2.C8' is shorted.
+
+
+6 spare nodes and 6 spare devices are removed.
+The details can be found in file 'D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\04_em_filleted_validation\output_3port\20261109_040910\ads_runs\.\output_em_3.650000_data\spare_removal.txt'.
+
+
+Warning detected by hpeesofsim in topology check during circuit set up.
+    Number of nodes with no DC path to ground (topology corrected): 1
+
+
+HB HB1[1] <output_em_3.650000.net>   RFpower=30
+Pt DC convergence is used.
+.
+Warning detected by hpeesofsim during AC Analysis `HB1'.
+    A virtual resistance of 1 TOhms was added between each node and ground,
+    during AC/SP analysis at 3.65 GHz.
+
+Warning detected by hpeesofsim during HB analysis `HB1'.
+    A virtual resistance of 10e+15Ohms was added to each node.
+
+Checking for unresolved variables ...
+Flushing data (please wait) ...
+     ... data flush done.
+
+Resource usage:
+  Total stopwatch time     =     0.40 seconds.
+

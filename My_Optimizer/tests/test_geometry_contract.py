@@ -64,6 +64,19 @@ class Contracts(unittest.TestCase):
         self.assertEqual(len(net['polygons'][0].interiors),1)
         self.assertAlmostEqual(Polygon(net['polygons'][0].interiors[0]).area,4)
 
+    def test_fillets_preserve_open_stub_end(self):
+        from shapely.geometry import LineString
+        from shapely.ops import unary_union
+        graph=SimpleNamespace(net_to_comps={'open':['TL_sis_root_1']},
+                              components={'TL_sis_root_1':SimpleNamespace(comp_type='TL',params={'W':1.0})})
+        copper=unary_union([box(0,-1,10,1),box(4.5,-5,5.5,0)])
+        edge=LineString([(4.5,-5),(5.5,-5)])
+        net=dict(graph=graph,ports=[],polygons=[copper],coords={'open':(5,-5)})
+        board=dict(networks=[net],polygons=[copper])
+        apply_board_fillets(board)
+        self.assertTrue(net['polygons'][0].boundary.buffer(1e-7).covers(edge))
+        self.assertAlmostEqual(board['fillet_radius_mm'],.30)
+
     def test_status_and_provenance(self):
         with tempfile.TemporaryDirectory(dir=ROOT/'work') as temp:
             path=Path(temp)/'network.net'

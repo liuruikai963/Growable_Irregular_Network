@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-07 10:36:29",
+  "timestamp": "2026-11-09 04:09:07",
   "input_version": "v29",
   "output_version": "v29",
   "input_netlist": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\03_joint_evaluation\\best_joint_input_circuit.net",
@@ -47,7 +47,7 @@
     "stop_reason": "fixed_generation_budget_completed",
     "status_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\runs\\joint_cma\\cma_status.json",
     "sim_calls": 391,
-    "elapsed_sec": 3166.69,
+    "elapsed_sec": 3162.04,
     "base_pae_mean": 63.61593816754075,
     "base_pae_min": 61.86153681623086,
     "tuned_pae_mean": 67.92394590009015,
@@ -6967,7 +6967,7 @@
   ],
   "provenance": {
     "schema": 2,
-    "source_sha256": "a93be7a781b14300879decb089242fa73bda71a743ccae8184ecfd80dc772e26",
+    "source_sha256": "d6de7f37fecec94600c5639d0c8458a2b20fb6299056e98fa3f6ac37a1ad54f5",
     "freqs_ghz": [
       2.6,
       2.95,

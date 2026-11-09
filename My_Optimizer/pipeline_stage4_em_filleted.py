@@ -114,7 +114,8 @@ project.Save()
     constants=dict(ER=config.SUB_ER,TAND=config.SUB_TAND,H=config.SUB_H_MM,T=config.COPPER_T_MM,
         COND=config.COPPER_COND,MARGIN=config.EM_SUBSTRATE_MARGIN_MM,AIR=max(config.EM_AIRBOX_HEIGHT_MM,299.792458/config.TARGET_BAND[0]/4),
         FMIN=config.TARGET_BAND[0],FMAX=config.EM_HB_ORDER*config.TARGET_BAND[1],FSTEP=config.F_STEP,
-        FSETUP=adaptive_frequency if adaptive_frequency is not None else config.EM_HB_ORDER*config.TARGET_BAND[1],
+        FSETUP=adaptive_frequency if adaptive_frequency is not None else min(
+            max(config.EM_ADAPTIVE_FREQUENCY_GHZ,config.TARGET_BAND[0]),config.EM_HB_ORDER*config.TARGET_BAND[1]),
         DELTA=config.EM_MAX_DELTA_S,PASSES=config.EM_MAX_PASSES,DATA_PATH=str(data_path),
         CONVERGED_PASSES=config.EM_MIN_CONVERGED_PASSES,INTERP_TOL=config.EM_INTERPOLATION_TOLERANCE_PERCENT,
         TIMING_PATH=str(folder/'hfss_timings.json'),
@@ -193,7 +194,7 @@ def stage4_fingerprint(input_path,output_path):
         'HB_FUND_OVERSAMPLE','SUB_ER','SUB_H_MM','SUB_TAND','COPPER_T_MM','COPPER_COND',
         'CORNER_STYLE','FILLET_RADIUS_MAIN_MAX_MM','FILLET_RADIUS_BRANCH_MAX_MM',
         'EM_SUBSTRATE_MARGIN_MM','EM_AIRBOX_HEIGHT_MM','EM_PAD_WIDTH_MM','EM_PAD_LENGTH_MM','EM_PAD_GAP_MM',
-        'EM_MAX_DELTA_S','EM_MAX_PASSES','EM_HB_ORDER','EM_MIN_CONVERGED_PASSES',
+        'EM_MAX_DELTA_S','EM_MAX_PASSES','EM_HB_ORDER','EM_ADAPTIVE_FREQUENCY_GHZ','EM_MIN_CONVERGED_PASSES',
         'EM_INTERPOLATION_TOLERANCE_PERCENT','F_STEP','EM_VERSION','EM_EXE_PATH','CGH40_LIB_PATH',
         'JUNCTION_MODEL','JUNCTION_CLEARANCE_MM','JUNCTION_VALIDATE_TO_GHZ','COPPER_MIN_CLEARANCE_MM')
     fingerprint=dict(geometry_scope='separate_input_output_3port',freqs_ghz=list(config.target_freqs()),
@@ -272,7 +273,7 @@ def read_hfss_timings(folder):
 def run_em_cstl_pipeline(version=config.ALGORITHM_VERSION,reuse_hfss=None,reuse_input_hfss=None):
     stage3=ROOT/'results/03_joint_evaluation';base=ROOT/'results/04_em_filleted_validation'
     folder=Path(reuse_hfss).resolve() if reuse_hfss else base/'output_3port'/time.strftime('%Y%m%d_%H%M%S')
-    folder.mkdir(parents=True,exist_ok=bool(reuse_hfss));start=time.time()
+    folder.mkdir(parents=True,exist_ok=bool(reuse_hfss));start=time.time();target_notice=False
     ip=stage3/'best_joint_input_circuit.net';op=stage3/'best_joint_output_circuit.net'
     summary_path=base/'em_filleted_summary.json'
     if summary_path.is_file():
@@ -302,7 +303,7 @@ def run_em_cstl_pipeline(version=config.ALGORITHM_VERSION,reuse_hfss=None,reuse_
         ensure_license()
         log_path=folder/'hfss_solver.log'
         if not reuse_hfss:
-            print('[阶段四] 仅输出网络 HFSS S3P；固定阶段三W/L：'+str(script),flush=True)
+            print('[阶段四] 输出网络 HFSS S3P；固定阶段三W/L：'+str(script),flush=True)
             hfss_started=time.perf_counter()
             with log_path.open('w',encoding='utf8') as log:
                 proc=subprocess.Popen([config.EM_EXE_PATH,'-ng','-RunScriptAndExit',str(script)],cwd=folder,
@@ -311,6 +312,9 @@ def run_em_cstl_pipeline(version=config.ALGORITHM_VERSION,reuse_hfss=None,reuse_
                     while proc.poll() is None:
                         check_hfss_messages(folder)
                         if time.time()-start>config.EM_TIMEOUT_SECONDS: raise TimeoutError('HFSS求解超时')
+                        if time.time()-start>3600 and not target_notice:
+                            print('[阶段四] 已超过一小时目标，求解继续；检查实时日志和profile',flush=True)
+                            target_notice=True
                         print(f'[阶段四] 输出三端口求解中，已用 {time.time()-start:.0f}s；{folder}',flush=True)
                         time.sleep(15)
                 except BaseException:
@@ -336,6 +340,9 @@ def run_em_cstl_pipeline(version=config.ALGORITHM_VERSION,reuse_hfss=None,reuse_
                     while proc.poll() is None:
                         check_hfss_messages(input_folder)
                         if time.monotonic()-started>config.EM_TIMEOUT_SECONDS: raise TimeoutError('输入HFSS求解超时')
+                        if time.time()-start>3600 and not target_notice:
+                            print('[阶段四] 已超过一小时目标，求解继续；检查实时日志和profile',flush=True)
+                            target_notice=True
                         print(f'[阶段四] 输入三端口求解中，已用 {time.monotonic()-started:.0f}s',flush=True)
                         time.sleep(15)
                 except BaseException:
@@ -349,15 +356,13 @@ def run_em_cstl_pipeline(version=config.ALGORITHM_VERSION,reuse_hfss=None,reuse_
         atomic_write_json(str(folder/'stage4_timings.json'),timings)
         points = []
         hb_started = time.perf_counter()
-        configs_to_try = [
-            (config.PIN_DBM, config.EM_HB_ORDER, 1.0),
-            (28.0, config.EM_HB_ORDER, 1.0),
-        ]
+        configs_to_try = [(config.PIN_DBM, config.EM_HB_ORDER, 1.0)]
         for f in config.target_freqs():
             run_id = f'output_em_{f:.6f}'
             result = None
             sim_success = False
             for p_start, order, p_step in configs_to_try:
+                print(f'[阶段四] {f:.2f} GHz 开始固定 {config.PIN_DBM:.1f} dBm、{order} 阶 HB',flush=True)
                 sim = ADSHBSimulator(
                     ads_root=config.ADS_ROOT,
                     cgh40_lib_path=config.CGH40_LIB_PATH,
@@ -372,8 +377,29 @@ def run_em_cstl_pipeline(version=config.ALGORITHM_VERSION,reuse_hfss=None,reuse_
                 net, contract = dual_hb_netlist(
                     board_hb_netlist, sim, input_geom, board, input_snp, snp, ip, op, f, src, dst, run_id
                 )
+                net, removed = re.subn(r'OutputPlan:HB1_Output\s*\\\n(?:[^\n]*\\\n)*[^\n]*\n', '', net)
+                if removed != 1 or ' OutputPlan="HB1_Output"' not in net:
+                    raise ValueError('无法安全移除 HB 批处理旧测量表达式')
+                net = net.replace(' OutputPlan="HB1_Output"', '')
+                net = re.sub(r'^(?:Pdel_W|Pdel_dBm|Pdc|P_In_Watts|PAE|Gain_Transducer)=.*\n', '', net, flags=re.M)
+                if net.count('MaxIters=100') != 1:
+                    raise ValueError('无法唯一设置七阶 HB 牛顿阻尼')
+                net = net.replace('MaxIters=100', 'MaxIters=100 UseOptDamp=1')
                 atomic_write_json(str(folder / 'port_dc_contract.json'), contract)
                 res = sim.simulate_netlist(net, run_id=run_id)
+                warning_paths = [folder/'ads_runs'/(run_id+'.stdout.txt'),
+                                 folder/'ads_runs'/(run_id+'.stderr.txt'),
+                                 folder/'ads_runs'/(run_id+'_data')/'logFile.txt']
+                truncation_warnings=[]
+                for warning_path in warning_paths:
+                    if warning_path.is_file():
+                        for line in warning_path.read_text(encoding='utf8',errors='replace').splitlines():
+                            if 'truncation' in line.lower() and line.strip() not in truncation_warnings:
+                                truncation_warnings.append(line.strip())
+                atomic_write_json(str(folder/f'{run_id}_warnings.json'),dict(
+                    freq_ghz=f,paths=[str(p) for p in warning_paths],truncation_warnings=truncation_warnings))
+                if truncation_warnings:
+                    print(f'[阶段四] {f:.2f} GHz HB截断警告: '+ ' | '.join(truncation_warnings),flush=True)
                 if res.success:
                     values = (res.pae_at_33, res.pout_at_33, res.pdc_at_33)
                     if (abs(res.selected_pin - config.PIN_DBM) <= 1e-8 and
@@ -382,7 +408,7 @@ def run_em_cstl_pipeline(version=config.ALGORITHM_VERSION,reuse_hfss=None,reuse_
                         sim_success = True
                         break
             if not sim_success or result is None:
-                raise RuntimeError(f'输出EM+HB {f} GHz全部收敛配置尝试均失败')
+                raise RuntimeError(f'双网EM+HB {f} GHz 固定 {config.PIN_DBM:g} dBm 失败；检查 {folder / "ads_runs"}：{getattr(res,"error_msg","")}')
             power = 10 ** ((result.pout_at_33 - 30) / 10)
             points.append(dict(
                 freq_ghz=f,
@@ -391,6 +417,7 @@ def run_em_cstl_pipeline(version=config.ALGORITHM_VERSION,reuse_hfss=None,reuse_
                 pout=result.pout_at_33,
                 gain=result.pout_at_33 - config.PIN_DBM,
                 pdc=result.pdc_at_33,
+                truncation_warnings=truncation_warnings,
                 de_percent=100 * power / result.pdc_at_33,
                 pin_accepted_w=result.pin_accepted_w[result.pin_dbm.index(result.selected_pin)],
                 pae_available_percent=100 * (power - 10 ** ((config.PIN_DBM - 30) / 10)) / result.pdc_at_33,

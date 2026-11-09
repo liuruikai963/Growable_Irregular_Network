@@ -1,0 +1,132 @@
+{
+  "input": {
+    "ports": {
+      "1": {
+        "role": "in",
+        "net": "N_P3",
+        "ads_node": "N_gbias_far",
+        "x": 6.5294740000000004,
+        "y": 17.541729500000002,
+        "axis": "Y",
+        "width": 0.92498
+      },
+      "2": {
+        "role": "in",
+        "net": "net_net_net_src_rf",
+        "ads_node": "IN_net_net_net_src_rf",
+        "x": 0,
+        "y": 0,
+        "axis": "X",
+        "width": 2.877808
+      },
+      "3": {
+        "role": "in",
+        "net": "net_net_net_tee11",
+        "ads_node": "IN_net_net_net_tee11",
+        "x": 6.991964,
+        "y": 0,
+        "axis": "X",
+        "width": 9.507503
+      }
+    },
+    "dc_edges": [
+      [
+        "IN_J1_P1",
+        "IN_net_net_gate_step_9",
+        0.0003864821864600546
+      ],
+      [
+        "N_gate",
+        "N_gbias_far",
+        0.006795183211534291
+      ],
+      [
+        "IN_J1_P1",
+        "N_gate",
+        9.452632272596909e-05
+      ],
+      [
+        "IN_J1_P1",
+        "IN_net_net_N_sis_open_8",
+        0.001803829598384369
+      ],
+      [
+        "IN_net_net_gate_step_9",
+        "N_in_mat",
+        0.0002186495851699407
+      ]
+    ],
+    "rf_dc_separation": "ADS_Short_Mode_1_RF_and_Mode_minus1_DC_with_copper_resistance",
+    "dc_regularization_ohm": 1000000000000.0
+  },
+  "output": {
+    "ports": {
+      "1": {
+        "role": "out",
+        "net": "N_P1",
+        "ads_node": "N_drain",
+        "x": -0.6552815,
+        "y": 0,
+        "axis": "X",
+        "width": 1.792199
+      },
+      "2": {
+        "role": "out",
+        "net": "net_net_N_main_rf",
+        "ads_node": "OUT_net_net_N_main_rf",
+        "x": 15.925939999999999,
+        "y": 0,
+        "axis": "X",
+        "width": 3.497367
+      },
+      "3": {
+        "role": "out",
+        "net": "N_P3",
+        "ads_node": "N_vdd_feed",
+        "x": 0,
+        "y": 16.1117345,
+        "axis": "Y",
+        "width": 1.310563
+      }
+    },
+    "dc_edges": [
+      [
+        "N_drain",
+        "OUT_J1_P1",
+        0.00042352307139310267
+      ],
+      [
+        "N_drain",
+        "N_vdd_feed",
+        0.005706421031120339
+      ],
+      [
+        "OUT_J2_P1",
+        "OUT_net_net_N_step_fwd_3_8",
+        0.001060699435853269
+      ],
+      [
+        "OUT_J2_P1",
+        "OUT_net_net_N_sis_open_7",
+        0.0015366551393779355
+      ],
+      [
+        "OUT_net_net_N_step_fwd_3_8",
+        "OUT_net_net_N_main_rf",
+        0.0008624538440579517
+      ],
+      [
+        "OUT_J1_P1",
+        "OUT_J2_P1",
+        0.0003010949201178677
+      ],
+      [
+        "OUT_J1_P1",
+        "OUT_net_net_N_sis_open_10",
+        0.0030277465588747264
+      ]
+    ],
+    "rf_dc_separation": "ADS_Short_Mode_1_RF_and_Mode_minus1_DC_with_copper_resistance",
+    "dc_regularization_ohm": 1000000000000.0
+  }
+}

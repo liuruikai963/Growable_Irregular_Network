@@ -1,7 +1,7 @@
 ======================================================================================
   My_Optimizer — 阶段三: 双网合体全动态CMA微调与整机终验报告
 ======================================================================================
-生成时间    : 2026-11-07 10:36:29 (GMT+8)
+生成时间    : 2026-11-09 04:09:07 (GMT+8)
 项目负责人  : 柳锐凯
 输入网络版本: v29 | 终验网表: D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\03_joint_evaluation\best_joint_input_circuit.net
 输出网络版本: v29 | 终验网表: D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\03_joint_evaluation\best_joint_output_circuit.net
@@ -12,7 +12,7 @@
   完成代数 / 计划代数     : 30 / 30
   结束原因                   : fixed_generation_budget_completed
   候选网络评价次数        : 391
-  端到端微调耗时            : 3166.7 s
+  端到端微调耗时            : 3162.0 s
   微调前平均 PAE            : 63.62 %
   微调后平均 PAE            : 67.92 % (Δ = +4.31 %)
   微调后最劣频点 PAE        : 61.37 %

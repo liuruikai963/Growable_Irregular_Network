@@ -1,0 +1,92 @@
+[
+  {
+    "freq_ghz": 2.6,
+    "pin_dbm": 30.0,
+    "pae": 64.66533171424892,
+    "pout": 41.87302518510454,
+    "gain": 11.873025185104538,
+    "pdc": 23.181947811299032,
+    "truncation_warnings": [
+      "An HB truncation error may be present.",
+      "o The HB truncation error is due to using a finite order",
+      "o Number of waveforms violating the HB truncation error check:",
+      "o Estimated max HB truncation error: 7.986e-03 @ waveform X1._net415 .",
+      "o The maximal HB truncation error estimate is greater than the"
+    ],
+    "de_percent": 66.39763256997796,
+    "pin_accepted_w": 0.40158108030980627,
+    "pae_available_percent": 62.083931201395835
+  },
+  {
+    "freq_ghz": 2.95,
+    "pin_dbm": 30.0,
+    "pae": 66.55677362004639,
+    "pout": 41.71974335980817,
+    "gain": 11.71974335980817,
+    "pdc": 21.514738323210146,
+    "truncation_warnings": [
+      "An HB truncation error may be present.",
+      "o The HB truncation error is due to using a finite order",
+      "o Number of waveforms violating the HB truncation error check:",
+      "o Estimated max HB truncation error: 5.954e-03 @ waveform X1._net415 .",
+      "o The maximal HB truncation error estimate is greater than the"
+    ],
+    "de_percent": 69.0618595165467,
+    "pin_accepted_w": 0.5389626754036752,
+    "pae_available_percent": 64.4138829296263
+  },
+  {
+    "freq_ghz": 3.3,
+    "pin_dbm": 30.0,
+    "pae": 65.85343375989025,
+    "pout": 41.789200461169635,
+    "gain": 11.789200461169635,
+    "pdc": 21.824493357702302,
+    "truncation_warnings": [
+      "An HB truncation error may be present.",
+      "o The HB truncation error is due to using a finite order",
+      "o Number of waveforms violating the HB truncation error check:",
+      "o Estimated max HB truncation error: 6.313e-03 @ waveform X1._net415 .",
+      "o The maximal HB truncation error estimate is greater than the"
+    ],
+    "de_percent": 69.17925416714918,
+    "pin_accepted_w": 0.7258434538713243,
+    "pae_available_percent": 64.59724631198364
+  },
+  {
+    "freq_ghz": 3.65,
+    "pin_dbm": 30.0,
+    "pae": 65.03956859178274,
+    "pout": 41.971758662171865,
+    "gain": 11.971758662171865,
+    "pdc": 22.92120468227624,
+    "truncation_warnings": [
+      "An HB truncation error may be present.",
+      "o The HB truncation error is due to using a finite order",
+      "o Number of waveforms violating the HB truncation error check:",
+      "o Estimated max HB truncation error: 7.273e-03 @ waveform X1._net415 .",
+      "o The maximal HB truncation error estimate is greater than the"
+    ],
+    "de_percent": 68.69710361613666,
+    "pin_accepted_w": 0.8383510892581059,
+    "pae_available_percent": 64.33433117960216
+  },
+  {
+    "freq_ghz": 4.0,
+    "pin_dbm": 30.0,
+    "pae": 62.51289628311284,
+    "pout": 41.04327946274124,
+    "gain": 11.04327946274124,
+    "pdc": 19.25363257020898,
+    "truncation_warnings": [
+      "An HB truncation error may be present.",
+      "o The HB truncation error is due to using a finite order",
+      "o Number of waveforms violating the HB truncation error check:",
+      "o Estimated max HB truncation error: 6.450e-03 @ waveform X1._net415 .",
+      "o The maximal HB truncation error estimate is greater than the"
+    ],
+    "de_percent": 66.0412472383647,
+    "pin_accepted_w": 0.6793357287116581,
+    "pae_available_percent": 60.84742214404306
+  }
+]
