@@ -24,6 +24,17 @@ class Version38Passive(unittest.TestCase):
     def setUp(self):
         self.points=[dict(freq_ghz=f,r_opt=25,x_opt=0,region=[dict(r=25,x=0)]) for f in config.target_freqs()]
 
+    def test_open_stub_width_uses_original_optimization_bounds(self):
+        from microstrip import parameter_bounds, validate_dimensions
+        for name in ('TL_sis_stub_6','TL_sis_root_1','TL_sis_pad_2','TL_dstub_top_3'):
+            self.assertEqual(parameter_bounds(6.434,'W',comp_id=name),(1.0,30.0))
+            self.assertEqual(parameter_bounds(8.0,'L',comp_id=name),(1.0,30.0))
+            validate_dimensions(6.434,8.0,comp_id=name)
+        for name in ('TL_main','TL_fwd_7','TL_bias','TL_bias_trap'):
+            self.assertEqual(parameter_bounds(6.0,'W',comp_id=name)[1],30.0)
+            validate_dimensions(6.0,8.0,comp_id=name)
+        validate_dimensions(6.0,.001,comp_id='TL_sis_root_probe',is_virtual=True)
+
     def test_input_first_trunk_and_rc_order(self):
         g=create_3port_input_skeleton(False,(2,3))
         self.assertIn(port_net(g,'gate'),g.comp_to_nets['TL_main'])
@@ -37,6 +48,17 @@ class Version38Passive(unittest.TestCase):
         self.assertEqual(set(g.comp_to_nets[second]),{'net_tee11','net_src_rf'})
         self.assertIn('net_src_rf',g.comp_to_nets['C_Block_In'])
 
+    def test_capacitor_does_not_extend_interface_copper(self):
+        from board_geometry import network_layout
+        from shapely.geometry import Point
+        g=add_fixed_interfaces(create_3port_input_skeleton(),'in')
+        layout=network_layout(g,'in')
+        a,b=g.comp_to_nets['C_Block_In']
+        x1,y1=layout['coords'][a];x2,y2=layout['coords'][b]
+        near_interface=Point(x1+.05*(x2-x1),y1+.05*(y2-y1))
+        self.assertFalse(any(poly.covers(near_interface) for poly in layout['polygons']))
+        self.assertAlmostEqual(abs(x2-x1),2*config.EM_PAD_LENGTH_MM+config.EM_PAD_GAP_MM)
+
     def test_bias_position_and_fixed_interfaces_survive_netlist(self):
         for role,g in [('in',create_3port_input_skeleton()),('out',create_3port_skeleton())]:
             anchor='net_tee11' if role=='in' else 'N_main_rf'
@@ -45,8 +67,40 @@ class Version38Passive(unittest.TestCase):
             self.assertIsNotNone(dc_feed_resistance(g,role))
             restored=graph_from_netlist(ADSNetlistTranslator().generate_sparam_netlist(g),role)
             fixed=[c for c in restored.components.values() if c.params.get('interface_role')]
-            self.assertEqual(len(fixed),2)
+            self.assertEqual(len(fixed),3)
             self.assertTrue(all(c.is_locked and c.params['W']==1.6 and c.params['L']==1.6 for c in fixed))
+
+    def test_bypass_branch_connectivity_and_schematic(self):
+        from board_geometry import network_layout
+        sys.path.insert(0,str(ROOT/'tools'))
+        from circuit_schematic_renderer import CircuitSchematicRenderer
+        for role,g in [('in',create_3port_input_skeleton()),('out',create_3port_skeleton())]:
+            add_fixed_interfaces(g,role)
+            def component(kind):
+                return next(cid for cid,c in g.components.items() if c.params.get('interface_role')==f'{role}_{kind}_interface')
+            feed,stub=component('bias'),component('bypass')
+            junction=(set(g.comp_to_nets[feed]) & set(g.comp_to_nets[stub])).pop()
+            self.assertIn(junction,g.comp_to_nets['TL_bias'])
+            self.assertNotIn(port_net(g,'bias'),g.comp_to_nets[stub])
+            cap=next(cid for cid,c in g.components.items() if c.comp_type=='C' and 'bypass' in cid.lower())
+            self.assertEqual(len(set(g.comp_to_nets[cap]) & set(g.comp_to_nets[stub])),1)
+            text=ADSNetlistTranslator().generate_sparam_netlist(g)
+            self.assertEqual(text.count('MTEE_ADS:'),2)
+            lines={fields[0]:fields for line in text.splitlines() if (fields:=line.split()) and ':' in fields[0]}
+            stub_nodes=lines['MLIN:'+stub][1:3]
+            feed_nodes=lines['MLIN:'+feed][1:3]
+            tee=next(fields for name,fields in lines.items() if name.startswith('MTEE_ADS:')
+                     and fields[3] in stub_nodes)
+            self.assertIn(tee[1],feed_nodes)
+            self.assertIn(tee[2],lines['MLIN:TL_bias'][1:3])
+            self.assertTrue(any('W1=1.600000' in x for x in tee))
+            self.assertTrue(any('W2=0.800000' in x for x in tee))
+            self.assertTrue(any('W3=1.600000' in x for x in tee))
+            restored=graph_from_netlist(text,role)
+            layout=network_layout(restored,role)
+            self.assertIn(stub,layout['segments'])
+            with tempfile.TemporaryDirectory() as folder:
+                CircuitSchematicRenderer(dpi=40).render_from_graph(g,str(Path(folder)/'figure.png'))
 
     def test_initial_input_tee_connects_rc_block_and_bias_separately(self):
         g=create_3port_input_skeleton(True,(2,3))
@@ -82,12 +136,12 @@ class Version38Passive(unittest.TestCase):
             interface=_build_tunable_interface(*paths)
             fixed={(role,x['name']) for role,key in [('in','in_mlins'),('out','out_mlins')]
                    for x in interface[key] if x['fixed_interface']}
-            self.assertEqual(len(fixed),4)
+            self.assertEqual(len(fixed),6)
             self.assertFalse(fixed.intersection((m['role'],m['name']) for m in interface['var_meta']))
             text=Path(paths[0]).read_text(encoding='utf8')
             refreshed=refresh_netlist_junctions(text,'in')
             self.assertIn('MTEE_ADS:',refreshed)
-            self.assertEqual(sum('interface_role=' in line for line in refreshed.splitlines()),2)
+            self.assertEqual(sum('interface_role=' in line for line in refreshed.splitlines()),3)
 
     def test_first_probe_contains_rc_and_checks_324_candidates(self):
         class Sim:
@@ -133,7 +187,7 @@ class Version38Passive(unittest.TestCase):
                 pts=source_targets_at_gate(self.points) if role=='in' else self.points
                 beam,history,_,_=grow(role,self.points,evaluator=Evaluator(pts))
                 self.assertEqual(len(beam),1)
-                self.assertEqual(sum(bool(c.params.get('interface_role')) for c in beam[0]['graph'].components.values()),2)
+                self.assertEqual(sum(bool(c.params.get('interface_role')) for c in beam[0]['graph'].components.values()),3)
                 self.assertEqual(next(x for x in history if x['action']=='seed_search')['numeric_search_count'],324)
 
 

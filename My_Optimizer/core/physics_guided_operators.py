@@ -182,7 +182,7 @@ def op_grow_forward_q_contour(
     freq_ghz: Optional[float] = None,
     r_drain: Optional[float] = None,
     r_load: float = 50.0,
-    *, run_prefix: Optional[str] = None, local_max_evals: Optional[int] = None
+    *, run_prefix: Optional[str] = None, local_max_evals: Optional[int] = None, growth_report=None
 ) -> Tuple[bool, str]:
     """
     版本二十终极主干生长: Load-Pull 实测大信号复阻抗驱动 + 自适应等 Q 顺延生长算子 (含全链动态重标定)。
@@ -296,6 +296,7 @@ def op_grow_forward_q_contour(
                 new_tl.params['W'] = search_res['best_w']
                 new_tl.params['L'] = search_res['best_l']
                 pred_dist = search_res['predicted_max_distance']
+                if growth_report is not None: growth_report.update(component_id=new_tl_id, seed=search_res)
                 search_info = f"数值搜索({search_res['numeric_search_count']}次,耗时{search_res['search_elapsed_sec']:.2f}s,预测最差距离={pred_dist:.4f})"
             except Exception as e:
                 new_tl.params['W'] = w_prior
@@ -653,7 +654,7 @@ def _get_ordered_gate_trunk_tls(graph: CircuitGraph) -> List[str]:
     raise ValueError('输入主干未通过稳定 RC 连接至射频侧')
 
 
-def op_grow_gate_matching_cascade_step(graph,generation=1,target_n_sections=5,r_tee=None,r_source=50.0,*,correction_report=None,run_prefix=None,local_max_evals=None):
+def op_grow_gate_matching_cascade_step(graph,generation=1,target_n_sections=5,r_tee=None,r_source=50.0,*,correction_report=None,run_prefix=None,local_max_evals=None,growth_report=None):
     from gate_target_guard import extract_gate_z_trajectory
     from srft_synthesizer import synthesize_srft_gate_cascade,refine_complete_network
     from microstrip import w_from_z0,lambda_g_mm
@@ -686,6 +687,7 @@ def op_grow_gate_matching_cascade_step(graph,generation=1,target_n_sections=5,r_
             seed=search_optimal_trunk_dimensions(s_params,target['trajectory'],first.params['W'],first.params['L'],
                 c_block_pf=config.IN_C_BLOCK_PF,rf_interface=pad_dims)
             graph.components[cid].params.update(W=seed['best_w'],L=seed['best_l'])
+            if growth_report is not None: growth_report.update(component_id=cid, seed=seed)
             residual=refine_complete_network(graph,'in',target['trajectory'],component_ids=['TL_main',cid],
                 max_evals=local_max_evals,report=correction_report,run_prefix=run_prefix)
             return math.isfinite(residual),f'输入第二根主干探针试算{seed["numeric_search_count"]}组，完整网络校正距离={residual:.4f}'
@@ -723,6 +725,7 @@ def op_grow_gate_matching_cascade_step(graph,generation=1,target_n_sections=5,r_
             graph.components[cid].params['W'] = search_res['best_w']
             graph.components[cid].params['L'] = search_res['best_l']
             pred_dist = search_res['predicted_max_distance']
+            if growth_report is not None: growth_report.update(component_id=cid, seed=search_res)
             search_info = f"数值搜索({search_res['numeric_search_count']}次,耗时{search_res['search_elapsed_sec']:.2f}s,预测最差距离={pred_dist:.4f})"
         except Exception as e:
             graph.components[cid].params['W'] = w_prior

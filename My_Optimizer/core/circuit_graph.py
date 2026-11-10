@@ -303,14 +303,13 @@ class CircuitGraph:
 
         # 校验不变量 3: I_RF-Bypass (VDD 供电端必须有旁路电容接地)
         has_rf_bypass = False
-        for comp_id in self.net_to_comps.get(net_vdd, []):
-            comp = self.components[comp_id]
-            if comp.comp_type == 'C':
-                nets = self.comp_to_nets[comp_id]
-                other_net = nets[1] if nets[0] == net_vdd else nets[0]
-                if self.nets[other_net].is_ground:
-                    has_rf_bypass = True
-                    break
+        for cid, comp in self.components.items():
+            if comp.comp_type != 'C' or not any(self.nets[n].is_ground for n in self.comp_to_nets[cid]):
+                continue
+            signal = next(n for n in self.comp_to_nets[cid] if not self.nets[n].is_ground)
+            if signal in visited_nets:
+                has_rf_bypass = True
+                break
 
         if not has_rf_bypass:
             return False, "I_RF-Bypass 违背: VDD 供电节点缺少对地射频旁路电容 (C_bypass)，射频信号将倒灌进电源！", {"R_dc": min_rdc_to_drain}
@@ -516,7 +515,14 @@ def add_fixed_interfaces(graph: CircuitGraph, role: str) -> CircuitGraph:
             if len(bypass) != 1:
                 raise ValueError(f'{role} 偏置接口需要唯一接地去耦电容')
             graph.disconnect(bypass[0], node)
-            graph.connect(bypass[0], new_node)
+            cap_node = graph.new_net_id('N_bypass_interface')
+            graph.add_net(NetNode(cap_node))
+            graph.connect(bypass[0], cap_node)
+            cap_id = graph.new_comp_id('TL_bypass_interface')
+            graph.add_component(ComponentNode(cap_id, 'TL', {'W': config.FIXED_INTERFACE_WIDTH_MM,
+                'L': config.FIXED_INTERFACE_LENGTH_MM, 'interface_role': f'{role}_bypass_interface'}, is_locked=True))
+            graph.connect(cap_id, node)
+            graph.connect(cap_id, cap_node)
         cid = graph.new_comp_id('TL_bias_interface' if kind == 'bias' else 'TL_rf_interface')
         graph.add_component(ComponentNode(cid, 'TL', {'W': config.FIXED_INTERFACE_WIDTH_MM,
             'L': config.FIXED_INTERFACE_LENGTH_MM, 'interface_role': tag}, is_locked=True))

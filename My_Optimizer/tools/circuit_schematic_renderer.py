@@ -347,7 +347,7 @@ class CircuitSchematicRenderer:
         topo['tags']={c.comp_id:f'T{i+1:02d}' for i,c in enumerate(tls)}
         digest=hashlib.sha256(Path(source_path).read_bytes()).hexdigest() if source_path else ''
 
-        fig = plt.figure(figsize=(18, 12.5), dpi=self.dpi)
+        fig = plt.figure(figsize=(22, 12.5), dpi=self.dpi)
         fig.patch.set_facecolor('#F8F9FA')
 
         # 顶部全局标题栏
@@ -692,7 +692,7 @@ class CircuitSchematicRenderer:
                 if element is None:
                     raise ValueError(f'主路径缺少连接元件: {node} -> {nxt}')
                 if element.comp_type == 'TL':
-                    line_symbol(element,(x,y),(x+2.4,y));x+=2.4
+                    line_symbol(element,(x,y),(x+3.4,y));x+=3.4
                 elif element.comp_type in ('R','C') and 'stab' in element.comp_id.lower():
                     self._draw_parallel_rc_symbol(ax,x,x+3.0,y,topo['r_stab'],topo['c_stab']);x+=3.0
                 elif element.comp_type == 'C':
@@ -711,7 +711,7 @@ class CircuitSchematicRenderer:
         wire((right,y),(right+1.0,y))
         self._draw_port_symbol(ax,right+1.32,y,'Port 2','Gate' if topo['is_input'] else 'RF 输出 · 50 Ω','#388E3C','right')
         ymax,ymin=7.0,-1.8
-        junction_nodes=set(tees)
+        junction_nodes=set(tees).intersection(coords)
         junction_nodes.update(n for n in topo['main_nodes'] if topo['main_stubs'].get(n)
                               or any(n in c.nets for c in topo['bias_tls']))
         for node in sorted(junction_nodes,key=lambda n:coords[n]):
@@ -722,16 +722,46 @@ class CircuitSchematicRenderer:
             direction=1 if branch else int(chain[0].params.get('layout_side',-1)) if chain else -1
             by=y+direction*.9
             wire((cx,y+direction*.45),(cx,by))
-            for tl in chain:
-                end=by+direction*2.0
+            bypass_y=None
+            bypass_prev=bypass_next=None
+            bypass_tl=next((item for chains in topo['bias_stubs'].values() for chain in chains
+                            for item in chain if item.params.get('interface_role','').endswith('_bypass_interface')),None)
+            bypass_node=next((n for n in bypass_tl.nets if n in topo['bias_nodes']),None) if bypass_tl else None
+            for idx,tl in enumerate(chain):
+                end=by+direction*(3.2 if branch else 2.0)
+                if (bypass_node and idx+1 < len(chain) and bypass_node in tl.nets
+                        and bypass_node in chain[idx+1].nets):
+                    bypass_y=end
+                    bypass_prev,bypass_next=tl,chain[idx+1]
                 line_symbol(tl,(cx,by),(cx,end),True);by=end
             if branch:
                 wire((cx,by),(cx,by+.9))
                 self._draw_port_symbol(ax,cx,by+1.2,'Port 3','VGS' if topo['is_input'] else 'VDD','#8E24AA','top')
                 if topo['c_bypass']:
-                    wire((cx,by),(cx+1.5,by));wire((cx+1.5,by),(cx+1.5,by-.35))
-                    self._draw_capacitor_symbol(ax,cx+1.5,by-.5,topo['c_bypass'].comp_id,topo['c_bypass'].params['C'],'vertical')
-                    wire((cx+1.5,by-.65),(cx+1.5,by-1));self._draw_ground_symbol(ax,cx+1.5,by-1)
+                    yy=bypass_y if bypass_y is not None else by
+                    if bypass_tl:
+                        tee=tees.get(bypass_node)
+                        if bypass_y is None or tee is None or tee.params['attached'].count(bypass_tl.comp_id)!=1:
+                            raise ValueError('偏置去耦接口缺少可定位的 MTEE 或端口连接')
+                        outline=[(cx-.17,yy-.42),(cx+.17,yy-.42),(cx+.17,yy-.16),
+                                 (cx+.45,yy-.16),(cx+.45,yy+.16),(cx+.17,yy+.16),
+                                 (cx+.17,yy+.42),(cx-.17,yy+.42)]
+                        ax.add_patch(patches.Polygon(outline,fc='#E8EAF6',ec='#3949AB',lw=1.2,zorder=12))
+                        attached=tee.params['attached']
+                        for item,dx,dy in ((bypass_prev,0,-.30),(bypass_next,0,.30),(bypass_tl,.32,0)):
+                            if attached.count(item.comp_id)!=1:
+                                raise ValueError(f'{tee.comp_id}: {item.comp_id} 端口映射不唯一')
+                            ax.text(cx+dx,yy+dy,str(attached.index(item.comp_id)+1),fontsize=5.5,
+                                    color='#3949AB',ha='center',va='center',zorder=13)
+                        label=f"{tee.params['model']} {tee.comp_id}\n"+'  '.join(f"W{i}={tee.params[f'W{i}']:.3f}" for i in (1,2,3))+' mm'
+                        ax.text(cx+4.2,yy+1.8,label,ha='left',va='bottom',fontsize=6.3,
+                                color='#3949AB',bbox=dict(fc='white',ec='none',alpha=.9))
+                        line_symbol(bypass_tl,(cx+.45,yy),(cx+4.4,yy));xx=cx+4.4
+                    else:
+                        wire((cx,yy),(cx+1.5,yy));xx=cx+1.5
+                    wire((xx,yy),(xx,yy-.35))
+                    self._draw_capacitor_symbol(ax,xx,yy-.5,topo['c_bypass'].comp_id,topo['c_bypass'].params['C'],'vertical')
+                    wire((xx,yy-.65),(xx,yy-1));self._draw_ground_symbol(ax,xx,yy-1)
                 ymax=max(ymax,by+2)
             else:
                 ax.plot(cx,by+direction*.2,'o',mfc='white',mec='#B64A35',ms=4)
@@ -746,6 +776,10 @@ class CircuitSchematicRenderer:
         """仅显示网表中存在的三通；符号不代表新增铜箔或额外器件。"""
         for tee in topo.get('tees', []):
             if tee.nets[0] not in node_coords:
+                if tee.nets[0] in topo['bias_nodes'] and any(
+                    item.params.get('interface_role','').endswith('_bypass_interface')
+                    for chain in topo['bias_stubs'].get(tee.nets[0],[]) for item in chain):
+                    continue  # 已在偏置分叉位置绘制
                 raise ValueError(f'{tee.comp_id}: 无法定位原网表三通，停止出图')
             x, y = node_coords[tee.nets[0]], 3.2
             chains = topo['main_stubs'].get(tee.nets[0], [])
@@ -816,7 +850,7 @@ class CircuitSchematicRenderer:
     def _draw_parallel_rc_symbol(self, ax, x_in, x_out, cy, r_comp, c_comp):
         """绘制并联 RC 稳定网络 (上路 C_Stab, 下路 R_Stab，严格正交走线并紧密连接端子)"""
         cx = (x_in + x_out) / 2.0
-        h_offset = 1.35  # 加大上下分支垂直间距，提供充足排版留白
+        h_offset = 0.90  # 收紧并联支路，同时保留元件及标注空间
         c_gap = 0.25
         rw = 1.0
 

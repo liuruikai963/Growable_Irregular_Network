@@ -37,7 +37,7 @@ def search_first_trunk_dimensions(graph, role, target, simulator):
     probe.remove_component('TL_main')
     for cid in list(probe.components):
         c = probe.components[cid]
-        if (c.comp_type == 'Port' or c.params.get('interface_role') == f'{role}_bias_interface'
+        if (c.comp_type == 'Port' or c.params.get('interface_role') in (f'{role}_bias_interface', f'{role}_bypass_interface')
                 or (c.comp_type == 'C' and any(probe.nets[n].is_ground for n in probe.comp_to_nets[cid]))):
             c.is_locked = False
             probe.remove_component(cid)

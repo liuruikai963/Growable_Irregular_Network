@@ -21,6 +21,18 @@ def junctions(graph):
     result = []
     for node, cids in graph.net_to_comps.items():
         tls = [c for c in cids if graph.components[c].comp_type == 'TL']
+        bypass = [c for c in tls if graph.components[c].params.get('interface_role','').endswith('_bypass_interface')]
+        if bypass and len(tls) == 3:
+            feeds = [c for c in tls if graph.components[c].params.get('interface_role','').endswith('_bias_interface')]
+            if len(bypass) != 1 or len(feeds) != 1:
+                raise ValueError(f'{node}: 偏置去耦三通需要唯一电源和电容接口')
+            remaining = [c for c in tls if c not in bypass and c not in feeds]
+            if len(remaining) != 1:
+                raise ValueError(f'{node}: 偏置去耦三通需要唯一偏置线')
+            main = feeds + remaining
+            result.append(dict(net=node,type='TEE',main=main,branch=bypass[0],branches=bypass,
+                widths=[float(graph.components[c].params['W']) for c in main+bypass]))
+            continue
         branches = [c for c in tls if any(k in c.lower() for k in ('bias', 'sis_root', 'stub', 'trap'))]
         if len(tls)==1 and len(branches)==1 and 'bias' in branches[0].lower():
             # 初始输入偏置接点：两侧为隔直 C 和并联稳定 RC，主微带尚未长出。
@@ -69,7 +81,9 @@ def validate_junction_widths(widths, branch_comp_id=''):
     """MTEE_ADS 或 MSCROSS 基础几何检查，宽主干直通三通/十字接头由阶段四 HFSS 全波倒圆角精确建模。"""
     if len(widths) not in (3, 4):
         raise ValueError(f"接头端口数异常: {widths}")
-    min_w_main = getattr(config, 'TL_MIN_WIDTH_MM', 1.00)
+    min_w_main = (getattr(config, 'TL_BIAS_HIGH_Z_MIN_WIDTH_MM', 0.80)
+                  if 'bypass_interface' in str(branch_comp_id).lower()
+                  else getattr(config, 'TL_MIN_WIDTH_MM', 1.00))
     is_hz = (branch_comp_id == 'TL_bias') or ('bias' in str(branch_comp_id).lower() and 'lp' not in str(branch_comp_id).lower())
     min_w_branch = getattr(config, 'TL_BIAS_HIGH_Z_MIN_WIDTH_MM', 0.80) if is_hz else min_w_main
 
@@ -145,7 +159,7 @@ def graph_from_netlist(text, role='out'):
                 params['layout_side'] = int(side[1])
             if 'junction_neck=1' in line:
                 params['junction_neck'] = True
-            role_match = re.search(r'\binterface_role=(in_rf_interface|in_bias_interface|out_rf_interface|out_bias_interface)\b', line)
+            role_match = re.search(r'\binterface_role=((?:in|out)_(?:rf|bias|bypass)_interface)\b', line)
             if role_match:
                 params['interface_role'] = role_match[1]
             add(cid, 'TL', t[1:3], params)

@@ -74,8 +74,8 @@ PIN_ANCHOR_PAE = PIN_DBM            # 额定效率评估点 (30.0 dBm)
 PIN_ANCHOR_POUT = PIN_DBM           # 额定饱和输出功率评估点 (30.0 dBm)
 HB_ORDER = 5                        # 谐波平衡计算阶数
 MAX_WORKERS = 8                     # 并发仿真线程数
-MIN_GAIN_REQUIRED_DB = 10.5         # 最小增益硬门限 (dB): 工业底线 Gain >= 10.5 dB，以上自由发挥不封顶
-POUT_MIN_FLOOR = PIN_DBM + MIN_GAIN_REQUIRED_DB  # 额定输出功率下限（dBm）：动态联动底线（30.0 + 10.5 = 40.5 dBm）
+MIN_GAIN_REQUIRED_DB = 11.0         # 最低大信号增益门限 (dB)，以可用输入功率为基准
+POUT_MIN_FLOOR = PIN_DBM + MIN_GAIN_REQUIRED_DB  # 额定输出功率下限（dBm）：动态联动底线（30.0 + 11.0 = 41.0 dBm）
 
 # ======================================================================
 # 2.5 输入网物理骨架初值

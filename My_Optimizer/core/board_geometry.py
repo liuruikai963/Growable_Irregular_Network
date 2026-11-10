@@ -74,6 +74,13 @@ def network_layout(text,role,x0=0,lumped_pads=True,check=True):
             if len(known)!=1: continue
             a=known[0];b=ns[1] if ns[0]==a else ns[0];c=graph.components[cid]
             x,y=coords[a];sign=1 if 'bias' in cid.lower() else int(c.params.get('layout_side',-1))
+            if c.params.get('interface_role','').endswith('_bypass_interface'):
+                w=float(c.params['W']);length=float(c.params['L'])
+                segments[cid]=box(x,y-w/2,x+length,y+w/2)
+                metal.append(segments[cid]);coords[b]=(x+length,y);widths[b]=w
+                used.add(cid);pending.remove(cid);progress=True
+                labels.append(dict(name=cid,x=x+length/2,y=y,w=w,l=length))
+                continue
             if sign not in (-1,1): raise ValueError(f'{cid}: 支路方向无效')
             root=a in {edge[1] for edge in path}|{stop}
             yedge=y+sign*main_width(a)/2 if root else y
@@ -89,6 +96,10 @@ def network_layout(text,role,x0=0,lumped_pads=True,check=True):
     connections = {}
     for j in junctions(graph):
         x, y = coords[j['net']]
+        if graph.components[j['branch']].params.get('interface_role','').endswith('_bypass_interface'):
+            w=max(j['widths'][:2]); b=j['widths'][2]
+            connections[j['net']]=box(x-w/2,y-b/2,x+w/2,y+b/2)
+            metal.append(connections[j['net']]);continue
         root = max(j['widths'][2:])
         left_ws = [float(graph.components[c].params['W']) for c in j['main']
                    if c in segments and segments[c].bounds[2] <= x + 1e-6]
@@ -114,24 +125,17 @@ def network_layout(text,role,x0=0,lumped_pads=True,check=True):
         if not lumped_pads: continue
         if '0' in ns:
             signal=next(n for n in ns if n!='0');xg,yg=coords[signal]
+            horizontal=any(graph.components[t].params.get('interface_role','').endswith('_bypass_interface')
+                           for t in graph.net_to_comps[signal])
             sign=1 if yg>=0 else -1
-            yg+=sign*(config.EM_PAD_GAP_MM+1.5*config.EM_PAD_LENGTH_MM)
+            if horizontal: xg+=config.EM_PAD_GAP_MM+1.5*config.EM_PAD_LENGTH_MM
+            else: yg+=sign*(config.EM_PAD_GAP_MM+1.5*config.EM_PAD_LENGTH_MM)
             ground_pads.append(dict(x=xg,y=yg,width=config.EM_PAD_WIDTH_MM,length=config.EM_PAD_LENGTH_MM))
 
         for n in ns:
             if n=='0': continue
             if n not in coords: raise ValueError(f'{cid}: 器件节点没有物理坐标 {n}')
-            exposed.add(n);x,y=coords[n]
-            dx=config.EM_PAD_LENGTH_MM
-            if '0' in ns:
-                sign=1 if y>=0 else -1
-                metal.append(box(x-config.EM_PAD_WIDTH_MM/2,min(y,y+sign*dx),
-                    x+config.EM_PAD_WIDTH_MM/2,max(y,y+sign*dx)))
-            else:
-                other=ns[1] if ns[0]==n else ns[0]
-                direction=1 if coords[other][0]>x else -1
-                metal.append(box(min(x,x+direction*dx),y-config.EM_PAD_WIDTH_MM/2,
-                    max(x,x+direction*dx),y+config.EM_PAD_WIDTH_MM/2))
+            exposed.add(n)
     port_nodes=[start,stop,port_net(graph,'bias')]
     exposed.update(port_nodes)
     copper=unary_union(metal)
@@ -353,12 +357,11 @@ def render_joint_layouts(input_path,output_path,out_dir,board=None):
                     a=np.array(coords[signal],dtype=float)
                     pad=min(net['ground_pads'],key=lambda p:(p['x']-a[0])**2+(p['y']-a[1])**2)
                     b=np.array([pad['x'],pad['y']]);direction=(b-a)/np.linalg.norm(b-a)
-                    a=a+direction*config.EM_PAD_LENGTH_MM;b=b-direction*config.EM_PAD_LENGTH_MM/2
+                    b=b-direction*config.EM_PAD_LENGTH_MM/2
                 else:
                     if any(n not in coords for n in ns): continue
                     a,b=[np.array(coords[n],dtype=float) for n in ns]
                     direction=(b-a)/np.linalg.norm(b-a)
-                    a=a+direction*config.EM_PAD_LENGTH_MM;b=b-direction*config.EM_PAD_LENGTH_MM
                 normal=np.array([-direction[1],direction[0]]);mid=(a+b)/2;span=np.linalg.norm(b-a)
                 for k,item in enumerate(items):
                     shift=normal*(k-(len(items)-1)/2)*1.1;aa=a+shift;bb=b+shift;cc=mid+shift
@@ -440,7 +443,8 @@ def render_joint_layouts(input_path,output_path,out_dir,board=None):
             fig.text(.055,.058,'待核对的铜箔重叠：'+'；'.join(overlaps),fontsize=10,color='#ad2430')
         else:
             fig.text(.055,.058,'编号对应右表；蓝色符号说明器件连接，不代表跨缝补铜。',fontsize=10,color='#526474')
-        fig.text(.055,.025,f'器件安装间隙 {config.EM_PAD_GAP_MM:g} mm；电容沿用阶段三理想模型。L 为网表 MLIN 长度，接头参考面由共享几何处理。',fontsize=9,color='#697986')
+        span=2*config.EM_PAD_LENGTH_MM+config.EM_PAD_GAP_MM
+        fig.text(.055,.025,f'串联器件端点示意占位 {span:g} mm（尚未对照ADS实物版图）；电容为理想模型。L 为网表 MLIN 长度。',fontsize=9,color='#697986')
         import hashlib
         sources={str(Path(p).resolve()):hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in (input_path,output_path)}
         fig.savefig(target/(name+'.png'),dpi=240,facecolor='white',metadata={'Source':json.dumps(sources)});plt.close(fig)

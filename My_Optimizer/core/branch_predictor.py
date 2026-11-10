@@ -50,7 +50,9 @@ def extract_branch_probe_2port_s_parameters(
     # 它的短路终接由 bias_growth 解析加载，避免探针内保留孤立铜线。
     if probe_prefix.startswith('TL_bias'):
         for cid in list(probe_graph.components):
-            if probe_graph.components[cid].params.get('interface_role') == f'{role}_bias_interface':
+            c = probe_graph.components[cid]
+            if (c.params.get('interface_role') in (f'{role}_bias_interface', f'{role}_bypass_interface')
+                    or (c.comp_type == 'C' and 'bypass' in cid.lower())):
                 probe_graph.components[cid].is_locked=False
                 probe_graph.remove_component(cid)
 
@@ -459,6 +461,7 @@ def search_optimal_branch_dimensions(
                 baseline_max_dist=baseline_max_dist
             )
             if cost < best_cost - 1e-5:
+                best_params = (float(w_s), float(l_s))
                 best_cost = cost
                 best_max_dist = max_d
                 best_mean_dist = mean_d
@@ -482,6 +485,25 @@ def search_optimal_branch_dimensions(
 
     print(f"  [PROBE_EXTRACT] {len(w_candidates)}次探针耗时: {probe_time_total:.2f}s", flush=True)
     print(f"  [ALGEBRAIC_SCAN] 长度代数扫描耗时: {search_time_total*1000:.1f}ms (综合代价: {best_cost:.4f})", flush=True)
+
+    # 只记录胜出起点的代价构成；不改变候选计算或排序。
+    h_points = []
+    if harmonic_target:
+        for item in target:
+            f = float(item['freq_ghz'])
+            if round(f, 2) not in harmonic_target:
+                continue
+            z_h, _ = calculate_single_stub_gamma(2*f, *best_params)
+            h_points.append(dict(fundamental_freq_ghz=f, freq_ghz=2*f,
+                stub_input_ohm=[z_h.real,z_h.imag],
+                target_distance=region_distance(z_h,harmonic_target[round(f,2)])))
+    fund_cost = (best_mean_dist + .5*best_max_dist)/.05
+    harmonic_cost = alpha*(sum(p['target_distance'] for p in h_points)/len(h_points))/.50 if h_points else 0.0
+    best_res['score_breakdown'] = dict(fundamental=fund_cost, harmonic=harmonic_cost,
+        worst_point_penalty=best_cost-fund_cost-harmonic_cost, total=best_cost,
+        harmonic_points=h_points, harmonic_reference_plane='open_stub_input_ideal_model',
+        target_reference_plane='unverified_target_file_or_argument',
+        warning='stub input and target reference planes may differ; target metadata not validated')
 
     best_res.update({
         "numeric_search_count": total_evals,

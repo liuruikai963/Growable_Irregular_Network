@@ -61,6 +61,10 @@ def grow_bias(graph, role, target, evaluator, tune_bias, on_event=None):
     if len(fixed_bias)!=1:
         raise ValueError(f'{role}: 偏置快速搜索需要唯一固定偏置接口')
     pad=fixed_bias[0]
+    bypass=[c for c in graph.components.values() if c.params.get('interface_role') == f'{role}_bypass_interface']
+    caps=[c for cid,c in graph.components.items() if c.comp_type=='C' and 'bypass' in cid.lower()]
+    if len(bypass)!=1 or len(caps)!=1:
+        raise ValueError(f'{role}: 偏置搜索需要唯一的去耦接口和电容')
     lengths = np.linspace(config.PASSIVE_BIAS_LENGTH_MIN_MM, config.PASSIVE_BIAS_LENGTH_MAX_MM,
                           config.PASSIVE_BIAS_LENGTH_POINTS)
     probes = {}
@@ -83,6 +87,9 @@ def grow_bias(graph, role, target, evaluator, tune_bias, on_event=None):
                 for item in target:
                     f = float(item['freq_ghz'])
                     z = _line(0j, f, float(pad.params['W']), float(pad.params['L']))
+                    zcap = complex(0, -1/(2*math.pi*f*1e9*float(caps[0].params['C'])*1e-12))
+                    zcap = _line(zcap, f, float(bypass[0].params['W']), float(bypass[0].params['L']))
+                    z = 1/(1/z + 1/zcap) if abs(z)>1e-12 and abs(zcap)>1e-12 else 0j
                     z = _line(z, f, w, float(length))
                     if previous is not None:
                         z = _line(z, f, previous[0], previous[1])
@@ -157,35 +164,48 @@ def grow_bias(graph, role, target, evaluator, tune_bias, on_event=None):
     events.append(decision)
     if on_event: on_event(decision)
     print(f'[{role}] 偏置判断: {decision["reason"]}，加载偏差变化={loading_excess:.5f}',flush=True)
-    if _bias_cost(metrics)[:3] != (False, 0.0, 0.0) or loading_excess > config.PASSIVE_RANK_DISTANCE_TOLERANCE:
-        calls_before = (passive_budget_usage() or (0, 0))[1]
-        previous = (float(candidate.components['TL_bias'].params['W']), float(candidate.components['TL_bias'].params['L']))
-        # 微调后的第一段宽度可能不在已提取网格；重新提取匹配参考面。
-        if previous[0] not in probes:
-            probes[previous[0]], elapsed = extract_branch_probe_2port_s_parameters(graph, role, tap, previous[0],
-                                                    run_prefix='bias2_'+uuid.uuid4().hex[:12],probe_prefix='TL_bias_probe')
-            probe_sec = elapsed
-            probe_calls = 1
-        else:
-            probe_sec = 0.0
-            probe_calls = 0
-        second, scan_sec = search(config.PASSIVE_BIAS_SECOND_WIDTHS_MM, previous, candidate)
-        trial = _insert(candidate, role, second[1], second[2], second=True)
-        new_metrics = evaluator.evaluate(trial)
-        trial, new_metrics = tune_bias(trial, new_metrics, evaluator, role)
-        trial, new_metrics = refine_valid(trial, new_metrics)
-        accepted = _bias_cost(new_metrics) < _bias_cost(metrics)
-        event = dict(action='bias_growth',stage=2,dimensions={'W':second[1],'L':second[2]},
-            final_dimensions={k:dict(W=c.params['W'],L=c.params['L']) for k,c in trial.components.items() if c.comp_type == 'TL' and 'bias' in k.lower()},
-            metrics={k:v for k,v in new_metrics.items() if k != 's_parameters'},selected=accepted,
-            probe_calls=probe_calls,probe_sec=probe_sec,scan_sec=scan_sec,
-            scan_count=len(config.PASSIVE_BIAS_SECOND_WIDTHS_MM)*len(lengths),
-            solver_calls=(passive_budget_usage() or (0, 0))[1]-calls_before,elapsed_sec=time.monotonic()-started)
-        events.append(event)
-        if on_event: on_event(event)
-        print(f'[{role}] 偏置第2段 W={second[1]:.3f} L={second[2]:.3f} mm 隔离={new_metrics["isolation_db"]:.2f} dB '
-              f'{"保留" if accepted else "回退单段"}',flush=True)
-        if accepted: candidate,metrics=trial,new_metrics
+    calls_before = (passive_budget_usage() or (0, 0))[1]
+    previous = (float(candidate.components['TL_bias'].params['W']), float(candidate.components['TL_bias'].params['L']))
+    # 微调后的第一段宽度可能不在已提取网格；重新提取匹配参考面。
+    if previous[0] not in probes:
+        probes[previous[0]], elapsed = extract_branch_probe_2port_s_parameters(graph, role, tap, previous[0],
+                                                run_prefix='bias2_'+uuid.uuid4().hex[:12],probe_prefix='TL_bias_probe')
+        probe_sec = elapsed
+        probe_calls = 1
+    else:
+        probe_sec = 0.0
+        probe_calls = 0
+    second, scan_sec = search(config.PASSIVE_BIAS_SECOND_WIDTHS_MM, previous, candidate)
+    trial = _insert(candidate, role, second[1], second[2], second=True)
+    new_metrics = evaluator.evaluate(trial)
+    trial, new_metrics = tune_bias(trial, new_metrics, evaluator, role)
+    trial, new_metrics = refine_valid(trial, new_metrics)
+    accepted = _bias_cost(new_metrics) < _bias_cost(metrics)
+    labels=('dc_connected','dc_feed_resistance','isolation','max_target_distance','matched_transfer')
+    old_cost,new_cost=_bias_cost(metrics),_bias_cost(new_metrics)
+    changed=next((name for name,a,b in zip(labels,old_cost,new_cost) if a != b),None)
+    comparison = dict(decisive_metric=changed, reason=('improved' if accepted else 'worse' if changed else 'equal'),
+        first_max_distance=metrics['max_distance'], second_max_distance=new_metrics['max_distance'],
+        first_min_transfer_db=metrics['min_matched_transfer_db'], second_min_transfer_db=new_metrics['min_matched_transfer_db'])
+    if 'response' in metrics and 'response' in new_metrics:
+        from passive_growth import branch_response_comparison
+        comparison['network_response']=branch_response_comparison(role,metrics,new_metrics)
+    for field in ('isolation_points_db','matched_transfer_points_db'):
+        first_points={round(float(p['freq_ghz']),9):p['value_db'] for p in metrics.get(field,[])}
+        comparison[field]=[dict(freq_ghz=p['freq_ghz'],before_db=first_points[round(float(p['freq_ghz']),9)],
+            after_db=p['value_db'],delta_db=p['value_db']-first_points[round(float(p['freq_ghz']),9)])
+            for p in new_metrics.get(field,[]) if round(float(p['freq_ghz']),9) in first_points]
+    event = dict(action='bias_growth',stage=2,comparison=comparison,dimensions={'W':second[1],'L':second[2]},
+        final_dimensions={k:dict(W=c.params['W'],L=c.params['L']) for k,c in trial.components.items() if c.comp_type == 'TL' and 'bias' in k.lower()},
+        metrics={k:v for k,v in new_metrics.items() if k != 's_parameters'},selected=accepted,
+        probe_calls=probe_calls,probe_sec=probe_sec,scan_sec=scan_sec,
+        scan_count=len(config.PASSIVE_BIAS_SECOND_WIDTHS_MM)*len(lengths),
+        solver_calls=(passive_budget_usage() or (0, 0))[1]-calls_before,elapsed_sec=time.monotonic()-started)
+    events.append(event)
+    if on_event: on_event(event)
+    print(f'[{role}] 偏置第2段 W={second[1]:.3f} L={second[2]:.3f} mm 隔离={new_metrics["isolation_db"]:.2f} dB '
+          f'{"保留" if accepted else "回退单段"}',flush=True)
+    if accepted: candidate,metrics=trial,new_metrics
     if _bias_cost(metrics)[:3] != (False,0.0,0.0):
         print(f'[{role}] 偏置未达标，记录并继续生长: 隔离={metrics["isolation_db"]:.2f} dB',flush=True)
     return candidate, metrics, events

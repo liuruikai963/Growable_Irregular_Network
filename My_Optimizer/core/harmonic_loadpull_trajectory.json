@@ -15,7 +15,7 @@
       3.65,
       4.0
     ],
-    "scan_time": "2026-11-09 03:16:16",
+    "scan_time": "2026-11-10 01:05:08",
     "generating_script": "scan_harmonic_pull.py",
     "target_type": "load_second_harmonic_region",
     "reference_plane": "package_drain",

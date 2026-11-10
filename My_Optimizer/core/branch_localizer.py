@@ -190,7 +190,7 @@ def branch_candidates(graph, role, generation, ordered, evaluator, baseline, equ
             raise
         except (ValueError, RuntimeError) as exc:
             print(f'[{role}] 支路候选被拒 [{kind} {position:.3f} mm]: {exc}', flush=True)
-            on_event(dict(action='branch_location', success=False, location=kind,
+            on_event(dict(action='branch_location', generation=generation, success=False, location=kind,
                           component=component, fraction=value if kind == 'internal' else None,
                           position_mm=position, detail=str(exc),
                           elapsed_sec=time.monotonic() - tick,

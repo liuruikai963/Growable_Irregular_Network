@@ -72,7 +72,7 @@ def _scan_network_mlins(net_path: str) -> List[Dict[str, Any]]:
             "nodes_info": m[1],
             "w": float(m[2]),
             "l": float(m[3]),
-            "fixed_interface": bool(re.search(r'\binterface_role=(?:in|out)_(?:rf|bias)_interface\b', line))
+            "fixed_interface": bool(re.search(r'\binterface_role=(?:in|out)_(?:rf|bias|bypass)_interface\b', line))
         })
     return mlins
 
