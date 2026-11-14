@@ -1,0 +1,6 @@
+{
+  "My_Optimizer\\core\\stage4_plotter.py": "e55cc7a451dfa7529ee6038053fcfa92923c0a59828d65bc149800f3ec5cf401",
+  "My_Optimizer\\pipeline_stage4_em_filleted.py": "316565eb9272de3ea4d73bef2c76ff439dd7b3430bc2089450ffb58c03837898",
+  "My_Optimizer\\tests\\test_figure_consistency.py": "813d07849ec2c3e8dc7bed0002dc66a60f0b149234fcd50efa26492bb519f170",
+  "tools\\figure_sources\\results\\Fig06_Large_Signal_HB\\draw_power_sweep.py": "a2f9647db1e0d84f7bf59c1860e11f4670baa980f44d233ed1ebab1ea266da7d"
+}

@@ -1,0 +1,247 @@
+{
+  "state": "COMPLETED",
+  "scope": "stage3_independent_WL_frozen_upstream",
+  "result": {
+    "track": "Track A (Chen CMA-ES)",
+    "proposed_vectors": 390,
+    "rejected_geometry": 0,
+    "evaluated_hb_networks": 391,
+    "in_net": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\cma_independent_wl\\20261024_231803\\cma_runs\\best_cmaes_input_circuit.net",
+    "out_net": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\cma_independent_wl\\20261024_231803\\cma_runs\\best_cmaes_output_circuit.net",
+    "generations": 30,
+    "sim_calls": 391,
+    "elapsed_sec": 3160.27,
+    "base_pae_mean": 48.78,
+    "base_pae_min": 46.06,
+    "tuned_pae_mean": 57.95,
+    "tuned_pae_min": 57.41,
+    "tuned_pout_min": 40.84,
+    "tuned_gain_mean": 11.23,
+    "tuned_score": 63.57,
+    "delta_pae_mean": 9.17,
+    "search_relative_span": 0.5,
+    "search_bounds": [
+      {
+        "role": "in",
+        "name": "TL_main",
+        "param": "W",
+        "initial": 1.7788,
+        "lower": 0.8894,
+        "upper": 2.6681999999999997,
+        "best": 2.6436333532151575,
+        "near_boundary": true
+      },
+      {
+        "role": "in",
+        "name": "TL_main",
+        "param": "L",
+        "initial": 7.019,
+        "lower": 3.5095,
+        "upper": 10.528500000000001,
+        "best": 5.201700626367718,
+        "near_boundary": false
+      },
+      {
+        "role": "in",
+        "name": "TL_bias",
+        "param": "W",
+        "initial": 0.4,
+        "lower": 0.35,
+        "upper": 0.6000000000000001,
+        "best": 0.44498375282022756,
+        "near_boundary": false
+      },
+      {
+        "role": "in",
+        "name": "TL_bias",
+        "param": "L",
+        "initial": 17.982,
+        "lower": 8.991,
+        "upper": 26.973,
+        "best": 20.309289501731904,
+        "near_boundary": false
+      },
+      {
+        "role": "in",
+        "name": "TL_bias_lp_3",
+        "param": "W",
+        "initial": 3.0466,
+        "lower": 1.5233,
+        "upper": 4.5699000000000005,
+        "best": 1.6691679365734284,
+        "near_boundary": false
+      },
+      {
+        "role": "in",
+        "name": "TL_bias_lp_3",
+        "param": "L",
+        "initial": 2.4876,
+        "lower": 1.2438,
+        "upper": 3.7314,
+        "best": 2.8951108167457464,
+        "near_boundary": false
+      },
+      {
+        "role": "in",
+        "name": "TL_in_cascade_4",
+        "param": "W",
+        "initial": 2.1278,
+        "lower": 1.0639,
+        "upper": 3.1917,
+        "best": 3.1619287868168486,
+        "near_boundary": true
+      },
+      {
+        "role": "in",
+        "name": "TL_in_cascade_4",
+        "param": "L",
+        "initial": 6.9665,
+        "lower": 3.48325,
+        "upper": 10.44975,
+        "best": 6.211438739408641,
+        "near_boundary": false
+      },
+      {
+        "role": "out",
+        "name": "TL_main",
+        "param": "W",
+        "initial": 5.0416,
+        "lower": 2.5208,
+        "upper": 7.5624,
+        "best": 2.583901283158953,
+        "near_boundary": true
+      },
+      {
+        "role": "out",
+        "name": "TL_main",
+        "param": "L",
+        "initial": 2.61595,
+        "lower": 1.307975,
+        "upper": 3.9239250000000006,
+        "best": 1.6247738050719591,
+        "near_boundary": false
+      },
+      {
+        "role": "out",
+        "name": "TL_bias",
+        "param": "W",
+        "initial": 1.6894,
+        "lower": 0.8447,
+        "upper": 2.5341,
+        "best": 2.27855559637183,
+        "near_boundary": false
+      },
+      {
+        "role": "out",
+        "name": "TL_bias",
+        "param": "L",
+        "initial": 9.3181,
+        "lower": 4.65905,
+        "upper": 13.977149999999998,
+        "best": 13.083558428379561,
+        "near_boundary": false
+      },
+      {
+        "role": "out",
+        "name": "TL_bias_lp_3",
+        "param": "W",
+        "initial": 5.4701,
+        "lower": 2.73505,
+        "upper": 8.20515,
+        "best": 2.9201308891575293,
+        "near_boundary": false
+      },
+      {
+        "role": "out",
+        "name": "TL_bias_lp_3",
+        "param": "L",
+        "initial": 1.8,
+        "lower": 0.9,
+        "upper": 2.7,
+        "best": 1.4303974242358357,
+        "near_boundary": false
+      },
+      {
+        "role": "out",
+        "name": "TL_trunk_bridge_4",
+        "param": "W",
+        "initial": 3.7321,
+        "lower": 1.86605,
+        "upper": 5.59815,
+        "best": 2.364910678351378,
+        "near_boundary": false
+      },
+      {
+        "role": "out",
+        "name": "TL_trunk_bridge_4",
+        "param": "L",
+        "initial": 5.53785,
+        "lower": 2.768925,
+        "upper": 8.306775,
+        "best": 3.1727529906010696,
+        "near_boundary": false
+      },
+      {
+        "role": "out",
+        "name": "TL_sis_root_5",
+        "param": "W",
+        "initial": 1.1357,
+        "lower": 0.56785,
+        "upper": 1.70355,
+        "best": 0.9072839692260384,
+        "near_boundary": false
+      },
+      {
+        "role": "out",
+        "name": "TL_sis_root_5",
+        "param": "L",
+        "initial": 2.1249,
+        "lower": 1.06245,
+        "upper": 3.1873499999999995,
+        "best": 1.4686717373884337,
+        "near_boundary": false
+      },
+      {
+        "role": "out",
+        "name": "TL_sis_pad_6",
+        "param": "W",
+        "initial": 3.676,
+        "lower": 1.838,
+        "upper": 5.514,
+        "best": 1.8577445840011286,
+        "near_boundary": true
+      },
+      {
+        "role": "out",
+        "name": "TL_sis_pad_6",
+        "param": "L",
+        "initial": 1.9968,
+        "lower": 0.9984,
+        "upper": 2.9951999999999996,
+        "best": 1.302385747889878,
+        "near_boundary": false
+      },
+      {
+        "role": "out",
+        "name": "TL_fwd_7",
+        "param": "W",
+        "initial": 2.6645,
+        "lower": 1.33225,
+        "upper": 3.9967499999999996,
+        "best": 3.2399331054079057,
+        "near_boundary": false
+      },
+      {
+        "role": "out",
+        "name": "TL_fwd_7",
+        "param": "L",
+        "initial": 7.8271,
+        "lower": 3.91355,
+        "upper": 11.740649999999999,
+        "best": 4.277599637526654,
+        "near_boundary": false
+      }
+    ]
+  },
+  "elapsed_sec": 3160.2698345184326
+}

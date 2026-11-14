@@ -345,6 +345,24 @@ class CircuitSchematicRenderer:
         topo['layout']=network_layout(graph,'out' if is_output else 'in')
         tls=[c for c in components if c.comp_type=='TL']
         topo['tags']={c.comp_id:f'T{i+1:02d}' for i,c in enumerate(tls)}
+        # 主干沿 P1→P2 编号；输入支路反向编号，使靠 Gate 的支路为 Wsi1。
+        suffix='i' if topo['is_input'] else 'o'
+        main=[c for c in topo['main_tls'] if not c.params.get('interface_role')]
+        branch=[c for node in topo['main_nodes'] for chain in topo['main_stubs'].get(node,[]) for c in chain
+                if c.comp_type=='TL' and not c.params.get('interface_role')]
+        if topo['is_input']: branch.reverse()
+        bias=[c for c in topo['bias_tls'] if not c.params.get('interface_role')]
+        groups=[(main, suffix), (branch, 's'+suffix), (bias, 'p'+suffix),
+                ([c for c in tls if c.params.get('interface_role')], 'f'+suffix)]
+        variables={}
+        for group, prefix in groups:
+            for i,c in enumerate(group,1):
+                tail='' if prefix.startswith('p') and i==1 else str(i)
+                variables[c.comp_id]=(f'W{prefix}{tail}',f'L{prefix}{tail}')
+        for c in tls:
+            if c.comp_id not in variables:
+                variables[c.comp_id]=(f'W_{c.comp_id}',f'L_{c.comp_id}')
+        topo['variables']=variables
         digest=hashlib.sha256(Path(source_path).read_bytes()).hexdigest() if source_path else ''
 
         fig = plt.figure(figsize=(22, 12.5), dpi=self.dpi)
@@ -372,8 +390,8 @@ class CircuitSchematicRenderer:
         self._render_layout_view(ax_lay, topo)
 
         detail=fig.add_axes([.56,.075,.41,.14]);detail.axis('off')
-        rows=[[topo['tags'][c.comp_id],c.comp_id+(' · 固定接口' if c.params.get('interface_role') else ''),f"{c.params['W']:.6f}",f"{c.params.get('netlist_L',c.params['L']):.6f}"] for c in tls]
-        table=detail.table(cellText=rows,colLabels=['编号','MLIN 实例','W / mm','净长 L / mm'],cellLoc='left',colLoc='left',bbox=[0,0,1,1],colWidths=[.10,.44,.22,.24])
+        rows=[[topo['tags'][c.comp_id],c.comp_id+(' · 固定' if c.params.get('interface_role') else ''),f"{variables[c.comp_id][0]}={c.params['W']:.6f}",f"{variables[c.comp_id][1]}={c.params.get('netlist_L',c.params['L']):.6f}"] for c in tls]
+        table=detail.table(cellText=rows,colLabels=['编号','MLIN 实例','W 变量 / mm','L 变量 / mm'],cellLoc='left',colLoc='left',bbox=[0,0,1,1],colWidths=[.08,.32,.30,.30])
         table.auto_set_font_size(False);table.set_fontsize(8.5)
         for (r,c),cell in table.get_celld().items():
             cell.set_edgecolor('#dce3e9');cell.set_linewidth(.5);cell.set_facecolor('#edf2f6' if r==0 else 'white')
@@ -676,7 +694,8 @@ class CircuitSchematicRenderer:
             wire(start,(cx,cy-h/2) if vertical else (cx-w/2,cy))
             wire((cx,cy+h/2) if vertical else (cx+w/2,cy),end)
             ax.add_patch(patches.Rectangle((cx-w/2,cy-h/2),w,h,fc='#FFF9E6',ec='#D98120',lw=1.2,zorder=4))
-            label=f"{tl.comp_id}\nW={tl.params['W']:.3f} mm\nL={tl.params.get('netlist_L',tl.params['L']):.3f} mm"
+            wn,ln=topo['variables'][tl.comp_id]
+            label=f"{tl.comp_id}\n{wn}={tl.params['W']:.6f}\n{ln}={tl.params.get('netlist_L',tl.params['L']):.6f} mm"
             bias = vertical and tl in topo['bias_tls']
             ax.text(cx-.5 if bias else cx+.5 if vertical else cx,cy if vertical else cy+.55,label,
                     ha='right' if bias else 'left' if vertical else 'center',va='center' if vertical else 'bottom',fontsize=6.4,color='#176ca4')

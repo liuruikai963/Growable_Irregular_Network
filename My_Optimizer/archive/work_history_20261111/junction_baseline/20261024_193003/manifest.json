@@ -1,0 +1,566 @@
+{
+  "captured_at": "2026-10-24T19:30:03.501895+08:00",
+  "scope": "pre-change stage1/stage2 baseline; saved results, not new solver validation",
+  "files": [
+    {
+      "path": "My_Optimizer/common/target_signature.py",
+      "bytes": 7006,
+      "sha256": "4af4fd3caa2277bdcb3c2c5bb9bb8cf7e1d4757b2067177d482dca2f03071a38",
+      "mtime_ns": 1792829836730853400
+    },
+    {
+      "path": "My_Optimizer/core/__init__.py",
+      "bytes": 591,
+      "sha256": "b335f599c1be27b99c889a0091f86a0b79089f99ddcb59d15183cd9e353aa4b4",
+      "mtime_ns": 1792829469547492900
+    },
+    {
+      "path": "My_Optimizer/core/ads_hb_simulator.py",
+      "bytes": 65027,
+      "sha256": "cf6ebe1644839012723b051a274937e93f90f0fdc24a8a83f4fee4ccc464127a",
+      "mtime_ns": 1792819226802084700
+    },
+    {
+      "path": "My_Optimizer/core/ads_simulator.py",
+      "bytes": 15113,
+      "sha256": "1beff4a73643e30a89b32d4d127c81215b7c5cf4927a2c209cfd06b59f7770a8",
+      "mtime_ns": 1792819191006892600
+    },
+    {
+      "path": "My_Optimizer/core/ads_translator.py",
+      "bytes": 7761,
+      "sha256": "4ca32dbeb430ac205fddc968694888f3e889b32273453a1a94eb54d62ee0567d",
+      "mtime_ns": 1792807837926851300
+    },
+    {
+      "path": "My_Optimizer/core/board_geometry.py",
+      "bytes": 31521,
+      "sha256": "44afde82d7703784b8169ca42b3b05306e86042b9e3ea7955913e852955b73c3",
+      "mtime_ns": 1792835573715086600
+    },
+    {
+      "path": "My_Optimizer/core/broadband_gate_z_trajectory.json",
+      "bytes": 425569,
+      "sha256": "988b6032ffd404d54091e36c7873778d2acd81833b018009d5b24bf232c98f8e",
+      "mtime_ns": 1792815631840074900
+    },
+    {
+      "path": "My_Optimizer/core/broadband_zopt_trajectory.json",
+      "bytes": 257175,
+      "sha256": "1133dd8b5a5eece39f87ab60612feaa705a0a53742e8472e2b241fe46a383106",
+      "mtime_ns": 1792774773923744500
+    },
+    {
+      "path": "My_Optimizer/core/broadband_zopt_trajectory_1.8_3.6GHz.json",
+      "bytes": 1458,
+      "sha256": "7a176955f24f21da4947500235dadb9a163577f32baa093c3700cd8d8ff6e440",
+      "mtime_ns": 1791429657839198900
+    },
+    {
+      "path": "My_Optimizer/core/circuit_graph.py",
+      "bytes": 28316,
+      "sha256": "197a5291af1fbd5a8aba9bd04f9b5744177574603a66bd5619dde72f6cbd9762",
+      "mtime_ns": 1792688113432040300
+    },
+    {
+      "path": "My_Optimizer/core/cstl_contour.py",
+      "bytes": 535,
+      "sha256": "91888f3036a849e48655b08b011a64856cb7461b89bf2d034e720a7fce8dcd68",
+      "mtime_ns": 1790827009577258300
+    },
+    {
+      "path": "My_Optimizer/core/gate_input_z.json",
+      "bytes": 133,
+      "sha256": "da8cf7ee15708b82b68666ead27146d821d3016353fb4e3b5fe31ea58d44319d",
+      "mtime_ns": 1790226867530402400
+    },
+    {
+      "path": "My_Optimizer/core/gate_target_guard.py",
+      "bytes": 10354,
+      "sha256": "f723afbd06536279475a4bf5c2201b1c1963df0eb47addf9cabd3bf962c9e636",
+      "mtime_ns": 1792814812031007800
+    },
+    {
+      "path": "My_Optimizer/core/harmonic_zopt_trajectory.json",
+      "bytes": 3183,
+      "sha256": "febba3ed943640a97ce38e4fb97f64169d9e98ed2d8b04be493430c985184793",
+      "mtime_ns": 1790515353136884900
+    },
+    {
+      "path": "My_Optimizer/core/ideal_tuner.py",
+      "bytes": 10389,
+      "sha256": "3726aa04cd05f74011c31796e1c575a6087d1ef49c98290a40a571ca9de06d7d",
+      "mtime_ns": 1792715392171473500
+    },
+    {
+      "path": "My_Optimizer/core/input_network_evaluator.py",
+      "bytes": 7722,
+      "sha256": "dba6473b486a735e8263cbfa452c8b99e2136ab54660e3f0c7b9d50418ea2ddb",
+      "mtime_ns": 1792775231580017400
+    },
+    {
+      "path": "My_Optimizer/core/lamarckian_tuner.py",
+      "bytes": 6977,
+      "sha256": "90dc859a6265dcf72c1cd6123ce15e560f44f5998982e9322d6e3be55c3e32f2",
+      "mtime_ns": 1792807873501749800
+    },
+    {
+      "path": "My_Optimizer/core/license_manager.py",
+      "bytes": 8694,
+      "sha256": "ff3456ce05291dd60e613fa866df63a005d06a8408530fde848b141c7753ab2b",
+      "mtime_ns": 1792819134022727200
+    },
+    {
+      "path": "My_Optimizer/core/microstrip.py",
+      "bytes": 5276,
+      "sha256": "780e99be3ec93d2a9adff9ec61c3a07bc0458129ba201a2fb0035a9fd2053f13",
+      "mtime_ns": 1792731240218648900
+    },
+    {
+      "path": "My_Optimizer/core/multi_fidelity_evaluator.py",
+      "bytes": 23516,
+      "sha256": "cf7a286b5021818ada0f03a9d05b342e7e7d4721a4c3d894d6fdceb2115d0b38",
+      "mtime_ns": 1792774934486803400
+    },
+    {
+      "path": "My_Optimizer/core/network_contract.py",
+      "bytes": 5026,
+      "sha256": "7ce0a5f50bfcdac3c693a80b06f3cfc39d77f66e314bee8ae2a456f62b4f5096",
+      "mtime_ns": 1792807837926325600
+    },
+    {
+      "path": "My_Optimizer/core/physics_guided_operators.py",
+      "bytes": 33471,
+      "sha256": "ef969968c12da5e55406e986da6403d27a5cdd0ea55dc88f8fde8407280c58a3",
+      "mtime_ns": 1792809206748777600
+    },
+    {
+      "path": "My_Optimizer/core/srft_synthesizer.py",
+      "bytes": 22243,
+      "sha256": "b5fc9c3a624be6fc67c3ea328e246f695db748d1704915dd72c080048d37968b",
+      "mtime_ns": 1792774744043619200
+    },
+    {
+      "path": "My_Optimizer/core/stage4_plotter.py",
+      "bytes": 7258,
+      "sha256": "f5323ac55813af0b0996b9c8520ed0c5bde60156e7732abb6dea64ae76687a2a",
+      "mtime_ns": 1792835340450917400
+    },
+    {
+      "path": "My_Optimizer/core/target_guard.py",
+      "bytes": 8668,
+      "sha256": "f0b93fc93f5582e73082632f1d1b33d8a9269933f6f0eaf033b1d5e041277aeb",
+      "mtime_ns": 1792774772709212700
+    },
+    {
+      "path": "My_Optimizer/core/version_manager.py",
+      "bytes": 8078,
+      "sha256": "4d2f2d8da04cb4bc96a33c7f9f383fb9b3eceb14d73d7f86141a8b4b64f52c4f",
+      "mtime_ns": 1792774846668737500
+    },
+    {
+      "path": "My_Optimizer/load_pull/broadband_zopt_trajectory.json",
+      "bytes": 251554,
+      "sha256": "bfbc78529cb26d8519320ae748768ddd6e7bbefa32ba81bf239006fd49445e58",
+      "mtime_ns": 1792715945588445000
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/load_pull_scans/scan_20261022_084413_727321/f0_samples.json",
+      "bytes": 306478,
+      "sha256": "dfe0e3d964ae9b952ef70bd375d31153b8d7acd0e4170712d19f1df42b5878f4",
+      "mtime_ns": 1792629927743543600
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/load_pull_scans/scan_20261022_084413_727321/f1_samples.json",
+      "bytes": 306579,
+      "sha256": "fbd251ef4907657cbf18c95db157ea6ef1eedb0759f9752273d0472329cd01a8",
+      "mtime_ns": 1792629990553249600
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/load_pull_scans/scan_20261022_092752_890515/f0_samples.json",
+      "bytes": 300438,
+      "sha256": "8cf110abeb477c7565ebd003d05f11902f0d51f2c7ee8ffb163a93f5b8f95039",
+      "mtime_ns": 1792632544029456700
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/load_pull_scans/scan_20261022_092752_890515/f1_samples.json",
+      "bytes": 306494,
+      "sha256": "6dd9bbf10846c7c6ee0afbdf50164e150b6fe81f9fb8655fbc8b8f5e0f02d871",
+      "mtime_ns": 1792632613138733700
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/load_pull_scans/scan_20261022_092752_890515/f2_samples.json",
+      "bytes": 302092,
+      "sha256": "effafc2635f12a3045bdbd2d789402c8bd4145840f54984cac24e62c0bde7f4e",
+      "mtime_ns": 1792632679213013000
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/load_pull_scans/scan_20261022_092752_890515/f3_samples.json",
+      "bytes": 306410,
+      "sha256": "0d29b846a856063927462c4d8261ff434df472d8f3e86ccacf5708771145e51f",
+      "mtime_ns": 1792632746578164600
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/load_pull_scans/scan_20261022_092752_890515/f4_samples.json",
+      "bytes": 306434,
+      "sha256": "5ec0e300c4588b9dfcbda2a6be64261139252a46f1b895bde59554ec21b4f451",
+      "mtime_ns": 1792632816505734600
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/load_pull_scans/scan_20261022_092752_890515/f5_samples.json",
+      "bytes": 306129,
+      "sha256": "95c579831b553e4393223a27bfa656ba42f03b5d863828680af4b43c145a453b",
+      "mtime_ns": 1792632884207518700
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/load_pull_scans/scan_20261022_092752_890515/f6_samples.json",
+      "bytes": 306343,
+      "sha256": "d80b84e1fc90132bdd11a8f82bbe75cb6c81385383c06650a36d0dd931fbf1df",
+      "mtime_ns": 1792632951324343800
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/load_pull_scans/scan_20261022_092752_890515/f7_samples.json",
+      "bytes": 306375,
+      "sha256": "de4207ada286ee89c8f73581451e95437087cdd320f8348645b0bfbf0a7b11f8",
+      "mtime_ns": 1792633019123914000
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/scan_20261021_222314_850500/f0_samples.json",
+      "bytes": 306725,
+      "sha256": "9405d8d00a61c9c6251ba981b5bbf2b3b8ec8fbec072f38bf985de501a7989e8",
+      "mtime_ns": 1792592660335727400
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/scan_20261021_222314_850500/f1_samples.json",
+      "bytes": 306104,
+      "sha256": "97d29784054e956358027835d95e7a9f7dc8e3d6fa37315b6891804262d99902",
+      "mtime_ns": 1792592727157855800
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/scan_20261021_222314_850500/f2_samples.json",
+      "bytes": 306245,
+      "sha256": "4100e24cd9f78ff958d5329259f62bc40c44c5ecc054cc784203bc6b0a41433a",
+      "mtime_ns": 1792592792393677600
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/scan_20261021_222314_850500/f3_samples.json",
+      "bytes": 306088,
+      "sha256": "2307aa011caa390db3fd122d3f24acba28cddad19ec09dc8c7e6c99209a254ee",
+      "mtime_ns": 1792592860944280900
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/scan_20261021_222314_850500/f4_samples.json",
+      "bytes": 306271,
+      "sha256": "9cebd455501f74b9293d71c909ce99831a58c34d56d6566080af5bd98c7fb354",
+      "mtime_ns": 1792592927869863000
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/source_22f251b57eb22263/2.600000_samples.json",
+      "bytes": 42119,
+      "sha256": "29de0428b3d946bc235a2cc80f63bbdb83f5ee1d14dc8362d86001d787bd082f",
+      "mtime_ns": 1792783560715119500
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/source_22f251b57eb22263/2.950000_samples.json",
+      "bytes": 42183,
+      "sha256": "687b680cd93a7b7bddfd2131137ce04f29509b542b48f85e832a4b2aa81e035c",
+      "mtime_ns": 1792783693035806700
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/source_22f251b57eb22263/3.300000_samples.json",
+      "bytes": 42171,
+      "sha256": "332b160a3e7a95f9f1a4d34a5a243b20c320abc99f85cb666f8baa5957ebe09f",
+      "mtime_ns": 1792783825213891000
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/source_22f251b57eb22263/3.650000_samples.json",
+      "bytes": 42232,
+      "sha256": "2522a96d15b3d57664e58484a7aba177aded4bd1115a5d591bc81fd68577b98f",
+      "mtime_ns": 1792783957396746300
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/source_22f251b57eb22263/4.000000_samples.json",
+      "bytes": 42141,
+      "sha256": "7b1b43cf366e2093c6de684be2df1f8e6fb6e7029ac936a5f676f5ea41b03053",
+      "mtime_ns": 1792784089703325500
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/source_3e547eeb6b85a8f5/2.600000_samples.json",
+      "bytes": 50287,
+      "sha256": "6cb27fe9c5a628e884bc2033745e657b12f3d116afce27117dfc77de32d624ab",
+      "mtime_ns": 1792814840949710900
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/source_3e547eeb6b85a8f5/2.950000_samples.json",
+      "bytes": 242745,
+      "sha256": "08eebd9e1e91977173cb3ab53ac5e7f3fec43a5fda4fe11ce2e2b716f15591fd",
+      "mtime_ns": 1792815468364802400
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/source_3e547eeb6b85a8f5/3.300000_samples.json",
+      "bytes": 52886,
+      "sha256": "be1ac7fa035b9ae9f050677c68118e4d04021522d68ca7b6156f851918e70a06",
+      "mtime_ns": 1792815501603931000
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/source_3e547eeb6b85a8f5/3.650000_samples.json",
+      "bytes": 52854,
+      "sha256": "3e81e511f8c1c2e73bf7fc1fc425e43533f169b98ddb5f58ea145d9b59f2038f",
+      "mtime_ns": 1792815534883051100
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/source_3e547eeb6b85a8f5/4.000000_samples.json",
+      "bytes": 41907,
+      "sha256": "ac2c7a7e4232104dc895aedede04af25aa5845600c93fc971a2e55e1d7eddf2c",
+      "mtime_ns": 1792815631813198200
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/source_91b13f5ffdce9bee/2.600000_samples.json",
+      "bytes": 42244,
+      "sha256": "81736b6502f983c41b21d10c89e63d5d0b2029498b605e09929fff020198daa0",
+      "mtime_ns": 1792810205862551300
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/source_91b13f5ffdce9bee/2.950000_samples.json",
+      "bytes": 42084,
+      "sha256": "a415c83214d34184a426cd85416b895a48cbdb926149d3d0e19bdfa859c23d04",
+      "mtime_ns": 1792810338113615000
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/source_91b13f5ffdce9bee/3.300000_samples.json",
+      "bytes": 42286,
+      "sha256": "8d8e084d31890ed32e412cb811399b6f60e7544fd8c808ab9bc79412465682b8",
+      "mtime_ns": 1792810470359312500
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/source_91b13f5ffdce9bee/3.650000_samples.json",
+      "bytes": 42253,
+      "sha256": "588720019857ea36c7f830a0cbeac8820dc926b41c74cf63ac12f97af0a0afd7",
+      "mtime_ns": 1792810602821776300
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/source_91b13f5ffdce9bee/4.000000_samples.json",
+      "bytes": 42229,
+      "sha256": "3d8eba87a134a41cb8ae3346056d0c9e6630ffcf2bbd8cb10df7aff06972ac7f",
+      "mtime_ns": 1792810735225414400
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/v28_2.600000_samples.json",
+      "bytes": 94427,
+      "sha256": "42f13f1153681ee8b2d4331dbc3d8219648a8cb300090dfe0eda1413205d1347",
+      "mtime_ns": 1792715730379580400
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/v28_2.950000_samples.json",
+      "bytes": 94481,
+      "sha256": "74f1c34320a2b948235a374ef3fd54f5b0825ab2de056c22688d1e053342e5a3",
+      "mtime_ns": 1792715784027065700
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/v28_3.300000_samples.json",
+      "bytes": 94448,
+      "sha256": "710978d592878f3910159d8a719581c15ad3a1bc6de6cdf4a53a73ab7169c823",
+      "mtime_ns": 1792715837719908600
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/v28_3.650000_samples.json",
+      "bytes": 94446,
+      "sha256": "6b52f6cbc762c106d20b819c609f5333597e9aaf53ca556686702e75de4174ad",
+      "mtime_ns": 1792715891031778100
+    },
+    {
+      "path": "My_Optimizer/load_pull/runs/v28_4.000000_samples.json",
+      "bytes": 94548,
+      "sha256": "16dee35ec26495ae7a2a4d7e70d3b4463c81348dba19118aa5345a8fc3fb92ba",
+      "mtime_ns": 1792715945572299300
+    },
+    {
+      "path": "My_Optimizer/pipeline_launch.py",
+      "bytes": 16876,
+      "sha256": "242a066ea7b652a585909751ae8859b2b40a20c2301c039313e73a96e7da5766",
+      "mtime_ns": 1792813429840103800
+    },
+    {
+      "path": "My_Optimizer/pipeline_stage1_output.py",
+      "bytes": 30391,
+      "sha256": "20072e38104fde22b021451d4f7c1a2958ed33c143ac4ccce868749438aed141",
+      "mtime_ns": 1792829470023383000
+    },
+    {
+      "path": "My_Optimizer/pipeline_stage2_input.py",
+      "bytes": 29757,
+      "sha256": "04f7e9ce31e1972ea2fa060b0a01b9817270b0456698dcff73c86c234a79f1ef",
+      "mtime_ns": 1792813379349832400
+    },
+    {
+      "path": "My_Optimizer/pipeline_stage3_joint.py",
+      "bytes": 47629,
+      "sha256": "1cd9cf31b81478c88bbb2760ab7af2b9b405e98a65cf9ef137a0ebae7e1ce231",
+      "mtime_ns": 1792813379350334600
+    },
+    {
+      "path": "My_Optimizer/pipeline_stage4_em_filleted.py",
+      "bytes": 24154,
+      "sha256": "d0de2c301fc4ee9f4ef8092122af846c83c59f2f391515531ae1681786bd0169",
+      "mtime_ns": 1792830786706734900
+    },
+    {
+      "path": "My_Optimizer/results/01_output_network/best_3port_circuit.net",
+      "bytes": 2354,
+      "sha256": "3e547eeb6b85a8f5fdbf0dcbc7ba67240cf5bfebb54452e51127706c3842fc60",
+      "mtime_ns": 1792814065777015500
+    },
+    {
+      "path": "My_Optimizer/results/01_output_network/best_output_3port_structure.png",
+      "bytes": 491804,
+      "sha256": "a8382f37230d69ebb84c91ce32fdc7b84eb0c81aaa234c63b583ab6d934ee8e0",
+      "mtime_ns": 1792835871552527900
+    },
+    {
+      "path": "My_Optimizer/results/01_output_network/output_summary.json",
+      "bytes": 3620,
+      "sha256": "754fbe7f24c6cf5bcea283c9002b52a61f282ad72836758b039ec8213c771123",
+      "mtime_ns": 1792819279915628200
+    },
+    {
+      "path": "My_Optimizer/results/02_input_network/best_input_3port_structure.png",
+      "bytes": 441890,
+      "sha256": "a8d84cbe476e5c4f9191cba6257ab1ead01ab80377ac90dc8bd5da0e002985f0",
+      "mtime_ns": 1792835872238676600
+    },
+    {
+      "path": "My_Optimizer/results/02_input_network/best_input_circuit.net",
+      "bytes": 2124,
+      "sha256": "9f21e077aa6b0bcb52852c5217e8e9b47913c64e2902ca23b274e35f43e5afd7",
+      "mtime_ns": 1792815948816190700
+    },
+    {
+      "path": "My_Optimizer/results/02_input_network/input_summary.json",
+      "bytes": 91220,
+      "sha256": "33297cd3dc17b3763764a15e84290b2b7bd8c83c3be5a3e7fe624d7273ffaaac",
+      "mtime_ns": 1792819279928351500
+    },
+    {
+      "path": "My_Optimizer/runs/joint_stability_verify/55c0aee581f41f722dc1/joint_stability.ds",
+      "bytes": 64000,
+      "sha256": "98a8c74012a3cde28d30cff60338aa5a4c7db3bf153475fc3dd4157cf639afcd",
+      "mtime_ns": 1792815954571148300
+    },
+    {
+      "path": "My_Optimizer/runs/joint_stability_verify/55c0aee581f41f722dc1/sparameters_dump.txt",
+      "bytes": 24846,
+      "sha256": "ba6327ed667b7ad2ac41f7b4849e37da4298d8351ab3599a74051ff2dc7097a9",
+      "mtime_ns": 1792815954881769800
+    },
+    {
+      "path": "My_Optimizer/tools/circuit_schematic_renderer.py",
+      "bytes": 45968,
+      "sha256": "2c5f8b5e5fc0699a1ca58dd286a01c1773f422bb51aed6bd67f007b78f36d36c",
+      "mtime_ns": 1792836037184819600
+    },
+    {
+      "path": "My_Optimizer/tools/fabrication/__init__.py",
+      "bytes": 25,
+      "sha256": "9552f854fcf77389160a08cfb4be2eb902cd9a0c0af76ab57df02cbf9125d369",
+      "mtime_ns": 1791287865030487300
+    },
+    {
+      "path": "My_Optimizer/tools/fabrication/generate_fabrication_package.py",
+      "bytes": 22511,
+      "sha256": "c774bda689585f85bdd8ff8bf3c6aa9642e49219cba1f939c3bf7c439500c1a6",
+      "mtime_ns": 1791288315425004900
+    },
+    {
+      "path": "My_Optimizer/tools/maintenance/__init__.py",
+      "bytes": 25,
+      "sha256": "9552f854fcf77389160a08cfb4be2eb902cd9a0c0af76ab57df02cbf9125d369",
+      "mtime_ns": 1791287865030487300
+    },
+    {
+      "path": "My_Optimizer/tools/maintenance/open_ads_gui.py",
+      "bytes": 2717,
+      "sha256": "f75083302e2e1d27d3431d0433f20721602133cb5e6011fadd68909d9e7d66bf",
+      "mtime_ns": 1788781436517092800
+    },
+    {
+      "path": "My_Optimizer/tools/maintenance/power_manager.py",
+      "bytes": 1916,
+      "sha256": "9feef03401834969447220e2a6b1e6513e55b7ab878a98f65628a79ba65f121d",
+      "mtime_ns": 1789477440608824500
+    },
+    {
+      "path": "My_Optimizer/tools/paper_figures/__init__.py",
+      "bytes": 25,
+      "sha256": "9552f854fcf77389160a08cfb4be2eb902cd9a0c0af76ab57df02cbf9125d369",
+      "mtime_ns": 1791287865030487300
+    },
+    {
+      "path": "My_Optimizer/tools/paper_figures/draw_optimal_topology_schematic.py",
+      "bytes": 21739,
+      "sha256": "51686eab0dc4bd50984bb55b906ae98e90283f7a8a4010fb59d09e26144ba15f",
+      "mtime_ns": 1789990937752650200
+    },
+    {
+      "path": "My_Optimizer/tools/paper_figures/extract_circuit_5freq_metrics.py",
+      "bytes": 4367,
+      "sha256": "71df304faa3ac4a2de6e433b76d3b64a87ed29a291b6e38d97d5066ae534c75b",
+      "mtime_ns": 1791288225703116000
+    },
+    {
+      "path": "My_Optimizer/tools/paper_figures/generate_benchmark_table_image.py",
+      "bytes": 8569,
+      "sha256": "a44985dc2bcb70fb36f3afafec3666e0e410c241389808e76f4bf76c031f2392",
+      "mtime_ns": 1792775742673135100
+    },
+    {
+      "path": "My_Optimizer/tools/paper_figures/render_best_schematic.py",
+      "bytes": 2979,
+      "sha256": "15819e5aa2a9c8d9dacbb2cbd6a535e42320937b806c5835592741b0373ae357",
+      "mtime_ns": 1791288432119218900
+    },
+    {
+      "path": "My_Optimizer/tools/paper_figures/render_standalone_pcb_layout.py",
+      "bytes": 12505,
+      "sha256": "ef41de9b557aeb807d1c8deb896fa731d8f7ddda13aeb214d80ace1904cfc50f",
+      "mtime_ns": 1791288363438415600
+    },
+    {
+      "path": "My_Optimizer/tools/paper_figures/render_waterloo_circuit.py",
+      "bytes": 18768,
+      "sha256": "05443d73d82fa3f08d1efed084086e5d02416bd44c431de148e4437d87e06b7b",
+      "mtime_ns": 1792829470006508300
+    },
+    {
+      "path": "My_Optimizer/tools/paper_figures/run_monte_carlo_tolerance.py",
+      "bytes": 12029,
+      "sha256": "4b2533e9b4dc4cf13665e722fee4e5d051d40619c7d6014c71ce37565959cbca",
+      "mtime_ns": 1789227186575765800
+    },
+    {
+      "path": "My_Optimizer/tools/paper_figures/visualize_bent_cstl.py",
+      "bytes": 20470,
+      "sha256": "b3706a41b15761d2f4e8c5b7fcb6c07b43d44a23f051c04e286c65bc1c19fa5e",
+      "mtime_ns": 1791288410443102800
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "bytes": 43890,
+      "sha256": "be8b20202e9c5864da6234a3a91589166e40d3128cf46b7471fe40483f4cef8d",
+      "mtime_ns": 1792840935110262500
+    }
+  ],
+  "references": {
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\01_output_network\\best_3port_circuit.net": {
+      "exists_at_capture": true
+    },
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\runs\\joint_stability_verify\\55c0aee581f41f722dc1\\joint_stability.ds": {
+      "exists_at_capture": true
+    },
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\runs\\joint_stability_verify\\55c0aee581f41f722dc1\\sparameters_dump.txt": {
+      "exists_at_capture": true
+    },
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\02_input_network\\best_input_circuit.net": {
+      "exists_at_capture": true
+    }
+  }
+}

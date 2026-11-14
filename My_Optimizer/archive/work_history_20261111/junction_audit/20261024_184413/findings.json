@@ -1,0 +1,125 @@
+{
+  "audited_at": "2026-10-24 18:52",
+  "source_hashes": {
+    "My_Optimizer\\core\\network_contract.py": "7ce0a5f50bfcdac3c693a80b06f3cfc39d77f66e314bee8ae2a456f62b4f5096",
+    "My_Optimizer\\core\\board_geometry.py": "44afde82d7703784b8169ca42b3b05306e86042b9e3ea7955913e852955b73c3",
+    "My_Optimizer\\core\\ads_translator.py": "4ca32dbeb430ac205fddc968694888f3e889b32273453a1a94eb54d62ee0567d",
+    "My_Optimizer\\core\\physics_guided_operators.py": "ef969968c12da5e55406e986da6403d27a5cdd0ea55dc88f8fde8407280c58a3",
+    "My_Optimizer\\core\\srft_synthesizer.py": "b5fc9c3a624be6fc67c3ea328e246f695db748d1704915dd72c080048d37968b",
+    "My_Optimizer\\core\\lamarckian_tuner.py": "90dc859a6265dcf72c1cd6123ce15e560f44f5998982e9322d6e3be55c3e32f2",
+    "My_Optimizer\\pipeline_stage3_joint.py": "1cd9cf31b81478c88bbb2760ab7af2b9b405e98a65cf9ef137a0ebae7e1ce231",
+    "My_Optimizer\\pipeline_stage4_em_filleted.py": "d0de2c301fc4ee9f4ef8092122af846c83c59f2f391515531ae1681786bd0169",
+    "My_Optimizer\\config.py": "2833967560ca4b547bc3dcd4e30cbc87f767c8c3148d7201d3f63abc431372db",
+    "My_Optimizer\\results\\01_output_network\\best_3port_circuit.net": "3e547eeb6b85a8f5fdbf0dcbc7ba67240cf5bfebb54452e51127706c3842fc60",
+    "My_Optimizer\\results\\01_output_network\\output_summary.json": "754fbe7f24c6cf5bcea283c9002b52a61f282ad72836758b039ec8213c771123",
+    "My_Optimizer\\results\\02_input_network\\best_input_circuit.net": "9f21e077aa6b0bcb52852c5217e8e9b47913c64e2902ca23b274e35f43e5afd7",
+    "My_Optimizer\\results\\02_input_network\\input_summary.json": "33297cd3dc17b3763764a15e84290b2b7bd8c83c3be5a3e7fe624d7273ffaaac",
+    "My_Optimizer\\results\\03_joint_evaluation\\best_joint_input_circuit.net": "080ceb6b8d57699bd0e55cf483c135dbad1c055400455a54f0926014873e3697",
+    "My_Optimizer\\results\\03_joint_evaluation\\best_joint_output_circuit.net": "92db73869b6058460e641325e56877ec5b633529f52398771989bddac7336a3b",
+    "My_Optimizer\\results\\03_joint_evaluation\\joint_eval_summary.json": "024ffad7420549b5f1a244c65194816052575158fe6b064d74bbe5725f72187b",
+    "My_Optimizer\\results\\04_em_filleted_validation\\board_geometry.json": "afbb5671eb373ab0cab28438abd44592726e7498317a2f3f31ec63f9a1cb21e7",
+    "My_Optimizer\\results\\04_em_filleted_validation\\em_filleted_summary.json": "a97a50de250cb6ab7c3c49ddc33c08c2b46e44286d34eee2d465090a21b06b8f",
+    "My_Optimizer\\results\\04_em_filleted_validation\\Filleted_Stepped_3Port.s3p": "3ffec06d0280b561369738698b523ce63a35224888446ccfdbddf787ea5b7539",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\ads_points.json": "672242e30b3fd1c29622a4d3c3ba5b6522162560f0c837fd7c788b68e8bb246b",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\board_geometry.json": "afbb5671eb373ab0cab28438abd44592726e7498317a2f3f31ec63f9a1cb21e7",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\em_filleted_summary.json": "a97a50de250cb6ab7c3c49ddc33c08c2b46e44286d34eee2d465090a21b06b8f",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\Filleted_Stepped_3Port.s3p": "3ffec06d0280b561369738698b523ce63a35224888446ccfdbddf787ea5b7539",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\hfss_qc.json": "681c2ce00d36499143043080d5e9f9e5db43143d3f99b0f8d0727fcd35bd647f",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\port_dc_contract.json": "75a65eb230600f580f41b38e9f959b6aa3bd09bde4c93ca3303243968d04c564",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\previous_summary_1792821824038604800.json": "b763369c57c5eaa5bedc1d1d656f3a3aee30ba2415f4330c1a7faf8e1b28229c",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\run_manifest.json": "f980a58744f5dfe38c9346ef79cae83d6faea6d6177cfe95409842dc1034fcbb",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\ads_runs\\output_em_2.600000.net": "862ecd4d00c0205c82f99332db07695c3fc24d6f4b3f6516ecca472047bdb963",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\ads_runs\\output_em_2.950000.net": "1dc310aa578fdb39bab6b95b12c8039f4ca94496b1cb45c01f80bf2cba9ff027",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\ads_runs\\output_em_3.300000.net": "fc15a6f7feea67a3cbaf989f720b0be92518b537bfb8a39916074340fc629996",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\ads_runs\\output_em_3.650000.net": "5a870fd0f2900fc30e83138ee37b907c370d5f2e5ad8c97f0d488e57a5fc2de6",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\ads_runs\\output_em_4.000000.net": "764a7b62d1d9ce50243aab6dc63137ea5e953fde276862512eddf8810024dfaf"
+  },
+  "source_width_mismatch_probe": {
+    "experiment": "in-memory MTEE Tee_1 W1 multiplied by 1.2; source file never written",
+    "accepted": true,
+    "copper_symmetric_difference_mm2": 0.0,
+    "original_file_unchanged": true
+  },
+  "range_checks": [
+    {
+      "source": "My_Optimizer\\results\\01_output_network\\best_3port_circuit.net",
+      "node": "N_P1",
+      "widths_mm": [
+        5.0416,
+        5.0416,
+        1.6894
+      ],
+      "width_range_pass": true,
+      "fmax_GHz_by_documented_bulk_dielectric_half_wavelength": 11.640471557387036,
+      "configured_HB_max_GHz": 20.0
+    },
+    {
+      "source": "My_Optimizer\\results\\01_output_network\\best_3port_circuit.net",
+      "node": "J1_P1",
+      "widths_mm": [
+        5.0416,
+        3.7321,
+        1.1357
+      ],
+      "width_range_pass": true,
+      "fmax_GHz_by_documented_bulk_dielectric_half_wavelength": 12.683860918649271,
+      "configured_HB_max_GHz": 20.0
+    },
+    {
+      "source": "My_Optimizer\\results\\02_input_network\\best_input_circuit.net",
+      "node": "net_net_tee11",
+      "widths_mm": [
+        1.7788,
+        1.7788,
+        0.4
+      ],
+      "width_range_pass": true,
+      "fmax_GHz_by_documented_bulk_dielectric_half_wavelength": 35.961085943075155,
+      "configured_HB_max_GHz": 20.0
+    },
+    {
+      "source": "My_Optimizer\\results\\03_joint_evaluation\\best_joint_output_circuit.net",
+      "node": "N_P1",
+      "widths_mm": [
+        2.977167,
+        2.977167,
+        2.060103
+      ],
+      "width_range_pass": true,
+      "fmax_GHz_by_documented_bulk_dielectric_half_wavelength": 15.554459866707989,
+      "configured_HB_max_GHz": 20.0
+    },
+    {
+      "source": "My_Optimizer\\results\\03_joint_evaluation\\best_joint_output_circuit.net",
+      "node": "J1_P1",
+      "widths_mm": [
+        2.977167,
+        2.977167,
+        1.090437
+      ],
+      "width_range_pass": true,
+      "fmax_GHz_by_documented_bulk_dielectric_half_wavelength": 19.262448864926903,
+      "configured_HB_max_GHz": 20.0
+    },
+    {
+      "source": "My_Optimizer\\results\\03_joint_evaluation\\best_joint_input_circuit.net",
+      "node": "net_net_net_tee11",
+      "widths_mm": [
+        2.667343,
+        2.667343,
+        0.513696
+      ],
+      "width_range_pass": true,
+      "fmax_GHz_by_documented_bulk_dielectric_half_wavelength": 24.63095047019925,
+      "configured_HB_max_GHz": 20.0
+    }
+  ],
+  "official_installed_source": "D:/study/scientific research/ADS/ADS2020/doc/ads.qch :: ccdist/MTEE_ADS_(Libra_Microstrip_T-Junction).html",
+  "official_public_reference": "https://edadownload.software.keysight.com/eedl/ads/2011_01/pdf/ccdist.pdf#page=146",
+  "reference_version_note": "Use installed ADS2020 help text as current local reference; public 2011 PDF corroborates model contract, not a substitute for native ADS2020 layout export.",
+  "baseline_commit": "83a85dd 版本二十三——准备寻找10.16最优版本",
+  "baseline_explicit_mtee_count": 0,
+  "solver_or_training_run": false,
+  "algorithm_or_result_files_modified": false,
+  "source_and_result_changes_after_audit": []
+}

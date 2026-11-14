@@ -1,0 +1,22 @@
+{
+  "time": "2026-10-21T21:17:57.129262+08:00",
+  "explicit": false,
+  "directory": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\ads_project_probe\\sandbox_default_20261021",
+  "ports": {
+    "1055": "[WinError 10013] 以一种访问权限不允许的方式做了一个访问套接字的尝试。",
+    "27009": "[WinError 10013] 以一种访问权限不允许的方式做了一个访问套接字的尝试。",
+    "11509": "[WinError 10013] 以一种访问权限不允许的方式做了一个访问套接字的尝试。"
+  },
+  "cases": {
+    "sp": {
+      "netlist_sha256": "b027c81c7192c9a741ae20ae406139a983c08462fddfbbf9c63e5f39e6aa1291",
+      "license_environment": {
+        "ADS_LICENSE_FILE": "27009@127.0.0.1;D:\\study\\scientific research\\ADS\\license.lic",
+        "LM_LICENSE_FILE": "27009@127.0.0.1;D:\\study\\scientific research\\ADS\\license.lic"
+      },
+      "exit_code": 120,
+      "error_tail": "hpeesofsim terminated due to an error.\n",
+      "dataset_bytes": 12800
+    }
+  }
+}

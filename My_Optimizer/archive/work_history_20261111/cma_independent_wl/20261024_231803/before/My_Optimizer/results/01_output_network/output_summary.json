@@ -1,0 +1,142 @@
+{
+  "timestamp": "2026-10-24 11:48:37",
+  "state": "DONE",
+  "engine": "graph_growth_engine_layer1",
+  "version": "v20",
+  "version_label": "版本二十",
+  "architecture": "potential_driven_graph_rewriting_layer1",
+  "caliber": "single_network_ideal_lc_input",
+  "champion_lineage": "Det_potential_growth",
+  "champion_action": "全输出网无源拉马克尺寸精炼[无源全要素拉马克微调成功(提升, 微带数=7, Cost=0.519)]",
+  "trunk_tl_count": 3,
+  "total_tl_count": 7,
+  "aggregate_loss": 0.3681,
+  "pae_avg": 64.3,
+  "pae_weighted": 64.3,
+  "pae_band_min": 56.227,
+  "pout_min": 41.58,
+  "pdc_max": 31.561,
+  "waveform_overlap": 0.17571,
+  "out_of_band_h2_ohm": 21.034,
+  "mean_s11_band": -31.337,
+  "mean_s21_band": -0.062,
+  "mean_s31_band": -28.425,
+  "baseline_pae_avg": 58.72,
+  "baseline_pae_min": 53.68,
+  "exceed_base_avg": true,
+  "exceed_base_min": true,
+  "point_details": [
+    {
+      "freq_ghz": 2.6,
+      "pin_dbm": 30.0,
+      "pae": 57.52,
+      "de": 60.23,
+      "pout_dbm": 42.79,
+      "pout_w": 19.0,
+      "gain_db": 12.79,
+      "pdc_w": 31.56,
+      "zh2_ohm": 9.55
+    },
+    {
+      "freq_ghz": 2.95,
+      "pin_dbm": 30.0,
+      "pae": 66.33,
+      "de": 69.4,
+      "pout_dbm": 42.96,
+      "pout_w": 19.8,
+      "gain_db": 12.96,
+      "pdc_w": 28.5,
+      "zh2_ohm": 23.67
+    },
+    {
+      "freq_ghz": 3.3,
+      "pin_dbm": 30.0,
+      "pae": 56.23,
+      "de": 59.91,
+      "pout_dbm": 41.58,
+      "pout_w": 14.4,
+      "gain_db": 11.58,
+      "pdc_w": 24.01,
+      "zh2_ohm": 50.81
+    },
+    {
+      "freq_ghz": 3.65,
+      "pin_dbm": 30.0,
+      "pae": 71.02,
+      "de": 74.94,
+      "pout_dbm": 42.4,
+      "pout_w": 17.4,
+      "gain_db": 12.4,
+      "pdc_w": 23.2,
+      "zh2_ohm": 3.18
+    },
+    {
+      "freq_ghz": 4.0,
+      "pin_dbm": 30.0,
+      "pae": 69.73,
+      "de": 74.13,
+      "pout_dbm": 41.89,
+      "pout_w": 15.5,
+      "gain_db": 11.89,
+      "pdc_w": 20.87,
+      "zh2_ohm": 17.96
+    }
+  ],
+  "geometry_sha256": {
+    "out": "bf0ee3062762d396cc9b179f5986478db559648a7c442d472714c50ae32e123e"
+  },
+  "execution_complete": true,
+  "solver_valid": true,
+  "geometry_valid": true,
+  "performance_pass": true,
+  "acceptance": [
+    {
+      "metric": "加权PAE",
+      "value": 64.3,
+      "operator": ">=",
+      "threshold": 55.0,
+      "passed": true,
+      "kind": "performance"
+    },
+    {
+      "metric": "最低PAE",
+      "value": 56.227,
+      "operator": ">=",
+      "threshold": 50.0,
+      "passed": true,
+      "kind": "performance"
+    },
+    {
+      "metric": "最低Pout",
+      "value": 41.58,
+      "operator": ">=",
+      "threshold": 40.5,
+      "passed": true,
+      "kind": "required"
+    }
+  ],
+  "unmet_requirements": [],
+  "provenance": {
+    "schema": 2,
+    "source_sha256": "3fc937eb839742b9529df3a77609867add52743a39df14755116c561fcfd2a15",
+    "freqs_ghz": [
+      2.6,
+      2.95,
+      3.3,
+      3.65,
+      4.0
+    ],
+    "pin_dbm": 30.0,
+    "vds": 28.0,
+    "vgs": -2.7,
+    "netlists": {
+      "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\01_output_network\\best_3port_circuit.net": "3e547eeb6b85a8f5fdbf0dcbc7ba67240cf5bfebb54452e51127706c3842fc60"
+    }
+  },
+  "averaging": "trapezoidal_integral_over_frequency_span",
+  "power_reference": {
+    "pae": "net_RF_power_accepted_at_PA_input",
+    "gain": "Pout_minus_available_Pin",
+    "drive": "fixed_available_input_power; no_saturation_or_optimal_drive_claim"
+  }
+}

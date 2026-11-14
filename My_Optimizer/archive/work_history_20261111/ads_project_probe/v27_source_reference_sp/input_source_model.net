@@ -1,0 +1,10 @@
+model MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0 mm
+C:C_Block_In N_P1 net_net_src_rf C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
+C:C_Bypass_Gate N_P3 0 C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
+MLIN:TL_main net_net_src_rf net_net_tee11 W=1.660 mm L=5.500 mm Subst="MSub1"
+MLIN:TL_bias net_net_tee11 N_P3 W=0.600 mm L=14.240 mm Subst="MSub1"
+Short:I_bias_ground N_P3 0 Mode=0
+Port:P1 net_net_tee11 0 Num=1 Z=50
+Port:P2 N_P1 0 Num=2 Z=50
+SweepPlan:Plan1 Start=2.6 GHz Stop=4 GHz Step=0.7 GHz
+S_Param:SP1 SweepPlan="Plan1"

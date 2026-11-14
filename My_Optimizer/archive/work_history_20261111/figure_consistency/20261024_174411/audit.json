@@ -1,0 +1,271 @@
+{
+  "before": {
+    "My_Optimizer\\results\\01_output_network\\best_output_3port_structure.png": "0e03b5be04bfcae83c5cefa52e19cad7ac735e9888cb0b3bb2bdd381e6f88620",
+    "My_Optimizer\\results\\02_input_network\\best_input_3port_structure.png": "5c214a43179b44d2d98f65a0003bf52fb81c3f3e4e336c27497007aa71513443",
+    "My_Optimizer\\results\\03_joint_evaluation\\input_layout.png": "298b814e26a58de31ea05d8c62a2d7b44682dd939a24d9eb16f70690c9b8f126",
+    "My_Optimizer\\results\\03_joint_evaluation\\joint_layout.png": "8f676031acf2eff7c87678e22a70374a68611c86550d529e761223b8753a2058",
+    "My_Optimizer\\results\\03_joint_evaluation\\output_layout.png": "90e4c8aaf592cb9e5597239fc541fbb775f5d5839ae06f21c91d0f92af7a8e11",
+    "My_Optimizer\\results\\04_em_filleted_validation\\filleted_fabrication_layout.png": "529594f0418044a058ed2c8635e057560a25f0ee39ec9ce320ee1ac99149aa60",
+    "My_Optimizer\\results\\04_em_filleted_validation\\stage4_hb_dynamic_response_4quad.pdf": "92279aec5f996f92e8eb87033c38f4397b6db4a42d7581531f637c8a7dfd9416",
+    "My_Optimizer\\results\\04_em_filleted_validation\\stage4_hb_dynamic_response_4quad.png": "439eb6ad646716bf540f5e8ecd4033215bd0d422604e42029dc7a3498c2cc768",
+    "My_Optimizer\\tools\\circuit_schematic_renderer.py": "ae2c9229b892e687e18600287751e08564e3312f8d87582b919bbda1b74ef1b5",
+    "My_Optimizer\\core\\board_geometry.py": "7eac98868d0a1604a4ad88df9914b5b08a1aed8a612549d50f97c52cbae1cb93",
+    "My_Optimizer\\core\\stage4_plotter.py": "3b6a8c6fa6f4ef330991ef169181f48d394c285ffa49c0ce966646b505de389d",
+    "My_Optimizer\\results\\04_em_filleted_validation\\em_dynamic_curves.json": "3351345ec59e70ca1010b1d9d70e30c9d3cdd22bf4b9a86887600f3c0e61dbf6"
+  },
+  "protected": {
+    "My_Optimizer\\results\\01_output_network\\best_3port_circuit.net": "3e547eeb6b85a8f5fdbf0dcbc7ba67240cf5bfebb54452e51127706c3842fc60",
+    "My_Optimizer\\results\\01_output_network\\output_summary.json": "754fbe7f24c6cf5bcea283c9002b52a61f282ad72836758b039ec8213c771123",
+    "My_Optimizer\\results\\02_input_network\\best_input_circuit.net": "9f21e077aa6b0bcb52852c5217e8e9b47913c64e2902ca23b274e35f43e5afd7",
+    "My_Optimizer\\results\\02_input_network\\input_summary.json": "33297cd3dc17b3763764a15e84290b2b7bd8c83c3be5a3e7fe624d7273ffaaac",
+    "My_Optimizer\\results\\03_joint_evaluation\\best_joint_input_circuit.net": "080ceb6b8d57699bd0e55cf483c135dbad1c055400455a54f0926014873e3697",
+    "My_Optimizer\\results\\03_joint_evaluation\\best_joint_output_circuit.net": "92db73869b6058460e641325e56877ec5b633529f52398771989bddac7336a3b",
+    "My_Optimizer\\results\\03_joint_evaluation\\joint_eval_summary.json": "024ffad7420549b5f1a244c65194816052575158fe6b064d74bbe5725f72187b",
+    "My_Optimizer\\results\\04_em_filleted_validation\\board_geometry.json": "afbb5671eb373ab0cab28438abd44592726e7498317a2f3f31ec63f9a1cb21e7",
+    "My_Optimizer\\results\\04_em_filleted_validation\\em_filleted_summary.json": "a97a50de250cb6ab7c3c49ddc33c08c2b46e44286d34eee2d465090a21b06b8f",
+    "My_Optimizer\\results\\04_em_filleted_validation\\Filleted_Stepped_3Port.s3p": "3ffec06d0280b561369738698b523ce63a35224888446ccfdbddf787ea5b7539",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\ads_points.json": "672242e30b3fd1c29622a4d3c3ba5b6522162560f0c837fd7c788b68e8bb246b",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\board_geometry.json": "afbb5671eb373ab0cab28438abd44592726e7498317a2f3f31ec63f9a1cb21e7",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\em_filleted_summary.json": "a97a50de250cb6ab7c3c49ddc33c08c2b46e44286d34eee2d465090a21b06b8f",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\Filleted_Stepped_3Port.aedt": "5100e204ef7e8c8b790262833f61beda364a49404bc2772e3d162bfae732eda6",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\Filleted_Stepped_3Port.s3p": "3ffec06d0280b561369738698b523ce63a35224888446ccfdbddf787ea5b7539",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\hfss_qc.json": "681c2ce00d36499143043080d5e9f9e5db43143d3f99b0f8d0727fcd35bd647f",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\port_dc_contract.json": "75a65eb230600f580f41b38e9f959b6aa3bd09bde4c93ca3303243968d04c564",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\previous_summary_1792821824038604800.json": "b763369c57c5eaa5bedc1d1d656f3a3aee30ba2415f4330c1a7faf8e1b28229c",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\run_manifest.json": "f980a58744f5dfe38c9346ef79cae83d6faea6d6177cfe95409842dc1034fcbb",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\ads_runs\\output_em_2.600000.net": "862ecd4d00c0205c82f99332db07695c3fc24d6f4b3f6516ecca472047bdb963",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\ads_runs\\output_em_2.950000.net": "1dc310aa578fdb39bab6b95b12c8039f4ca94496b1cb45c01f80bf2cba9ff027",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\ads_runs\\output_em_3.300000.net": "fc15a6f7feea67a3cbaf989f720b0be92518b537bfb8a39916074340fc629996",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\ads_runs\\output_em_3.650000.net": "5a870fd0f2900fc30e83138ee37b907c370d5f2e5ad8c97f0d488e57a5fc2de6",
+    "My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261024_140344\\ads_runs\\output_em_4.000000.net": "764a7b62d1d9ce50243aab6dc63137ea5e953fde276862512eddf8810024dfaf",
+    "My_Optimizer\\config.py": "2833967560ca4b547bc3dcd4e30cbc87f767c8c3148d7201d3f63abc431372db",
+    "My_Optimizer\\core\\network_contract.py": "7ce0a5f50bfcdac3c693a80b06f3cfc39d77f66e314bee8ae2a456f62b4f5096",
+    "paper_draft\\学术论文写作与投稿全流程技能手册.md": "05d21a326af3e33c1d819c34e10f57cf14c5e9d3fb366f2c350d804f0f4f1058",
+    "paper_draft\\en\\IEEE_TMTT_Manuscript_EN.md": "b2be010dcddefaa1f22536602145ac336159f5b433e301af85307adb748f01d6",
+    "paper_draft\\figures\\Fig01_Lifecycle_Dual_Domain.pdf": "15a22baf1df292d5d3cf598f26335373abc99c771d3fb1fb0867dabcd1a80cbe",
+    "paper_draft\\figures\\Fig01_Lifecycle_Dual_Domain.png": "cbb985487d3ff22866d8618bf36a6ac2d3bcbc6fefa1c93cff0f67b71b3c4edd",
+    "paper_draft\\figures\\Fig01_Skeleton_Growth_Decision_Flowchart.png": "d67092cfc58cded439e101c5f0c5fe5d6d606aea4daac43ad7ad7b537da46881",
+    "paper_draft\\figures\\Fig02a_Growth_Cascade.pdf": "8b50efa0f4e8d77c236ab4762177b6bc4cdac363ba81a6f2918dad42b5978f5e",
+    "paper_draft\\figures\\Fig02a_Growth_Cascade.png": "a9a0cad0b0669e6178495da28f855a49e6ca4e3d1bbc0acd2eae2c92f0f524c9",
+    "paper_draft\\figures\\Fig02b_Harmonic_Trap_Growth.pdf": "bbb8f595e3c29a8dff822f282dd3416363f2ae7fdb52f2216cb2c3bc15ffa063",
+    "paper_draft\\figures\\Fig02b_Harmonic_Trap_Growth.png": "882a62670d5acac44b4f1f2803ea3162a67bffa81d595d0fc49d988ceac3a005",
+    "paper_draft\\figures\\Fig02c_Bias_Choke_Growth.pdf": "97640fb3b669c24cf1b4244479fc7faa7a2b6e34588e480b23e3a41f0f16dc4f",
+    "paper_draft\\figures\\Fig02c_Bias_Choke_Growth.png": "85705c217a68f42fb7aba28c28355acc66870ff79272e0a7f4d044250d730007",
+    "paper_draft\\figures\\Fig02_Growth_Operators_Stacked.pdf": "bce6363f944a0f41da3f4ab9257a7e475791cb0d86a801e6efa5dbcdae6769ee",
+    "paper_draft\\figures\\Fig02_Growth_Operators_Stacked.png": "0cd4b3e0495806a70b89c99277b2eec2504cd43368c7a2dc8267b1c03d374a79",
+    "paper_draft\\figures\\Fig02_Skeleton_Growth_Decision_Flowchart.png": "d67092cfc58cded439e101c5f0c5fe5d6d606aea4daac43ad7ad7b537da46881",
+    "paper_draft\\figures\\Fig03_Filleted_Layout.png": "529594f0418044a058ed2c8635e057560a25f0ee39ec9ce320ee1ac99149aa60",
+    "paper_draft\\figures\\Fig03_Lifecycle_Dual_Domain.pdf": "15a22baf1df292d5d3cf598f26335373abc99c771d3fb1fb0867dabcd1a80cbe",
+    "paper_draft\\figures\\Fig03_Lifecycle_Dual_Domain.png": "cbb985487d3ff22866d8618bf36a6ac2d3bcbc6fefa1c93cff0f67b71b3c4edd",
+    "paper_draft\\figures\\Fig03_Matching_Networks_Topology_Layout.png": "c1107b7024cf68977161812882755fa1b2e9dd7b07cc68a2197df3f204ee1caf",
+    "paper_draft\\figures\\Fig04_Framework_Pipeline.pdf": "45745eeb94fa88759f507e8fb2fe7a693e7c525cc4eb848e74e26b8f3e38a50c",
+    "paper_draft\\figures\\Fig04_Framework_Pipeline.png": "bf53521c0f178b6351a2fc1ab3031ddd3740ba2bd02686caf1ce0bfbf6a0bc23",
+    "paper_draft\\figures\\Fig04_HB_Dynamic_Response_4Quad.png": "a6daa1a528b47b6faeb44ec851359620f707a3db2f18a1bb121fae9bb4a791ac",
+    "paper_draft\\figures\\Fig04_HB_Dynamic_Response_Dual.pdf": "d2f68b82559dc13e64917369386af631a2311d17288ea15c0a7798398b75da9a",
+    "paper_draft\\figures\\Fig04_HB_Dynamic_Response_Dual.png": "431ae19ea973a497c55ae832d764375db441c6d719e4b4ab681485674f7d29f7",
+    "paper_draft\\figures\\Fig04_HFSS_Ablation.png": "051d15c2d451ced2c9e146503ac5bba9f66eeec38066b0dd508a4df7158c82df",
+    "paper_draft\\figures\\Fig04_Matching_Networks_Topology_Layout.pdf": "5a079fe5a23760a4d694df01f817f88ed373c9fea21bf0008fbb40db71c6e741",
+    "paper_draft\\figures\\Fig04_Matching_Networks_Topology_Layout.png": "c1107b7024cf68977161812882755fa1b2e9dd7b07cc68a2197df3f204ee1caf",
+    "paper_draft\\figures\\Fig05_HB_Dynamic_Response_2x2.pdf": "92279aec5f996f92e8eb87033c38f4397b6db4a42d7581531f637c8a7dfd9416",
+    "paper_draft\\figures\\Fig05_HB_Dynamic_Response_2x2.png": "439eb6ad646716bf540f5e8ecd4033215bd0d422604e42029dc7a3498c2cc768",
+    "paper_draft\\figures\\Fig05_HB_Dynamic_Response_4Quad.pdf": "92279aec5f996f92e8eb87033c38f4397b6db4a42d7581531f637c8a7dfd9416",
+    "paper_draft\\figures\\Fig05_HB_Dynamic_Response_4Quad.png": "439eb6ad646716bf540f5e8ecd4033215bd0d422604e42029dc7a3498c2cc768",
+    "paper_draft\\figures\\Fig06_HFSS_Ablation.png": "0c051bdd264fadc546f39d1b6d0cb0d4f2fb181fa9cbcd32e5800d4abbfaeda8",
+    "paper_draft\\figures\\Fig10_Radar_Benchmark.png": "d5f2aad7478cd86c712ab6a23d00867dc3cf0d008b661d6add2096e0e3357f6e",
+    "paper_draft\\figures\\fig5_hfss_folded_fullwave.png": "e6a02413ca954dfc816069d4e515f3b7620a4e4f374c74dbdff844fd37d74b8e",
+    "paper_draft\\figures\\fig6_large_signal_hb.pdf": "d2f68b82559dc13e64917369386af631a2311d17288ea15c0a7798398b75da9a",
+    "paper_draft\\figures\\fig6_large_signal_hb.png": "431ae19ea973a497c55ae832d764375db441c6d719e4b4ab681485674f7d29f7",
+    "paper_draft\\figures\\fig8_monte_carlo_yield.png": "e9a0ed5b4535b16aafe3f3d8effb78dcf548e3037ec1b7b3bbb9c994b83488de",
+    "paper_draft\\figures\\fig9_benchmark_table.png": "47e75aad30b1bcc03594da0af3d046cb8b33879942debe42ad91cb6e919cc5c9",
+    "paper_draft\\pdf\\IEEE_MWTL_Paper_Chinese_TwoColumn.pdf": "9c3c88e9cc7d510ca7e89784fc4517e76b6a466025d0a1bb5802891e8f6c4858",
+    "paper_draft\\pdf\\IEEE_TMTT_Paper_Chinese_TwoColumn.pdf": "9419d222086f5b1c93da2eb6d40d70f488ef717498f093e435f6e3fc4780e17e",
+    "paper_draft\\pdf\\page_1.png": "8a9d178a4df1308f68df6705ca3746269748d0e05b97d8debe1106b145ef408f",
+    "paper_draft\\pdf\\page_2.png": "df4ecea48c6016f0e4c8557846c74d96435009556d913585aaa0bdec1edbbfd0",
+    "paper_draft\\pdf\\page_3.png": "4fa8d0876225b34bb4dff63036861b9d38a04c5b9074f56fe24ffb1b7714d15e",
+    "paper_draft\\pdf\\page_4.png": "083c84dcd7871d5ec26aae93fdff4c9e5ed92710745f0380d9a60d330d191878",
+    "paper_draft\\zh\\paper_mwtl_zh.md": "bd93e1450b668220574719d6b46f0d8378ca60907e54635e669babe53dfb4194",
+    "paper_draft\\zh\\paper_zh.md": "bd93e1450b668220574719d6b46f0d8378ca60907e54635e669babe53dfb4194",
+    "paper_draft\\zh\\论文初稿_中文版_IEEE_TMTT.md": "bd93e1450b668220574719d6b46f0d8378ca60907e54635e669babe53dfb4194",
+    "paper_draft\\zh\\figures\\Fig01_Lifecycle_Dual_Domain.pdf": "15a22baf1df292d5d3cf598f26335373abc99c771d3fb1fb0867dabcd1a80cbe",
+    "paper_draft\\zh\\figures\\Fig01_Lifecycle_Dual_Domain.png": "cbb985487d3ff22866d8618bf36a6ac2d3bcbc6fefa1c93cff0f67b71b3c4edd",
+    "paper_draft\\zh\\figures\\Fig01_Skeleton_Growth_Decision_Flowchart.png": "d67092cfc58cded439e101c5f0c5fe5d6d606aea4daac43ad7ad7b537da46881",
+    "paper_draft\\zh\\figures\\Fig02a_Growth_Cascade.pdf": "8b50efa0f4e8d77c236ab4762177b6bc4cdac363ba81a6f2918dad42b5978f5e",
+    "paper_draft\\zh\\figures\\Fig02a_Growth_Cascade.png": "a9a0cad0b0669e6178495da28f855a49e6ca4e3d1bbc0acd2eae2c92f0f524c9",
+    "paper_draft\\zh\\figures\\Fig02b_Harmonic_Trap_Growth.pdf": "bbb8f595e3c29a8dff822f282dd3416363f2ae7fdb52f2216cb2c3bc15ffa063",
+    "paper_draft\\zh\\figures\\Fig02b_Harmonic_Trap_Growth.png": "882a62670d5acac44b4f1f2803ea3162a67bffa81d595d0fc49d988ceac3a005",
+    "paper_draft\\zh\\figures\\Fig02c_Bias_Choke_Growth.pdf": "97640fb3b669c24cf1b4244479fc7faa7a2b6e34588e480b23e3a41f0f16dc4f",
+    "paper_draft\\zh\\figures\\Fig02c_Bias_Choke_Growth.png": "85705c217a68f42fb7aba28c28355acc66870ff79272e0a7f4d044250d730007",
+    "paper_draft\\zh\\figures\\Fig02_Growth_Operators_Stacked.pdf": "bce6363f944a0f41da3f4ab9257a7e475791cb0d86a801e6efa5dbcdae6769ee",
+    "paper_draft\\zh\\figures\\Fig02_Growth_Operators_Stacked.png": "0cd4b3e0495806a70b89c99277b2eec2504cd43368c7a2dc8267b1c03d374a79",
+    "paper_draft\\zh\\figures\\Fig02_Skeleton_Growth_Decision_Flowchart.png": "d67092cfc58cded439e101c5f0c5fe5d6d606aea4daac43ad7ad7b537da46881",
+    "paper_draft\\zh\\figures\\Fig03_Filleted_Layout.png": "529594f0418044a058ed2c8635e057560a25f0ee39ec9ce320ee1ac99149aa60",
+    "paper_draft\\zh\\figures\\Fig03_Lifecycle_Dual_Domain.pdf": "dea7acf7f3a5cb4d5b61de69f58e76b9f164bbef8d1afd7559e2d8df3a9dc10e",
+    "paper_draft\\zh\\figures\\Fig03_Lifecycle_Dual_Domain.png": "cbb985487d3ff22866d8618bf36a6ac2d3bcbc6fefa1c93cff0f67b71b3c4edd",
+    "paper_draft\\zh\\figures\\Fig03_Matching_Networks_Topology_Layout.png": "c1107b7024cf68977161812882755fa1b2e9dd7b07cc68a2197df3f204ee1caf",
+    "paper_draft\\zh\\figures\\Fig04_Framework_Pipeline.pdf": "45745eeb94fa88759f507e8fb2fe7a693e7c525cc4eb848e74e26b8f3e38a50c",
+    "paper_draft\\zh\\figures\\Fig04_Framework_Pipeline.png": "bf53521c0f178b6351a2fc1ab3031ddd3740ba2bd02686caf1ce0bfbf6a0bc23",
+    "paper_draft\\zh\\figures\\Fig04_HB_Dynamic_Response_4Quad.png": "a6daa1a528b47b6faeb44ec851359620f707a3db2f18a1bb121fae9bb4a791ac",
+    "paper_draft\\zh\\figures\\Fig04_HB_Dynamic_Response_Dual.pdf": "d2f68b82559dc13e64917369386af631a2311d17288ea15c0a7798398b75da9a",
+    "paper_draft\\zh\\figures\\Fig04_HB_Dynamic_Response_Dual.png": "431ae19ea973a497c55ae832d764375db441c6d719e4b4ab681485674f7d29f7",
+    "paper_draft\\zh\\figures\\Fig04_HFSS_Ablation.png": "051d15c2d451ced2c9e146503ac5bba9f66eeec38066b0dd508a4df7158c82df",
+    "paper_draft\\zh\\figures\\Fig04_Matching_Networks_Topology_Layout.pdf": "5a079fe5a23760a4d694df01f817f88ed373c9fea21bf0008fbb40db71c6e741",
+    "paper_draft\\zh\\figures\\Fig04_Matching_Networks_Topology_Layout.png": "c1107b7024cf68977161812882755fa1b2e9dd7b07cc68a2197df3f204ee1caf",
+    "paper_draft\\zh\\figures\\Fig05_HB_Dynamic_Response_2x2.pdf": "92279aec5f996f92e8eb87033c38f4397b6db4a42d7581531f637c8a7dfd9416",
+    "paper_draft\\zh\\figures\\Fig05_HB_Dynamic_Response_2x2.png": "439eb6ad646716bf540f5e8ecd4033215bd0d422604e42029dc7a3498c2cc768",
+    "paper_draft\\zh\\figures\\Fig05_HB_Dynamic_Response_4Quad.pdf": "92279aec5f996f92e8eb87033c38f4397b6db4a42d7581531f637c8a7dfd9416",
+    "paper_draft\\zh\\figures\\Fig05_HB_Dynamic_Response_4Quad.png": "439eb6ad646716bf540f5e8ecd4033215bd0d422604e42029dc7a3498c2cc768",
+    "paper_draft\\zh\\figures\\Fig06_HFSS_Ablation.png": "0c051bdd264fadc546f39d1b6d0cb0d4f2fb181fa9cbcd32e5800d4abbfaeda8",
+    "paper_draft\\zh\\figures\\Fig10_Radar_Benchmark.png": "d5f2aad7478cd86c712ab6a23d00867dc3cf0d008b661d6add2096e0e3357f6e",
+    "paper_draft\\zh\\figures\\fig5_hfss_folded_fullwave.png": "e6a02413ca954dfc816069d4e515f3b7620a4e4f374c74dbdff844fd37d74b8e",
+    "paper_draft\\zh\\figures\\fig6_large_signal_hb.pdf": "d2f68b82559dc13e64917369386af631a2311d17288ea15c0a7798398b75da9a",
+    "paper_draft\\zh\\figures\\fig6_large_signal_hb.png": "431ae19ea973a497c55ae832d764375db441c6d719e4b4ab681485674f7d29f7",
+    "paper_draft\\zh\\figures\\fig8_monte_carlo_yield.png": "e9a0ed5b4535b16aafe3f3d8effb78dcf548e3037ec1b7b3bbb9c994b83488de",
+    "paper_draft\\zh\\figures\\fig9_benchmark_table.png": "47e75aad30b1bcc03594da0af3d046cb8b33879942debe42ad91cb6e919cc5c9",
+    "paper_draft\\pdf\\review_pages\\page_1.png": "173329f5c3a208bf9f8a8de2a1738d39d47348091f4baa47637fb07dd13e4da9",
+    "paper_draft\\pdf\\review_pages\\page_2.png": "17a933a31bedc8e10f74bec380a3d599e6e5284c3953caab8fbca92ae5099a15",
+    "paper_draft\\pdf\\review_pages\\page_3.png": "7f6c731991f4d7c9476bdc52abcd4a93d21cf7ada53d5f11f02468006a2f33a8",
+    "paper_draft\\pdf\\review_pages\\page_4.png": "f367ad13e07e4f21f3d4fd38ae4a267a362c5ba965651fb1a48248662c9b2ac2",
+    "paper_draft\\en\\figures\\Fig01_Paradigm_Comparison.png": "f8527b9d4016b25998ec151cc1b837c3ad3e8479066f40495aea992630f6c25e",
+    "paper_draft\\en\\figures\\Fig02a_Growth_Fission.png": "27bb3de0e316ff76a4c533e93edfadc992b1c0b6c81986a2a4830dd1ff795d8d",
+    "paper_draft\\en\\figures\\Fig02b_Physical_Pruning.png": "51a115f56431a97924e05b4d58588ba1dddf035375445cb7f9973c411ddd4561",
+    "paper_draft\\en\\figures\\Fig02c_Topological_Protection.png": "9837043669ee194317793a628ed7fc3c8e1976fb679a89e7ffa088342d68258b",
+    "paper_draft\\en\\figures\\Fig03_Dual_Energy_Evaluation.png": "5b420208dbb47294bf6ceb3a97ffc10a2e830eda83466b34490603fc85133e63",
+    "paper_draft\\en\\figures\\Fig04_Framework_Pipeline.png": "1c238b232b5abb777c4642a1a96419638df418def8c64a7994ae646fbfea76d6",
+    "paper_draft\\en\\figures\\Fig10_Radar_Benchmark.png": "355a2fa7864271bd58d38ad922a8195566ff2e11e959664b2d60acdd14d663f7",
+    "paper_draft\\en\\figures\\fig1_waterloo_benchmark.png": "650c542db0fe54b1f008eb088e0c17a66aa406c014353884d87b1416834a33c3",
+    "paper_draft\\en\\figures\\fig2_best_circuit_schematic.png": "da938bba6f149378d780a11f935fec0f8a4ea473a91394e04c93ef69ed0185dc",
+    "paper_draft\\en\\figures\\fig3_cstl_smoothing.png": "0ba0876f6c78cb5d468caa5f111e83e16a112fce456305aaafe0bbf0ce54d5c5",
+    "paper_draft\\en\\figures\\fig4_cstl_bending.png": "729b5d07486ed53cb63c0c2d92cab0b17bd942dd261c91877a6346d0099fe901",
+    "paper_draft\\en\\figures\\fig5_hfss_folded_fullwave.png": "e6a02413ca954dfc816069d4e515f3b7620a4e4f374c74dbdff844fd37d74b8e",
+    "paper_draft\\en\\figures\\fig6_large_signal_hb.png": "66e473d20ac9210d08450df137273f7ada2a511feb2b5053fccd146e590eacca",
+    "paper_draft\\en\\figures\\fig7_fabrication_layout.png": "463867c54c20be42d87bbdff2ead157300d82a1685aff1146fed565c0f9e05d4",
+    "paper_draft\\en\\figures\\fig8_monte_carlo_yield.png": "e9a0ed5b4535b16aafe3f3d8effb78dcf548e3037ec1b7b3bbb9c994b83488de",
+    "paper_draft\\en\\figures\\fig9_benchmark_table.png": "47e75aad30b1bcc03594da0af3d046cb8b33879942debe42ad91cb6e919cc5c9"
+  },
+  "after_figures": [
+    {
+      "file": "My_Optimizer\\results\\01_output_network\\best_output_3port_structure.png",
+      "sha256": "a8382f37230d69ebb84c91ce32fdc7b84eb0c81aaa234c63b583ab6d934ee8e0",
+      "size": [
+        4195,
+        2251
+      ],
+      "source": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\01_output_network\\best_3port_circuit.net",
+      "source_sha256": "3e547eeb6b85a8f5fdbf0dcbc7ba67240cf5bfebb54452e51127706c3842fc60",
+      "source_valid": true
+    },
+    {
+      "file": "My_Optimizer\\results\\02_input_network\\best_input_3port_structure.png",
+      "sha256": "a8d84cbe476e5c4f9191cba6257ab1ead01ab80377ac90dc8bd5da0e002985f0",
+      "size": [
+        4221,
+        2251
+      ],
+      "source": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\02_input_network\\best_input_circuit.net",
+      "source_sha256": "9f21e077aa6b0bcb52852c5217e8e9b47913c64e2902ca23b274e35f43e5afd7",
+      "source_valid": true
+    },
+    {
+      "file": "My_Optimizer\\results\\03_joint_evaluation\\input_layout.png",
+      "sha256": "7bee9adb24d24567fbafa8372819c51cb151105b096af090d43d7581929d49a6",
+      "size": [
+        4320,
+        2400
+      ],
+      "sources": {
+        "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\03_joint_evaluation\\best_joint_input_circuit.net": "080ceb6b8d57699bd0e55cf483c135dbad1c055400455a54f0926014873e3697",
+        "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\03_joint_evaluation\\best_joint_output_circuit.net": "92db73869b6058460e641325e56877ec5b633529f52398771989bddac7336a3b"
+      },
+      "source_valid": true
+    },
+    {
+      "file": "My_Optimizer\\results\\03_joint_evaluation\\joint_layout.png",
+      "sha256": "524742ca732632e99ff3bd6dcc144ff883c50249d52c5ed273f56bd51af85a47",
+      "size": [
+        4320,
+        2400
+      ],
+      "sources": {
+        "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\03_joint_evaluation\\best_joint_input_circuit.net": "080ceb6b8d57699bd0e55cf483c135dbad1c055400455a54f0926014873e3697",
+        "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\03_joint_evaluation\\best_joint_output_circuit.net": "92db73869b6058460e641325e56877ec5b633529f52398771989bddac7336a3b"
+      },
+      "source_valid": true
+    },
+    {
+      "file": "My_Optimizer\\results\\03_joint_evaluation\\output_layout.png",
+      "sha256": "d2f8e90a7d317dad1c5dda9b6a837dee261c7d4337b9fe666e587d01f504398a",
+      "size": [
+        4320,
+        2400
+      ],
+      "sources": {
+        "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\03_joint_evaluation\\best_joint_input_circuit.net": "080ceb6b8d57699bd0e55cf483c135dbad1c055400455a54f0926014873e3697",
+        "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\03_joint_evaluation\\best_joint_output_circuit.net": "92db73869b6058460e641325e56877ec5b633529f52398771989bddac7336a3b"
+      },
+      "source_valid": true
+    },
+    {
+      "file": "My_Optimizer\\results\\04_em_filleted_validation\\filleted_em_layout.png",
+      "sha256": "14636eeb14f50ad76fb2e27d7ebe608250e632feaa4d82fca1e4b16d1dea2cf0",
+      "size": [
+        2860,
+        1820
+      ],
+      "source": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\board_geometry.json",
+      "source_sha256": "afbb5671eb373ab0cab28438abd44592726e7498317a2f3f31ec63f9a1cb21e7",
+      "source_valid": true
+    },
+    {
+      "file": "My_Optimizer\\results\\04_em_filleted_validation\\stage4_fixed_drive_response_4quad.png",
+      "sha256": "ae310272e0a36c712ad310a0142ed6a39c773f16db4b01011fd9d680fe3bcbff",
+      "size": [
+        2860,
+        2080
+      ],
+      "source": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\em_filleted_summary.json",
+      "source_sha256": "a97a50de250cb6ab7c3c49ddc33c08c2b46e44286d34eee2d465090a21b06b8f",
+      "source_valid": true
+    }
+  ],
+  "pdf": {
+    "file": "My_Optimizer\\results\\04_em_filleted_validation\\stage4_fixed_drive_response_4quad.pdf",
+    "sha256": "3e55b7810695d9b167ac3919e6b187cb39a530c01204928267cefdaa15b4754f",
+    "pages": 1,
+    "rendered_preview": "work\\figure_consistency\\20261024_174411\\stage4_pdf_preview.png"
+  },
+  "protected_changes": [],
+  "source_errors": [],
+  "regressions": {
+    "tests": 4,
+    "passed": 4,
+    "solver_calls": 0
+  },
+  "solver_or_training_run": false,
+  "visual_review": {
+    "png_count": 7,
+    "pdf_pages": 1
+  },
+  "retired": [
+    "work\\figure_consistency\\20261024_174411\\retired\\em_dynamic_curves.json",
+    "work\\figure_consistency\\20261024_174411\\retired\\filleted_fabrication_layout.png",
+    "work\\figure_consistency\\20261024_174411\\retired\\stage4_hb_dynamic_response_4quad.pdf",
+    "work\\figure_consistency\\20261024_174411\\retired\\stage4_hb_dynamic_response_4quad.png"
+  ],
+  "changed_code": {
+    "My_Optimizer\\core\\board_geometry.py": "44afde82d7703784b8169ca42b3b05306e86042b9e3ea7955913e852955b73c3",
+    "My_Optimizer\\core\\stage4_plotter.py": "f5323ac55813af0b0996b9c8520ed0c5bde60156e7732abb6dea64ae76687a2a",
+    "My_Optimizer\\tools\\circuit_schematic_renderer.py": "2c5f8b5e5fc0699a1ca58dd286a01c1773f422bb51aed6bd67f007b78f36d36c",
+    "My_Optimizer\\tests\\test_figure_consistency.py": "b27de088154881f2d7666f60a129e7e16786052029daa9c2793fbadb502ae9c9"
+  },
+  "completed_at": "2026-10-24 17:59",
+  "report": "work\\figure_consistency\\20261024_174411\\README.md",
+  "physics_functions_unchanged": {
+    "network_layout": true,
+    "validate_copper_segments": true,
+    "validate_geometry": true,
+    "geometry_step": true,
+    "prepare_geometry_seed": true,
+    "validate_port_contacts": true,
+    "apply_board_fillets": true
+  }
+}

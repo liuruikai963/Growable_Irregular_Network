@@ -1,0 +1,281 @@
+{
+  "in_mlins": [
+    {
+      "name": "TL_main",
+      "nodes_info": "J0_P2 net_gate_step_8",
+      "w": 1.7788,
+      "l": 7.019
+    },
+    {
+      "name": "TL_bias",
+      "nodes_info": "J0_P3 net_net_bias_lp_7",
+      "w": 0.4,
+      "l": 17.982
+    },
+    {
+      "name": "TL_bias_lp_3",
+      "nodes_info": "net_net_bias_lp_7 N_P3",
+      "w": 3.0466,
+      "l": 2.4876
+    },
+    {
+      "name": "TL_in_cascade_4",
+      "nodes_info": "net_gate_step_8 net_net_src_rf",
+      "w": 2.1278,
+      "l": 6.9665
+    }
+  ],
+  "out_mlins": [
+    {
+      "name": "TL_main",
+      "nodes_info": "J0_P2 J1_P1",
+      "w": 5.0416,
+      "l": 2.61595
+    },
+    {
+      "name": "TL_bias",
+      "nodes_info": "J0_P3 net_N_bias_lp_6",
+      "w": 1.6894,
+      "l": 9.3181
+    },
+    {
+      "name": "TL_bias_lp_3",
+      "nodes_info": "net_N_bias_lp_6 N_P3",
+      "w": 5.4701,
+      "l": 1.8
+    },
+    {
+      "name": "TL_trunk_bridge_4",
+      "nodes_info": "J1_P2 net_N_step_fwd_3_9",
+      "w": 3.7321,
+      "l": 5.53785
+    },
+    {
+      "name": "TL_sis_root_5",
+      "nodes_info": "J1_P3 net_N_sis_mid_7",
+      "w": 1.1357,
+      "l": 2.1249
+    },
+    {
+      "name": "TL_sis_pad_6",
+      "nodes_info": "net_N_sis_mid_7 net_N_open_sis_8",
+      "w": 3.676,
+      "l": 1.9968
+    },
+    {
+      "name": "TL_fwd_7",
+      "nodes_info": "net_N_step_fwd_3_9 net_N_main_rf",
+      "w": 2.6645,
+      "l": 7.8271
+    }
+  ],
+  "var_meta": [
+    {
+      "role": "in",
+      "name": "TL_main",
+      "param": "W"
+    },
+    {
+      "role": "in",
+      "name": "TL_main",
+      "param": "L"
+    },
+    {
+      "role": "in",
+      "name": "TL_bias",
+      "param": "W"
+    },
+    {
+      "role": "in",
+      "name": "TL_bias",
+      "param": "L"
+    },
+    {
+      "role": "in",
+      "name": "TL_bias_lp_3",
+      "param": "W"
+    },
+    {
+      "role": "in",
+      "name": "TL_bias_lp_3",
+      "param": "L"
+    },
+    {
+      "role": "in",
+      "name": "TL_in_cascade_4",
+      "param": "W"
+    },
+    {
+      "role": "in",
+      "name": "TL_in_cascade_4",
+      "param": "L"
+    },
+    {
+      "role": "out",
+      "name": "TL_main",
+      "param": "W"
+    },
+    {
+      "role": "out",
+      "name": "TL_main",
+      "param": "L"
+    },
+    {
+      "role": "out",
+      "name": "TL_bias",
+      "param": "W"
+    },
+    {
+      "role": "out",
+      "name": "TL_bias",
+      "param": "L"
+    },
+    {
+      "role": "out",
+      "name": "TL_bias_lp_3",
+      "param": "W"
+    },
+    {
+      "role": "out",
+      "name": "TL_bias_lp_3",
+      "param": "L"
+    },
+    {
+      "role": "out",
+      "name": "TL_trunk_bridge_4",
+      "param": "W"
+    },
+    {
+      "role": "out",
+      "name": "TL_trunk_bridge_4",
+      "param": "L"
+    },
+    {
+      "role": "out",
+      "name": "TL_sis_root_5",
+      "param": "W"
+    },
+    {
+      "role": "out",
+      "name": "TL_sis_root_5",
+      "param": "L"
+    },
+    {
+      "role": "out",
+      "name": "TL_sis_pad_6",
+      "param": "W"
+    },
+    {
+      "role": "out",
+      "name": "TL_sis_pad_6",
+      "param": "L"
+    },
+    {
+      "role": "out",
+      "name": "TL_fwd_7",
+      "param": "W"
+    },
+    {
+      "role": "out",
+      "name": "TL_fwd_7",
+      "param": "L"
+    }
+  ],
+  "x0": [
+    1.7788,
+    7.019,
+    0.4,
+    17.982,
+    3.0466,
+    2.4876,
+    2.1278,
+    6.9665,
+    5.0416,
+    2.61595,
+    1.6894,
+    9.3181,
+    5.4701,
+    1.8,
+    3.7321,
+    5.53785,
+    1.1357,
+    2.1249,
+    3.676,
+    1.9968,
+    2.6645,
+    7.8271
+  ],
+  "lb": [
+    0.8894,
+    3.5095,
+    0.35,
+    8.991,
+    1.5233,
+    1.2438,
+    1.0639,
+    3.48325,
+    2.5208,
+    1.307975,
+    0.8447,
+    4.65905,
+    2.73505,
+    0.9,
+    1.86605,
+    2.768925,
+    0.56785,
+    1.06245,
+    1.838,
+    0.9984,
+    1.33225,
+    3.91355
+  ],
+  "ub": [
+    2.6681999999999997,
+    10.528500000000001,
+    0.6000000000000001,
+    26.973,
+    4.5699000000000005,
+    3.7314,
+    3.1917,
+    10.44975,
+    7.5624,
+    3.9239250000000006,
+    2.5341,
+    13.977149999999998,
+    8.20515,
+    2.7,
+    5.59815,
+    8.306775,
+    1.70355,
+    3.1873499999999995,
+    5.514,
+    2.9951999999999996,
+    3.9967499999999996,
+    11.740649999999999
+  ],
+  "stds": [
+    0.17788,
+    0.7019000000000001,
+    0.04000000000000001,
+    1.7982,
+    0.30466000000000004,
+    0.24876,
+    0.21278000000000002,
+    0.69665,
+    0.50416,
+    0.261595,
+    0.16894,
+    0.93181,
+    0.5470100000000001,
+    0.18000000000000002,
+    0.37321000000000004,
+    0.553785,
+    0.11357,
+    0.21248999999999998,
+    0.36760000000000004,
+    0.19968,
+    0.26645,
+    0.78271
+  ],
+  "n_vars": 22
+}

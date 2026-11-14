@@ -431,7 +431,11 @@ def search_optimal_branch_dimensions(
             except Exception:
                 harmonic_target = None
 
-    alpha = getattr(config, 'HARMONIC_OBJECTIVE_WEIGHT', 0.40)
+    # k is the coefficient after normalizing the fundamental coefficient to one.
+    k = float(config.BRANCH_HARMONIC_K)
+    if not math.isfinite(k) or k < 0:
+        raise ValueError('支路谐波系数必须为有限非负数')
+    alpha = k * 10.0
 
     total_evals = 0
     best_res = None
@@ -504,6 +508,7 @@ def search_optimal_branch_dimensions(
         harmonic_points=h_points, harmonic_reference_plane='open_stub_input_ideal_model',
         target_reference_plane='unverified_target_file_or_argument',
         warning='stub input and target reference planes may differ; target metadata not validated')
+    best_res['effective_harmonic_weight'] = k
 
     best_res.update({
         "numeric_search_count": total_evals,

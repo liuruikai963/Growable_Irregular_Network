@@ -1,0 +1,12 @@
+[
+  {
+    "source": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\01_output_network\\best_3port_circuit.net",
+    "raw_MLIN_lengths_match": true,
+    "MLIN_count": 7
+  },
+  {
+    "source": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\02_input_network\\best_input_circuit.net",
+    "raw_MLIN_lengths_match": true,
+    "MLIN_count": 4
+  }
+]

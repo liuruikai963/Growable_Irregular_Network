@@ -1,0 +1,16 @@
+ 
+Ansys Electronics Desktop Version 2023.1.0, Build: 2022-11-20 22:10:41
+Location: D:\study\scientific research\HFSS\AnsysEM\v231\Win64\ansysedt.exe
+Batch Script: D:/study/research/project/HFSS/Growable_Irregular_Network/work/stage4_manual_junction/20261024_213656/solve_output_3port.py
+Starting Batch Run: 9:43:14 下午  10月 24, 2026
+Running as user: Wizard\27277
+Temp directory: E:\tmp
+Project directory: C:\Users\27277\Documents\Ansoft
+[warning] Project:Filleted_Stepped_3Port, Design:Filleted_Stepped_3Port (Hybrid Modal Network), Com Engine non-responsive since 22:01:46, October 24, 2026. 
+ Can be due to CPU intensive processing or network problems. 
+ If persisting for long, manually kill the com engine process and restart analysis. Retrying.....  (10:11:10 下午  10月 24, 2026)
+[warning] Project:Filleted_Stepped_3Port, Design:Filleted_Stepped_3Port (Hybrid Modal Network), Com Engine has responded to the application at 22:11:12, October 24, 2026. (10:11:12 下午  10月 24, 2026)
+[info] Project:Filleted_Stepped_3Port, Design:Filleted_Stepped_3Port (Hybrid Modal Network), An interpolating frequency sweep with 349 points has been started using HFSS - Solving Distributed. (10:28:25 下午  10月 24, 2026)
+[info] Project:Filleted_Stepped_3Port, Design:Filleted_Stepped_3Port (Hybrid Modal Network), Interpolating frequency sweep complete. Converged. (10:28:25 下午  10月 24, 2026)
+[info] Project:Filleted_Stepped_3Port, Design:Filleted_Stepped_3Port (Hybrid Modal Network), Normal completion of simulation on server: Local Machine. (10:28:25 下午  10月 24, 2026)
+Stopping Batch Run: 10:28:27 下午  10月 24, 2026

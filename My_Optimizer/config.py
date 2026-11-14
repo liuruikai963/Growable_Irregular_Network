@@ -74,7 +74,7 @@ PIN_ANCHOR_PAE = PIN_DBM            # 额定效率评估点 (30.0 dBm)
 PIN_ANCHOR_POUT = PIN_DBM           # 额定饱和输出功率评估点 (30.0 dBm)
 HB_ORDER = 5                        # 谐波平衡计算阶数
 MAX_WORKERS = 8                     # 并发仿真线程数
-MIN_GAIN_REQUIRED_DB = 11.0         # 最低大信号增益门限 (dB)，以可用输入功率为基准
+MIN_GAIN_REQUIRED_DB = float(os.environ.get('MY_OPT_CMA_MIN_GAIN_DB', '11.0'))  # 最低大信号增益门限 (dB)，以可用输入功率为基准
 POUT_MIN_FLOOR = PIN_DBM + MIN_GAIN_REQUIRED_DB  # 额定输出功率下限（dBm）：动态联动底线（30.0 + 11.0 = 41.0 dBm）
 
 # ======================================================================
@@ -123,6 +123,7 @@ CO_TUNE_INITIAL_RELATIVE_STEP = 0.10
 # ======================================================================
 CO_TUNE_TARGET_PAE = 65.0          # PAE 期望目标门限 (%)
 CO_TUNE_CMAES_MAX_ITERS = 30       # 固定代数预算；正常完成不等于收敛
+CMA_PAE_AVERAGING = os.environ.get('MY_OPT_CMA_PAE_AVERAGING', 'trapezoidal')
 
 # ======================================================================
 # 7. 阶段四 CSTL 连续不规则微带微观转化与 HFSS 3D 全波验证设置 (参数驱动 · 拒斥硬编码)
@@ -181,7 +182,7 @@ PASSIVE_BIAS_LENGTH_MIN_MM = 1.0
 PASSIVE_BIAS_LENGTH_MAX_MM = 20.0
 PASSIVE_BIAS_LENGTH_POINTS = 39
 PASSIVE_BRANCH_EXTENSION_FRACTIONS = (0.25, 0.50, 0.75)
-HARMONIC_OBJECTIVE_WEIGHT = 0.40  # 二次谐波综合代价基准权重 alpha0  # 可行最短长度至中心频率四分之一导波长的中点
+BRANCH_HARMONIC_K = 0.20  # 基波项系数为 1 时的二次谐波系数
 PASSIVE_GROWTH_MAX_STEPS = 6
 PASSIVE_GROWTH_MAX_SOLVER_CALLS = 4000
 PASSIVE_GROWTH_LOCAL_MAX_EVALS = 27  # 每个候选局部微调的最大评价次数

@@ -4,7 +4,7 @@ Python 一键操控启动 ADS 2020 GUI 界面脚本
 功能:
   1. 自动检查并启动后台 ADS 许可证服务 (lmgrd);
   2. 自动设置 ADS 完整的 64 位图形界面运行环境与库路径;
-  3. 一键启动 ADS 2020 图形界面并直接挂载 work/ads_working 工作空间;
+  3. 一键启动 ADS 2020 图形界面并直接挂载 work/ads_workspace 工作空间;
   4. 支持在 GUI 中直接查看进化微带与理想基准的数据集.
 """
 import os
@@ -12,7 +12,7 @@ import sys
 import subprocess
 
 ADS_ROOT = r"D:\study\scientific research\ADS\ADS2020"
-WORKSPACE = r"D:\study\research\project\HFSS\Growable_Irregular_Network\work\ads_working"
+WORKSPACE = r"D:\study\research\project\HFSS\Growable_Irregular_Network\work\ads_workspace"
 ADS_BIN = os.path.join(ADS_ROOT, "bin", "ads.exe")
 LICENSE_FILE = r"D:\study\scientific research\ADS\license.lic"
 LMGRD = r"D:\study\scientific research\ADS\EEsof_License_Tools\bin\win32_64\lmgrd.exe"

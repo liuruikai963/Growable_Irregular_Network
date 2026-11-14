@@ -1,0 +1,52 @@
+"""版本39的目标系数和平均方式契约；不启动求解器。"""
+import sys
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / 'core')]
+import branch_predictor as bp
+import network_contract as nc
+import config
+
+
+class Version39Offline(unittest.TestCase):
+    def test_branch_harmonic_weight_scales_only_harmonic_cost(self):
+        target = [dict(freq_ghz=3.3, region=[[20, 0]])]
+        sp = {3.3: (0j, .2+0j, .2+0j, 0j)}
+        scores = []
+        for k in ('.04', '.10', '.20'):
+            with patch.object(config, 'BRANCH_HARMONIC_K', float(k)), \
+                 patch.object(bp, 'extract_branch_probe_2port_s_parameters', return_value=(sp, .01)):
+                result = bp.search_optimal_branch_dimensions(None, 'out', 'tap', target,
+                    w_candidates=[1.0], l_range=(4, 4), l_steps=1, harmonic_target={3.3: [[5, 10]]})
+            scores.append(result['score_breakdown'])
+            self.assertEqual(result['effective_harmonic_weight'], float(k))
+        self.assertAlmostEqual(scores[0]['fundamental'], scores[2]['fundamental'])
+        self.assertAlmostEqual(scores[1]['harmonic'] / scores[0]['harmonic'], 2.5)
+        self.assertAlmostEqual(scores[2]['harmonic'] / scores[0]['harmonic'], 5.0)
+
+    def test_cma_average_modes(self):
+        points = {f: {'pae': v, 'pout': 41, 'pdc': 20, 'gain': 11, 'pin_accepted_w': 1}
+                  for f, v in zip(config.target_freqs(), [10, 20, 30, 40, 100])}
+        with patch.object(config, 'CMA_PAE_AVERAGING', 'arithmetic'):
+            arithmetic = nc.hb_metrics(points)['pae_mean']
+        with patch.object(config, 'CMA_PAE_AVERAGING', 'trapezoidal'):
+            trapezoidal = nc.hb_metrics(points)['pae_mean']
+        self.assertAlmostEqual(arithmetic, 40)
+        self.assertAlmostEqual(trapezoidal, 36.25)
+
+    def test_normal_flow_uses_selected_coefficient(self):
+        self.assertEqual(config.BRANCH_HARMONIC_K, .20)
+        target = [dict(freq_ghz=3.3, region=[[20, 0]])]
+        sp = {3.3: (0j, .2+0j, .2+0j, 0j)}
+        with patch.dict('os.environ', {'MY_OPT_BRANCH_HARMONIC_K': '0.10'}), \
+             patch.object(bp, 'extract_branch_probe_2port_s_parameters', return_value=(sp, .01)):
+            result = bp.search_optimal_branch_dimensions(None, 'out', 'tap', target,
+                w_candidates=[1.0], l_range=(4, 4), l_steps=1, harmonic_target={3.3: [[5, 10]]})
+        self.assertEqual(result['effective_harmonic_weight'], .20)
+
+
+if __name__ == '__main__':
+    unittest.main()

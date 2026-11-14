@@ -1,0 +1,122 @@
+{
+  "timestamp": "2026-10-08 10:20:40",
+  "input_version": "v22",
+  "output_version": "v20",
+  "input_netlist": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\03_joint_evaluation\\best_joint_input_circuit.net",
+  "output_netlist": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\03_joint_evaluation\\best_joint_output_circuit.net",
+  "freqs_ghz": [
+    3.2,
+    3.475,
+    3.75,
+    4.025,
+    4.3
+  ],
+  "pin_sweep": [
+    30.0,
+    30.0,
+    1.0
+  ],
+  "winner_track": "Track A (Chen CMA-ES)",
+  "track_a_cmaes": {
+    "track": "Track A (Chen CMA-ES)",
+    "in_net": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\runs\\dual_track_cotune\\best_cmaes_input_circuit.net",
+    "out_net": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\runs\\dual_track_cotune\\best_cmaes_output_circuit.net",
+    "generations": 30,
+    "sim_calls": 391,
+    "elapsed_sec": 1974.41,
+    "base_pae_mean": 49.01,
+    "base_pae_min": 42.96,
+    "tuned_pae_mean": 64.29,
+    "tuned_pae_min": 59.38,
+    "tuned_pout_min": 39.28,
+    "tuned_gain_mean": 10.22,
+    "tuned_score": 69.402,
+    "delta_pae_mean": 15.28
+  },
+  "track_b_lamarck": {},
+  "joint_stability": {
+    "in_band_k_range": [
+      1.775,
+      2.357
+    ],
+    "in_band_k_mean": 2.037,
+    "in_band_k_min": 1.775,
+    "is_in_band_unconditionally_stable": true
+  },
+  "results": [
+    {
+      "freq_ghz": 3.2,
+      "success": true,
+      "gain_ss_db": 13.62,
+      "s11_ss_db": -2.55,
+      "k_factor": 1.775,
+      "pae_peak": 60.5,
+      "de_percent": 62.73,
+      "pout_sat_dbm": 40.85,
+      "sat_gain_db": 10.85,
+      "pdc_w": 19.4,
+      "optimal_pin_dbm": 30.0
+    },
+    {
+      "freq_ghz": 3.475,
+      "success": true,
+      "gain_ss_db": 13.59,
+      "s11_ss_db": -3.0,
+      "k_factor": 1.896,
+      "pae_peak": 66.27,
+      "de_percent": 69.21,
+      "pout_sat_dbm": 40.59,
+      "sat_gain_db": 10.59,
+      "pdc_w": 16.56,
+      "optimal_pin_dbm": 30.0
+    },
+    {
+      "freq_ghz": 3.75,
+      "success": true,
+      "gain_ss_db": 13.78,
+      "s11_ss_db": -3.85,
+      "k_factor": 2.025,
+      "pae_peak": 68.96,
+      "de_percent": 72.89,
+      "pout_sat_dbm": 40.36,
+      "sat_gain_db": 10.36,
+      "pdc_w": 14.91,
+      "optimal_pin_dbm": 30.0
+    },
+    {
+      "freq_ghz": 4.025,
+      "success": true,
+      "gain_ss_db": 13.21,
+      "s11_ss_db": -3.81,
+      "k_factor": 2.169,
+      "pae_peak": 66.34,
+      "de_percent": 70.55,
+      "pout_sat_dbm": 40.04,
+      "sat_gain_db": 10.04,
+      "pdc_w": 14.31,
+      "optimal_pin_dbm": 30.0
+    },
+    {
+      "freq_ghz": 4.3,
+      "success": true,
+      "gain_ss_db": 11.26,
+      "s11_ss_db": -2.42,
+      "k_factor": 2.357,
+      "pae_peak": 59.38,
+      "de_percent": 62.65,
+      "pout_sat_dbm": 39.28,
+      "sat_gain_db": 9.28,
+      "pdc_w": 13.53,
+      "optimal_pin_dbm": 30.0
+    }
+  ],
+  "pae_mean": 64.29,
+  "pae_min": 59.38,
+  "pae_max": 68.96,
+  "pout_min": 39.28,
+  "pout_max": 40.85,
+  "sat_gain_min": 9.28,
+  "sat_gain_max": 10.85,
+  "ss_gain_min": 11.26,
+  "ss_gain_max": 13.78
+}

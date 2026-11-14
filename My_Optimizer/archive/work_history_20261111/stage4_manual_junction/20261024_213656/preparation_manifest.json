@@ -1,0 +1,176 @@
+{
+  "scope": "manual isolated stage4 using frozen historical stage3 netlists; does not certify current stage1-3 provenance",
+  "status": "PREPARED_NOT_SOLVED",
+  "created_at": "2026-10-24T21:36:56.908224+08:00",
+  "junctions": [
+    {
+      "net": "N_P1",
+      "branch": "TL_bias",
+      "widths": [
+        2.977167,
+        2.977167,
+        2.060103
+      ],
+      "center": [
+        0,
+        0
+      ],
+      "junction_rectangle": [
+        -1.0300515,
+        -1.4885835,
+        1.0300515,
+        1.4885835
+      ]
+    },
+    {
+      "net": "J1_P1",
+      "branch": "TL_sis_root_5",
+      "widths": [
+        2.977167,
+        2.977167,
+        1.090437
+      ],
+      "center": [
+        4.77503,
+        0
+      ],
+      "junction_rectangle": [
+        4.2298115,
+        -1.4885835,
+        5.3202485,
+        1.4885835
+      ]
+    }
+  ],
+  "geometry_valid": true,
+  "ports": [
+    {
+      "net": "N_P1",
+      "x": -1.0300515,
+      "y": 0,
+      "width": 2.977167,
+      "axis": "X"
+    },
+    {
+      "net": "net_net_N_main_rf",
+      "x": 19.6787275,
+      "y": 0,
+      "width": 2.19259,
+      "axis": "X"
+    },
+    {
+      "net": "N_P3",
+      "x": 0,
+      "y": 14.0898675,
+      "width": 8.204702,
+      "axis": "Y"
+    }
+  ],
+  "config": {
+    "TARGET_BAND": [
+      2.6,
+      4.0
+    ],
+    "PIN_DBM": 30.0,
+    "HB_ORDER": 5,
+    "HB_FUND_OVERSAMPLE": 2,
+    "SUB_ER": 3.66,
+    "SUB_H_MM": 0.762,
+    "COPPER_T_MM": 0.035,
+    "SUB_TAND": 0.0037,
+    "EM_MAX_DELTA_S": 0.02,
+    "EM_MAX_PASSES": 12,
+    "F_STEP": 0.05,
+    "CORNER_STYLE": "filleted",
+    "EM_EXE_PATH": "D:\\study\\scientific research\\HFSS\\AnsysEM\\v231\\Win64\\ansysedt.exe"
+  },
+  "files": {
+    "board_geometry.json": "afbb5671eb373ab0cab28438abd44592726e7498317a2f3f31ec63f9a1cb21e7",
+    "build_output_3port.py": "38db1f8e245dc420d5ecbb380d0bb69f531e2f2032dc38926972053352ee2d03",
+    "frozen_input.net": "080ceb6b8d57699bd0e55cf483c135dbad1c055400455a54f0926014873e3697",
+    "frozen_output.net": "92db73869b6058460e641325e56877ec5b633529f52398771989bddac7336a3b",
+    "layout_preview.png": "6d8b0db199d8df5b09b7b336419b3042911e2cdc0b184c51acdd84fe3aee3b18",
+    "solve_output_3port.py": "812d8dec219acdb269b7e028cb4c7d63fc75f45bc6b48e795e0667bb93cd3cdb",
+    "stage3_reference_summary.json": "024ffad7420549b5f1a244c65194816052575158fe6b064d74bbe5725f72187b",
+    "port_dc_contract.json": "75a65eb230600f580f41b38e9f959b6aa3bd09bde4c93ca3303243968d04c564",
+    "run_ads_after_hfss.py": "a98bcca8cd25441d81c5690065c0ff4dadbd654d6686390f5496fd83be5b732d",
+    "ads_runs/ADSlibconfig": "bb4c9ea29af9d8c749ea16c6f9708d1bafef7b9fc3627e7c229cf8ee93d50671",
+    "ads_runs/output_em_2.600000.net": "a84be2c753e9d06c31e4cc8fd0be91202d3a095c5cac9155fbc84565255d2dc9",
+    "ads_runs/output_em_2.950000.net": "f539fa722ecbe96c7ded33c17d708f8e91cd36a0445127c6fe8b1c896dabc66e",
+    "ads_runs/output_em_3.300000.net": "b8d0efbc044db07ad5eda75a40fafa5edcb3eeffc0a79d9d2cde6c7b8ad24478",
+    "ads_runs/output_em_3.650000.net": "79f4dbe4e8333c32ddce7f17f81a9495cdd572f1f6d306fdf43ddcfa0b3700d4",
+    "ads_runs/output_em_4.000000.net": "06c8dd47d20279f0833462a63062c1e41e8b8f495d284c6d3fd036d283b90c34",
+    "README_交接说明.md": "f3cb6d3a9a4274bb663122d9724f294b6f72d1110a576cf71cc87f02f61b911d"
+  },
+  "source_files": {
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\config.py": "2833967560ca4b547bc3dcd4e30cbc87f767c8c3148d7201d3f63abc431372db",
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\pipeline_stage4_em_filleted.py": "d0de2c301fc4ee9f4ef8092122af846c83c59f2f391515531ae1681786bd0169",
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\core\\ads_hb_simulator.py": "cf6ebe1644839012723b051a274937e93f90f0fdc24a8a83f4fee4ccc464127a",
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\core\\ads_simulator.py": "1beff4a73643e30a89b32d4d127c81215b7c5cf4927a2c209cfd06b59f7770a8",
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\core\\ads_translator.py": "4ca32dbeb430ac205fddc968694888f3e889b32273453a1a94eb54d62ee0567d",
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\core\\board_geometry.py": "44afde82d7703784b8169ca42b3b05306e86042b9e3ea7955913e852955b73c3",
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\core\\circuit_graph.py": "197a5291af1fbd5a8aba9bd04f9b5744177574603a66bd5619dde72f6cbd9762",
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\core\\cstl_contour.py": "91888f3036a849e48655b08b011a64856cb7461b89bf2d034e720a7fce8dcd68",
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\core\\gate_target_guard.py": "f723afbd06536279475a4bf5c2201b1c1963df0eb47addf9cabd3bf962c9e636",
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\core\\ideal_tuner.py": "3726aa04cd05f74011c31796e1c575a6087d1ef49c98290a40a571ca9de06d7d",
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\core\\input_network_evaluator.py": "dba6473b486a735e8263cbfa452c8b99e2136ab54660e3f0c7b9d50418ea2ddb",
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\core\\lamarckian_tuner.py": "90dc859a6265dcf72c1cd6123ce15e560f44f5998982e9322d6e3be55c3e32f2",
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\core\\license_manager.py": "ff3456ce05291dd60e613fa866df63a005d06a8408530fde848b141c7753ab2b",
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\core\\microstrip.py": "780e99be3ec93d2a9adff9ec61c3a07bc0458129ba201a2fb0035a9fd2053f13",
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\core\\multi_fidelity_evaluator.py": "cf7a286b5021818ada0f03a9d05b342e7e7d4721a4c3d894d6fdceb2115d0b38",
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\core\\network_contract.py": "7ce0a5f50bfcdac3c693a80b06f3cfc39d77f66e314bee8ae2a456f62b4f5096",
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\core\\physics_guided_operators.py": "ef969968c12da5e55406e986da6403d27a5cdd0ea55dc88f8fde8407280c58a3",
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\core\\srft_synthesizer.py": "b5fc9c3a624be6fc67c3ea328e246f695db748d1704915dd72c080048d37968b",
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\core\\stage4_plotter.py": "f5323ac55813af0b0996b9c8520ed0c5bde60156e7732abb6dea64ae76687a2a",
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\core\\target_guard.py": "f0b93fc93f5582e73082632f1d1b33d8a9269933f6f0eaf033b1d5e041277aeb",
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\core\\version_manager.py": "4d2f2d8da04cb4bc96a33c7f9f383fb9b3eceb14d73d7f86141a8b4b64f52c4f",
+    "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\core\\__init__.py": "b335f599c1be27b99c889a0091f86a0b79089f99ddcb59d15183cd9e353aa4b4",
+    "D:/study/research/project/ADS/demo/F_wrk/CGH40_r6_converted/circuit/models/CGH40_r6.library": "b828ed7357efb18d925dc55785c068688a9a9cbf7a96919c5349ef89c4e3f96c"
+  },
+  "hb_netlists": [
+    {
+      "freq_ghz": 2.6,
+      "run_id": "output_em_2.600000",
+      "file": "ads_runs\\output_em_2.600000.net"
+    },
+    {
+      "freq_ghz": 2.95,
+      "run_id": "output_em_2.950000",
+      "file": "ads_runs\\output_em_2.950000.net"
+    },
+    {
+      "freq_ghz": 3.3,
+      "run_id": "output_em_3.300000",
+      "file": "ads_runs\\output_em_3.300000.net"
+    },
+    {
+      "freq_ghz": 3.65,
+      "run_id": "output_em_3.650000",
+      "file": "ads_runs\\output_em_3.650000.net"
+    },
+    {
+      "freq_ghz": 4.0,
+      "run_id": "output_em_4.000000",
+      "file": "ads_runs\\output_em_4.000000.net"
+    }
+  ],
+  "geometry_checks": {
+    "copper_islands": 1,
+    "full_junction_contacts": [
+      {
+        "branch": "TL_bias",
+        "contact_width_mm": 2.060103,
+        "full_root_edge_on_junction": true
+      },
+      {
+        "branch": "TL_sis_root_5",
+        "contact_width_mm": 1.0904369999999997,
+        "full_root_edge_on_junction": true
+      }
+    ],
+    "port_contacts_passed": true,
+    "collision_and_clearance_passed": true,
+    "solver_run": false
+  },
+  "same_geometry_as_previous_stage4": true
+}

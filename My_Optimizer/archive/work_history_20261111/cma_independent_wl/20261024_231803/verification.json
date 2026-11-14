@@ -1,0 +1,21 @@
+{
+  "independent_parameter_tests_passed": 3,
+  "coordinate_perturbations_checked": 22,
+  "geometry_tests_passed": 10,
+  "preexisting_stage1_efficiency_plateau_test_failed": true,
+  "preexisting_failure_reproduced_on_1930_snapshot": true,
+  "source_ast_valid": [
+    "My_Optimizer/pipeline_stage3_joint.py",
+    "My_Optimizer/core/network_contract.py",
+    "My_Optimizer/tests/test_cma_parameters.py"
+  ],
+  "srft_binding_still_present": true,
+  "solver_trial_state": "COMPLETED",
+  "generations": 30,
+  "network_evaluations": 391,
+  "rejected_geometry": 0,
+  "best_vector_matches_all_exported_MLIN_dimensions": true,
+  "protected_result_changes": [],
+  "final_performance_pass": false,
+  "hfss_run": false
+}

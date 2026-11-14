@@ -1,0 +1,95 @@
+{
+  "stage1_saved_summary": {
+    "timestamp": "2026-10-24 11:48:37",
+    "caliber": "single_network_ideal_lc_input",
+    "pae_weighted": 64.3,
+    "pae_band_min": 56.227,
+    "pout_min": 41.58,
+    "total_tl_count": 7,
+    "trunk_tl_count": 3,
+    "aggregate_loss": 0.3681,
+    "performance_pass": true,
+    "point_details": [
+      {
+        "freq_ghz": 2.6,
+        "pin_dbm": 30.0,
+        "pae": 57.52,
+        "de": 60.23,
+        "pout_dbm": 42.79,
+        "pout_w": 19.0,
+        "gain_db": 12.79,
+        "pdc_w": 31.56,
+        "zh2_ohm": 9.55
+      },
+      {
+        "freq_ghz": 2.95,
+        "pin_dbm": 30.0,
+        "pae": 66.33,
+        "de": 69.4,
+        "pout_dbm": 42.96,
+        "pout_w": 19.8,
+        "gain_db": 12.96,
+        "pdc_w": 28.5,
+        "zh2_ohm": 23.67
+      },
+      {
+        "freq_ghz": 3.3,
+        "pin_dbm": 30.0,
+        "pae": 56.23,
+        "de": 59.91,
+        "pout_dbm": 41.58,
+        "pout_w": 14.4,
+        "gain_db": 11.58,
+        "pdc_w": 24.01,
+        "zh2_ohm": 50.81
+      },
+      {
+        "freq_ghz": 3.65,
+        "pin_dbm": 30.0,
+        "pae": 71.02,
+        "de": 74.94,
+        "pout_dbm": 42.4,
+        "pout_w": 17.4,
+        "gain_db": 12.4,
+        "pdc_w": 23.2,
+        "zh2_ohm": 3.18
+      },
+      {
+        "freq_ghz": 4.0,
+        "pin_dbm": 30.0,
+        "pae": 69.73,
+        "de": 74.13,
+        "pout_dbm": 41.89,
+        "pout_w": 15.5,
+        "gain_db": 11.89,
+        "pdc_w": 20.87,
+        "zh2_ohm": 17.96
+      }
+    ],
+    "power_reference": {
+      "pae": "net_RF_power_accepted_at_PA_input",
+      "gain": "Pout_minus_available_Pin",
+      "drive": "fixed_available_input_power; no_saturation_or_optimal_drive_claim"
+    }
+  },
+  "stage2_recomputed_from_saved_per_freq": {
+    "pae_frequency_trapezoidal_percent": 48.77940568296655,
+    "pae_min_percent": 46.05702120441095,
+    "pout_min_dbm": 39.0790889675212,
+    "gain_min_db": 9.079088967521201,
+    "pin_dbm": 30.0,
+    "performance_pass_saved": false
+  },
+  "netlists": {
+    "01_output_network": {
+      "mlin_count": 7,
+      "mtee_count": 2,
+      "netlist_text": "; ===========================================================================\n; Circuit: Optimal 3-Port Output Matching Network (Layer I)\n; Version: v20 (版本二十)\n; Timestamp: 2026-10-24 11:48:37\n; Optimization: Autonomous Growth & Directed Synthesis\n; Substrate: Rogers RO4350B (H=0.762mm, Er=3.66, Mur=1.0)\n; Lineage: Det_potential_growth\n; Origin Action: 全输出网无源拉马克尺寸精炼[无源全要素拉马克微调成功(提升, 微带数=7, Cost=0.519)]\n; Architecture: Potential-Driven Bipartite Circuit Graph Rewriting (Layer I)\n; PAE Weighted (%): 64.30\n; Operating Point: Pin=30.0dBm, VDS=28.0V, VGS=-2.7V, Band=2.6-4.0GHz\n; ===========================================================================\n; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=14.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 J1_P1 W=5.041600 mm L=2.615950 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_N_bias_lp_6 W=1.689400 mm L=9.318100 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=5.470100 mm L=1.800000 mm Subst=\"MSub1\"\nMLIN:TL_trunk_bridge_4 J1_P2 net_N_step_fwd_3_9 W=3.732100 mm L=5.537850 mm Subst=\"MSub1\"\nMLIN:TL_sis_root_5 J1_P3 net_N_sis_mid_7 W=1.135700 mm L=2.124900 mm Subst=\"MSub1\"\nMLIN:TL_sis_pad_6 net_N_sis_mid_7 net_N_open_sis_8 W=3.676000 mm L=1.996800 mm Subst=\"MSub1\"\nMLIN:TL_fwd_7 net_N_step_fwd_3_9 net_N_main_rf W=2.664500 mm L=7.827100 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=5.041600 mm W2=5.041600 mm W3=1.689400 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=5.041600 mm W2=3.732100 mm W3=1.135700 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=2.25 GHz Stop=4.35 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n"
+    },
+    "02_input_network": {
+      "mlin_count": 4,
+      "mtee_count": 1,
+      "netlist_text": "; ===========================================================================\n; Circuit: Optimal 3-Port Input Matching Network\n; Version: v28 (版本二十八 · 参数化闭环)\n; Timestamp: 2026-10-24 12:25:48\n; Optimization: Autonomous Pure Cascade Stepped-Impedance Growth (0 Stub)\n; Substrate: Rogers RO4350B (H=0.762mm, Er=3.66, Mur=1.0)\n; Operating Band: 2.6 - 4.0 GHz (5G NR n77)\n; Mean S11: -18.24 dB (Worst: -14.07 dB)\n; Mean S21: -0.276 dB (Flatness: 0.150 dB)\n; Max S31 Isolation: -26.74 dB\n; Passive input-network S parameters; active PA stability measured separately\n; Total Microstrips: 4 TL\n; ===========================================================================\n\n; ===========================================================\n; ADS Netlist generated from CircuitGraph: 3Port_Source_Gate_VGS_Skeleton\n; Automated Broadband PA Design via Circuit-Graph Evolution\n; ===========================================================\n\n; --- 1. 微带基板定义 (MSUB) ---\nmodel MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm\n\n; --- 2. 端口定义 (Port) ---\nPort:P1 N_P1 0 Num=1 Z=50.0000\nPort:P2 N_P2 0 Num=2 Z=50.0000\nPort:P3 N_P3 0 Num=3 Z=50.0\n\n; --- 3. 微带与电容元件 (MLIN, C) ---\nC:C_Block_In N_P1 net_net_src_rf C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nC:C_Bypass_Gate N_P3 0 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nR:R_Stab net_net_tee11 N_P2 R=3.000 ; Package=\"0402\"\nC:C_Stab net_net_tee11 N_P2 C=15.000 pF ; PartNumber=\"GRM1555C1H150GA01\"\nMLIN:TL_main J0_P2 net_gate_step_8 W=1.778800 mm L=7.019000 mm Subst=\"MSub1\"\nMLIN:TL_bias J0_P3 net_net_bias_lp_7 W=0.400000 mm L=17.982000 mm Subst=\"MSub1\"\nMLIN:TL_bias_lp_3 net_net_bias_lp_7 N_P3 W=3.046600 mm L=2.487600 mm Subst=\"MSub1\"\nMLIN:TL_in_cascade_4 net_gate_step_8 net_net_src_rf W=2.127800 mm L=6.966500 mm Subst=\"MSub1\"\nMTEE_ADS:Tee_0 net_net_tee11 J0_P2 J0_P3 W1=1.778800 mm W2=1.778800 mm W3=0.400000 mm Subst=\"MSub1\"\n\n; --- 4. 仿真控制器 (S_Param) ---\nSweepPlan:Plan1 Start=2.25 GHz Stop=4.35 GHz Step=0.05 GHz\nS_Param:SP1 SweepPlan=\"Plan1\"\n"
+    }
+  }
+}

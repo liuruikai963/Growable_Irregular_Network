@@ -1,0 +1,63 @@
+{
+  "experiment": "isolated_stage4_frozen_historical_stage3",
+  "state": "SOLVED",
+  "certifies_current_stage1_3": false,
+  "results": [
+    {
+      "freq_ghz": 2.6,
+      "pae": 64.45146617615114,
+      "pout": 41.79257637397256,
+      "pdc": 22.805427497465235,
+      "gain": 11.792576373972558,
+      "pin_accepted_w": 0.4113300886385753
+    },
+    {
+      "freq_ghz": 2.95,
+      "pae": 54.13491097607634,
+      "pout": 40.738177551706144,
+      "pdc": 21.114450916164373,
+      "gain": 10.738177551706144,
+      "pin_accepted_w": 0.42242342747450534
+    },
+    {
+      "freq_ghz": 3.3,
+      "pae": 61.197560052778975,
+      "pout": 40.81668437230684,
+      "pdc": 19.026112356291932,
+      "gain": 10.816684372306838,
+      "pin_accepted_w": 0.4254042624213294
+    },
+    {
+      "freq_ghz": 3.65,
+      "pae": 65.46388216721844,
+      "pout": 40.225649707906754,
+      "pdc": 15.413921467885453,
+      "gain": 10.225649707906754,
+      "pin_accepted_w": 0.4427611580595647
+    },
+    {
+      "freq_ghz": 4.0,
+      "pae": 55.250463838995266,
+      "pout": 38.881000628538054,
+      "pdc": 12.903672104963809,
+      "gain": 8.881000628538054,
+      "pin_accepted_w": 0.5992476468768916
+    }
+  ],
+  "hfss_qc": {
+    "freq_min_ghz": 2.6,
+    "freq_max_ghz": 20.0,
+    "points": 349,
+    "max_singular_value": 0.9959479998417574,
+    "reciprocity_error": 1.8301261309331958e-14
+  },
+  "max_delta_s": 0.0052511,
+  "sparameter_sha256": "48b975c1562558c2ed7dc0c145cb800200778acd8c4c1d1839d699c18204d8a3",
+  "pae_mean": 60.16182955091174,
+  "pae_min": 54.13491097607634,
+  "pout_min": 38.881000628538054,
+  "gain_min": 8.881000628538054,
+  "pin_dbm": 30.0,
+  "power_reference": "PAE uses net accepted RF input; gain uses available input",
+  "performance_pass": false
+}

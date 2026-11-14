@@ -1,0 +1,116 @@
+{
+  "metadata": {
+    "title": "Broadband Gate Input Impedance Trajectory (Dynamic Large-Signal Probe)",
+    "device_model": "CGH40010F",
+    "pin_dbm": 30.0,
+    "vds": 28.0,
+    "vgs": -2.7,
+    "target_band_ghz": [
+      2.6,
+      4.0
+    ],
+    "freq_points_ghz": [
+      2.6,
+      2.95,
+      3.3,
+      3.65,
+      4.0
+    ],
+    "reference_plane": "Tee11_with_R_stab_3.0Ohm_parallel_C_stab_15.0pF",
+    "generating_script": "gate_target_guard.py",
+    "output_network_source": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\01_output_network\\best_3port_circuit.net",
+    "timestamp": "2026-10-17 09:53:02"
+  },
+  "points": {
+    "2.6": {
+      "v_tee": {
+        "re": 1.27126864728575,
+        "im": 1.20038008239148
+      },
+      "i_tee": {
+        "re": 0.374574629993455,
+        "im": -0.0240075557898266
+      },
+      "z_in_tee": {
+        "re": 3.1755,
+        "im": 3.4082
+      },
+      "z_target_conj": {
+        "re": 3.1755,
+        "im": -3.4082
+      }
+    },
+    "2.95": {
+      "v_tee": {
+        "re": 1.4620542327616,
+        "im": 2.26564514723486
+      },
+      "i_tee": {
+        "re": 0.370758920234101,
+        "im": -0.0453128629391956
+      },
+      "z_in_tee": {
+        "re": 3.1495,
+        "im": 6.4958
+      },
+      "z_target_conj": {
+        "re": 3.1495,
+        "im": -6.4958
+      }
+    },
+    "3.3": {
+      "v_tee": {
+        "re": 1.77935105176318,
+        "im": 3.20727133891597
+      },
+      "i_tee": {
+        "re": 0.364412985152043,
+        "im": -0.0641453916279389
+      },
+      "z_in_tee": {
+        "re": 3.2334,
+        "im": 9.3704
+      },
+      "z_target_conj": {
+        "re": 3.2334,
+        "im": -9.3704
+      }
+    },
+    "3.65": {
+      "v_tee": {
+        "re": 2.16002676881617,
+        "im": 4.06416245313051
+      },
+      "i_tee": {
+        "re": 0.356799471712239,
+        "im": -0.0812832179467749
+      },
+      "z_in_tee": {
+        "re": 3.2883,
+        "im": 12.1397
+      },
+      "z_target_conj": {
+        "re": 3.2883,
+        "im": -12.1397
+      }
+    },
+    "4.0": {
+      "v_tee": {
+        "re": 2.60933374832059,
+        "im": 4.88553407288131
+      },
+      "i_tee": {
+        "re": 0.347813332809155,
+        "im": -0.0977106537795207
+      },
+      "z_in_tee": {
+        "re": 3.296,
+        "im": 14.9724
+      },
+      "z_target_conj": {
+        "re": 3.296,
+        "im": -14.9724
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "raw_datasets": 5,
+  "verified_points": 155,
+  "nominal_max_pae_delta_pp": 1.5167425004847246e-05,
+  "nominal_max_pout_delta_db": 1.7536351890612423e-06,
+  "scan_elapsed_sec": 10.300194899988128,
+  "preserved_files": 42,
+  "pdf_pages": 1,
+  "ast_files": 4
+}

@@ -1,0 +1,284 @@
+====================================================================================
+  My_Optimizer —— [Layer I: Output Graph Synthesis] 势能导向二部图自适应重写引擎
+  版本代号: v27 (版本二十七)  |  执行时间: 2026-10-21 22:29:14
+  工况配置: Pin=30.0dBm, VDS=28.0V, VGS=-2.7V, Band=2.6-4.0GHz
+  对标基线: 历史双网基线 (PAE_avg 58.72% / PAE_min 53.68%)
+====================================================================================
+[目标守卫] 目标有效: sig=f045eeb4aac7f96b Pin=30.0dBm grid=0.5Ω freqs=[2.6, 2.95, 3.3, 3.65, 4.0]
+[目标守卫] 物理目标有效, 轨迹采样点数 = 5
+
+====================================================================================
+  [已校验 Load-Pull 轨迹]
+   - 带内 PAE 参考均值/最低值: 53.78% / 48.96%
+   - 生长依据: 多频点复阻抗失配、带内 PAE、约束违背和 VDD 端 S31
+====================================================================================
+
+
+====================================================================================
+  >>> [Layer I: Output Graph Synthesis] 多维物理失配驱动的自适应生长
+====================================================================================
+  起点: HB=FULL_HB | S11=-6.71 dB | S31=-26.22 dB
+  [候选 trunk] FULL_HB: cv=2.715, PAE_avg=50.78%, PAE_min=47.03%
+  [候选 position] FULL_HB: cv=4.473, PAE_avg=48.41%, PAE_min=43.98%
+  [候选 resize] FULL_HB: cv=3.644, PAE_avg=51.45%, PAE_min=47.71%
+  [接受生长] trunk: 单节顺延后完整图W/L综合: {'initial_worst_gamma_distance': 0.30922307885513317, 'final_worst_gamma_distance': 0.1336095470520976, 'model': 'connectivity_based_quasi_TEM_initialization_only'} | 主干=2 | Loss=3.207 | PAE_avg=50.78%
+  [候选 bias] FULL_HB: cv=2.405, PAE_avg=49.81%, PAE_min=45.66%
+  [候选 trunk] FULL_HB: cv=3.566, PAE_avg=51.59%, PAE_min=46.92%
+  [候选 position] FULL_HB: cv=2.727, PAE_avg=51.56%, PAE_min=48.26%
+  [候选 position] FULL_HB: cv=6.033, PAE_avg=48.53%, PAE_min=42.31%
+  [接受生长] bias: 偏置低通多节[节2: 保留W=0.92/L=12.48 + 新增W=3.51/L=2.24 @N_bias_lp_7 Gen2] | 主干=2 | Loss=2.907 | PAE_avg=49.81%
+  [候选 bias] FULL_HB: cv=2.566, PAE_avg=49.50%, PAE_min=45.74%
+  [候选 trunk] FULL_HB: cv=2.64, PAE_avg=50.78%, PAE_min=46.10%
+  [候选 position] FULL_HB: cv=2.628, PAE_avg=51.13%, PAE_min=47.71%
+  [候选 position] FULL_HB: cv=5.787, PAE_avg=48.28%, PAE_min=42.31%
+
+  ★ 最终有效候选: bias: 偏置低通多节[节2: 保留W=0.92/L=12.48 + 新增W=3.51/L=2.24 @N_bias_lp_7 Gen2] | PAE_avg=49.81% | PAE_min=45.66% | 主干=2 | 总元件=4
+
+  [落盘] 最优三端口网表 (就地覆盖): D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\01_output_network\best_3port_circuit.net
+  [落盘] 指标摘要 (就地覆盖): D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\01_output_network\output_summary.json
+  {
+  "timestamp": "2026-10-21 22:29:14",
+  "state": "DONE",
+  "feasible": false,
+  "sampling": {
+    "sample_count": 17,
+    "budget_exhausted": false,
+    "max_observed_normalized_curvature": 0.15461116015080023,
+    "continuous_band_guarantee": false
+  },
+  "engine": "graph_growth_engine_layer1",
+  "version": "v27",
+  "version_label": "版本二十七",
+  "architecture": "potential_driven_graph_rewriting_layer1",
+  "caliber": "single_output_network_fixed_config_source",
+  "champion_lineage": "Det_physics_growth",
+  "champion_action": "bias: 偏置低通多节[节2: 保留W=0.92/L=12.48 + 新增W=3.51/L=2.24 @N_bias_lp_7 Gen2]",
+  "trunk_tl_count": 2,
+  "total_tl_count": 4,
+  "aggregate_loss": 2.9071,
+  "pae_avg": 49.809,
+  "pae_weighted": 49.809,
+  "pae_band_min": 45.66,
+  "pout_min": 38.139,
+  "pdc_max": 21.064,
+  "waveform_overlap": 0.17121,
+  "out_of_band_h2_ohm": 25.153,
+  "harmonic_observation_valid": true,
+  "mean_s11_band": -13.265,
+  "mean_s21_band": -0.26,
+  "mean_s31_band": -28.22,
+  "baseline_pae_avg": 58.72,
+  "baseline_pae_min": 53.68,
+  "exceed_base_avg": false,
+  "exceed_base_min": false,
+  "point_details": [
+    {
+      "freq_ghz": 2.6,
+      "pin_dbm": 30.0,
+      "pae": 54.78,
+      "de": 55.41,
+      "pout_dbm": 40.67,
+      "pout_w": 11.7,
+      "gain_db": 10.67,
+      "pdc_w": 21.06,
+      "zh2_ohm": 34.35
+    },
+    {
+      "freq_ghz": 2.688,
+      "pin_dbm": 30.0,
+      "pae": 53.91,
+      "de": 54.56,
+      "pout_dbm": 40.51,
+      "pout_w": 11.2,
+      "gain_db": 10.51,
+      "pdc_w": 20.61,
+      "zh2_ohm": 35.81
+    },
+    {
+      "freq_ghz": 2.775,
+      "pin_dbm": 30.0,
+      "pae": 53.07,
+      "de": 53.73,
+      "pout_dbm": 40.33,
+      "pout_w": 10.8,
+      "gain_db": 10.33,
+      "pdc_w": 20.1,
+      "zh2_ohm": 36.72
+    },
+    {
+      "freq_ghz": 2.862,
+      "pin_dbm": 30.0,
+      "pae": 52.32,
+      "de": 53.0,
+      "pout_dbm": 40.16,
+      "pout_w": 10.4,
+      "gain_db": 10.16,
+      "pdc_w": 19.57,
+      "zh2_ohm": 36.9
+    },
+    {
+      "freq_ghz": 2.95,
+      "pin_dbm": 30.0,
+      "pae": 51.67,
+      "de": 52.36,
+      "pout_dbm": 39.98,
+      "pout_w": 10.0,
+      "gain_db": 9.98,
+      "pdc_w": 19.03,
+      "zh2_ohm": 36.25
+    },
+    {
+      "freq_ghz": 3.038,
+      "pin_dbm": 30.0,
+      "pae": 51.07,
+      "de": 51.79,
+      "pout_dbm": 39.81,
+      "pout_w": 9.6,
+      "gain_db": 9.81,
+      "pdc_w": 18.48,
+      "zh2_ohm": 34.82
+    },
+    {
+      "freq_ghz": 3.125,
+      "pin_dbm": 30.0,
+      "pae": 50.5,
+      "de": 51.23,
+      "pout_dbm": 39.64,
+      "pout_w": 9.2,
+      "gain_db": 9.64,
+      "pdc_w": 17.95,
+      "zh2_ohm": 32.76
+    },
+    {
+      "freq_ghz": 3.212,
+      "pin_dbm": 30.0,
+      "pae": 49.92,
+      "de": 50.68,
+      "pout_dbm": 39.46,
+      "pout_w": 8.8,
+      "gain_db": 9.46,
+      "pdc_w": 17.43,
+      "zh2_ohm": 30.3
+    },
+    {
+      "freq_ghz": 3.3,
+      "pin_dbm": 30.0,
+      "pae": 49.32,
+      "de": 50.1,
+      "pout_dbm": 39.29,
+      "pout_w": 8.5,
+      "gain_db": 9.29,
+      "pdc_w": 16.94,
+      "zh2_ohm": 27.61
+    },
+    {
+      "freq_ghz": 3.388,
+      "pin_dbm": 30.0,
+      "pae": 48.75,
+      "de": 49.57,
+      "pout_dbm": 39.12,
+      "pout_w": 8.2,
+      "gain_db": 9.12,
+      "pdc_w": 16.47,
+      "zh2_ohm": 24.84
+    },
+    {
+      "freq_ghz": 3.475,
+      "pin_dbm": 30.0,
+      "pae": 48.31,
+      "de": 49.16,
+      "pout_dbm": 38.96,
+      "pout_w": 7.9,
+      "gain_db": 8.96,
+      "pdc_w": 16.01,
+      "zh2_ohm": 22.08
+    },
+    {
+      "freq_ghz": 3.562,
+      "pin_dbm": 30.0,
+      "pae": 48.06,
+      "de": 48.94,
+      "pout_dbm": 38.82,
+      "pout_w": 7.6,
+      "gain_db": 8.82,
+      "pdc_w": 15.57,
+      "zh2_ohm": 19.37
+    },
+    {
+      "freq_ghz": 3.65,
+      "pin_dbm": 30.0,
+      "pae": 47.94,
+      "de": 48.86,
+      "pout_dbm": 38.69,
+      "pout_w": 7.4,
+      "gain_db": 8.69,
+      "pdc_w": 15.15,
+      "zh2_ohm": 16.7
+    },
+    {
+      "freq_ghz": 3.737,
+      "pin_dbm": 30.0,
+      "pae": 47.79,
+      "de": 48.75,
+      "pout_dbm": 38.57,
+      "pout_w": 7.2,
+      "gain_db": 8.57,
+      "pdc_w": 14.76,
+      "zh2_ohm": 14.04
+    },
+    {
+      "freq_ghz": 3.825,
+      "pin_dbm": 30.0,
+      "pae": 47.4,
+      "de": 48.4,
+      "pout_dbm": 38.44,
+      "pout_w": 7.0,
+      "gain_db": 8.44,
+      "pdc_w": 14.42,
+      "zh2_ohm": 11.31
+    },
+    {
+      "freq_ghz": 3.913,
+      "pin_dbm": 30.0,
+      "pae": 46.69,
+      "de": 47.72,
+      "pout_dbm": 38.3,
+      "pout_w": 6.8,
+      "gain_db": 8.3,
+      "pdc_w": 14.15,
+      "zh2_ohm": 8.44
+    },
+    {
+      "freq_ghz": 4.0,
+      "pin_dbm": 30.0,
+      "pae": 45.66,
+      "de": 46.73,
+      "pout_dbm": 38.14,
+      "pout_w": 6.5,
+      "gain_db": 8.14,
+      "pdc_w": 13.94,
+      "zh2_ohm": 5.31
+    }
+  ]
+}
+
+  [带内 HB 采样明细 (恒定 Pin=30.0 dBm)]:
+    - 2.600 GHz: Pin=30.0 dBm | PAE=54.78%, DE=55.41%, Pout=40.67 dBm (11.7W), Gain=10.67 dB, 2f0=34.35 Ω
+    - 2.688 GHz: Pin=30.0 dBm | PAE=53.91%, DE=54.56%, Pout=40.51 dBm (11.2W), Gain=10.51 dB, 2f0=35.81 Ω
+    - 2.775 GHz: Pin=30.0 dBm | PAE=53.07%, DE=53.73%, Pout=40.33 dBm (10.8W), Gain=10.33 dB, 2f0=36.72 Ω
+    - 2.862 GHz: Pin=30.0 dBm | PAE=52.32%, DE=53.00%, Pout=40.16 dBm (10.4W), Gain=10.16 dB, 2f0=36.90 Ω
+    - 2.950 GHz: Pin=30.0 dBm | PAE=51.67%, DE=52.36%, Pout=39.98 dBm (10.0W), Gain=9.98 dB, 2f0=36.25 Ω
+    - 3.038 GHz: Pin=30.0 dBm | PAE=51.07%, DE=51.79%, Pout=39.81 dBm (9.6W), Gain=9.81 dB, 2f0=34.82 Ω
+    - 3.125 GHz: Pin=30.0 dBm | PAE=50.50%, DE=51.23%, Pout=39.64 dBm (9.2W), Gain=9.64 dB, 2f0=32.76 Ω
+    - 3.212 GHz: Pin=30.0 dBm | PAE=49.92%, DE=50.68%, Pout=39.46 dBm (8.8W), Gain=9.46 dB, 2f0=30.30 Ω
+    - 3.300 GHz: Pin=30.0 dBm | PAE=49.32%, DE=50.10%, Pout=39.29 dBm (8.5W), Gain=9.29 dB, 2f0=27.61 Ω
+    - 3.388 GHz: Pin=30.0 dBm | PAE=48.75%, DE=49.57%, Pout=39.12 dBm (8.2W), Gain=9.12 dB, 2f0=24.84 Ω
+    - 3.475 GHz: Pin=30.0 dBm | PAE=48.31%, DE=49.16%, Pout=38.96 dBm (7.9W), Gain=8.96 dB, 2f0=22.08 Ω
+    - 3.562 GHz: Pin=30.0 dBm | PAE=48.06%, DE=48.94%, Pout=38.82 dBm (7.6W), Gain=8.82 dB, 2f0=19.37 Ω
+    - 3.650 GHz: Pin=30.0 dBm | PAE=47.94%, DE=48.86%, Pout=38.69 dBm (7.4W), Gain=8.69 dB, 2f0=16.70 Ω
+    - 3.737 GHz: Pin=30.0 dBm | PAE=47.79%, DE=48.75%, Pout=38.57 dBm (7.2W), Gain=8.57 dB, 2f0=14.04 Ω
+    - 3.825 GHz: Pin=30.0 dBm | PAE=47.40%, DE=48.40%, Pout=38.44 dBm (7.0W), Gain=8.44 dB, 2f0=11.31 Ω
+    - 3.913 GHz: Pin=30.0 dBm | PAE=46.69%, DE=47.72%, Pout=38.30 dBm (6.8W), Gain=8.30 dB, 2f0=8.44 Ω
+    - 4.000 GHz: Pin=30.0 dBm | PAE=45.66%, DE=46.73%, Pout=38.14 dBm (6.5W), Gain=8.14 dB, 2f0=5.31 Ω
+====================================================================================
+  [出图] 300 DPI 结构原理图 (就地覆盖): D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\01_output_network\best_output_3port_structure.png

@@ -1,0 +1,123 @@
+{
+  "source": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\hfss_ads_dxf\\liu_final_corrected_20261110.dxf",
+  "source_sha256": "19cc84b432642f6d7ad8afc8fcb198e3b9faa4abbff63a353ec5745354f1a7f2",
+  "derived_dxf": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\liu_final_arranged_preview.dxf",
+  "units": "mm",
+  "component_count": 28,
+  "visual_slot_note": "Component bodies are nominal 0402, 1.0 x 0.5 mm, shown only in PNG; ideal capacitors and resistor do not establish actual footprints. Copper pads, spacing, return and assembly are unverified. DXF contains copper only.",
+  "no_hfss_or_hb": true,
+  "translations_mm": {
+    "TL19": [
+      -11.115,
+      2.272
+    ],
+    "Tee6": [
+      -11.115,
+      2.272
+    ],
+    "TL20": [
+      -11.115,
+      2.272
+    ],
+    "TL15": [
+      -11.115,
+      2.272
+    ],
+    "Tee1": [
+      0,
+      0
+    ],
+    "Tee9": [
+      0,
+      0
+    ],
+    "TL14": [
+      0,
+      0
+    ],
+    "TL5": [
+      0,
+      0
+    ],
+    "TL2": [
+      0,
+      0
+    ],
+    "Tee2": [
+      0,
+      0
+    ],
+    "TL1": [
+      0,
+      0
+    ],
+    "TL21": [
+      0,
+      0
+    ],
+    "TL3": [
+      0,
+      0
+    ],
+    "TL13": [
+      21.706,
+      2.272
+    ],
+    "Tee4": [
+      60,
+      42.272
+    ],
+    "Tee8": [
+      60,
+      42.272
+    ],
+    "TL7": [
+      60,
+      42.272
+    ],
+    "TL10": [
+      60,
+      42.272
+    ],
+    "TL12": [
+      60,
+      42.272
+    ],
+    "TL16": [
+      60,
+      42.272
+    ],
+    "Tee5": [
+      60,
+      42.272
+    ],
+    "TL11": [
+      60,
+      42.272
+    ],
+    "TL22": [
+      60,
+      42.272
+    ],
+    "TL17": [
+      60,
+      42.272
+    ],
+    "TL8": [
+      60,
+      42.272
+    ],
+    "TL6": [
+      60,
+      42.272
+    ],
+    "Tee3": [
+      60,
+      42.272
+    ],
+    "TL18": [
+      41.557,
+      40.957
+    ]
+  }
+}

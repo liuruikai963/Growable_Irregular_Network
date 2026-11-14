@@ -11,6 +11,7 @@ pipeline_launch.py —— 四重多尺度多物理协同设计流水线总控 (F
   python pipeline_launch.py                 # 整链按序运行 (缺哪层补哪层，已完成自动复用)
   python pipeline_launch.py --stage 1       # 运行 Layer I
   python pipeline_launch.py --test-stage    # 重跑输入/输出无源网络并直接双网 HB；不运行 CMA/HFSS
+  python pipeline_launch.py --test-cma      # 以测试阶段网表为起点，并行运行 A/B/C/D CMA
   python pipeline_launch.py --force-all     # 强制从头完整重跑全部四重层级
 """
 
@@ -66,6 +67,22 @@ def _archive_existing_results():
         if source.is_dir(): shutil.copytree(source,target)
         else: shutil.copy2(source,target)
     print(f'[归档] 旧阶段结果与目标已保存至 {dest}',flush=True)
+    return dest
+
+
+def _archive_test_results():
+    """测试阶段重跑前留存当前已选结果。"""
+    from pathlib import Path
+    root = Path(CURRENT_DIR)
+    test_root = root / 'results' / 'test_stage'
+    sources = [test_root / name for name in ('01_output_network', '02_input_network', '03_joint_evaluation')]
+    sources = [p for p in sources if p.exists()]
+    if not sources:
+        return None
+    dest = root / 'work' / config.ALGORITHM_VERSION / f'test_stage_before_{datetime.now():%Y%m%d_%H%M%S_%f}'
+    for source in sources:
+        shutil.copytree(source, dest / source.name)
+    print(f'[归档] 测试阶段原结果已备份至 {dest}', flush=True)
     return dest
 
 
@@ -438,14 +455,22 @@ def main():
     ap.add_argument("--force-all", action="store_true",
                     help="强制从头完整重跑全部四阶段 (1->2->3->4，无视旧产物)")
     ap.add_argument("--test-stage", action="store_true", help="并行重跑输入/输出无源生长并直接做双网HB；不运行CMA/HFSS")
+    ap.add_argument("--test-cma", action="store_true", help="使用测试阶段已选输入输出网表，并行运行A/B/C/D四组CMA及HB")
     ap.add_argument("--skip-target-guard", action="store_true",
                     help="跳过目标真值前置校验 (仅调试用)")
     ap.add_argument("--version", default=config.ALGORITHM_VERSION,
                     help="显式指定本轮版本号（默认采用配置，不自动递增）")
     args = ap.parse_args()
+    if args.test_cma and (args.test_stage or args.stage or args.force_stage or args.force_all or args.skip_target_guard):
+        ap.error('--test-cma 独立运行，不能与其他阶段或跳过目标校验参数同时使用')
     if args.version:
         os.environ['MY_OPT_ALGORITHM_VERSION'] = args.version
         config.ALGORITHM_VERSION = args.version
+
+    if args.test_cma:
+        from pipeline_test_cma import run_test_cma
+        run_test_cma(version=args.version)
+        return 0
 
     banner = f"""
 {'='*78}
@@ -514,6 +539,7 @@ def main():
 
     if args.test_stage:
         from pathlib import Path
+        _archive_test_results()
         root=Path(CURRENT_DIR)/'results'/'test_stage'
         dirs={1:root/'01_output_network',2:root/'02_input_network'}
         _run_parallel_passive([s for s in STAGES if s['n'] in (1,2)], ['--version',args.version], dirs)
@@ -579,7 +605,7 @@ def main():
     # 全链路结构可视化
     _render_all_pipeline_structures()
 
-    timing_file = os.path.join(CURRENT_DIR, "results", "pipeline_timing_profile.json")
+    timing_file = os.path.join(CURRENT_DIR, "work", "pipeline_timing_profile.json")
     timing_report = {
         "pipeline_start": datetime.fromtimestamp(time.time() - total_sec).strftime("%Y-%m-%d %H:%M:%S"),
         "pipeline_end": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),

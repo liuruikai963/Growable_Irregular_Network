@@ -1,0 +1,18 @@
+{
+  "probe_dir": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\ads_project_probe",
+  "graph": "=== 电路二部图: 3Port_Drain_RF_VDD_Skeleton ===\n合法性: [合法]\n微带线总数 (复杂度 n): 2\n--- 元件列表 ---\n  - Port[P_Drain](Z0=50Ω)  <--->  连接网络: ['N_drain_net']\n  - Port[P_RF_Out](Z0=50Ω)  <--->  连接网络: ['N_rf_out']\n  - Port[P_VDD](Z0=50Ω)  <--->  连接网络: ['N_vdd_in']\n  - C[C_Block](15.0pF)  <--->  连接网络: ['N_main_rf', 'N_rf_out']\n  - C[C_Bypass](15.0pF)  <--->  连接网络: ['N_vdd_in', 'N_GND']\n  - TL[TL_main](W=4.02mm, L=5.30mm, Gen=0)  <--->  连接网络: ['N_drain_net', 'N_main_rf']\n  - TL[TL_bias](W=0.90mm, L=14.07mm, Gen=0)  <--->  连接网络: ['N_drain_net', 'N_vdd_in']\n--- 网络连接点 (Junctions) ---\n  - Net[N_drain_net] [类型: TEE, 度数: 3]  <--->  连接元件: ['P_Drain', 'TL_main', 'TL_bias']\n  - Net[N_main_rf] [类型: STEP, 度数: 2]  <--->  连接元件: ['TL_main', 'C_Block']\n  - Net[N_rf_out] [类型: STEP, 度数: 2]  <--->  连接元件: ['C_Block', 'P_RF_Out']\n  - Net[N_vdd_in] [类型: TEE, 度数: 3]  <--->  连接元件: ['TL_bias', 'P_VDD', 'C_Bypass']\n  - Net[N_GND (GND)] [类型: GND_VIA, 度数: 1]  <--->  连接元件: ['C_Bypass']",
+  "sparam": {
+    "success": false,
+    "error": "hpeesofsim 失败 (code 120): hpeesofsim terminated due to an error.",
+    "freq_count": 0,
+    "freqs_ghz": [],
+    "dataset_exists": true
+  },
+  "hb": {
+    "success": false,
+    "error": "hpeesofsim 求解失败 (code 120): hpeesofsim terminated due to an error.\n",
+    "pae": null,
+    "pout_dbm": [],
+    "dataset_exists": true
+  }
+}

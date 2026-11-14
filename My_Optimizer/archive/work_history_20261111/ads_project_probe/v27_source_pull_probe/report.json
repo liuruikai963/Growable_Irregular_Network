@@ -1,0 +1,33 @@
+{
+  "success": true,
+  "error_msg": "",
+  "pin_dbm": [
+    30.0
+  ],
+  "pout_dbm": [
+    40.62437857987083
+  ],
+  "pae_percent": [
+    51.72910077509571
+  ],
+  "gain_db": [
+    10.624378579870829
+  ],
+  "pdc_w": [
+    21.654457215578717
+  ],
+  "pin_delivered_w": [
+    0.3445116237108179
+  ],
+  "pout_at_33": 40.62437857987083,
+  "pae_at_33": 51.72910077509571,
+  "gain_at_33": 10.624378579870829,
+  "pdc_at_33": 21.654457215578717,
+  "selected_pin": 27.0,
+  "max_pae": 51.72910077509571,
+  "max_pout": 40.62437857987083,
+  "z_drain_h2_ohm": null,
+  "z_drain_h3_ohm": null,
+  "z_drain_f0_ohm": null,
+  "waveform_overlap": null
+}

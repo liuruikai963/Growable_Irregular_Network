@@ -91,10 +91,10 @@ class Version38Passive(unittest.TestCase):
             feed_nodes=lines['MLIN:'+feed][1:3]
             tee=next(fields for name,fields in lines.items() if name.startswith('MTEE_ADS:')
                      and fields[3] in stub_nodes)
-            self.assertIn(tee[1],feed_nodes)
-            self.assertIn(tee[2],lines['MLIN:TL_bias'][1:3])
-            self.assertTrue(any('W1=1.600000' in x for x in tee))
-            self.assertTrue(any('W2=0.800000' in x for x in tee))
+            self.assertIn(tee[2],feed_nodes)
+            self.assertIn(tee[1],lines['MLIN:TL_bias'][1:3])
+            self.assertTrue(any('W1=0.800000' in x for x in tee))
+            self.assertTrue(any('W2=1.600000' in x for x in tee))
             self.assertTrue(any('W3=1.600000' in x for x in tee))
             restored=graph_from_netlist(text,role)
             layout=network_layout(restored,role)
@@ -108,10 +108,27 @@ class Version38Passive(unittest.TestCase):
         lines={line.split()[0]:line.split() for line in text.splitlines()}
         tee=lines['MTEE_ADS:Tee_0']
         block=lines['C:C_Block_In'];r=lines['R:R_Stab'];c=lines['C:C_Stab'];bias=lines['MLIN:TL_bias']
-        self.assertEqual(block[2],tee[1])
-        self.assertEqual(r[1],tee[2]);self.assertEqual(c[1],tee[2])
+        self.assertEqual(block[2],tee[2])
+        self.assertEqual(r[1],tee[1]);self.assertEqual(c[1],tee[1])
         self.assertEqual(bias[1],tee[3])
         self.assertEqual(len(set(tee[1:4])),3)
+
+    def test_input_bias_tee_tracks_width_across_stability_rc_after_cma(self):
+        g=create_3port_input_skeleton(True,(2,3))
+        g.components['TL_main'].params['W']=4.012
+        with patch('gate_target_guard.extract_gate_z_trajectory',return_value={'trajectory':self.points}):
+            self.assertTrue(op_grow_gate_matching_cascade_step(g,local_max_evals=None)[0])
+        cascade=next(cid for cid in g.components if cid.startswith('TL_in_cascade'))
+        g.components[cascade].params['W']=1.684
+        add_fixed_interfaces(g,'in')
+        text=ADSNetlistTranslator().generate_sparam_netlist(g)
+        for candidate in (text,refresh_netlist_junctions(text,'in')):
+            lines={line.split()[0]:line.split() for line in candidate.splitlines() if line.split()}
+            resistor=lines['R:R_Stab']
+            tee=next(fields for name,fields in lines.items() if name.startswith('MTEE_ADS:') and fields[1] in resistor[1:3])
+            self.assertIn('W1=4.012000',tee)
+            self.assertIn('W2=1.684000',tee)
+            self.assertIn('W3=0.800000',tee)
 
     def test_input_trunk_probe_tee_keeps_external_probe_port(self):
         from circuit_graph import ComponentNode

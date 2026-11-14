@@ -1,0 +1,172 @@
+18:21:04 (lmgrd) SLOG: Summary LOG statistics is enabled.
+18:21:04 (lmgrd) Done rereading
+18:21:04 (lmgrd) FlexNet Licensing (v11.13.1.4 build 179569 x64_n6) started on Wizard (IBM PC) (10/21/2026)
+18:21:04 (lmgrd) Copyright (c) 1988-2015 Flexera Software LLC. All Rights Reserved.
+18:21:04 (lmgrd) World Wide Web:  http://www.flexerasoftware.com
+18:21:04 (lmgrd) License file(s): D:\study\scientific research\ADS\license.lic
+18:21:04 (lmgrd) lmgrd tcp-port 27009
+18:21:04 (lmgrd) (@lmgrd-SLOG@) ===============================================
+18:21:04 (lmgrd) (@lmgrd-SLOG@) === LMGRD ===
+18:21:04 (lmgrd) (@lmgrd-SLOG@) Start-Date: Wed Oct 21 2026 18:21:04 中国标准时间
+18:21:04 (lmgrd) (@lmgrd-SLOG@) PID: 30816
+18:21:04 (lmgrd) (@lmgrd-SLOG@) LMGRD Version: v11.13.1.4 build 179569 x64_n6 ( build 179569 (ipv6))
+18:21:04 (lmgrd) (@lmgrd-SLOG@) 
+18:21:04 (lmgrd) (@lmgrd-SLOG@) === Network Info ===
+18:21:04 (lmgrd) (@lmgrd-SLOG@) Listening port: 27009
+18:21:04 (lmgrd) (@lmgrd-SLOG@) 
+18:21:04 (lmgrd) (@lmgrd-SLOG@) === Startup Info ===
+18:21:04 (lmgrd) (@lmgrd-SLOG@) Is LS run as a service: No
+18:21:04 (lmgrd) (@lmgrd-SLOG@) Server Configuration: Single Server
+18:21:04 (lmgrd) (@lmgrd-SLOG@) Command-line options used at LS startup: -z -c D:\study\scientific research\ADS\license.lic -l D:\study\research\project\HFSS\Growable_Irregular_Network\work\v27_baseline\license_start.log 
+18:21:04 (lmgrd) (@lmgrd-SLOG@) License file(s) used:  D:\study\scientific research\ADS\license.lic
+18:21:04 (lmgrd) (@lmgrd-SLOG@) ===============================================
+18:21:04 (lmgrd) SLOG: FNPLS-INTERNAL-VL1-4096
+18:21:04 (lmgrd) Starting vendor daemons ... 
+18:21:04 (lmgrd) Started agileesofd (pid 35152)
+18:21:04 (agileesofd) FlexNet Licensing version v11.13.1.4 build 179569 x64_n6
+18:21:04 (agileesofd) SLOG: Summary LOG statistics is enabled.
+18:21:04 (agileesofd) SLOG: FNPLS-INTERNAL-CKPT1
+18:21:04 (agileesofd) SLOG: VM Status: 0
+18:21:04 (agileesofd) SLOG: FNPLS-INTERNAL-CKPT2
+18:21:04 (agileesofd) Server started on Wizard for:	sim_channel_ctl 
+18:21:04 (agileesofd) sim_circuit_envelope_ctl sim_ddr_bus_ctl sim_df_control	
+18:21:04 (agileesofd) sim_empro_compliance sim_electrothermal sim_eth_reuse	
+18:21:04 (agileesofd) sim_fdtd	sim_fdtd_gt	sim_fem_fdtd_control 
+18:21:04 (agileesofd) sim_gg		sim_gg_gpp	sim_gg_veriloga 
+18:21:04 (agileesofd) sim_harmonic_balance_ctl sim_iccap_control sim_iccap_pe_control 
+18:21:04 (agileesofd) sim_linear_ctl	sim_momentum_control sim_mpi		
+18:21:04 (agileesofd) sim_sipi_ctl	sim_trans_conv_control sim_verilog_ams 
+18:21:04 (agileesofd) sv_amigen	sv_cgen		sv_custom3	
+18:21:04 (agileesofd) sv_custom4	sv_dataflow	sv_dpd		
+18:21:04 (agileesofd) sv_hdlgen	sv_hls_flow	sv_hw_library	
+18:21:04 (agileesofd) sv_mathlang	sv_mdl_3g	sv_mdl_5g_modem 
+18:21:04 (agileesofd) sv_mdl_ami	sv_mdl_autoradar sv_mdl_channelsounder 
+18:21:04 (agileesofd) sv_mdl_comms	sv_mdl_customservice1 sv_mdl_customservice2 
+18:21:04 (agileesofd) sv_mdl_digmod	sv_mdl_docsis	sv_mdl_dsp	
+18:21:04 (agileesofd) sv_mdl_dvbs2	sv_mdl_dvbs2x	sv_mdl_eqlib	
+18:21:04 (agileesofd) sv_mdl_fixedpt	sv_mdl_gnss	sv_mdl_lte	
+18:21:04 (agileesofd) sv_mdl_lteadv	sv_mdl_radar	sv_mdl_rf	
+18:21:04 (agileesofd) sv_mdl_wimax	sv_mdl_wlan	sv_mdl_wpan	
+18:21:04 (agileesofd) sv_mimo_channel sv_phasedarray	sv_rfdesign_kit 
+18:21:04 (agileesofd) sv_runtime	sv_stklink	sv_sve_toolbox	
+18:21:04 (agileesofd) sv_ui		trans_gerber_union version_ctlr	
+18:21:04 (agileesofd) waferpro_alfna_basic waferpro_alfna_basic_env waferpro_alfna_env 
+18:21:04 (agileesofd) waferpro_cmi_probers waferpro_core	waferpro_meas	
+18:21:04 (agileesofd) waferpro_ph1	waferpro_ph2	waferpro_probers 
+18:21:04 (agileesofd) waferpro_prog_env waferpro_simulation waferpro_wgfmu_env 
+18:21:04 (agileesofd) mbp_bsim6	mbp_bsimcmg	mbp_bsimimg	
+18:21:04 (agileesofd) mbp_bsimsoi	mbp_core	mbp_dcp		
+18:21:04 (agileesofd) mbp_guiscript	mbp_hicum	mbp_hisim2	
+18:21:04 (agileesofd) mbp_hisimhv	mbp_ipd		mbp_mem		
+18:21:04 (agileesofd) mbp_mextram	mbp_mos66	mbp_mosra	
+18:21:04 (agileesofd) mbp_pdx		mbp_ph1		mbp_ph2		
+18:21:04 (agileesofd) mbp_ph3		mbp_psp		mbp_pspsoipd	
+18:21:04 (agileesofd) mbp_rel_mod	mbp_rf		mbp_sim_ads	
+18:21:04 (agileesofd) mbp_statistical mbp_stress	mbp_utsoi	
+18:21:04 (agileesofd) mbp_vbic	mbp_veriloga	mbp_viewer	
+18:21:04 (agileesofd) mdl_cmmb	mdl_dtmb	mdl_matrix	
+18:21:04 (agileesofd) mdl_power_elec	mdl_radar	mdl_ultrawideband 
+18:21:04 (agileesofd) mdl_wvan	mem_designer	mom_rfic	
+18:21:04 (agileesofd) mqa_bsim6	mqa_bsimcmg	mqa_bsimimg	
+18:21:04 (agileesofd) mqa_bsimsoi	mqa_ekv		mqa_gui		
+18:21:04 (agileesofd) mqa_hisim2	mqa_hisimhv	mqa_hisimsoi	
+18:21:04 (agileesofd) mqa_pe		mqa_perl	mqa_ph1		
+18:21:04 (agileesofd) mqa_ph2		mqa_ph3		mqa_psp		
+18:21:04 (agileesofd) mqa_pstsim	mqa_sim		mqa_tcl		
+18:21:04 (agileesofd) mqa_utsoi	mqa_vbic	mqa_viewer	
+18:21:04 (agileesofd) mqa_viewer_plus opd_100gbe_compliance opd_ddr3_compliance 
+18:21:04 (agileesofd) opd_ddr4_compliance opd_dsa_package opd_hdmi2_compliance 
+18:21:04 (agileesofd) opd_infiniium_offline opd_pcie_compliance opd_usb_compliance 
+18:21:04 (agileesofd) p_sim_convolution p_sim_iccap	p_sim_iccap_pe	
+18:21:04 (agileesofd) p_sim_momentum	p_sim_transient pathwave_custom1 
+18:21:04 (agileesofd) pathwave_fpga_a pb_ak1		pb_ak2		
+18:21:04 (agileesofd) pb_ak3		pb_ak4		pb_ak5		
+18:21:04 (agileesofd) pb_ak6		pb_ak7		pb_design_guides 
+18:21:04 (agileesofd) pb_intdesrfde_combo pb_si_designer	pb_si_designer_3 
+18:21:04 (agileesofd) pb_si_designer_pro phys_hi_capacity rel_meas	
+18:21:04 (agileesofd) rfde_amsd_int	rfde_circuit_int rfde_premier	
+18:21:04 (agileesofd) rfde_premier_gg rfde_premier_plus rfde_rfic_combo_no_dg 
+18:21:04 (agileesofd) rfde_wireless	rfde_wireline	rfde_wtb_int	
+18:21:04 (agileesofd) EA1		EA1_heatwave	EA2		
+18:21:04 (agileesofd) EA2_heatwave	EA4_heatwave	empro_3rdparty_translation 
+18:21:04 (agileesofd) empro_core	empro_gui	env_idle_t	
+18:21:04 (agileesofd) e_testcw	e_testcwe_core	e_vtb_3g_lte	
+18:21:04 (agileesofd) e_vtb_core_engine e_vtb_gnss	e_vtb_lte	
+18:21:04 (agileesofd) e_vtb_lteadv	e_vtb_radar	e_vtb_wimax	
+18:21:04 (agileesofd) e_vtb_winet	fem_fdtd_tok	fpga_env	
+18:21:04 (agileesofd) genesys_adv_layout genesys_amk	genesys_cayenne 
+18:21:04 (agileesofd) genesys_empower genesys_evm_ber_est genesys_harbec	
+18:21:04 (agileesofd) genesys_layout	genesys_momentum_gx genesys_momgxf	
+18:21:04 (agileesofd) genesys_ph1	genesys_ph2	genesys_ph3	
+18:21:04 (agileesofd) genesys_ph4	genesys_ph5	genesys_sonnet_exp 
+18:21:04 (agileesofd) genesys_testlink genesys_vps	gg_gde		
+18:21:04 (agileesofd) gg_gui		gg_qwave	heatwave_capacity_1 
+18:21:04 (agileesofd) heatwave_capacity_2 heatwave_capacity_unlimited heatwave_hier	
+18:21:04 (agileesofd) heatwave_reuse	heatwave_sim_interface heatwave_steady_state 
+18:21:04 (agileesofd) heatwave_transient_high_capaci hvi_env		iccap_1overf	
+18:21:04 (agileesofd) iccap_analysis	iccap_angelov	iccap_corner_mod 
+18:21:04 (agileesofd) iccap_datapro	iccap_dynafet	iccap_env	
+18:21:04 (agileesofd) iccap_gan	iccap_igbt	iccap_mem	
+18:21:04 (agileesofd) iccap_mod_ui	iccap_nonlinear_mod iccap_pe_1	
+18:21:04 (agileesofd) iccap_pe_2	iccap_pe_3	iccap_pe_4	
+18:21:04 (agileesofd) iccap_pe_5	iccap_pe_analysis iccap_pe_env	
+18:21:04 (agileesofd) iccap_ph1	iccap_ph2	iccap_ph3	
+18:21:04 (agileesofd) iccap_ph4	iccap_ph5	iccap_prod_env	
+18:21:04 (agileesofd) iccap_rf_asm_gan iccap_rf_mvsg_gan iccap_sic	
+18:21:04 (agileesofd) iccap_stats	iccap_target_mod iccap_utsoi	
+18:21:04 (agileesofd) iccap_waferpro	iccap_waferpro_analysis iccap_waferpro_meas_exec 
+18:21:04 (agileesofd) ads_coilsys	ads_ddr3_app	ads_ddr4_app	
+18:21:04 (agileesofd) ads_ddr5_app	ads_drc_module	ads_drc_route	
+18:21:04 (agileesofd) ads_drc_view	ads_dsa		ads_ethernet_app 
+18:21:04 (agileesofd) ads_gg_empro	ads_hdmi_app	ads_infiniium_offline 
+18:21:04 (agileesofd) ads_layout	ads_lvs		ads_lvs_module	
+18:21:04 (agileesofd) ads_metalfill	ads_mom_coilsys ads_pcie_app	
+18:21:04 (agileesofd) ads_pdk_builder ads_ph1		ads_ph10	
+18:21:04 (agileesofd) ads_ph2		ads_ph3		ads_ph4		
+18:21:04 (agileesofd) ads_ph5		ads_ph6		ads_ph7		
+18:21:04 (agileesofd) ads_ph8		ads_ph9		ads_rfpro1	
+18:21:04 (agileesofd) ads_rfpro2	ads_schematic	ads_usb_app	
+18:21:04 (agileesofd) adv_lfna_core	adv_lfna_fn	adv_lfna_rtn	
+18:21:04 (agileesofd) alfna_analysis	alfna_extraction ama_core	
+18:21:04 (agileesofd) b_ads_inclusive b_comms_verification b_empro_fem_fdtd_comp 
+18:21:04 (agileesofd) b_empro_inclusive b_mdl_cellular	b_mdl_mature	
+18:21:04 (agileesofd) b_mdl_wireless_integrated b_mdl_wireless_network ctb_hdmi	
+18:21:04 (agileesofd) dev_at_hbt	dev_bjt_gp_ee	dev_bsim3	
+18:21:04 (agileesofd) dev_bsim4	dev_bsim6	dev_bsimcmg	
+18:21:04 (agileesofd) dev_bsimsoi	dev_hisim	dev_hvmos_hisim_ld 
+18:21:04 (agileesofd) dev_mesfet_hemt dev_mextram	dev_mos2_mos3	
+18:21:04 (agileesofd) dev_mos9	dev_neurofet	dev_psp		
+18:21:04 (agileesofd) dev_pspsoipd	dev_rootdiode	dev_rootfet	
+18:21:04 (agileesofd) dev_rootmos	dev_vbic	drvr_ac		
+18:21:04 (agileesofd) drvr_dc		drvr_lcrz	drvr_noise	
+18:21:04 (agileesofd) drvr_pulsed	drvr_time	
+18:21:04 (agileesofd) EXTERNAL FILTERS are OFF
+18:21:04 (lmgrd) agileesofd using TCP-port 12489
+18:21:04 (agileesofd)          EESOF 2016.05 (03/30/2016)
+18:21:04 (agileesofd) SLOG: Statistics Log Frequency is 240 minute(s).
+18:21:04 (agileesofd) SLOG: TS update poll interval is 600 seconds.
+18:21:04 (agileesofd) SLOG: Activation borrow reclaim percentage is 0.
+18:21:04 (agileesofd) (@agileesofd-SLOG@) ===============================================
+18:21:04 (agileesofd) (@agileesofd-SLOG@) === Vendor Daemon ===
+18:21:04 (agileesofd) (@agileesofd-SLOG@) Vendor daemon: agileesofd
+18:21:04 (agileesofd) (@agileesofd-SLOG@) Start-Date: Wed Oct 21 2026 18:21:04 ?D1ú±ê×?ê±??
+18:21:04 (agileesofd) (@agileesofd-SLOG@) PID: 35152
+18:21:04 (agileesofd) (@agileesofd-SLOG@) VD Version: v11.13.1.4 build 179569 x64_n6 ( build 179569 (ipv6))
+18:21:04 (agileesofd) (@agileesofd-SLOG@) 
+18:21:04 (agileesofd) (@agileesofd-SLOG@) === Startup/Restart Info ===
+18:21:04 (agileesofd) (@agileesofd-SLOG@) Options file used: None
+18:21:04 (agileesofd) (@agileesofd-SLOG@) Is vendor daemon a CVD: No
+18:21:04 (agileesofd) (@agileesofd-SLOG@) Is TS accessed: No
+18:21:04 (agileesofd) (@agileesofd-SLOG@) TS accessed for feature load: -NA-
+18:21:04 (agileesofd) (@agileesofd-SLOG@) Number of VD restarts since LS startup: 0
+18:21:04 (agileesofd) (@agileesofd-SLOG@) 
+18:21:04 (agileesofd) (@agileesofd-SLOG@) === Network Info ===
+18:21:04 (agileesofd) (@agileesofd-SLOG@) Listening port: 12489
+18:21:04 (agileesofd) (@agileesofd-SLOG@) Daemon select timeout (in seconds): 1
+18:21:04 (agileesofd) (@agileesofd-SLOG@) 
+18:21:04 (agileesofd) (@agileesofd-SLOG@) === Host Info ===
+18:21:04 (agileesofd) (@agileesofd-SLOG@) Host used in license file: Wizard
+18:21:04 (agileesofd) (@agileesofd-SLOG@) Running on Hypervisor: None (Physical)
+18:21:04 (agileesofd) (@agileesofd-SLOG@) LMBIND needed: No
+18:21:04 (agileesofd) (@agileesofd-SLOG@) LMBIND port: -NA-
+18:21:04 (agileesofd) (@agileesofd-SLOG@) ===============================================

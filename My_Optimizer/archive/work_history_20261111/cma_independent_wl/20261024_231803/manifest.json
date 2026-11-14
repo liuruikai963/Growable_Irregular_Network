@@ -1,0 +1,228 @@
+{
+  "files": [
+    {
+      "path": "My_Optimizer/pipeline_stage3_joint.py",
+      "sha256": "1cd9cf31b81478c88bbb2760ab7af2b9b405e98a65cf9ef137a0ebae7e1ce231"
+    },
+    {
+      "path": "My_Optimizer/core/network_contract.py",
+      "sha256": "7ce0a5f50bfcdac3c693a80b06f3cfc39d77f66e314bee8ae2a456f62b4f5096"
+    },
+    {
+      "path": "My_Optimizer/core/srft_synthesizer.py",
+      "sha256": "b5fc9c3a624be6fc67c3ea328e246f695db748d1704915dd72c080048d37968b"
+    },
+    {
+      "path": "My_Optimizer/config.py",
+      "sha256": "2833967560ca4b547bc3dcd4e30cbc87f767c8c3148d7201d3f63abc431372db"
+    },
+    {
+      "path": "My_Optimizer/results/01_output_network/best_3port_circuit.net",
+      "sha256": "3e547eeb6b85a8f5fdbf0dcbc7ba67240cf5bfebb54452e51127706c3842fc60"
+    },
+    {
+      "path": "My_Optimizer/results/01_output_network/best_output_3port_structure.png",
+      "sha256": "a8382f37230d69ebb84c91ce32fdc7b84eb0c81aaa234c63b583ab6d934ee8e0"
+    },
+    {
+      "path": "My_Optimizer/results/01_output_network/output_summary.json",
+      "sha256": "754fbe7f24c6cf5bcea283c9002b52a61f282ad72836758b039ec8213c771123"
+    },
+    {
+      "path": "My_Optimizer/results/02_input_network/best_input_3port_structure.png",
+      "sha256": "a8d84cbe476e5c4f9191cba6257ab1ead01ab80377ac90dc8bd5da0e002985f0"
+    },
+    {
+      "path": "My_Optimizer/results/02_input_network/best_input_circuit.net",
+      "sha256": "9f21e077aa6b0bcb52852c5217e8e9b47913c64e2902ca23b274e35f43e5afd7"
+    },
+    {
+      "path": "My_Optimizer/results/02_input_network/input_summary.json",
+      "sha256": "33297cd3dc17b3763764a15e84290b2b7bd8c83c3be5a3e7fe624d7273ffaaac"
+    },
+    {
+      "path": "My_Optimizer/results/03_joint_evaluation/best_joint_input_circuit.net",
+      "sha256": "080ceb6b8d57699bd0e55cf483c135dbad1c055400455a54f0926014873e3697"
+    },
+    {
+      "path": "My_Optimizer/results/03_joint_evaluation/best_joint_output_circuit.net",
+      "sha256": "92db73869b6058460e641325e56877ec5b633529f52398771989bddac7336a3b"
+    },
+    {
+      "path": "My_Optimizer/results/03_joint_evaluation/input_layout.png",
+      "sha256": "7bee9adb24d24567fbafa8372819c51cb151105b096af090d43d7581929d49a6"
+    },
+    {
+      "path": "My_Optimizer/results/03_joint_evaluation/joint_eval_report.txt",
+      "sha256": "77bef5a5e5c13e2acddea493ca969596c8b658764739acf9aaac8a1dff09651c"
+    },
+    {
+      "path": "My_Optimizer/results/03_joint_evaluation/joint_eval_summary.json",
+      "sha256": "024ffad7420549b5f1a244c65194816052575158fe6b064d74bbe5725f72187b"
+    },
+    {
+      "path": "My_Optimizer/results/03_joint_evaluation/joint_layout.png",
+      "sha256": "524742ca732632e99ff3bd6dcc144ff883c50249d52c5ed273f56bd51af85a47"
+    },
+    {
+      "path": "My_Optimizer/results/03_joint_evaluation/output_layout.png",
+      "sha256": "d2f8e90a7d317dad1c5dda9b6a837dee261c7d4337b9fe666e587d01f504398a"
+    }
+  ],
+  "pre_fix_n_vars": 21,
+  "pre_fix_var_meta": [
+    {
+      "role": "in",
+      "name": "TL_main",
+      "param": "W",
+      "followers": []
+    },
+    {
+      "role": "in",
+      "name": "TL_main",
+      "param": "L",
+      "followers": []
+    },
+    {
+      "role": "in",
+      "name": "TL_bias",
+      "param": "W",
+      "followers": []
+    },
+    {
+      "role": "in",
+      "name": "TL_bias",
+      "param": "L",
+      "followers": []
+    },
+    {
+      "role": "in",
+      "name": "TL_bias_lp_3",
+      "param": "W",
+      "followers": []
+    },
+    {
+      "role": "in",
+      "name": "TL_bias_lp_3",
+      "param": "L",
+      "followers": []
+    },
+    {
+      "role": "in",
+      "name": "TL_in_cascade_4",
+      "param": "W",
+      "followers": []
+    },
+    {
+      "role": "in",
+      "name": "TL_in_cascade_4",
+      "param": "L",
+      "followers": []
+    },
+    {
+      "role": "out",
+      "name": "TL_main",
+      "param": "W",
+      "followers": [
+        "TL_trunk_bridge_4"
+      ]
+    },
+    {
+      "role": "out",
+      "name": "TL_main",
+      "param": "L",
+      "followers": []
+    },
+    {
+      "role": "out",
+      "name": "TL_bias",
+      "param": "W",
+      "followers": []
+    },
+    {
+      "role": "out",
+      "name": "TL_bias",
+      "param": "L",
+      "followers": []
+    },
+    {
+      "role": "out",
+      "name": "TL_bias_lp_3",
+      "param": "W",
+      "followers": []
+    },
+    {
+      "role": "out",
+      "name": "TL_bias_lp_3",
+      "param": "L",
+      "followers": []
+    },
+    {
+      "role": "out",
+      "name": "TL_trunk_bridge_4",
+      "param": "L",
+      "followers": []
+    },
+    {
+      "role": "out",
+      "name": "TL_sis_root_5",
+      "param": "W",
+      "followers": []
+    },
+    {
+      "role": "out",
+      "name": "TL_sis_root_5",
+      "param": "L",
+      "followers": []
+    },
+    {
+      "role": "out",
+      "name": "TL_sis_pad_6",
+      "param": "W",
+      "followers": []
+    },
+    {
+      "role": "out",
+      "name": "TL_sis_pad_6",
+      "param": "L",
+      "followers": []
+    },
+    {
+      "role": "out",
+      "name": "TL_fwd_7",
+      "param": "W",
+      "followers": []
+    },
+    {
+      "role": "out",
+      "name": "TL_fwd_7",
+      "param": "L",
+      "followers": []
+    }
+  ],
+  "pre_fix_x0": [
+    1.7788,
+    7.019,
+    0.4,
+    17.982,
+    3.0466,
+    2.4876,
+    2.1278,
+    6.9665,
+    5.0416,
+    2.61595,
+    1.6894,
+    9.3181,
+    5.4701,
+    1.8,
+    5.53785,
+    1.1357,
+    2.1249,
+    3.676,
+    1.9968,
+    2.6645,
+    7.8271
+  ],
+  "seed": 42,
+  "max_iters": 30
+}

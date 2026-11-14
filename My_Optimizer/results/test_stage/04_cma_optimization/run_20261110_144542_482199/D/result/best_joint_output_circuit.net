@@ -1,0 +1,34 @@
+; ===========================================================
+; ADS Netlist generated from CircuitGraph: OutputNetwork
+; Automated Broadband PA Design via Circuit-Graph Evolution
+; ===========================================================
+
+; --- 1. 微带基板定义 (MSUB) ---
+model MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm
+
+; --- 2. 端口定义 (Port) ---
+Port:P1 N_P1 0 Num=1 Z=50.0000
+Port:P2 N_P2 0 Num=2 Z=50.0000
+Port:P3 N_P3 0 Num=3 Z=50.0
+
+; --- 3. 微带与电容元件 (MLIN, C) ---
+C:C_Block net_net_N_main_rf net_net_N_rf_out C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
+C:C_Bypass 0 net_net_N_bypass_interface_8 C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
+MLIN:TL_main N_P1 J0_P1 W=4.490037 mm L=7.204137 mm Subst="MSub1"
+MLIN:TL_rf_interface_3 net_net_N_rf_out N_P2 W=1.600000 mm L=1.600000 mm Subst="MSub1" ; interface_role=out_rf_interface
+MLIN:TL_bypass_interface_4 J1_P3 net_net_N_bypass_interface_8 W=1.600000 mm L=1.600000 mm Subst="MSub1" ; interface_role=out_bypass_interface
+MLIN:TL_bias_interface_5 J1_P1 N_P3 W=1.600000 mm L=1.600000 mm Subst="MSub1" ; interface_role=out_bias_interface
+MLIN:TL_bias J1_P2 J2_P3 W=0.808753 mm L=9.292424 mm Subst="MSub1"
+MLIN:TL_offset_6 J2_P1 J3_P1 W=2.587868 mm L=4.241435 mm Subst="MSub1"
+MLIN:TL_sis_stub_7 net_net_N_sis_open_10 J3_P3 W=1.006022 mm L=4.981299 mm Subst="MSub1" ; layout_side=-1
+MLIN:TL_split_8 J0_P2 J2_P2 W=3.567194 mm L=5.080145 mm Subst="MSub1"
+MLIN:TL_sis_stub_9 J0_P3 net_net_N_sis_open_12 W=1.000064 mm L=7.467795 mm Subst="MSub1" ; layout_side=-1
+MLIN:TL_fwd_10 J3_P2 net_net_N_main_rf W=2.755873 mm L=1.001504 mm Subst="MSub1"
+MTEE_ADS:Tee_0 J0_P1 J0_P2 J0_P3 W1=4.490037 mm W2=3.567194 mm W3=1.000064 mm Subst="MSub1"
+MTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=1.600000 mm W2=0.808753 mm W3=1.600000 mm Subst="MSub1"
+MTEE_ADS:Tee_2 J2_P1 J2_P2 J2_P3 W1=2.587868 mm W2=3.567194 mm W3=0.808753 mm Subst="MSub1"
+MTEE_ADS:Tee_3 J3_P1 J3_P2 J3_P3 W1=2.587868 mm W2=2.755873 mm W3=1.006022 mm Subst="MSub1"
+
+; --- 4. 仿真控制器 (S_Param) ---
+SweepPlan:Plan1 Start=1.8 GHz Stop=4.0 GHz Step=0.05 GHz
+S_Param:SP1 SweepPlan="Plan1"

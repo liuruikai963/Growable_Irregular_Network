@@ -1,0 +1,90 @@
+{
+  "k010": {
+    "k": 0.1,
+    "state": "done",
+    "log": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\v39_branch_20261110_112316_577070\\k010\\run.log",
+    "target_before": {
+      "broadband_zopt_trajectory.json": {
+        "sha256": "8d8edf6c2415b54f61cb04e2c49221817a9c1f0e6977cd95f182cd8999977348",
+        "semantic_sha256": "fbc2b0cf203b2be527520e1b82c3aef2322053170aa28a9793dfb1bc0162cbb4"
+      },
+      "broadband_gate_z_trajectory.json": {
+        "sha256": "c9c476cc78058227f856798290ad1e0e7061566a7f94ec501c800d0487d1f61f",
+        "semantic_sha256": "b1ecbefaa6732083edfd466d6f1183e05de9de413b853f7ee85a8fa695259e50"
+      },
+      "harmonic_loadpull_trajectory.json": {
+        "sha256": "018b12967ec3fa9536e63af1307c67bab3f2e98e15ada6ba3e59e96921fe02f7",
+        "semantic_sha256": "50b3d3bf28c278fe2b89e6b2014993b6b3f801e07c6705c868a7b8197af1f59e"
+      },
+      "harmonic_sourcepull_trajectory.json": {
+        "sha256": "fbfce3b4664a55aea17c4ae42da429e9a0419165ed70238f1d98ea9af42f1b3e",
+        "semantic_sha256": "02c82890141ffb568a6e608aebb02defccdf2926691494e893321586e83884b7"
+      }
+    },
+    "pid": 30756,
+    "exit_code": 0,
+    "target_after": {
+      "broadband_zopt_trajectory.json": {
+        "sha256": "8d8edf6c2415b54f61cb04e2c49221817a9c1f0e6977cd95f182cd8999977348",
+        "semantic_sha256": "fbc2b0cf203b2be527520e1b82c3aef2322053170aa28a9793dfb1bc0162cbb4"
+      },
+      "broadband_gate_z_trajectory.json": {
+        "sha256": "c9c476cc78058227f856798290ad1e0e7061566a7f94ec501c800d0487d1f61f",
+        "semantic_sha256": "b1ecbefaa6732083edfd466d6f1183e05de9de413b853f7ee85a8fa695259e50"
+      },
+      "harmonic_loadpull_trajectory.json": {
+        "sha256": "7f69be54d5612ed9cbcff562a2b324ded966c3d826a0d209667b8fbc59070612",
+        "semantic_sha256": "50b3d3bf28c278fe2b89e6b2014993b6b3f801e07c6705c868a7b8197af1f59e"
+      },
+      "harmonic_sourcepull_trajectory.json": {
+        "sha256": "d17a760a7fa63c4ad81a7a93a0ad6e083fe0917dc7a40f438b6cf04f53b3a092",
+        "semantic_sha256": "02c82890141ffb568a6e608aebb02defccdf2926691494e893321586e83884b7"
+      }
+    },
+    "changed_targets": []
+  },
+  "k020": {
+    "k": 0.2,
+    "state": "done",
+    "log": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\v39_branch_20261110_112316_577070\\k020\\run.log",
+    "target_before": {
+      "broadband_zopt_trajectory.json": {
+        "sha256": "8d8edf6c2415b54f61cb04e2c49221817a9c1f0e6977cd95f182cd8999977348",
+        "semantic_sha256": "fbc2b0cf203b2be527520e1b82c3aef2322053170aa28a9793dfb1bc0162cbb4"
+      },
+      "broadband_gate_z_trajectory.json": {
+        "sha256": "c9c476cc78058227f856798290ad1e0e7061566a7f94ec501c800d0487d1f61f",
+        "semantic_sha256": "b1ecbefaa6732083edfd466d6f1183e05de9de413b853f7ee85a8fa695259e50"
+      },
+      "harmonic_loadpull_trajectory.json": {
+        "sha256": "018b12967ec3fa9536e63af1307c67bab3f2e98e15ada6ba3e59e96921fe02f7",
+        "semantic_sha256": "50b3d3bf28c278fe2b89e6b2014993b6b3f801e07c6705c868a7b8197af1f59e"
+      },
+      "harmonic_sourcepull_trajectory.json": {
+        "sha256": "fbfce3b4664a55aea17c4ae42da429e9a0419165ed70238f1d98ea9af42f1b3e",
+        "semantic_sha256": "02c82890141ffb568a6e608aebb02defccdf2926691494e893321586e83884b7"
+      }
+    },
+    "pid": 23404,
+    "exit_code": 0,
+    "target_after": {
+      "broadband_zopt_trajectory.json": {
+        "sha256": "8d8edf6c2415b54f61cb04e2c49221817a9c1f0e6977cd95f182cd8999977348",
+        "semantic_sha256": "fbc2b0cf203b2be527520e1b82c3aef2322053170aa28a9793dfb1bc0162cbb4"
+      },
+      "broadband_gate_z_trajectory.json": {
+        "sha256": "c9c476cc78058227f856798290ad1e0e7061566a7f94ec501c800d0487d1f61f",
+        "semantic_sha256": "b1ecbefaa6732083edfd466d6f1183e05de9de413b853f7ee85a8fa695259e50"
+      },
+      "harmonic_loadpull_trajectory.json": {
+        "sha256": "7f69be54d5612ed9cbcff562a2b324ded966c3d826a0d209667b8fbc59070612",
+        "semantic_sha256": "50b3d3bf28c278fe2b89e6b2014993b6b3f801e07c6705c868a7b8197af1f59e"
+      },
+      "harmonic_sourcepull_trajectory.json": {
+        "sha256": "d17a760a7fa63c4ad81a7a93a0ad6e083fe0917dc7a40f438b6cf04f53b3a092",
+        "semantic_sha256": "02c82890141ffb568a6e608aebb02defccdf2926691494e893321586e83884b7"
+      }
+    },
+    "changed_targets": []
+  }
+}

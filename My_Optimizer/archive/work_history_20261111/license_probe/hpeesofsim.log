@@ -1,0 +1,13 @@
+
+hpeesofsim (*) 510.shp Jul 22 2019, MINT version 5
+    (64-bit windows built: Mon Jul 22, 2019 22:53:59 +0000)
+
+Parsing the netlist ...
+
+Error detected by hpeesofsim during netlist parsing.
+    Unable to access library: ckt
+
+Flushing data (please wait) ...
+     ... data flush done.
+
+hpeesofsim terminated due to an error.

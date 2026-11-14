@@ -1,0 +1,19 @@
+[阶段三] 严格锁定阶段一二唯一最佳成果: 输入=D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\test_stage\v39_branch_20261110_112316_577070\k020\optimizer\results\test_stage\02_input_network\best_input_circuit.net, 输出=D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\test_stage\v39_branch_20261110_112316_577070\k020\optimizer\results\test_stage\01_output_network\best_3port_circuit.net
+======================================================================================
+  My_Optimizer —— 阶段三: 双网合体全动态微调与整机终验
+  输入初始网表: D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\test_stage\v39_branch_20261110_112316_577070\k020\optimizer\results\test_stage\02_input_network\best_input_circuit.net
+  输出初始网表: D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\test_stage\v39_branch_20261110_112316_577070\k020\optimizer\results\test_stage\01_output_network\best_3port_circuit.net
+  5 黄金频点联合: (2.6, 2.95, 3.3, 3.65, 4.0) GHz | 恒定驱动基准: [30.0, 30.0] dBm (Pin=30.0 dBm)
+  输出目录: D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\test_stage\v39_branch_20261110_112316_577070\k020\optimizer\results\test_stage\03_joint_evaluation
+======================================================================================
+
+  [终验 1/2] 提取整机全频带小信号 S 参数与 Rollett K 稳定因子...
+  [终验 2/2] 正在进行大信号恒定驱动 Pin=30.0 dBm 真实 HB 性能终验...
+        2.600   |    16.47 dB |   61.41 %  |  42.16 dBm |   12.16 dB |    30.0 dBm   | OK
+        2.950   |    16.52 dB |   67.65 %  |  42.19 dBm |   12.19 dB |    30.0 dBm   | OK
+        3.300   |    15.96 dB |   61.40 %  |  41.92 dBm |   11.92 dB |    30.0 dBm   | OK
+        3.650   |    15.12 dB |   66.50 %  |  41.90 dBm |   11.90 dB |    30.0 dBm   | OK
+        4.000   |    13.50 dB |   62.14 %  |  40.54 dBm |   10.54 dB |    30.0 dBm   | OK
+
+  [落盘] 联合终验报告 (就地覆盖): D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\test_stage\v39_branch_20261110_112316_577070\k020\optimizer\results\test_stage\03_joint_evaluation\joint_eval_report.txt
+  [落盘] 联合终验摘要 (就地覆盖): D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\test_stage\v39_branch_20261110_112316_577070\k020\optimizer\results\test_stage\03_joint_evaluation\joint_eval_summary.json

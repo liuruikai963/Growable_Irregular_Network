@@ -29,6 +29,8 @@ def result_fingerprint(netlists):
         source.update(str(path.relative_to(root) if path.is_relative_to(root) else path).encode());source.update(path.read_bytes())
     return dict(schema=2,source_sha256=source.hexdigest(),freqs_ghz=list(config.target_freqs()),
         pin_dbm=config.PIN_DBM,vds=config.VDS_VOLTAGE,vgs=config.VGS_VOLTAGE,
+        branch_harmonic_k=float(config.BRANCH_HARMONIC_K),
+        min_gain_db=config.MIN_GAIN_REQUIRED_DB,cma_pae_averaging=config.CMA_PAE_AVERAGING,
         netlists={str(Path(p).resolve()):hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in netlists})
 
 

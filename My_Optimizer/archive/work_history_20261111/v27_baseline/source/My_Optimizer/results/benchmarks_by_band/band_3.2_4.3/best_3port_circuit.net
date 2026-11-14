@@ -1,0 +1,40 @@
+; ===========================================================================
+; Circuit: Optimal 3-Port Output Matching Network (Layer I)
+; Version: v20 (版本二十)
+; Timestamp: 2026-10-08 09:43:00
+; Optimization: Autonomous Growth & Directed Synthesis
+; Substrate: Rogers RO4350B (H=0.762mm, Er=3.66, Mur=1.0)
+; Lineage: Det_potential_growth
+; Origin Action: 拉马克协同精炼(trunk*0.95,root-0.2mm,pad-0.4mm)
+; Architecture: Potential-Driven Bipartite Circuit Graph Rewriting (Layer I)
+; PAE Weighted (%): 69.88
+; Operating Point: Pin=30.0dBm, VDS=28.0V, VGS=-2.7V, Band=3.2-4.3GHz
+; ===========================================================================
+; ===========================================================
+; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton
+; Automated Broadband PA Design via Circuit-Graph Evolution
+; ===========================================================
+
+; --- 1. 微带基板定义 (MSUB) ---
+model MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm
+
+; --- 2. 端口定义 (Port) ---
+Port:P1 N_P1 0 Num=1 Z=14.0000
+Port:P2 N_P2 0 Num=2 Z=50.0000
+Port:P3 N_P3 0 Num=3 Z=50.0
+
+; --- 3. 微带与电容元件 (MLIN, C) ---
+C:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
+C:C_Bypass N_P3 0 C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
+MLIN:TL_main N_P1 net_N_pre_step_1_7 W=8.600 mm L=4.760 mm Subst="MSub1"
+MLIN:TL_bias N_P1 net_N_bias_lp_6 W=0.900 mm L=2.782 mm Subst="MSub1"
+MLIN:TL_bias_lp_3 net_N_bias_lp_6 N_P3 W=3.902 mm L=3.338 mm Subst="MSub1"
+MLIN:TL_pre_2_4 net_N_pre_step_1_7 net_N_decouple_stub_mount W=5.830 mm L=5.353 mm Subst="MSub1"
+MLIN:TL_trunk_bridge_5 net_N_decouple_stub_mount net_N_step_fwd_4_10 W=3.837 mm L=4.822 mm Subst="MSub1"
+MLIN:TL_sis_root_6 net_N_decouple_stub_mount net_N_sis_mid_8 W=0.800 mm L=1.500 mm Subst="MSub1"
+MLIN:TL_sis_pad_7 net_N_sis_mid_8 net_N_open_sis_9 W=3.445 mm L=2.000 mm Subst="MSub1"
+MLIN:TL_fwd_8 net_N_step_fwd_4_10 net_N_main_rf W=3.045 mm L=7.887 mm Subst="MSub1"
+
+; --- 4. 仿真控制器 (S_Param) ---
+SweepPlan:Plan1 Start=2.93 GHz Stop=4.57 GHz Step=0.05 GHz
+S_Param:SP1 SweepPlan="Plan1"

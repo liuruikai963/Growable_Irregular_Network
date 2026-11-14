@@ -29,7 +29,8 @@ def junctions(graph):
             remaining = [c for c in tls if c not in bypass and c not in feeds]
             if len(remaining) != 1:
                 raise ValueError(f'{node}: 偏置去耦三通需要唯一偏置线')
-            main = feeds + remaining
+            # liu_final：P1 偏置线、P2 电源接口、P3 去耦接口。
+            main = remaining + feeds
             result.append(dict(net=node,type='TEE',main=main,branch=bypass[0],branches=bypass,
                 widths=[float(graph.components[c].params['W']) for c in main+bypass]))
             continue
@@ -42,6 +43,7 @@ def junctions(graph):
                 if comp.comp_type in ('C','R') and len(ns)==2:
                     other=next(n for n in ns if n!=node)
                     if not graph.nets[other].is_ground: groups.setdefault(other,[]).append(cid)
+            groups = dict(sorted(groups.items(), key=lambda item: not any('stab' in c.lower() for c in item[1])))
             adjacent=[graph.components[c] for n in groups for c in graph.net_to_comps[n]
                       if graph.components[c].comp_type=='TL' and c not in branches
                       and not graph.components[c].params.get('interface_role')]
@@ -63,7 +65,18 @@ def junctions(graph):
             continue
         ws = [float(graph.components[c].params['W']) for c in main]
         if len(ws) == 1:
-            ws.append(ws[0])
+            # 输入主干偏置三通的另一端经稳定RC连向器件侧主干。
+            rc_sides = set()
+            for cid in cids:
+                comp = graph.components[cid]
+                if comp.comp_type == 'R' and 'stab' in cid.lower():
+                    rc_sides.update(n for n in graph.comp_to_nets[cid] if n != node)
+            nearest = {c for n in rc_sides for c in graph.net_to_comps[n]
+                       if graph.components[c].comp_type == 'TL'}
+            if len(nearest) > 1:
+                raise ValueError(f'{node}: 稳定RC器件侧存在多个最近微带')
+            rc_width = float(graph.components[next(iter(nearest))].params['W']) if nearest else ws[0]
+            ws = [rc_width, ws[0]]
         b_ws = [float(graph.components[b].params['W']) for b in branches]
         j_type = 'CROSS' if len(branches) == 2 else 'TEE'
         result.append({
@@ -194,6 +207,19 @@ def refresh_netlist_junctions(text, role):
         line = match[0]
         nodes = line.split()[1:4]
         ws = [widths.get(n, []) for n in nodes]
+        # 只对稳定RC跨端口取值；其他无微带端沿原逻辑处理。
+        for i in (0, 1):
+            if ws[i]:
+                continue
+            nearby = []
+            for raw in text.splitlines():
+                t = raw.split()
+                if len(t) >= 3 and t[0].startswith('R:') and 'stab' in t[0].lower() and nodes[i] in t[1:3]:
+                    nearby.extend(widths.get(t[2] if t[1] == nodes[i] else t[1], []))
+            if len(nearby) > 1:
+                raise ValueError(f'MTEE 稳定RC远端存在多个微带: {nodes[i]}')
+            if nearby:
+                ws[i] = nearby
         if not ws[0] and not ws[1]:
             # 输入初始接点两侧是隔直电容与稳定 RC，器件侧微带位于 RC 另一端。
             nearby=[]
@@ -268,7 +294,12 @@ def hb_metrics(points, *, stability=None, s11_worst=None, isolation=None):
     for key in ('pae','pout','pdc','gain','pin_accepted_w'):
         if not all(math.isfinite(float(p[key])) for p in data):
             raise ValueError('HB指标缺失或非有限: '+key)
-    result = dict(pae_mean=band_average(freqs,[p['pae'] for p in data]),
+    pae_values = [p['pae'] for p in data]
+    averaging = getattr(config, 'CMA_PAE_AVERAGING', 'trapezoidal')
+    if averaging not in ('trapezoidal', 'arithmetic'):
+        raise ValueError('未知 CMA PAE 平均方式')
+    result = dict(pae_mean=(sum(pae_values)/len(pae_values) if averaging == 'arithmetic'
+                            else band_average(freqs,pae_values)),
                   pae_min=min(p['pae'] for p in data), pout_min=min(p['pout'] for p in data),
                   gain_mean=band_average(freqs,[p['gain'] for p in data]),
                   gain_min=min(p['gain'] for p in data), points=points,

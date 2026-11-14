@@ -1,0 +1,328 @@
+{
+  "group_A_baseline": {
+    "status": "SUCCESS",
+    "pae_mean": 60.22,
+    "pae_min": 57.22,
+    "pout_min": 39.33,
+    "s21_mean_db": -1.47,
+    "s11_mean_db": -6.08,
+    "stepped_pae_mean": 60.5,
+    "stepped_pae_min": 56.73,
+    "points": [
+      {
+        "freq_ghz": 2.6,
+        "pae_filleted": 59.57,
+        "pout_filleted": 41.33,
+        "gain_filleted": 11.33,
+        "gain_ss_filleted": 16.75,
+        "pae_stepped": 61.1,
+        "pout_stepped": 41.39
+      },
+      {
+        "freq_ghz": 2.95,
+        "pae_filleted": 57.22,
+        "pout_filleted": 41.49,
+        "gain_filleted": 11.49,
+        "gain_ss_filleted": 15.46,
+        "pae_stepped": 56.73,
+        "pout_stepped": 41.43
+      },
+      {
+        "freq_ghz": 3.3,
+        "pae_filleted": 60.26,
+        "pout_filleted": 41.78,
+        "gain_filleted": 11.78,
+        "gain_ss_filleted": 14.87,
+        "pae_stepped": 60.07,
+        "pout_stepped": 41.77
+      },
+      {
+        "freq_ghz": 3.65,
+        "pae_filleted": 65.65,
+        "pout_filleted": 41.28,
+        "gain_filleted": 11.28,
+        "gain_ss_filleted": 14.51,
+        "pae_stepped": 65.77,
+        "pout_stepped": 41.32
+      },
+      {
+        "freq_ghz": 4.0,
+        "pae_filleted": 58.4,
+        "pout_filleted": 39.33,
+        "gain_filleted": 9.33,
+        "gain_ss_filleted": 12.43,
+        "pae_stepped": 58.84,
+        "pout_stepped": 39.36
+      }
+    ],
+    "elapsed_sec": 201.65,
+    "name": "基准组: 当前物理引导两节等Q方案 (全套基准)",
+    "params": {
+      "anchor_mode": "fundamental",
+      "pre_sections": 2,
+      "bias_mode": "lambda_4",
+      "free_constraints": false
+    }
+  },
+  "group_1_harmonic_anchor": {
+    "status": "SUCCESS",
+    "pae_mean": 52.7,
+    "pae_min": 28.08,
+    "pout_min": 35.25,
+    "s21_mean_db": -2.45,
+    "s11_mean_db": -4.31,
+    "stepped_pae_mean": 53.55,
+    "stepped_pae_min": 32.26,
+    "points": [
+      {
+        "freq_ghz": 2.6,
+        "pae_filleted": 49.34,
+        "pout_filleted": 40.91,
+        "gain_filleted": 10.91,
+        "gain_ss_filleted": 15.69,
+        "pae_stepped": 50.09,
+        "pout_stepped": 40.97
+      },
+      {
+        "freq_ghz": 2.95,
+        "pae_filleted": 61.7,
+        "pout_filleted": 41.98,
+        "gain_filleted": 11.98,
+        "gain_ss_filleted": 15.96,
+        "pae_stepped": 61.07,
+        "pout_stepped": 41.97
+      },
+      {
+        "freq_ghz": 3.3,
+        "pae_filleted": 65.86,
+        "pout_filleted": 41.95,
+        "gain_filleted": 11.95,
+        "gain_ss_filleted": 15.73,
+        "pae_stepped": 65.28,
+        "pout_stepped": 42.03
+      },
+      {
+        "freq_ghz": 3.65,
+        "pae_filleted": 58.54,
+        "pout_filleted": 39.34,
+        "gain_filleted": 9.34,
+        "gain_ss_filleted": 14.03,
+        "pae_stepped": 59.07,
+        "pout_stepped": 39.56
+      },
+      {
+        "freq_ghz": 4.0,
+        "pae_filleted": 28.08,
+        "pout_filleted": 35.25,
+        "gain_filleted": 5.25,
+        "gain_ss_filleted": 9.13,
+        "pae_stepped": 32.26,
+        "pout_stepped": 35.61
+      }
+    ],
+    "elapsed_sec": 134.86,
+    "name": "实验一: 二次谐波反解定锚 (单变量: 2f0 反解 vs 基波 λg/4)",
+    "params": {
+      "anchor_mode": "harmonic_2f",
+      "pre_sections": 2,
+      "bias_mode": "lambda_4",
+      "free_constraints": false
+    },
+    "total_elapsed_min": 27.57
+  },
+  "group_2_single_pre_section": {
+    "status": "SUCCESS",
+    "pae_mean": 61.53,
+    "pae_min": 56.72,
+    "pout_min": 39.52,
+    "s21_mean_db": -1.49,
+    "s11_mean_db": -5.88,
+    "stepped_pae_mean": 61.3,
+    "stepped_pae_min": 55.66,
+    "points": [
+      {
+        "freq_ghz": 2.6,
+        "pae_filleted": 59.36,
+        "pout_filleted": 41.17,
+        "gain_filleted": 11.17,
+        "gain_ss_filleted": 15.49,
+        "pae_stepped": 59.55,
+        "pout_stepped": 41.26
+      },
+      {
+        "freq_ghz": 2.95,
+        "pae_filleted": 56.72,
+        "pout_filleted": 41.42,
+        "gain_filleted": 11.42,
+        "gain_ss_filleted": 15.74,
+        "pae_stepped": 55.66,
+        "pout_stepped": 41.43
+      },
+      {
+        "freq_ghz": 3.3,
+        "pae_filleted": 65.31,
+        "pout_filleted": 42.05,
+        "gain_filleted": 12.05,
+        "gain_ss_filleted": 15.8,
+        "pae_stepped": 65.0,
+        "pout_stepped": 42.12
+      },
+      {
+        "freq_ghz": 3.65,
+        "pae_filleted": 67.93,
+        "pout_filleted": 41.25,
+        "gain_filleted": 11.25,
+        "gain_ss_filleted": 15.01,
+        "pae_stepped": 68.21,
+        "pout_stepped": 41.24
+      },
+      {
+        "freq_ghz": 4.0,
+        "pae_filleted": 58.35,
+        "pout_filleted": 39.52,
+        "gain_filleted": 9.52,
+        "gain_ss_filleted": 12.72,
+        "pae_stepped": 58.09,
+        "pout_stepped": 39.44
+      }
+    ],
+    "elapsed_sec": 173.16,
+    "name": "实验二: 单节偏移线 (单变量: 单节单一微带 vs 2节等Q阶梯)",
+    "params": {
+      "anchor_mode": "fundamental",
+      "pre_sections": 1,
+      "bias_mode": "lambda_4",
+      "free_constraints": false
+    }
+  },
+  "group_3_short_bias_1016": {
+    "status": "SUCCESS",
+    "pae_mean": 59.68,
+    "pae_min": 47.68,
+    "pout_min": 40.49,
+    "s21_mean_db": -1.62,
+    "s11_mean_db": -6.14,
+    "stepped_pae_mean": 60.03,
+    "stepped_pae_min": 48.24,
+    "points": [
+      {
+        "freq_ghz": 2.6,
+        "pae_filleted": 71.83,
+        "pout_filleted": 41.24,
+        "gain_filleted": 11.24,
+        "gain_ss_filleted": 15.99,
+        "pae_stepped": 71.74,
+        "pout_stepped": 41.22
+      },
+      {
+        "freq_ghz": 2.95,
+        "pae_filleted": 61.53,
+        "pout_filleted": 41.46,
+        "gain_filleted": 11.46,
+        "gain_ss_filleted": 16.19,
+        "pae_stepped": 61.82,
+        "pout_stepped": 41.46
+      },
+      {
+        "freq_ghz": 3.3,
+        "pae_filleted": 59.65,
+        "pout_filleted": 42.2,
+        "gain_filleted": 12.2,
+        "gain_ss_filleted": 15.7,
+        "pae_stepped": 60.1,
+        "pout_stepped": 42.18
+      },
+      {
+        "freq_ghz": 3.65,
+        "pae_filleted": 57.71,
+        "pout_filleted": 42.05,
+        "gain_filleted": 12.05,
+        "gain_ss_filleted": 14.26,
+        "pae_stepped": 58.27,
+        "pout_stepped": 42.02
+      },
+      {
+        "freq_ghz": 4.0,
+        "pae_filleted": 47.68,
+        "pout_filleted": 40.49,
+        "gain_filleted": 10.49,
+        "gain_ss_filleted": 11.89,
+        "pae_stepped": 48.24,
+        "pout_stepped": 40.52
+      }
+    ],
+    "elapsed_sec": 169.16,
+    "name": "实验三: 10.16历史短偏置线 (单变量: 3.94mm短线 vs λg/4长扼流)",
+    "params": {
+      "anchor_mode": "fundamental",
+      "pre_sections": 2,
+      "bias_mode": "short_1016",
+      "free_constraints": false
+    }
+  },
+  "group_4_free_constraints": {
+    "status": "SUCCESS",
+    "pae_mean": 53.94,
+    "pae_min": 36.45,
+    "pout_min": 37.8,
+    "s21_mean_db": -1.71,
+    "s11_mean_db": -5.46,
+    "stepped_pae_mean": 53.86,
+    "stepped_pae_min": 36.29,
+    "points": [
+      {
+        "freq_ghz": 2.6,
+        "pae_filleted": 45.92,
+        "pout_filleted": 41.08,
+        "gain_filleted": 11.08,
+        "gain_ss_filleted": 15.75,
+        "pae_stepped": 45.74,
+        "pout_stepped": 41.06
+      },
+      {
+        "freq_ghz": 2.95,
+        "pae_filleted": 65.09,
+        "pout_filleted": 42.18,
+        "gain_filleted": 12.18,
+        "gain_ss_filleted": 15.63,
+        "pae_stepped": 65.09,
+        "pout_stepped": 42.17
+      },
+      {
+        "freq_ghz": 3.3,
+        "pae_filleted": 57.36,
+        "pout_filleted": 41.25,
+        "gain_filleted": 11.25,
+        "gain_ss_filleted": 14.96,
+        "pae_stepped": 57.33,
+        "pout_stepped": 41.23
+      },
+      {
+        "freq_ghz": 3.65,
+        "pae_filleted": 64.9,
+        "pout_filleted": 40.39,
+        "gain_filleted": 10.39,
+        "gain_ss_filleted": 13.66,
+        "pae_stepped": 64.86,
+        "pout_stepped": 40.36
+      },
+      {
+        "freq_ghz": 4.0,
+        "pae_filleted": 36.45,
+        "pout_filleted": 37.8,
+        "gain_filleted": 7.8,
+        "gain_ss_filleted": 10.82,
+        "pae_stepped": 36.29,
+        "pout_stepped": 37.71
+      }
+    ],
+    "elapsed_sec": 183.37,
+    "name": "实验四: 放开工艺与主干约束 (单变量: W<=14.5mm/阶梯<=6 vs W<=8mm/阶梯<=4)",
+    "params": {
+      "anchor_mode": "fundamental",
+      "pre_sections": 2,
+      "bias_mode": "lambda_4",
+      "free_constraints": true
+    }
+  }
+}

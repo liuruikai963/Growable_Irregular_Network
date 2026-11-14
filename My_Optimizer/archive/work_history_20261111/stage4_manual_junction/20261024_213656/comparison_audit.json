@@ -1,0 +1,194 @@
+{
+  "results": [
+    {
+      "freq_ghz": 2.6,
+      "stage3_pae": 63.897860342860284,
+      "new_em_pae": 64.45146617615114,
+      "pae_delta_pp": 0.5536058332908596,
+      "stage3_pout": 41.720224004541635,
+      "new_em_pout": 41.79257637397256,
+      "pout_delta_db": 0.0723523694309236,
+      "old_vs_new_pae_delta_pp": 9.947598300641403e-14
+    },
+    {
+      "freq_ghz": 2.95,
+      "stage3_pae": 61.808316642581026,
+      "new_em_pae": 54.13491097607634,
+      "pae_delta_pp": -7.673405666504685,
+      "stage3_pout": 41.27955878985807,
+      "new_em_pout": 40.738177551706144,
+      "pout_delta_db": -0.5413812381519278,
+      "old_vs_new_pae_delta_pp": 3.126388037344441e-13
+    },
+    {
+      "freq_ghz": 3.3,
+      "stage3_pae": 56.1661836791234,
+      "new_em_pae": 61.197560052778975,
+      "pae_delta_pp": 5.031376373655576,
+      "stage3_pout": 40.61928336839604,
+      "new_em_pout": 40.81668437230684,
+      "pout_delta_db": 0.19740100391079807,
+      "old_vs_new_pae_delta_pp": 0.0
+    },
+    {
+      "freq_ghz": 3.65,
+      "stage3_pae": 63.68582901406563,
+      "new_em_pae": 65.46388216721844,
+      "pae_delta_pp": 1.7780531531528112,
+      "stage3_pout": 40.73539781049817,
+      "new_em_pout": 40.225649707906754,
+      "pout_delta_db": -0.5097481025914163,
+      "old_vs_new_pae_delta_pp": 4.263256414560601e-14
+    },
+    {
+      "freq_ghz": 4.0,
+      "stage3_pae": 62.70104587385952,
+      "new_em_pae": 55.250463838995266,
+      "pae_delta_pp": -7.450582034864254,
+      "stage3_pout": 40.44834456468903,
+      "new_em_pout": 38.881000628538054,
+      "pout_delta_db": -1.5673439361509764,
+      "old_vs_new_pae_delta_pp": 6.0111915445304476e-12
+    }
+  ],
+  "new_summary": {
+    "experiment": "isolated_stage4_frozen_historical_stage3",
+    "state": "SOLVED",
+    "certifies_current_stage1_3": false,
+    "results": [
+      {
+        "freq_ghz": 2.6,
+        "pae": 64.45146617615114,
+        "pout": 41.79257637397256,
+        "pdc": 22.805427497465235,
+        "gain": 11.792576373972558,
+        "pin_accepted_w": 0.4113300886385753
+      },
+      {
+        "freq_ghz": 2.95,
+        "pae": 54.13491097607634,
+        "pout": 40.738177551706144,
+        "pdc": 21.114450916164373,
+        "gain": 10.738177551706144,
+        "pin_accepted_w": 0.42242342747450534
+      },
+      {
+        "freq_ghz": 3.3,
+        "pae": 61.197560052778975,
+        "pout": 40.81668437230684,
+        "pdc": 19.026112356291932,
+        "gain": 10.816684372306838,
+        "pin_accepted_w": 0.4254042624213294
+      },
+      {
+        "freq_ghz": 3.65,
+        "pae": 65.46388216721844,
+        "pout": 40.225649707906754,
+        "pdc": 15.413921467885453,
+        "gain": 10.225649707906754,
+        "pin_accepted_w": 0.4427611580595647
+      },
+      {
+        "freq_ghz": 4.0,
+        "pae": 55.250463838995266,
+        "pout": 38.881000628538054,
+        "pdc": 12.903672104963809,
+        "gain": 8.881000628538054,
+        "pin_accepted_w": 0.5992476468768916
+      }
+    ],
+    "hfss_qc": {
+      "freq_min_ghz": 2.6,
+      "freq_max_ghz": 20.0,
+      "points": 349,
+      "max_singular_value": 0.9959479998417574,
+      "reciprocity_error": 1.8301261309331958e-14
+    },
+    "max_delta_s": 0.0052511,
+    "sparameter_sha256": "48b975c1562558c2ed7dc0c145cb800200778acd8c4c1d1839d699c18204d8a3",
+    "pae_mean": 60.16182955091174,
+    "pae_min": 54.13491097607634,
+    "pout_min": 38.881000628538054,
+    "gain_min": 8.881000628538054,
+    "pin_dbm": 30.0,
+    "power_reference": "PAE uses net accepted RF input; gain uses available input",
+    "performance_pass": false
+  },
+  "stage3_pae_recomputed": 61.239945611032496,
+  "stage3_pae_delta_pp": -1.078116060120756,
+  "s3p_max_numeric_difference_vs_old": 2.0037305148434825e-12,
+  "old_vs_new_max_pae_delta_pp": 6.0111915445304476e-12,
+  "geometry_identical_to_old": true,
+  "hfss_wall_time_from_log_seconds": 2713,
+  "no_new_solver_run_in_this_comparison": true,
+  "raw_dataset_reparse": [
+    {
+      "freq_ghz": 2.6,
+      "pae": 64.45146617615114,
+      "pout": 41.79257637397256,
+      "pdc": 22.805427497465235,
+      "pae_difference_from_summary": 0.0
+    },
+    {
+      "freq_ghz": 2.95,
+      "pae": 54.13491097607634,
+      "pout": 40.738177551706144,
+      "pdc": 21.114450916164373,
+      "pae_difference_from_summary": 0.0
+    },
+    {
+      "freq_ghz": 3.3,
+      "pae": 61.197560052778975,
+      "pout": 40.81668437230684,
+      "pdc": 19.026112356291932,
+      "pae_difference_from_summary": 0.0
+    },
+    {
+      "freq_ghz": 3.65,
+      "pae": 65.46388216721844,
+      "pout": 40.225649707906754,
+      "pdc": 15.413921467885453,
+      "pae_difference_from_summary": 0.0
+    },
+    {
+      "freq_ghz": 4.0,
+      "pae": 55.250463838995266,
+      "pout": 38.881000628538054,
+      "pdc": 12.903672104963809,
+      "pae_difference_from_summary": 0.0
+    }
+  ],
+  "native_ads_warnings": [
+    {
+      "freq_ghz": 2.6,
+      "hb_truncation_warning": "3.227e-02",
+      "meas_equation_errors": 3,
+      "input_tee_width_ratio_warning": true
+    },
+    {
+      "freq_ghz": 2.95,
+      "hb_truncation_warning": "1.835e-02",
+      "meas_equation_errors": 3,
+      "input_tee_width_ratio_warning": true
+    },
+    {
+      "freq_ghz": 3.3,
+      "hb_truncation_warning": "1.704e-02",
+      "meas_equation_errors": 3,
+      "input_tee_width_ratio_warning": true
+    },
+    {
+      "freq_ghz": 3.65,
+      "hb_truncation_warning": "1.579e-02",
+      "meas_equation_errors": 3,
+      "input_tee_width_ratio_warning": true
+    },
+    {
+      "freq_ghz": 4.0,
+      "hb_truncation_warning": "3.382e-02",
+      "meas_equation_errors": 3,
+      "input_tee_width_ratio_warning": true
+    }
+  ],
+  "hb_harmonic_order_accuracy_verified": false
+}

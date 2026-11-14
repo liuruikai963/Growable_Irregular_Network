@@ -1,0 +1,108 @@
+{
+  "metadata": {
+    "title": "Optimal 3-Port Input Matching Network Summary",
+    "version": "v22",
+    "version_label": "版本二十二",
+    "timestamp": "2026-10-18 23:39:13",
+    "target_band_ghz": [
+      2.6,
+      4.0
+    ],
+    "substrate": "Rogers RO4350B (H=0.762mm, Er=3.66)",
+    "architecture": "Cascade Stepped-Impedance Lines (0 Stub) + Dual Low-Pass Bias",
+    "components_count": 5,
+    "microstrip_count": 5
+  },
+  "performance": {
+    "l_agg_in": 28.1255,
+    "mean_s11_band_db": -5.77,
+    "worst_s11_band_db": -4.76,
+    "mean_s21_band_db": -3.185,
+    "s21_flatness_db": 0.972,
+    "max_s31_isolation_db": -37.81,
+    "passivity_margin": 0.275,
+    "is_passive_safe": true,
+    "low_frequency_stability_mechanism": "Guaranteed unconditionally stable (K > 1.0) by R_stab(3.0 Ohm) // C_stab(15.0 pF) network"
+  },
+  "joint_stability": {
+    "in_band_k_range": [
+      1.517,
+      2.106
+    ],
+    "in_band_k_mean": 1.815,
+    "in_band_k_min": 1.517,
+    "full_band_k_min": 0.255,
+    "is_in_band_unconditionally_stable": true,
+    "total_points": 119,
+    "stable_points_count": 90
+  },
+  "design_thresholds": {
+    "s11_mean_threshold_db": -10.0,
+    "s11_worst_threshold_db": -7.5,
+    "s21_target_db": -0.5,
+    "s21_flatness_max_db": 0.5,
+    "s31_isolation_min_db": -25.0,
+    "passivity_margin_min": 0.0
+  },
+  "joint_large_signal_hb": {
+    "constant_pin_eval": {
+      "pin_dbm": 30.0,
+      "per_freq": {
+        "2.6": {
+          "pae": 55.87,
+          "gain": 10.88,
+          "pout": 40.88,
+          "de": 58.61,
+          "pdc": 20.9,
+          "pin_sat": 30.0
+        },
+        "2.95": {
+          "pae": 55.06,
+          "gain": 11.09,
+          "pout": 41.09,
+          "de": 57.92,
+          "pdc": 22.17,
+          "pin_sat": 30.0
+        },
+        "3.3": {
+          "pae": 64.37,
+          "gain": 11.74,
+          "pout": 41.74,
+          "de": 66.96,
+          "pdc": 22.31,
+          "pin_sat": 30.0
+        },
+        "3.65": {
+          "pae": 60.55,
+          "gain": 11.0,
+          "pout": 41.0,
+          "de": 62.82,
+          "pdc": 20.05,
+          "pin_sat": 30.0
+        },
+        "4.0": {
+          "pae": 58.52,
+          "gain": 9.76,
+          "pout": 39.76,
+          "de": 60.8,
+          "pdc": 15.57,
+          "pin_sat": 30.0
+        }
+      },
+      "mean_pae": 58.87,
+      "pae_range": [
+        55.06,
+        64.37
+      ],
+      "mean_gain": 10.89,
+      "gain_range": [
+        9.76,
+        11.74
+      ],
+      "pout_range": [
+        39.76,
+        41.74
+      ]
+    }
+  }
+}

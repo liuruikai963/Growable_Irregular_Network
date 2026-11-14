@@ -75,6 +75,7 @@ class FigureConsistency(unittest.TestCase):
             source=Path(temp)/'output.net';source.write_text(text,encoding='utf8')
             renderer=CircuitSchematicRenderer(dpi=40)
             components,_=renderer.parse_netlist_file(str(source));topo=renderer._analyze_topology(components)
+            topo['variables']={c.comp_id:('W_'+c.comp_id,'L_'+c.comp_id) for c in components if c.comp_type=='TL'}
             fig,ax=plt.subplots()
             try:
                 renderer._render_tee_schematic(ax,topo)

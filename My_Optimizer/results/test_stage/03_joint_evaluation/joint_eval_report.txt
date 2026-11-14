@@ -1,23 +1,23 @@
 ======================================================================================
   My_Optimizer — 阶段三: 双网合体全动态CMA微调与整机终验报告
 ======================================================================================
-生成时间    : 2026-11-09 19:21:18 (GMT+8)
+生成时间    : 2026-11-10 12:37:39 (GMT+8)
 项目负责人  : 柳锐凯
-输入网络版本: v29 | 终验网表: D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\test_stage\02_input_network\best_input_circuit.net
-输出网络版本: v29 | 终验网表: D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\test_stage\01_output_network\best_3port_circuit.net
+输入网络版本: v29 | 终验网表: D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\test_stage\v39_branch_20261110_112316_577070\k020\optimizer\results\test_stage\02_input_network\best_input_circuit.net
+输出网络版本: v29 | 终验网表: D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\test_stage\v39_branch_20261110_112316_577070\k020\optimizer\results\test_stage\01_output_network\best_3port_circuit.net
 对标胜出方案: Baseline Direct Evaluation
 
 【五黄金频点终验证实真值】
   频点(GHz)    | 小信号增益      | 固定驱动 PAE   | 固定驱动Pout   | 固定驱动增益     | 固定驱动Pin     | 收敛
   -----------+------------+------------+------------+------------+-------------+------
-      2.600   |    16.70 dB |   67.02 %  |  42.61 dBm |   12.61 dB |    30.0 dBm   | OK
-      2.950   |    16.27 dB |   58.82 %  |  42.00 dBm |   12.00 dB |    30.0 dBm   | OK
-      3.300   |    15.58 dB |   64.37 %  |  42.49 dBm |   12.49 dB |    30.0 dBm   | OK
-      3.650   |    14.85 dB |   68.09 %  |  41.71 dBm |   11.71 dB |    30.0 dBm   | OK
-      4.000   |    13.29 dB |   55.85 %  |  39.13 dBm |    9.13 dB |    30.0 dBm   | OK
+      2.600   |    16.47 dB |   61.41 %  |  42.16 dBm |   12.16 dB |    30.0 dBm   | OK
+      2.950   |    16.52 dB |   67.65 %  |  42.19 dBm |   12.19 dB |    30.0 dBm   | OK
+      3.300   |    15.96 dB |   61.40 %  |  41.92 dBm |   11.92 dB |    30.0 dBm   | OK
+      3.650   |    15.12 dB |   66.50 %  |  41.90 dBm |   11.90 dB |    30.0 dBm   | OK
+      4.000   |    13.50 dB |   62.14 %  |  40.54 dBm |   10.54 dB |    30.0 dBm   | OK
 
-  [汇总] 固定驱动 PAE 范围: 55.85% ~ 68.09% (带内平均: 63.18%)
-  [汇总] 固定驱动输出功率  : 39.13 ~ 42.61 dBm (18.2 W)
-  [汇总] 小信号线性增益: 13.29 ~ 16.70 dB
-  [汇总] 大信号固定驱动增益: 9.13 ~ 12.61 dB
+  [汇总] 固定驱动 PAE 范围: 61.40% ~ 67.65% (带内平均: 64.33%)
+  [汇总] 固定驱动输出功率  : 40.54 ~ 42.19 dBm (16.6 W)
+  [汇总] 小信号线性增益: 13.50 ~ 16.52 dB
+  [汇总] 大信号固定驱动增益: 10.54 ~ 12.19 dB
 ======================================================================================

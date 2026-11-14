@@ -1,0 +1,234 @@
+{
+  "metadata": {
+    "pin_dbm": 30.0,
+    "vds": 28.0,
+    "vgs": -2.7,
+    "device_model": "CGH40010F",
+    "model_sha256": "b828ed7357efb18d925dc55785c068688a9a9cbf7a96919c5349ef89c4e3f96c",
+    "harmonic_order": 2,
+    "grid_step_ohm": 1.0,
+    "other_side_termination": 50.0,
+    "freq_list": [
+      2.6,
+      2.95,
+      3.3,
+      3.65,
+      4.0
+    ],
+    "scan_time": "2026-11-10 11:23:25",
+    "generating_script": "scan_harmonic_pull.py",
+    "target_type": "load_second_harmonic_region",
+    "reference_plane": "package_drain",
+    "pae_drop_pp": 3.0
+  },
+  "trajectory": [
+    {
+      "freq_ghz": 2.6,
+      "harmonic_freq_ghz": 5.2,
+      "fundamental_z_opt": [
+        18.5,
+        7.5
+      ],
+      "second_harmonic_z_opt": [
+        2.44,
+        20.669
+      ],
+      "max_pae_percent": 74.11,
+      "max_pout_dbm": 42.35,
+      "region": [
+        [
+          14.083,
+          119.294
+        ],
+        [
+          6.723,
+          74.411
+        ],
+        [
+          4.159,
+          49.827
+        ],
+        [
+          3.011,
+          33.325
+        ],
+        [
+          2.44,
+          20.669
+        ],
+        [
+          2.166,
+          9.928
+        ]
+      ]
+    },
+    {
+      "freq_ghz": 2.95,
+      "harmonic_freq_ghz": 5.9,
+      "fundamental_z_opt": [
+        17.0,
+        6.0
+      ],
+      "second_harmonic_z_opt": [
+        2.44,
+        20.669
+      ],
+      "max_pae_percent": 73.65,
+      "max_pout_dbm": 42.25,
+      "region": [
+        [
+          14.083,
+          119.294
+        ],
+        [
+          6.723,
+          74.411
+        ],
+        [
+          4.159,
+          49.827
+        ],
+        [
+          3.011,
+          33.325
+        ],
+        [
+          2.44,
+          20.669
+        ],
+        [
+          2.166,
+          9.928
+        ]
+      ]
+    },
+    {
+      "freq_ghz": 3.3,
+      "harmonic_freq_ghz": 6.6,
+      "fundamental_z_opt": [
+        16.0,
+        4.5
+      ],
+      "second_harmonic_z_opt": [
+        2.166,
+        9.928
+      ],
+      "max_pae_percent": 73.08,
+      "max_pout_dbm": 42.16,
+      "region": [
+        [
+          6.723,
+          74.411
+        ],
+        [
+          4.159,
+          49.827
+        ],
+        [
+          3.011,
+          33.325
+        ],
+        [
+          2.44,
+          20.669
+        ],
+        [
+          2.166,
+          9.928
+        ],
+        [
+          2.083,
+          0.0
+        ]
+      ]
+    },
+    {
+      "freq_ghz": 3.65,
+      "harmonic_freq_ghz": 7.3,
+      "fundamental_z_opt": [
+        15.5,
+        2.5
+      ],
+      "second_harmonic_z_opt": [
+        2.083,
+        0.0
+      ],
+      "max_pae_percent": 72.03,
+      "max_pout_dbm": 42.12,
+      "region": [
+        [
+          6.723,
+          74.411
+        ],
+        [
+          4.159,
+          49.827
+        ],
+        [
+          3.011,
+          33.325
+        ],
+        [
+          2.44,
+          20.669
+        ],
+        [
+          2.166,
+          9.928
+        ],
+        [
+          2.083,
+          0.0
+        ],
+        [
+          2.166,
+          -9.928
+        ]
+      ]
+    },
+    {
+      "freq_ghz": 4.0,
+      "harmonic_freq_ghz": 8.0,
+      "fundamental_z_opt": [
+        14.5,
+        1.0
+      ],
+      "second_harmonic_z_opt": [
+        2.166,
+        -9.928
+      ],
+      "max_pae_percent": 71.59,
+      "max_pout_dbm": 41.98,
+      "region": [
+        [
+          4.159,
+          49.827
+        ],
+        [
+          3.011,
+          33.325
+        ],
+        [
+          2.44,
+          20.669
+        ],
+        [
+          2.166,
+          9.928
+        ],
+        [
+          2.083,
+          0.0
+        ],
+        [
+          2.166,
+          -9.928
+        ],
+        [
+          2.44,
+          -20.669
+        ]
+      ]
+    }
+  ]
+}

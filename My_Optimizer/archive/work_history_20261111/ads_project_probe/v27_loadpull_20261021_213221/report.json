@@ -1,0 +1,32 @@
+{
+  "result": {
+    "r_load": 11,
+    "x_load": 8.5,
+    "success": true,
+    "error_msg": "",
+    "pin_list": [
+      30.0
+    ],
+    "pout_list": [
+      40.80762093016939
+    ],
+    "pae_list": [
+      74.53831472990385
+    ],
+    "gain_list": [
+      10.807620930169392
+    ],
+    "pdc_list": [
+      15.73500911599949
+    ],
+    "pae_at_anchor_pae": 74.53831472990385,
+    "pout_at_anchor_pae": 40.80762093016939,
+    "gain_at_anchor_pae": 10.807620930169392,
+    "pae_at_anchor_pout": 74.53831472990385,
+    "pout_at_anchor_pout": 40.80762093016939,
+    "pdc_at_anchor_pout": 15.73500911599949,
+    "max_pae": 74.53831472990385,
+    "max_pout": 40.80762093016939
+  },
+  "fixed_pin_selection_pass": true
+}

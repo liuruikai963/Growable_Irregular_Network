@@ -1,0 +1,50 @@
+; ===========================================================================
+; Circuit: Optimal 3-Port Output Matching Network (Layer I)
+; Version: v28 (版本二十八)
+; Timestamp: 2026-10-23 08:39:06
+; Optimization: Autonomous Growth & Directed Synthesis
+; Substrate: Rogers RO4350B (H=0.762mm, Er=3.66, Mur=1.0)
+; Lineage: Det_potential_growth
+; Origin Action: 全输出网HB拉马克尺寸精炼
+; Architecture: Potential-Driven Bipartite Circuit Graph Rewriting (Layer I)
+; PAE Weighted (%): 63.48
+; Operating Point: Pin=30.0dBm, VDS=28.0V, VGS=-2.7V, Band=2.6-4.0GHz
+; ===========================================================================
+; ===========================================================
+; ADS Netlist generated from CircuitGraph: 3Port_Drain_RF_VDD_Skeleton
+; Automated Broadband PA Design via Circuit-Graph Evolution
+; ===========================================================
+
+; --- 1. 微带基板定义 (MSUB) ---
+model MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm
+
+; --- 2. 端口定义 (Port) ---
+Port:P1 N_P1 0 Num=1 Z=14.0000
+Port:P2 N_P2 0 Num=2 Z=50.0000
+Port:P3 N_P3 0 Num=3 Z=50.0
+
+; --- 3. 微带与电容元件 (MLIN, C) ---
+C:C_Block net_N_main_rf N_P2 C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
+C:C_Bypass N_P3 0 C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
+MLIN:TL_main S2_P1 S6_P1 W=7.362504 mm L=0.639287 mm Subst="MSub1"
+MLIN:TL_bias J0_P3 S3_P1 W=0.901820 mm L=9.053784 mm Subst="MSub1"
+MLIN:TL_jneck_3 J0_P2 S2_P2 W=2.674807 mm L=0.578270 mm Subst="MSub1" ; junction_neck=1
+MLIN:TL_bias_lp_4 S3_P2 N_P3 W=4.165427 mm L=1.952098 mm Subst="MSub1"
+MLIN:TL_trunk_bridge_5 S4_P1 S7_P1 W=2.612497 mm L=5.685046 mm Subst="MSub1"
+MLIN:TL_sis_root_6 S5_P1 J1_P3 W=0.824237 mm L=2.013869 mm Subst="MSub1"
+MLIN:TL_sis_pad_7 S5_P2 net_N_open_sis_9 W=3.806169 mm L=2.024502 mm Subst="MSub1"
+MLIN:TL_pre_tail_8 J1_P1 S4_P2 W=3.089020 mm L=0.679586 mm Subst="MSub1" ; junction_neck=1
+MLIN:TL_jneck_9 J1_P2 S6_P2 W=3.089020 mm L=0.527740 mm Subst="MSub1" ; junction_neck=1
+MLIN:TL_fwd_10 S7_P2 net_N_main_rf W=2.854613 mm L=7.574602 mm Subst="MSub1"
+MTEE_ADS:Tee_0 N_P1 J0_P2 J0_P3 W1=2.674807 mm W2=2.674807 mm W3=0.901820 mm Subst="MSub1"
+MTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=3.089020 mm W2=3.089020 mm W3=0.824237 mm Subst="MSub1"
+MSTEP:Step_2 S2_P1 S2_P2 W1=7.362504 mm W2=2.674807 mm Subst="MSub1"
+MSTEP:Step_3 S3_P1 S3_P2 W1=0.901820 mm W2=4.165427 mm Subst="MSub1"
+MSTEP:Step_4 S4_P1 S4_P2 W1=2.612497 mm W2=3.089020 mm Subst="MSub1"
+MSTEP:Step_5 S5_P1 S5_P2 W1=0.824237 mm W2=3.806169 mm Subst="MSub1"
+MSTEP:Step_6 S6_P1 S6_P2 W1=7.362504 mm W2=3.089020 mm Subst="MSub1"
+MSTEP:Step_7 S7_P1 S7_P2 W1=2.612497 mm W2=2.854613 mm Subst="MSub1"
+
+; --- 4. 仿真控制器 (S_Param) ---
+SweepPlan:Plan1 Start=2.25 GHz Stop=4.35 GHz Step=0.05 GHz
+S_Param:SP1 SweepPlan="Plan1"

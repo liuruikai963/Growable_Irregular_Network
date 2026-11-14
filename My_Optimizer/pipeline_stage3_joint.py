@@ -202,6 +202,7 @@ def _eval_joint_circuit(
     s11_worst=max(20*math.log10(max(p['s11_mag'],1e-15)) for p in stability['points'])
     metrics=hb_metrics(res,stability=stability,s11_worst=s11_worst,isolation=isolation)
     objective=hb_objective(metrics)
+    pae_mean=metrics['pae_mean']
     answer=dict(success=True,score=objective['score'],loss=objective['loss'],
                 pae_mean=pae_mean,pae_min=pae_min,gain_mean=gain_mean,gain_min=gain_min,
                 pout_min=pout_min,pout_max=pout_max,res=res,bias_isolation_db=isolation,
@@ -654,6 +655,9 @@ def run_joint_eval(
     report_lines.append("")
     if all_pae:
         summary["pae_mean"] = round(__import__("network_contract").band_average(freqs_ghz,all_pae), 2)
+        summary["pae_mean_arithmetic"] = sum(all_pae)/len(all_pae)
+        summary["cma_pae_average_mode"] = getattr(config, 'CMA_PAE_AVERAGING', 'trapezoidal')
+        summary["cma_min_gain_db"] = config.MIN_GAIN_REQUIRED_DB
         summary["pae_min"] = round(min(all_pae), 2)
         summary["pae_max"] = round(max(all_pae), 2)
         summary["pout_min"] = round(min(all_pout), 2)
@@ -701,6 +705,13 @@ def run_joint_eval(
 
     from board_geometry import render_joint_layouts
     render_joint_layouts(input_net, output_net, out_dir)
+    tools_dir = os.path.join(CURRENT_DIR, 'tools')
+    if tools_dir not in sys.path: sys.path.insert(0, tools_dir)
+    from circuit_schematic_renderer import CircuitSchematicRenderer
+    renderer = CircuitSchematicRenderer()
+    for role, net in (('input', input_net), ('output', output_net)):
+        renderer.render_from_file(net, os.path.join(out_dir, role + '_ads_structure.png'),
+                                  generation_info='双网终验：' + ('全部达标' if summary['performance_pass'] else '尚未全部达标'))
 
     return summary
 

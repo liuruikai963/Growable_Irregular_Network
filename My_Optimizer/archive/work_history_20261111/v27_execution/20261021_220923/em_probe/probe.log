@@ -1,0 +1,17 @@
+ 
+Ansys Electronics Desktop Version 2023.1.0, Build: 2022-11-20 22:10:41
+Location: D:\study\scientific research\HFSS\AnsysEM\v231\Win64\ansysedt.exe
+Batch Script: D:/study/research/project/HFSS/Growable_Irregular_Network/work/v27_execution/20261021_220923/em_probe/probe.vbs
+Starting Batch Run: 10:38:01 下午  10月 21, 2026
+Running as user: Wizard\27277
+Temp directory: E:\tmp
+Project directory: C:\Users\27277\Documents\Ansoft
+-- Message Window --
+      probe (D:/study/research/project/HFSS/Growable_Irregular_Network/work/v27_execution/20261021_220923/em_probe/)
+        V27_EM_Probe (Hybrid Modal Network)
+          [info] Accurate transparency rendering is disabled to avoid slow rendering performance. (10:38:33 下午  10月 21, 2026)
+          [info] An interpolating frequency sweep with 401 points has been started using HFSS - Solving Distributed. (10:40:58 下午  10月 21, 2026)
+          [info] Interpolating frequency sweep complete. Converged. (10:40:58 下午  10月 21, 2026)
+          [info] Normal completion of simulation on server: Local Machine. (10:40:58 下午  10月 21, 2026)
+-- Message Window --
+Stopping Batch Run: 10:41:01 下午  10月 21, 2026

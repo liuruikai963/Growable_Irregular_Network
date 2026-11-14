@@ -1,0 +1,613 @@
+{
+  "stage1": {
+    "pae_mean": 66.993,
+    "pae_min": 55.539,
+    "pout_min": 41.896,
+    "tl_count": 9
+  },
+  "stage2": {
+    "pae_mean": 59.680079215747114,
+    "pae_min": 50.86840166877686,
+    "pout_min": 40.52082953755081,
+    "tl_count": 7,
+    "growth": [
+      {
+        "run_id": "step0_genesis",
+        "pae_mean": 48.4920949864364,
+        "pae_min": 45.48738293868593,
+        "pout_min": 38.613408703312295
+      },
+      {
+        "run_id": "step1_bias_choke",
+        "pae_mean": 48.67501726077027,
+        "pae_min": 45.76177389708532,
+        "pout_min": 38.6603150704391
+      },
+      {
+        "run_id": "step2_gate_absorb",
+        "pae_mean": 51.70895666966324,
+        "pae_min": 46.79615173928428,
+        "pout_min": 39.464590035656244
+      },
+      {
+        "run_id": "step3_cascade_2",
+        "pae_mean": 54.95797648423613,
+        "pae_min": 50.05710764140285,
+        "pout_min": 39.41875009454547
+      },
+      {
+        "run_id": "step3_cascade_3",
+        "pae_mean": 55.72565502645675,
+        "pae_min": 50.352457169722584,
+        "pout_min": 39.51290297599711
+      },
+      {
+        "run_id": "step3_cascade_4",
+        "pae_mean": 59.490685739969756,
+        "pae_min": 48.5964764532383,
+        "pout_min": 39.257059682351965
+      },
+      {
+        "run_id": "step3_cascade_5",
+        "pae_mean": 59.061004702192236,
+        "pae_min": 51.57827633966559,
+        "pout_min": 39.824068339408214
+      }
+    ],
+    "bias_unchanged_during_growth_correction": true,
+    "source_max_distance": 0.45861462243738504
+  },
+  "stage3": {
+    "pae_mean": 66.44,
+    "pae_min": 57.36,
+    "pout_min": 40.56,
+    "bias_isolation_db": {
+      "in": -23.951752778353928,
+      "out": -30.505364192719476
+    },
+    "results": [
+      {
+        "freq_ghz": 2.6,
+        "success": true,
+        "gain_ss_db": 15.24,
+        "s11_ss_db": -2.76,
+        "k_factor": 1.5496151190282157,
+        "pae_percent": 57.36080013308052,
+        "de_percent": 59.24346243713891,
+        "pout_dbm": 41.26924327839653,
+        "gain_db": 11.26924327839653,
+        "pdc_w": 22.609132303643626,
+        "pin_dbm": 30.0,
+        "pin_accepted_w": 0.4256536111553941,
+        "pae_available_percent": 54.82047093720044
+      },
+      {
+        "freq_ghz": 2.95,
+        "success": true,
+        "gain_ss_db": 15.23,
+        "s11_ss_db": -3.65,
+        "k_factor": 1.6946515026080022,
+        "pae_percent": 70.97890850931124,
+        "de_percent": 74.08213493463809,
+        "pout_dbm": 41.0556999820743,
+        "gain_db": 11.055699982074302,
+        "pdc_w": 17.212997617684476,
+        "pin_dbm": 30.0,
+        "pin_accepted_w": 0.5341582906628657,
+        "pae_available_percent": 68.27257159064152
+      },
+      {
+        "freq_ghz": 3.3,
+        "success": true,
+        "gain_ss_db": 14.85,
+        "s11_ss_db": -4.39,
+        "k_factor": 1.8371201322047876,
+        "pae_percent": 71.47525190284243,
+        "de_percent": 75.02150058528423,
+        "pout_dbm": 41.018596886237255,
+        "gain_db": 11.018596886237255,
+        "pdc_w": 16.852872763140837,
+        "pin_dbm": 30.0,
+        "pin_accepted_w": 0.5976447783164693,
+        "pae_available_percent": 69.08779412434711
+      },
+      {
+        "freq_ghz": 3.65,
+        "success": true,
+        "gain_ss_db": 14.63,
+        "s11_ss_db": -5.63,
+        "k_factor": 2.0040963649092323,
+        "pae_percent": 65.03443581189892,
+        "de_percent": 68.99937159465858,
+        "pout_dbm": 40.885145153097426,
+        "gain_db": 10.885145153097426,
+        "pdc_w": 17.769261548331574,
+        "pin_dbm": 30.0,
+        "pin_accepted_w": 0.7045398094619459,
+        "pae_available_percent": 63.37167571500683
+      },
+      {
+        "freq_ghz": 4.0,
+        "success": true,
+        "gain_ss_db": 13.15,
+        "s11_ss_db": -4.51,
+        "k_factor": 2.3507402271167206,
+        "pae_percent": 59.153840572886196,
+        "de_percent": 62.92656721946679,
+        "pout_dbm": 40.55779984684792,
+        "gain_db": 10.55779984684792,
+        "pdc_w": 18.06949203666726,
+        "pin_dbm": 30.0,
+        "pin_accepted_w": 0.6817125409691036,
+        "pae_available_percent": 57.392377337588734
+      }
+    ],
+    "track_a_cmaes": {
+      "track": "Track A (Chen CMA-ES)",
+      "proposed_vectors": 322,
+      "rejected_geometry": 0,
+      "evaluated_hb_networks": 323,
+      "evaluation_history": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\runs\\joint_cma\\cma_evaluation_history.jsonl",
+      "objective": {
+        "rank": [
+          0,
+          0.0,
+          -66.43647914425898,
+          -57.36080013308052,
+          4.735435946794416,
+          1.048247221646072
+        ],
+        "loss": -0.6643647914425899,
+        "score": 66.43647914425898,
+        "gaps": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "in_net": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\runs\\joint_cma\\best_cmaes_input_circuit.net",
+      "out_net": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\runs\\joint_cma\\best_cmaes_output_circuit.net",
+      "generations": 23,
+      "planned_generations": 23,
+      "stop_reason": "fixed_generation_budget_completed",
+      "status_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\runs\\joint_cma\\cma_status.json",
+      "sim_calls": 323,
+      "elapsed_sec": 2058.58,
+      "base_pae_mean": 59.680079215747114,
+      "base_pae_min": 50.86840166877686,
+      "tuned_pae_mean": 66.43647914425898,
+      "tuned_pae_min": 57.36080013308052,
+      "tuned_pout_min": 40.55779984684792,
+      "tuned_gain_mean": 10.968240896007803,
+      "tuned_score": 66.43647914425898,
+      "delta_pae_mean": 6.76,
+      "search_relative_span": 0.5,
+      "search_bounds": [
+        {
+          "role": "in",
+          "name": "TL_main",
+          "param": "W",
+          "initial": 3.476381,
+          "lower": 1.7381905,
+          "upper": 5.2145715,
+          "best": 4.661811226907602,
+          "near_boundary": false
+        },
+        {
+          "role": "in",
+          "name": "TL_main",
+          "param": "L",
+          "initial": 8.674529,
+          "lower": 4.3372645,
+          "upper": 13.0117935,
+          "best": 8.494072703735306,
+          "near_boundary": false
+        },
+        {
+          "role": "in",
+          "name": "TL_bias",
+          "param": "W",
+          "initial": 0.387876,
+          "lower": 0.35,
+          "upper": 0.581814,
+          "best": 0.46225524740523766,
+          "near_boundary": false
+        },
+        {
+          "role": "in",
+          "name": "TL_bias",
+          "param": "L",
+          "initial": 16.793956,
+          "lower": 8.396978,
+          "upper": 25.190934000000002,
+          "best": 20.065257952575276,
+          "near_boundary": false
+        },
+        {
+          "role": "in",
+          "name": "TL_bias_lp_3",
+          "param": "W",
+          "initial": 2.857766,
+          "lower": 1.428883,
+          "upper": 4.286649,
+          "best": 2.648903782708455,
+          "near_boundary": false
+        },
+        {
+          "role": "in",
+          "name": "TL_bias_lp_3",
+          "param": "L",
+          "initial": 3.269586,
+          "lower": 1.634793,
+          "upper": 4.904379,
+          "best": 2.3432274411281946,
+          "near_boundary": false
+        },
+        {
+          "role": "in",
+          "name": "TL_in_cascade_4",
+          "param": "W",
+          "initial": 2.240934,
+          "lower": 1.120467,
+          "upper": 3.3614010000000003,
+          "best": 1.6366687823312969,
+          "near_boundary": false
+        },
+        {
+          "role": "in",
+          "name": "TL_in_cascade_4",
+          "param": "L",
+          "initial": 4.93967,
+          "lower": 2.469835,
+          "upper": 7.409504999999999,
+          "best": 2.6734612245910268,
+          "near_boundary": false
+        },
+        {
+          "role": "in",
+          "name": "TL_in_cascade_5",
+          "param": "W",
+          "initial": 1.550065,
+          "lower": 0.7750325,
+          "upper": 2.3250975,
+          "best": 1.4799497000709363,
+          "near_boundary": false
+        },
+        {
+          "role": "in",
+          "name": "TL_in_cascade_5",
+          "param": "L",
+          "initial": 5.6762,
+          "lower": 2.8381,
+          "upper": 8.514299999999999,
+          "best": 7.814416791615983,
+          "near_boundary": false
+        },
+        {
+          "role": "in",
+          "name": "TL_in_cascade_6",
+          "param": "W",
+          "initial": 2.178128,
+          "lower": 1.089064,
+          "upper": 3.267192,
+          "best": 2.739012237368152,
+          "near_boundary": false
+        },
+        {
+          "role": "in",
+          "name": "TL_in_cascade_6",
+          "param": "L",
+          "initial": 4.632226,
+          "lower": 2.316113,
+          "upper": 6.948339000000001,
+          "best": 3.781995890549182,
+          "near_boundary": false
+        },
+        {
+          "role": "in",
+          "name": "TL_in_cascade_7",
+          "param": "W",
+          "initial": 1.48941,
+          "lower": 0.744705,
+          "upper": 2.234115,
+          "best": 1.0563883319096632,
+          "near_boundary": false
+        },
+        {
+          "role": "in",
+          "name": "TL_in_cascade_7",
+          "param": "L",
+          "initial": 5.093195,
+          "lower": 2.5465975,
+          "upper": 7.6397924999999995,
+          "best": 6.7519736079374875,
+          "near_boundary": false
+        },
+        {
+          "role": "out",
+          "name": "TL_main",
+          "param": "W",
+          "initial": 6.7071,
+          "lower": 3.35355,
+          "upper": 10.060649999999999,
+          "best": 3.536583824517306,
+          "near_boundary": false
+        },
+        {
+          "role": "out",
+          "name": "TL_main",
+          "param": "L",
+          "initial": 2.286814,
+          "lower": 1.143407,
+          "upper": 3.4302210000000004,
+          "best": 2.03875414852159,
+          "near_boundary": false
+        },
+        {
+          "role": "out",
+          "name": "TL_bias",
+          "param": "W",
+          "initial": 1.231098,
+          "lower": 0.615549,
+          "upper": 1.846647,
+          "best": 1.1194957193439814,
+          "near_boundary": false
+        },
+        {
+          "role": "out",
+          "name": "TL_bias",
+          "param": "L",
+          "initial": 10.810545,
+          "lower": 5.4052725,
+          "upper": 16.2158175,
+          "best": 11.686356558156316,
+          "near_boundary": false
+        },
+        {
+          "role": "out",
+          "name": "TL_bias_lp_3",
+          "param": "W",
+          "initial": 4.611789,
+          "lower": 2.3058945,
+          "upper": 6.9176835,
+          "best": 3.4086085235863486,
+          "near_boundary": false
+        },
+        {
+          "role": "out",
+          "name": "TL_bias_lp_3",
+          "param": "L",
+          "initial": 2.32149,
+          "lower": 1.160745,
+          "upper": 3.4822349999999997,
+          "best": 1.7947534524025162,
+          "near_boundary": false
+        },
+        {
+          "role": "out",
+          "name": "TL_trunk_bridge_4",
+          "param": "W",
+          "initial": 5.391561,
+          "lower": 2.6957805,
+          "upper": 8.0873415,
+          "best": 5.275247744113463,
+          "near_boundary": false
+        },
+        {
+          "role": "out",
+          "name": "TL_trunk_bridge_4",
+          "param": "L",
+          "initial": 5.121249,
+          "lower": 2.5606245,
+          "upper": 7.6818735,
+          "best": 3.7278176921985637,
+          "near_boundary": false
+        },
+        {
+          "role": "out",
+          "name": "TL_sis_root_5",
+          "param": "W",
+          "initial": 0.535706,
+          "lower": 0.35,
+          "upper": 0.803559,
+          "best": 0.6118638799727613,
+          "near_boundary": false
+        },
+        {
+          "role": "out",
+          "name": "TL_sis_root_5",
+          "param": "L",
+          "initial": 2.124891,
+          "lower": 1.0624455,
+          "upper": 3.1873365,
+          "best": 2.068074752354198,
+          "near_boundary": false
+        },
+        {
+          "role": "out",
+          "name": "TL_sis_pad_6",
+          "param": "W",
+          "initial": 3.275992,
+          "lower": 1.637996,
+          "upper": 4.913988,
+          "best": 3.20827764300711,
+          "near_boundary": false
+        },
+        {
+          "role": "out",
+          "name": "TL_sis_pad_6",
+          "param": "L",
+          "initial": 1.996791,
+          "lower": 0.9983955,
+          "upper": 2.9951865,
+          "best": 2.1313004526824466,
+          "near_boundary": false
+        },
+        {
+          "role": "out",
+          "name": "TL_fwd_7",
+          "param": "W",
+          "initial": 6.316013,
+          "lower": 3.1580065,
+          "upper": 9.4740195,
+          "best": 6.547221439144636,
+          "near_boundary": false
+        },
+        {
+          "role": "out",
+          "name": "TL_fwd_7",
+          "param": "L",
+          "initial": 6.609538,
+          "lower": 3.304769,
+          "upper": 9.914306999999999,
+          "best": 6.490232957092031,
+          "near_boundary": false
+        },
+        {
+          "role": "out",
+          "name": "TL_fwd_8",
+          "param": "W",
+          "initial": 3.26563,
+          "lower": 1.632815,
+          "upper": 4.898445,
+          "best": 3.413369501767649,
+          "near_boundary": false
+        },
+        {
+          "role": "out",
+          "name": "TL_fwd_8",
+          "param": "L",
+          "initial": 7.73518,
+          "lower": 3.86759,
+          "upper": 11.60277,
+          "best": 7.769775374897909,
+          "near_boundary": false
+        },
+        {
+          "role": "out",
+          "name": "TL_fwd_9",
+          "param": "W",
+          "initial": 2.352758,
+          "lower": 1.176379,
+          "upper": 3.5291370000000004,
+          "best": 2.3614758484906937,
+          "near_boundary": false
+        },
+        {
+          "role": "out",
+          "name": "TL_fwd_9",
+          "param": "L",
+          "initial": 6.17116,
+          "lower": 3.08558,
+          "upper": 9.25674,
+          "best": 4.635964084418568,
+          "near_boundary": false
+        }
+      ]
+    },
+    "unmet_requirements": [
+      "整机最差S11",
+      "输入偏置隔离"
+    ]
+  },
+  "stage4": {
+    "pae_mean": 63.51125624199801,
+    "pae_min": 57.46862827352902,
+    "pout_min": 39.9921090769529,
+    "elapsed_sec": 799.5098628997803,
+    "timings": {
+      "hfss_reused": false,
+      "hfss_process_sec": 795.2093242999981,
+      "ads_hb_sec": 4.09798310000042,
+      "hfss_modeling_sec": null,
+      "initial_meshing_sec": 6,
+      "adaptive_meshing_sec": 141,
+      "frequency_sweep_sec": 604,
+      "python_preparation_sec": 0.019689399996423163,
+      "hfss_analyze_sec": null,
+      "hfss_solution_sec": 752,
+      "profile_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\04_em_filleted_validation\\output_3port\\20261025_122542\\Filleted_Stepped_3Port.aedtresults\\Filleted_Stepped_3Port.results\\DV23_S20_V0.profile",
+      "elapsed_before_reporting_sec": 799.488382999989
+    },
+    "max_delta_s": 0.012399,
+    "em_qc": {
+      "freq_min_ghz": 2.6,
+      "freq_max_ghz": 16.0,
+      "points": 269,
+      "max_singular_value": 0.9962638650065968,
+      "reciprocity_error": 2.0113841167225528e-13
+    },
+    "results": [
+      {
+        "freq_ghz": 2.6,
+        "pin_dbm": 30.0,
+        "pae": 67.23995196047039,
+        "pout": 41.625115189010494,
+        "gain": 11.625115189010494,
+        "pdc": 20.97452701149031,
+        "de_percent": 69.31374158802554,
+        "pin_accepted_w": 0.4349675655930379,
+        "pae_available_percent": 64.54605362322816
+      },
+      {
+        "freq_ghz": 2.95,
+        "pin_dbm": 30.0,
+        "pae": 57.66852483546705,
+        "pout": 40.35405819477619,
+        "gain": 10.354058194776186,
+        "pdc": 17.877704520011466,
+        "de_percent": 60.68677576643686,
+        "pin_accepted_w": 0.5395939831112702,
+        "pae_available_percent": 55.093216487723836
+      },
+      {
+        "freq_ghz": 3.3,
+        "pin_dbm": 30.0,
+        "pae": 69.54456918646902,
+        "pout": 41.04868261339418,
+        "gain": 11.048682613394178,
+        "pdc": 17.441879155350513,
+        "de_percent": 72.99195370548523,
+        "pin_accepted_w": 0.6012886418270535,
+        "pae_available_percent": 67.25862651583297
+      },
+      {
+        "freq_ghz": 3.65,
+        "pin_dbm": 30.0,
+        "pae": 64.47764082905627,
+        "pout": 40.75843081807045,
+        "gain": 10.758430818070451,
+        "pdc": 17.387857982439638,
+        "de_percent": 68.48524242632688,
+        "pin_accepted_w": 0.696836074235398,
+        "pae_available_percent": 62.73410274592507
+      },
+      {
+        "freq_ghz": 4.0,
+        "pin_dbm": 30.0,
+        "pae": 57.46862827352902,
+        "pout": 39.9921090769529,
+        "gain": 9.9921090769529,
+        "pdc": 16.20520533921176,
+        "de_percent": 61.596547318361324,
+        "pin_accepted_w": 0.6689377574514981,
+        "pae_available_percent": 55.42569061480387
+      }
+    ],
+    "unmet_requirements": [
+      "整机平均PAE",
+      "Pout最低",
+      "Gain最低"
+    ]
+  },
+  "raw_dataset_checks": {
+    "datasets": 10,
+    "method": "dsdump only, cleanup disabled; exact PAE/Pout equality, no solver runs"
+  },
+  "limitations": [
+    "stage3 uses 5 harmonics; stage4 uses 4; difference is not pure EM loss",
+    "old/new geometry and solver settings differ; 4.40x elapsed comparison is not controlled ablation",
+    "input ADS MTEE width ratio 10.084934 exceeds recommended 5",
+    "HFSS timing writer missing; modeling/analyze fields null; native profile timing available"
+  ]
+}

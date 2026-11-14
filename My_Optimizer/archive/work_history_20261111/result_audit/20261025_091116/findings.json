@@ -1,0 +1,183 @@
+{
+  "stage1": {
+    "mean_pae": 67.388,
+    "min_pae": 53.102,
+    "pout_min": 41.888,
+    "lines": 9
+  },
+  "stage2": {
+    "mean_pae": 60.19,
+    "points": {
+      "2.6": {
+        "pae": 48.63186903246769,
+        "pout": 40.97552519652217,
+        "pdc": 24.988552631015494,
+        "gain": 10.97552519652217,
+        "pin_accepted_w": 0.3661063252732375,
+        "pin_dbm": 30.0,
+        "de": 50.09696519341471,
+        "pae_available_percent": 46.09513277532255
+      },
+      "2.95": {
+        "pae": 64.48896998255962,
+        "pout": 41.52214597378541,
+        "pdc": 21.39338854036007,
+        "gain": 11.522145973785413,
+        "pin_accepted_w": 0.40121300637570756,
+        "pin_dbm": 30.0,
+        "de": 66.36437651583876,
+        "pae_available_percent": 61.690035197195236
+      },
+      "3.3": {
+        "pae": 61.4420041146878,
+        "pout": 41.02872659552811,
+        "pdc": 19.924510594800644,
+        "gain": 11.028726595528113,
+        "pin_accepted_w": 0.43078367383825933,
+        "pin_dbm": 30.0,
+        "de": 63.604083187037396,
+        "pae_available_percent": 58.58513933272284
+      },
+      "3.65": {
+        "pae": 60.63749952752736,
+        "pout": 40.9101272126074,
+        "pdc": 19.548403189909628,
+        "gain": 10.9101272126074,
+        "pin_accepted_w": 0.4777466440794316,
+        "pin_dbm": 30.0,
+        "de": 63.08141599189635,
+        "pae_available_percent": 57.96590865206323
+      },
+      "4.0": {
+        "pae": 59.71639434969123,
+        "pout": 41.225077959450715,
+        "pdc": 21.028813981587604,
+        "gain": 11.225077959450715,
+        "pin_accepted_w": 0.7012596995452556,
+        "pin_dbm": 30.0,
+        "de": 63.05115065196902,
+        "pae_available_percent": 58.29577072005475
+      }
+    },
+    "source_region": {
+      "reference_plane": "Tee11_before_stabilizer",
+      "max_distance": 0.4626988088990625,
+      "points": [
+        {
+          "freq_ghz": 2.6,
+          "z_source": [
+            26.69515128514812,
+            -7.274605831484906
+          ],
+          "distance": 0.4626988088990625
+        },
+        {
+          "freq_ghz": 2.95,
+          "z_source": [
+            24.799803917144377,
+            -6.905112602415943
+          ],
+          "distance": 0.4276599384071579
+        },
+        {
+          "freq_ghz": 3.3,
+          "z_source": [
+            23.352777721119793,
+            -7.114967341374066
+          ],
+          "distance": 0.40126718743034007
+        },
+        {
+          "freq_ghz": 3.65,
+          "z_source": [
+            21.010782648970334,
+            -9.066384054548921
+          ],
+          "distance": 0.3543937800715843
+        },
+        {
+          "freq_ghz": 4.0,
+          "z_source": [
+            11.821469800809348,
+            -11.623569667787809
+          ],
+          "distance": 0.1527548109162472
+        }
+      ]
+    }
+  },
+  "stage3": {
+    "mean_pae": 62.28,
+    "min_pae": 50.54,
+    "pout_min": 40.77,
+    "generations": 10,
+    "configured_max_generations": 30,
+    "evaluations": 131,
+    "elapsed_sec": 1059.34,
+    "stop_replay": {
+      "reason": "tolfunhist",
+      "threshold": 1e-12,
+      "mechanism": "per-generation ranks 0..12 have invariant best ordinal 0; saved ranks replay stops at generation 10, no solvers"
+    }
+  },
+  "stage4": {
+    "mean_pae": 59.11162402444382,
+    "min_pae": 53.509186394413796,
+    "pout_min": 40.47274661251595,
+    "elapsed_sec": 3516.5318224430084,
+    "delta_s": 0.0059607,
+    "qc": {
+      "freq_min_ghz": 2.6,
+      "freq_max_ghz": 20.0,
+      "points": 349,
+      "max_singular_value": 0.9964903572572378,
+      "reciprocity_error": 1.3996616964331266e-11
+    }
+  },
+  "same_run_alternative": {
+    "run_id": "g10_i1",
+    "pae_mean": 62.16034062970784,
+    "pae_min": 58.045502847949386,
+    "pout_min": 40.54791962546169,
+    "accepted": false,
+    "objective": {
+      "rank": [
+        0,
+        0.0,
+        -62.16034062970784,
+        -58.045502847949386,
+        5.250240816897453,
+        3.58293146969336
+      ],
+      "loss": -0.6216034062970784,
+      "score": 62.16034062970784,
+      "gaps": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "raw_dataset_checks": {
+    "stage3_points": 5,
+    "stage4_points": 5,
+    "max_pae_pout_difference": 0.0,
+    "method": "read existing ADS datasets with dsdump; no solver runs"
+  },
+  "terminal_tuning": {
+    "stage1": {
+      "rounds": 1,
+      "evaluated": 36,
+      "accepted": 13,
+      "single_frequency_hb_calls": 180,
+      "elapsed_sec": 218.1082480000041
+    },
+    "stage2": {
+      "rounds": 1,
+      "evaluated": 15,
+      "accepted": 8,
+      "single_frequency_hb_calls": 75,
+      "elapsed_sec": 121.2241739999954
+    }
+  }
+}

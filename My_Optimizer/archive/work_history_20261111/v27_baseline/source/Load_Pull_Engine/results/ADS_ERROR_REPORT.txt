@@ -1,0 +1,41 @@
+======================================================================
+  ADS Load-Pull 扫描失败诊断报告
+======================================================================
+时间: 2026-09-27 15:20 (GMT+8)
+
+【问题现象】
+所有频点返回 "No valid result"，trajectory 为空数组
+
+【根因定位】
+hpeesofsim.exe 启动失败，错误信息：
+  "error while loading shared libraries: api-ms-win-crt-locale-l1-1-0.dll:
+   cannot open shared object file: No such file or directory"
+退出码: 127 (DLL 加载失败)
+
+【技术原因】
+ADS2020 的 hpeesofsim.exe 依赖 Microsoft Visual C++ Redistributable 运行时库，
+但当前系统缺少以下 DLL：
+  - api-ms-win-crt-locale-l1-1-0.dll
+  - （可能还有其他 Universal CRT 组件）
+
+这是 Windows 10/11 上运行旧版 ADS 的常见问题。
+
+【解决方案】
+1. 安装 Microsoft Visual C++ Redistributable 2015-2022
+   下载地址：https://aka.ms/vs/17/release/vc_redist.x64.exe
+
+2. 或者安装 Windows SDK 中的 Universal CRT
+
+3. 重启系统后重新运行扫描脚本
+
+【已完成的代码修改】
+✓ scan_broadband_loadpull.py: Pin 改为读 config (30dBm)
+✓ scan_broadband_loadpull.py: 频点改为 [1.8, 2.25, 2.7, 3.15, 3.6]
+✓ scan_broadband_loadpull.py: 网格步进改为 2Ω (R:8-34, X:-12-22)
+✓ scan_broadband_loadpull.py: 输出文件内嵌元数据签名
+✓ config.py: PIN_ANCHOR_POUT 从 33 改为 30 dBm
+
+【待执行】
+- 安装 VC++ Redistributable 后重新运行扫描
+- 验证生成的 trajectory 文件包含有效数据
+======================================================================

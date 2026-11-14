@@ -1,0 +1,2 @@
+R:R_stab N_P1 N_P2 R=3.0 Ohm
+C:C_stab N_P1 N_P2 C=15.0 pF

@@ -1,0 +1,227 @@
+
+==============================================================================
+  My_Optimizer �� �Ľ׶�һ�廯��ˮ�� (�Զ����͵ظ�����ȫ��·�汾����)
+  �� ������˿������ݻ� �� �� ������˿������� �� �� ˫��������ʵHB���� �� �� EM-CSTLȫ���ջ�
+  ����ʱ��: 2026-10-21 18:20:06 (GMT+8)
+==============================================================================
+[Ŀ������] Ŀ����Ч: sig=f045eeb4aac7f96b Pin=30.0dBm grid=0.5�� freqs=[2.6, 2.95, 3.3, 3.65, 4.0]
+
+18:20:06 >>> [�׶�1] Layer I: Output Graph Synthesis (���©�����˿�ͼ��������Ӧ����)
+     ����: C:\Users\27277\AppData\Local\Programs\Python\Python313\python.exe -u D:\study\research\project\HFSS\Growable_Irregular_Network\work\v27_baseline\source\My_Optimizer\pipeline_stage1_output.py
+====================================================================================
+  My_Optimizer —— [Layer I: Output Graph Synthesis] 势能导向二部图自适应重写引擎
+  版本代号: v20 (版本二十)  |  执行时间: 2026-10-21 18:20:06
+  工况配置: Pin=30.0dBm, VDS=28.0V, VGS=-2.7V, Band=2.6-4.0GHz
+  对标基线: 历史双网基线 (PAE_avg 58.72% / PAE_min 53.68%)
+====================================================================================
+[目标守卫] 目标有效: sig=f045eeb4aac7f96b Pin=30.0dBm grid=0.5Ω freqs=[2.6, 2.95, 3.3, 3.65, 4.0]
+[目标守卫] 物理目标有效, 轨迹采样点数 = 5
+
+====================================================================================
+  [物理上限自动锚定] 100% 物理与微波理论推导设计目标:
+   - 器件实测 Load-Pull 物理极限: 均值 74.19% | 最差频点 73.77%
+   - 微带无源插损物理折减: IL=0.35dB => 因子 η_pass=0.9226
+   - 期望平均 PAE 目标 (PAE_target): 68.45% (理论上限折减推导)
+   - 最恶劣点 PAE 底线 (PAE_floor):  62.70% (容差与工业安全保底)
+   - 平坦度允许跨度 (Spread_allowed): 16.51% (Bode-Fano FBW=43.4% 联动)
+   - 额定最低饱和功率 (Pout_target):  40.50 dBm (Pin=30.0dBm + Gain>=10.5dB)
+====================================================================================
+
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+
+====================================================================================
+  >>> [Layer I: Output Graph Synthesis] 启动微波势能驱动二部电路图自适应重写引擎
+====================================================================================
+
+[Gen 0: Scaffold] 初始化无向二部图最简物理骨架...
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+  初始骨架实测: 主干TL=1 总TL=2 | Potential=218.5500 | PAE_w=0.00% (最低 0.00%) | 波形重叠=0.5000 | 带外2f0=50.0Ω
+
+[Gen 1: r_choke] 规则应用: grow_bias_choke() 直流低通扼流子图生长...
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+  偏置扼流生长完成: 偏置低通多节[节2: 保留W=0.90/L=12.49 + 新增W=4.20/L=2.22 @N_bias_lp_6 Gen1] | 带内最高 S31=0.00dB | Potential=218.5500 | PAE_w=0.00% (最低 0.00%)
+  [警告] 偏置扼流带内最高 S31=0.00dB 隔离度未达最佳门槛 (-25dB)，需拉马克微调吸收
+
+[Gen 2: r_cascade] 规则应用: grow_trunk_step() 前置阶梯主干生长 (定位至二次谐波端面)...
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+  前置两阶梯主干展开完成: 黄金解耦主干两阶梯自适应生长[D_target=12.922mm(λg/4) N_pre=2节: TL_main:13.8Ω(W9.116/L6.412mm) -> TL_pre_2_4:20.0Ω(W5.898/L6.517mm) @N_decouple_stub_mount Gen2] | 主干TL=3 总TL=5 | Potential=218.5500 | PAE_w=0.00% (最低 0.00%)
+
+[Gen 3: r_graft] 规则应用: mount_harmonic_stub() 全频段自适应 SIR 谐波支节端面生长与导纳吸收...
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+  谐波支节嫁接完成: 全自适应SIS谐波支节挂载[根部W=0.85/L=2.455mm(Z1=72.9Ω) + 末端W=4.016/L=2.307mm(Z2=27.1Ω) @N_decouple_stub_mount] 导纳吸收补偿[TL_pre_2_4(L:6.517->6.267mm)] | 带外2f0=50.0Ω | 总TL=7 | Potential=218.5500 | PAE_w=0.00% (最低 0.00%)
+
+[Gen 4: r_cascade] 规则应用: op_grow_forward_q_contour() 后级主干自由 SRFT 阶梯自适应生长闭合至 50Ω...
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+    - 候选阶梯 4: Potential=218.5500 | PAE_w=0.00% (最低 0.00%)
+  后级主干顺延完成: 谐波支节嫁接[全自适应SIS谐波支节挂载[根部W=0.85/L=2.455mm(Z1=72.9Ω) + 末端W=4.016/L=2.307mm(Z2=27.1Ω) @N_decouple_stub_mount] 导纳吸收补偿[TL_pre_2_4(L:6.517->6.267mm)]] | 主干TL=3 总TL=7 | Potential=218.5500 | PAE_w=0.00% (最低 0.00%)
+
+[Gen 5: r_tune] 规则应用: lamarckian_refine() 全网微带尺寸拉马克高精收敛精炼...
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+  高精调谐收敛: Potential=218.5500 | PAE_w=0.00% (最低 0.00%) | Pout_min=0.00dBm | 波形重叠=0.5000 | 带外2f0=50.0Ω | 微带规模=7 根 [主干 3 + 支节 2 + 偏置 2]
+
+  ★ [Layer I: Output Graph Synthesis] 优胜个体: 拉马克协同精炼(trunk*0.95,root-0.2mm,pad-0.4mm) | Potential=218.5500 | PAE_w=0.00%
+
+  [落盘] 最优三端口网表 (就地覆盖): D:\study\research\project\HFSS\Growable_Irregular_Network\work\v27_baseline\source\My_Optimizer\results\01_output_network\best_3port_circuit.net
+  [落盘] 指标摘要 (就地覆盖): D:\study\research\project\HFSS\Growable_Irregular_Network\work\v27_baseline\source\My_Optimizer\results\01_output_network\output_summary.json
+  {
+  "timestamp": "2026-10-21 18:20:06",
+  "state": "DONE",
+  "engine": "graph_growth_engine_layer1",
+  "version": "v20",
+  "version_label": "版本二十",
+  "architecture": "potential_driven_graph_rewriting_layer1",
+  "caliber": "single_network_ideal_lc_input",
+  "champion_lineage": "Det_potential_growth",
+  "champion_action": "拉马克协同精炼(trunk*0.95,root-0.2mm,pad-0.4mm)",
+  "trunk_tl_count": 3,
+  "total_tl_count": 7,
+  "aggregate_loss": 218.55,
+  "pae_avg": 0.0,
+  "pae_weighted": 0.0,
+  "pae_band_min": 0.0,
+  "pout_min": 0.0,
+  "pdc_max": 0.0,
+  "waveform_overlap": 0.5,
+  "out_of_band_h2_ohm": 50.0,
+  "mean_s11_band": 0.0,
+  "mean_s21_band": -99.0,
+  "mean_s31_band": 0.0,
+  "baseline_pae_avg": 58.72,
+  "baseline_pae_min": 53.68,
+  "exceed_base_avg": false,
+  "exceed_base_min": false,
+  "point_details": []
+}
+====================================================================================
+  [出图] 300 DPI 结构原理图 (就地覆盖): D:\study\research\project\HFSS\Growable_Irregular_Network\work\v27_baseline\source\My_Optimizer\results\01_output_network\best_output_3port_structure.png
+[成功] 正统全英文 IEEE 9列双增益三线表已生成: D:\study\research\project\HFSS\Growable_Irregular_Network\work\v27_baseline\source\My_Optimizer\results\04_reports_and_figures\benchmark_table_latest.png
+  [出图] 300 DPI IEEE Transactions 三线对标大表: D:\study\research\project\HFSS\Growable_Irregular_Network\work\v27_baseline\source\My_Optimizer\results\04_reports_and_figures\benchmark_table_latest.png
+[成功] 六维多指标学术雷达图已生成: D:\study\research\project\HFSS\Growable_Irregular_Network\work\v27_baseline\source\My_Optimizer\results\04_reports_and_figures\radar_benchmark_latest.png
+  [出图] 300 DPI 雷达图: D:\study\research\project\HFSS\Growable_Irregular_Network\work\v27_baseline\source\My_Optimizer\results\04_reports_and_figures\radar_benchmark_latest.png
+18:23:36 <<< �׶�1 ���
+
+18:23:36 >>> [�׶�2] Layer II: Input Graph Synthesis & Pre-Equalization (����դ��ͼ������������б��Ԥ����)
+     ����: C:\Users\27277\AppData\Local\Programs\Python\Python313\python.exe -u D:\study\research\project\HFSS\Growable_Irregular_Network\work\v27_baseline\source\My_Optimizer\pipeline_stage2_input.py
+
+==============================================================================
+  阶段二启动: 3端口输入匹配网络纯级联阶梯自生长引擎 (版本二十一 · 修改点 #36 彻底切除硬编码)
+  架构: 纯串联等Q阶梯阻抗变换线 + 双阶低通偏置扼流 (0 并联枝节!)
+  工况: Band=(2.6, 4.0)GHz, Pin=30.0dBm, Vds=28.0V, Vgs=-2.7V
+==============================================================================
+
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+--> [Pre-Step] 检查/刷新大信号栅极输入阻抗动态轨迹 (Source-Pull 探针)...
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+[栅极守卫] 现存输入阻抗轨迹与当前工况及输出网表吻合 (Band=(2.6, 4.0) GHz)，直接复用。
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+--> [Step 0] 极简初始物理骨架构建 (Genesis)...
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+    初始骨架建立: TL=2根 | L_agg=999.0000 | S11=0.0dB | S21=0.0dB | S31=0.0dB
+
+--> [Step 1] 栅偏置低通扼流阶梯深化 (2 -> 3 TL)...
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...
+[License 看门狗] [警告] 已尝试拉起许可证进程，但端口未及时响应，请检查日志: D:\study\scientific research\ADS\ads_lic.log
+    栅偏置低通扼流阶梯深化[高阻W=0.45/L=12.74mm + 低阻W=4.0/L=2.23mm Gen1]
+    评估指标: TL=3根 | L_agg=999.0000 | S11=0.0dB | S21=0.0dB | S31=0.0dB
+
+--> [Step 2] 栅端电纳斜率补偿去电抗化 (3 TL: 首段微带健康物理反解与自适应长度微调)...
+[License 看门狗] 检测到 ADS 许可证服务未运行，正在以纯后台隐形模式拉起...

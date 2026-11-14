@@ -1,0 +1,45 @@
+{
+  "time": "2026-10-21T21:18:36.007450+08:00",
+  "explicit": true,
+  "directory": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\ads_project_probe\\host_wrapper_explicit_20261021",
+  "ports": {
+    "1055": "connected",
+    "27009": "connected",
+    "11509": "connected"
+  },
+  "cases": {
+    "sp": {
+      "netlist_sha256": "b027c81c7192c9a741ae20ae406139a983c08462fddfbbf9c63e5f39e6aa1291",
+      "license_environment": {
+        "ADS_LICENSE_FILE": "27009@127.0.0.1",
+        "LM_LICENSE_FILE": "27009@127.0.0.1"
+      },
+      "success": true,
+      "error": "",
+      "freqs_ghz": [
+        3.3
+      ],
+      "s11_db": [
+        -8.278313377164588
+      ],
+      "s21_db": [
+        -0.7328905078799962
+      ]
+    },
+    "hb": {
+      "netlist_sha256": "585ee3331bd6d49c6b73cebe581be5abe49c5a7d465e6a8c7a937aa599b4ac05",
+      "license_environment": {
+        "ADS_LICENSE_FILE": "27009@127.0.0.1",
+        "LM_LICENSE_FILE": "27009@127.0.0.1"
+      },
+      "success": true,
+      "error": "",
+      "pae_percent": [
+        30.705465729389648
+      ],
+      "pout_dbm": [
+        38.13474211296878
+      ]
+    }
+  }
+}

@@ -1,0 +1,16 @@
+
+hpeesofsim (*) 510.shp Jul 22 2019, MINT version 5
+    (64-bit windows built: Mon Jul 22, 2019 22:53:59 +0000)
+
+Parsing the netlist ...
+Flattening the netlist ...
+
+Warning detected by hpeesofsim in topology check during circuit set up.
+    Number of nodes with no DC path to ground (topology corrected): 1
+
+
+SP SP1[1] <tuner_reference.net>   freq=3.3 GHz
+Checking for unresolved variables ...
+Flushing data (please wait) ...
+     ... data flush done.
+

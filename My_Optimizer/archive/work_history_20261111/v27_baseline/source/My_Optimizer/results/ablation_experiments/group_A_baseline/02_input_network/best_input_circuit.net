@@ -1,0 +1,41 @@
+; ===========================================================================
+; Circuit: Optimal 3-Port Input Matching Network
+; Version: v22 (版本二十二 · 参数化闭环)
+; Timestamp: 2026-10-18 23:39:13
+; Optimization: Autonomous Pure Cascade Stepped-Impedance Growth (0 Stub)
+; Substrate: Rogers RO4350B (H=0.762mm, Er=3.66, Mur=1.0)
+; Operating Band: 2.6 - 4.0 GHz (5G NR n77)
+; Mean S11: -5.77 dB (Worst: -4.76 dB)
+; Mean S21: -3.185 dB (Flatness: 0.972 dB)
+; Max S31 Isolation: -37.81 dB
+; Rollett K min: 0.275 (K > 1 Unconditionally Stable)
+; Total Microstrips: 5 TL
+; ===========================================================================
+
+; ===========================================================
+; ADS Netlist generated from CircuitGraph: 3Port_Source_Gate_VGS_Skeleton
+; Automated Broadband PA Design via Circuit-Graph Evolution
+; ===========================================================
+
+; --- 1. 微带基板定义 (MSUB) ---
+model MSub1 MSUB H=0.762 mm Er=3.66 Mur=1 Cond=58130000.0 T=0.035 mm TanD=0.0037 Rough=0.0 mm
+
+; --- 2. 端口定义 (Port) ---
+Port:P1 N_P1 0 Num=1 Z=50.0000
+Port:P2 N_P2 0 Num=2 Z=3.2285
+Port:P3 N_P3 0 Num=3 Z=50.0
+
+; --- 3. 微带与电容元件 (MLIN, C) ---
+C:C_Block_In N_P1 net_net_src_rf C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
+C:C_Bypass_Gate N_P3 0 C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
+R:R_Stab net_net_tee11 N_P2 R=3.000 ; Package="0402"
+C:C_Stab net_net_tee11 N_P2 C=15.000 pF ; PartNumber="GRM1555C1H150GA01"
+MLIN:TL_main net_net_tee11 net_net_step_in_2_8 W=7.000 mm L=3.800 mm Subst="MSub1"
+MLIN:TL_bias net_net_tee11 net_net_bias_lp_7 W=0.450 mm L=12.740 mm Subst="MSub1"
+MLIN:TL_bias_lp_3 net_net_bias_lp_7 N_P3 W=4.000 mm L=2.230 mm Subst="MSub1"
+MLIN:TL_in_cascade_4 net_net_step_in_2_8 net_net_step_in_3_9 W=4.480 mm L=4.617 mm Subst="MSub1"
+MLIN:TL_in_cascade_5 net_net_step_in_3_9 net_net_src_rf W=3.318 mm L=6.216 mm Subst="MSub1"
+
+; --- 4. 仿真控制器 (S_Param) ---
+SweepPlan:Plan1 Start=2.25 GHz Stop=4.35 GHz Step=0.05 GHz
+S_Param:SP1 SweepPlan="Plan1"

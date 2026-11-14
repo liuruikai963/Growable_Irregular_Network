@@ -95,10 +95,10 @@ def draw():
     wire([(21.2,4),(23.1,4)]);terminal(23.1,4);label(23,3.25,'RF 输出\n50 Ω',10)
     # 偏置微带留在空白域内；只有外部供电连线和旁路电容预先确定。
     for x,name,source,text in ((5.5,'C_Bypass_Gate','VGS',inp),(17.6,'C_Bypass','VDD',out)):
-        wire([(x,7.4),(x,8.0)]);terminal(x,8.0);label(x,8.4,source+' 电源接口',11,weight='bold')
-        wire([(x,7.8),(x+1.25,7.8),(x+1.25,7.4)])
-        cap(x+1.25,7.3,name,value(text,name),True)
-        wire([(x+1.25,7.2),(x+1.25,6.9)]);ground(x+1.25,6.9)
+        wire([(x,7.4),(x,8.45)]);terminal(x,8.45);label(x,8.85,source+' 电源接口',11,weight='bold')
+        wire([(x,7.95),(x+1.25,7.95),(x+1.25,7.6)])
+        cap(x+1.25,7.5,name,value(text,name),True)
+        wire([(x+1.25,7.4),(x+1.25,7.1)]);ground(x+1.25,7.1)
     label(12,.85,'红色虚线框：可生长设计域    ·    深色器件与连线：固定外置骨架    ·    空心圆：区域/外部接口',10)
     label(12,.35,'设计范围示意，非 PCB 布局；区域留白不表示算法以断路网络运行。',9)
     # 无文字审核版：只显示电路、空白设计域和射频端口符号。
@@ -117,15 +117,20 @@ def draw():
         for dy in (-.28,.28):
             ax.add_patch(Circle((x+direction*.23,4+dy),.065,fc='white',ec='#6A7086',lw=.7,zorder=7))
     for x,supply in ((5.5,'VGS'),(17.6,'VDD')):
-        draw_dc_connector(ax,x,8.0)
-        wire([(x,8.0),(x,8.08)])
+        draw_dc_connector(ax,x,8.45)
+        wire([(x,8.45),(x,8.53)])
         gx=x+1.85
-        wire([(x+.7*.78,8.0),(gx,8.0),(gx,8.50)])
-        ground(gx,8.50)
-        label(x+.27,9.56,supply+' / GND',9)
+        wire([(x+.7*.78,8.45),(gx,8.45),(gx,8.95)])
+        ground(gx,8.95)
+        label(x+.27,10.01,supply+' / GND',9)
 
-    ax.set(xlim=(-.65,24.2),ylim=(2.35,9.85))
-    fig.set_size_inches(16,4.85)
+    # 固定接口微带只作电路示意，不标 TL 编号或视作真实焊盘尺寸。
+    for x,y in ((1.35,4),(22.2,4),(5.5,8.2),(6.75,7.84),(17.6,8.2),(18.85,7.84)):
+        size=.38
+        ax.add_patch(Rectangle((x-size/2,y-size/2),size,size,fc='#E5AD5C',ec='#9B6227',lw=1,zorder=6))
+
+    ax.set(xlim=(-.65,24.2),ylim=(2.35,10.25))
+    fig.set_size_inches(16,5.1)
     OUT.mkdir(parents=True,exist_ok=True)
     for ext in ('png','svg'):
         fig.savefig(OUT/f'pa_growth_regions.{ext}',dpi=240,bbox_inches='tight',facecolor='white')
@@ -157,5 +162,12 @@ def draw_paper_composite():
     plt.close(fig)
 
 if __name__ == '__main__':
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--output-dir',type=Path,default=OUT)
+    parser.add_argument('--scope-only',action='store_true')
+    args=parser.parse_args()
+    OUT=args.output_dir
     draw()
-    draw_paper_composite()
+    if not args.scope_only:
+        draw_paper_composite()

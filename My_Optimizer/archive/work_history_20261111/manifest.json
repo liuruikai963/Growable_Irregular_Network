@@ -1,0 +1,81 @@
+[
+  {
+    "old": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\ads_working",
+    "new": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\archive\\work_history_20261111\\ads_working",
+    "status": "deleted_by_user_request",
+    "preserved_netlist": "work/hfss_ads_dxf/liu_final_legacy_evidence/netlist.log",
+    "preserved_dataset": "work/hfss_ads_dxf/liu_final_legacy_evidence/data/liu_final.ds"
+  },
+  {
+    "old": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\ads_cli_probe",
+    "new": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\archive\\work_history_20261111\\ads_cli_probe"
+  },
+  {
+    "old": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\ads_linear_probe",
+    "new": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\archive\\work_history_20261111\\ads_linear_probe"
+  },
+  {
+    "old": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\ads_project_probe",
+    "new": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\archive\\work_history_20261111\\ads_project_probe"
+  },
+  {
+    "old": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\cma_independent_wl",
+    "new": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\archive\\work_history_20261111\\cma_independent_wl"
+  },
+  {
+    "old": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\figure_consistency",
+    "new": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\archive\\work_history_20261111\\figure_consistency"
+  },
+  {
+    "old": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\git_snapshots",
+    "new": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\archive\\work_history_20261111\\git_snapshots"
+  },
+  {
+    "old": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\junction_audit",
+    "new": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\archive\\work_history_20261111\\junction_audit"
+  },
+  {
+    "old": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\junction_baseline",
+    "new": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\archive\\work_history_20261111\\junction_baseline"
+  },
+  {
+    "old": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\license_probe",
+    "new": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\archive\\work_history_20261111\\license_probe"
+  },
+  {
+    "old": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\liuruikai_sci_yanzheng",
+    "new": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\archive\\work_history_20261111\\liuruikai_sci_yanzheng"
+  },
+  {
+    "old": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\power_sweep_figure",
+    "new": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\archive\\work_history_20261111\\power_sweep_figure"
+  },
+  {
+    "old": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\result_audit",
+    "new": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\archive\\work_history_20261111\\result_audit"
+  },
+  {
+    "old": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\stage4_junction_trial",
+    "new": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\archive\\work_history_20261111\\stage4_junction_trial"
+  },
+  {
+    "old": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\stage4_manual_junction",
+    "new": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\archive\\work_history_20261111\\stage4_manual_junction"
+  },
+  {
+    "old": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\v27_baseline",
+    "new": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\archive\\work_history_20261111\\v27_baseline"
+  },
+  {
+    "old": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\v27_execution",
+    "new": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\archive\\work_history_20261111\\v27_execution"
+  },
+  {
+    "old": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\v38_parallel_20261109_1505",
+    "new": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\archive\\work_history_20261111\\v38_parallel_20261109_1505"
+  },
+  {
+    "old": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\v38_parallel_fixed_first_20261109_1517",
+    "new": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\archive\\work_history_20261111\\v38_parallel_fixed_first_20261109_1517"
+  }
+]

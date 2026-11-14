@@ -1,0 +1,65 @@
+{
+  "metadata": {
+    "pin_dbm": 30.0,
+    "vds": 28.0,
+    "vgs": -2.7,
+    "device_model": "CGH40010F",
+    "freq_list": [
+      1.8,
+      2.25,
+      2.7,
+      3.15,
+      3.6
+    ],
+    "grid_step_ohm": 2.0,
+    "scan_time": "2026-09-27 20:13:58",
+    "generating_script": "scan_broadband_loadpull.py"
+  },
+  "trajectory": [
+    {
+      "freq_ghz": 1.8,
+      "r_opt": 24.0,
+      "x_opt": 2.0,
+      "z_opt_str": "24.00 + j2.00 Ohm",
+      "pae_percent": 62.97,
+      "pout_dbm": 41.51,
+      "pdc_watts": 22.27
+    },
+    {
+      "freq_ghz": 2.25,
+      "r_opt": 16.0,
+      "x_opt": 14.0,
+      "z_opt_str": "16.00 + j14.00 Ohm",
+      "pae_percent": 74.36,
+      "pout_dbm": 41.68,
+      "pdc_watts": 19.19
+    },
+    {
+      "freq_ghz": 2.7,
+      "r_opt": 14.0,
+      "x_opt": 10.0,
+      "z_opt_str": "14.00 + j10.00 Ohm",
+      "pae_percent": 73.91,
+      "pout_dbm": 41.89,
+      "pdc_watts": 19.86
+    },
+    {
+      "freq_ghz": 3.15,
+      "r_opt": 14.0,
+      "x_opt": 8.0,
+      "z_opt_str": "14.00 + j8.00 Ohm",
+      "pae_percent": 74.3,
+      "pout_dbm": 41.53,
+      "pdc_watts": 18.63
+    },
+    {
+      "freq_ghz": 3.6,
+      "r_opt": 14.0,
+      "x_opt": 2.0,
+      "z_opt_str": "14.00 + j2.00 Ohm",
+      "pae_percent": 68.03,
+      "pout_dbm": 41.7,
+      "pdc_watts": 21.23
+    }
+  ]
+}

@@ -97,8 +97,8 @@ def run_hb_for_pair(sim, in_net: Path, out_net: Path, label: str):
 
 
 def main():
-    v35_in = ROOT / 'results/v35_backup/v35_input_circuit.net'
-    v35_out = ROOT / 'results/v35_backup/v35_output_circuit.net'
+    v35_in = ROOT / 'archive/historical_results/v35_backup/v35_input_circuit.net'
+    v35_out = ROOT / 'archive/historical_results/v35_backup/v35_output_circuit.net'
 
     v36_in = ROOT / 'results/02_input_network/best_input_circuit.net'
     v36_out = ROOT / 'results/01_output_network/best_3port_circuit.net'
@@ -108,7 +108,7 @@ def main():
             raise FileNotFoundError(f"网表文件不存在: {p}")
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    dest_dir = ROOT / 'results/v35_vs_v36_hb_comparison' / timestamp
+    dest_dir = ROOT / 'archive/historical_results/v35_vs_v36_hb_comparison' / timestamp
     dest_dir.mkdir(parents=True, exist_ok=True)
     work_dir = dest_dir / 'ads_runs'
 

@@ -1,0 +1,105 @@
+{
+  "state": "running",
+  "started_at": "2026-11-10T13:54:58.368251",
+  "branch_harmonic_k": 0.2,
+  "planned_generations": 30,
+  "random_seed": 42,
+  "networks": {
+    "in": {
+      "source": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\02_input_network\\best_input_circuit.net",
+      "frozen": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\04_cma_optimization\\run_20261110_135458_367855\\baseline\\02_input_network\\best_input_circuit.net",
+      "sha256": "8ab3092c762bc04834849f3325a1371e3d9673578837fae8ad69d3e918540127",
+      "performance_pass": false
+    },
+    "out": {
+      "source": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\01_output_network\\best_3port_circuit.net",
+      "frozen": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\04_cma_optimization\\run_20261110_135458_367855\\baseline\\01_output_network\\best_3port_circuit.net",
+      "sha256": "8852033773c2a12f4fd3d9dcfff21b79bf412a995ce9254e4467e42a87cc8865",
+      "performance_pass": false
+    }
+  },
+  "groups": {
+    "A": {
+      "state": "running",
+      "min_gain_db": 11.0,
+      "pae_averaging": "trapezoidal",
+      "log": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\04_cma_optimization\\run_20261110_135458_367855\\A\\cma.log",
+      "command": [
+        "C:\\Users\\27277\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+        "-u",
+        "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\04_cma_optimization\\run_20261110_135458_367855\\A\\optimizer\\pipeline_stage3_joint.py",
+        "--input-net",
+        "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\04_cma_optimization\\run_20261110_135458_367855\\baseline\\02_input_network\\best_input_circuit.net",
+        "--output-net",
+        "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\04_cma_optimization\\run_20261110_135458_367855\\baseline\\01_output_network\\best_3port_circuit.net",
+        "--out-dir",
+        "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\04_cma_optimization\\run_20261110_135458_367855\\A\\result",
+        "--version",
+        "v29"
+      ],
+      "pid": 44504
+    },
+    "B": {
+      "state": "running",
+      "min_gain_db": 11.0,
+      "pae_averaging": "arithmetic",
+      "log": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\04_cma_optimization\\run_20261110_135458_367855\\B\\cma.log",
+      "command": [
+        "C:\\Users\\27277\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+        "-u",
+        "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\04_cma_optimization\\run_20261110_135458_367855\\B\\optimizer\\pipeline_stage3_joint.py",
+        "--input-net",
+        "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\04_cma_optimization\\run_20261110_135458_367855\\baseline\\02_input_network\\best_input_circuit.net",
+        "--output-net",
+        "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\04_cma_optimization\\run_20261110_135458_367855\\baseline\\01_output_network\\best_3port_circuit.net",
+        "--out-dir",
+        "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\04_cma_optimization\\run_20261110_135458_367855\\B\\result",
+        "--version",
+        "v29"
+      ],
+      "pid": 9812
+    },
+    "C": {
+      "state": "running",
+      "min_gain_db": 10.5,
+      "pae_averaging": "trapezoidal",
+      "log": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\04_cma_optimization\\run_20261110_135458_367855\\C\\cma.log",
+      "command": [
+        "C:\\Users\\27277\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+        "-u",
+        "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\04_cma_optimization\\run_20261110_135458_367855\\C\\optimizer\\pipeline_stage3_joint.py",
+        "--input-net",
+        "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\04_cma_optimization\\run_20261110_135458_367855\\baseline\\02_input_network\\best_input_circuit.net",
+        "--output-net",
+        "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\04_cma_optimization\\run_20261110_135458_367855\\baseline\\01_output_network\\best_3port_circuit.net",
+        "--out-dir",
+        "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\04_cma_optimization\\run_20261110_135458_367855\\C\\result",
+        "--version",
+        "v29"
+      ],
+      "pid": 44604
+    },
+    "D": {
+      "state": "running",
+      "min_gain_db": 10.5,
+      "pae_averaging": "arithmetic",
+      "log": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\04_cma_optimization\\run_20261110_135458_367855\\D\\cma.log",
+      "command": [
+        "C:\\Users\\27277\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+        "-u",
+        "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\04_cma_optimization\\run_20261110_135458_367855\\D\\optimizer\\pipeline_stage3_joint.py",
+        "--input-net",
+        "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\04_cma_optimization\\run_20261110_135458_367855\\baseline\\02_input_network\\best_input_circuit.net",
+        "--output-net",
+        "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\04_cma_optimization\\run_20261110_135458_367855\\baseline\\01_output_network\\best_3port_circuit.net",
+        "--out-dir",
+        "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\test_stage\\04_cma_optimization\\run_20261110_135458_367855\\D\\result",
+        "--version",
+        "v29"
+      ],
+      "pid": 6112
+    }
+  },
+  "baseline_hb_sha256": "a9e1a77e0314ab0f8af35077bac3f53087e68f524f949a214b16c22976596434",
+  "baseline_performance_pass": false
+}

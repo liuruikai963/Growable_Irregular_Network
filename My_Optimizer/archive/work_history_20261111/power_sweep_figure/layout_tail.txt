@@ -1,0 +1,30 @@
+def plot_filleted_em_layout(geo_data,out_png,source=None):
+    exteriors=geo_data['polygons'];holes=geo_data.get('holes',[[] for _ in exteriors])
+    if len(holes)!=len(exteriors): raise ValueError('铜箔外环与内孔数量不一致')
+    polygons=[Polygon(shell,voids) for shell,voids in zip(exteriors,holes)]
+    if any(not p.is_valid for p in polygons): raise ValueError('保存的HFSS铜箔无效')
+    ports=geo_data['ports']
+    if len(ports)!=3: raise ValueError('输出三端口映射无效')
+    with plt.rc_context(STYLE):
+        fig,ax=plt.subplots(figsize=(11,7))
+        draw_copper_polygons(ax,polygons,fc='#d89a47',ec='#765023',lw=1,zorder=2)
+        for p in geo_data.get('ground_pads',[]):
+            draw_copper_polygons(ax,[box(p['x']-p['width']/2,p['y']-p['length']/2,p['x']+p['width']/2,p['y']+p['length']/2)],fc='#d89a47',ec='#765023',lw=1,zorder=2)
+        for i,(p,name) in enumerate(zip(ports,('Drain','RF · 隔直电容前','VDD'))):
+            x,y,w=p['x'],p['y'],p['width']
+            if p['axis']=='X': ax.plot([x,x],[y-w/2,y+w/2],color='#286488',lw=2,zorder=4)
+            elif p['axis']=='Y': ax.plot([x-w/2,x+w/2],[y,y],color='#286488',lw=2,zorder=4)
+            else: raise ValueError('未知端口参考面方向')
+            ax.annotate(f'P{i+1} · {name}',(x,y),xytext=((-15,-24),(12,18),(0,26))[i],textcoords='offset points',ha='center',fontsize=10,color='#204b70',arrowprops=dict(arrowstyle='-',color='#204b70'))
+        x0,y0,x1,y1=geo_data['bounds'];margin=.2*max(x1-x0,y1-y0,5)
+        ax.set(xlim=(x0-margin,x1+margin),ylim=(y0-margin,y1+margin),xlabel='x / mm',ylabel='y / mm')
+        ax.set_aspect('equal');ax.grid(ls=':',alpha=.4)
+        ax.set_title('阶段四 HFSS 输出三端口铜箔 · 保存的实际求解几何',fontsize=15,pad=16)
+        fig.text(.08,.055,'仅输出微带与接头进入 EM；输入网络、晶体管及外置电容仍在 ADS。临时参考面，非加工图。',fontsize=10,color='#526474')
+        digest=hashlib.sha256(Path(source).read_bytes()).hexdigest() if source else ''
+        fig.text(.08,.025,'来源：board_geometry.json  |  SHA-256: '+digest[:16],fontsize=9,color='#697986')
+        fig.subplots_adjust(left=.08,right=.96,top=.88,bottom=.15)
+        fig.savefig(out_png,dpi=260,metadata={'Source':str(source),'SourceSHA256':digest})
+        plt.close(fig)
+
+

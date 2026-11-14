@@ -1,0 +1,9 @@
+Port:PORT1 N_rf_in 0 Num=2 Z=4.9903678944
+Short:I_input N_rf_in N_in_probe Mode=0 SaveCurrent=yes
+C:C_in_block N_in_probe N_tune C=15 pF
+C:C_tuner N_tune N_in_mat C=2.87646549884 pF
+L:L_gate_bias N_in_mat N_gbias_far L=1 uH
+Short:I_bias_ground N_gbias_far 0 Mode=0
+Port:P1 N_in_mat 0 Num=1 Z=50
+SweepPlan:Plan1 Start=3.3 GHz Stop=3.3 GHz Step=0.1 GHz
+S_Param:SP1 SweepPlan="Plan1"

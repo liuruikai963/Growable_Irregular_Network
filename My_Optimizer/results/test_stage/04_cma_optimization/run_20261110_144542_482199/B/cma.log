@@ -1,0 +1,112 @@
+[阶段三] 严格锁定阶段一二唯一最佳成果: 输入=D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\test_stage\04_cma_optimization\run_20261110_144542_482199\baseline\02_input_network\best_input_circuit.net, 输出=D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\test_stage\04_cma_optimization\run_20261110_144542_482199\baseline\01_output_network\best_3port_circuit.net
+======================================================================================
+  My_Optimizer —— 阶段三: 双网合体全动态微调与整机终验
+  输入初始网表: D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\test_stage\04_cma_optimization\run_20261110_144542_482199\baseline\02_input_network\best_input_circuit.net
+  输出初始网表: D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\test_stage\04_cma_optimization\run_20261110_144542_482199\baseline\01_output_network\best_3port_circuit.net
+  5 黄金频点联合: (2.6, 2.95, 3.3, 3.65, 4.0) GHz | 恒定驱动基准: [30.0, 30.0] dBm (Pin=30.0 dBm)
+  输出目录: D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\test_stage\04_cma_optimization\run_20261110_144542_482199\B\result
+======================================================================================
+
+======================================================================================
+  ★ [赛道 A] 启动 Chen 顶刊原生方案: 官方 CMA-ES 全网高斯协方差自适应优化
+  机理: 拓扑冻结，对全网微带 (W, L) 启动 2N 维协方差椭球自适应采样，固定代数预算: 30
+======================================================================================
+  [动态反射扫描] 捕获全网微带元件: 输入 10 根 + 输出 10 根 = 共 20 根
+  [连续优化维度] 优化变量总数: 28 维 (全量 W, L 双自由度，零硬编码)
+  [CMA-ES 起点] Score = 63.821831774672454 | 平均 PAE = 63.821831774672454% (最低 61.4047555616547%) | 最低 Pout = 40.536437152789134 dBm
+  [尺寸窗口] 各段初值±50%，工艺最小线宽 1.0 mm；无统一W/L上限
+  --- [CMA-ES] Generation 1/30 (种群采样 λ=13) ---
+    ★ [新突破] 样本 #1 冲出更高效用: Score = 59.666595370116944 | 平均 PAE = 59.67% | 最低 Pout = 38.16 dBm
+    ★ [新突破] 样本 #2 冲出更高效用: Score = 63.40324505489046 | 平均 PAE = 63.40% | 最低 Pout = 38.79 dBm
+  [代际汇总] Gen 1 最佳 Loss = 3.04 | 全程最佳 Score = 63.40 (PAE=63.40%)
+  --- [CMA-ES] Generation 2/30 (种群采样 λ=13) ---
+    ★ [新突破] 样本 #0 冲出更高效用: Score = 64.60352142520438 | 平均 PAE = 64.60% | 最低 Pout = 40.06 dBm
+    ★ [新突破] 样本 #5 冲出更高效用: Score = 62.04093932447523 | 平均 PAE = 62.04% | 最低 Pout = 40.73 dBm
+  [代际汇总] Gen 2 最佳 Loss = 3.01 | 全程最佳 Score = 62.04 (PAE=62.04%)
+  --- [CMA-ES] Generation 3/30 (种群采样 λ=13) ---
+    ★ [新突破] 样本 #5 冲出更高效用: Score = 61.432939439981666 | 平均 PAE = 61.43% | 最低 Pout = 36.62 dBm
+    ★ [新突破] 样本 #11 冲出更高效用: Score = 60.25204412436118 | 平均 PAE = 60.25% | 最低 Pout = 38.43 dBm
+  [代际汇总] Gen 3 最佳 Loss = 3.01 | 全程最佳 Score = 60.25 (PAE=60.25%)
+  --- [CMA-ES] Generation 4/30 (种群采样 λ=13) ---
+    ★ [新突破] 样本 #0 冲出更高效用: Score = 62.71370118490847 | 平均 PAE = 62.71% | 最低 Pout = 40.41 dBm
+    ★ [新突破] 样本 #1 冲出更高效用: Score = 52.39127498504437 | 平均 PAE = 52.39% | 最低 Pout = 29.45 dBm
+    ★ [新突破] 样本 #2 冲出更高效用: Score = 62.482066336899855 | 平均 PAE = 62.48% | 最低 Pout = 38.20 dBm
+    ★ [新突破] 样本 #3 冲出更高效用: Score = 65.3017504381315 | 平均 PAE = 65.30% | 最低 Pout = 40.50 dBm
+    ★ [新突破] 样本 #7 冲出更高效用: Score = 62.368749984518686 | 平均 PAE = 62.37% | 最低 Pout = 40.75 dBm
+  [代际汇总] Gen 4 最佳 Loss = 2.20 | 全程最佳 Score = 62.37 (PAE=62.37%)
+  --- [CMA-ES] Generation 5/30 (种群采样 λ=13) ---
+  [代际汇总] Gen 5 最佳 Loss = 2.30 | 全程最佳 Score = 62.37 (PAE=62.37%)
+  --- [CMA-ES] Generation 6/30 (种群采样 λ=13) ---
+    ★ [新突破] 样本 #1 冲出更高效用: Score = 63.35103408779001 | 平均 PAE = 63.35% | 最低 Pout = 41.15 dBm
+    ★ [新突破] 样本 #11 冲出更高效用: Score = 63.441574044536324 | 平均 PAE = 63.44% | 最低 Pout = 41.06 dBm
+  [代际汇总] Gen 6 最佳 Loss = -0.63 | 全程最佳 Score = 63.44 (PAE=63.44%)
+  --- [CMA-ES] Generation 7/30 (种群采样 λ=13) ---
+  [代际汇总] Gen 7 最佳 Loss = -0.63 | 全程最佳 Score = 63.44 (PAE=63.44%)
+  --- [CMA-ES] Generation 8/30 (种群采样 λ=13) ---
+  [代际汇总] Gen 8 最佳 Loss = -0.63 | 全程最佳 Score = 63.44 (PAE=63.44%)
+  --- [CMA-ES] Generation 9/30 (种群采样 λ=13) ---
+  [代际汇总] Gen 9 最佳 Loss = -0.60 | 全程最佳 Score = 63.44 (PAE=63.44%)
+  --- [CMA-ES] Generation 10/30 (种群采样 λ=13) ---
+  [代际汇总] Gen 10 最佳 Loss = -0.62 | 全程最佳 Score = 63.44 (PAE=63.44%)
+  --- [CMA-ES] Generation 11/30 (种群采样 λ=13) ---
+  [代际汇总] Gen 11 最佳 Loss = -0.62 | 全程最佳 Score = 63.44 (PAE=63.44%)
+  --- [CMA-ES] Generation 12/30 (种群采样 λ=13) ---
+    ★ [新突破] 样本 #2 冲出更高效用: Score = 63.801771968103196 | 平均 PAE = 63.80% | 最低 Pout = 41.05 dBm
+  [代际汇总] Gen 12 最佳 Loss = -0.64 | 全程最佳 Score = 63.80 (PAE=63.80%)
+  --- [CMA-ES] Generation 13/30 (种群采样 λ=13) ---
+    ★ [新突破] 样本 #4 冲出更高效用: Score = 63.98504539070198 | 平均 PAE = 63.99% | 最低 Pout = 41.24 dBm
+  [代际汇总] Gen 13 最佳 Loss = -0.64 | 全程最佳 Score = 63.99 (PAE=63.99%)
+  --- [CMA-ES] Generation 14/30 (种群采样 λ=13) ---
+    ★ [新突破] 样本 #0 冲出更高效用: Score = 64.01743677665696 | 平均 PAE = 64.02% | 最低 Pout = 41.34 dBm
+  [代际汇总] Gen 14 最佳 Loss = -0.64 | 全程最佳 Score = 64.02 (PAE=64.02%)
+  --- [CMA-ES] Generation 15/30 (种群采样 λ=13) ---
+  [代际汇总] Gen 15 最佳 Loss = -0.63 | 全程最佳 Score = 64.02 (PAE=64.02%)
+  --- [CMA-ES] Generation 16/30 (种群采样 λ=13) ---
+  [代际汇总] Gen 16 最佳 Loss = -0.64 | 全程最佳 Score = 64.02 (PAE=64.02%)
+  --- [CMA-ES] Generation 17/30 (种群采样 λ=13) ---
+    ★ [新突破] 样本 #1 冲出更高效用: Score = 64.24000324874831 | 平均 PAE = 64.24% | 最低 Pout = 41.07 dBm
+    ★ [新突破] 样本 #3 冲出更高效用: Score = 65.54885426639939 | 平均 PAE = 65.55% | 最低 Pout = 41.07 dBm
+  [代际汇总] Gen 17 最佳 Loss = -0.66 | 全程最佳 Score = 65.55 (PAE=65.55%)
+  --- [CMA-ES] Generation 18/30 (种群采样 λ=13) ---
+  [代际汇总] Gen 18 最佳 Loss = -0.64 | 全程最佳 Score = 65.55 (PAE=65.55%)
+  --- [CMA-ES] Generation 19/30 (种群采样 λ=13) ---
+  [代际汇总] Gen 19 最佳 Loss = -0.64 | 全程最佳 Score = 65.55 (PAE=65.55%)
+  --- [CMA-ES] Generation 20/30 (种群采样 λ=13) ---
+  [代际汇总] Gen 20 最佳 Loss = -0.63 | 全程最佳 Score = 65.55 (PAE=65.55%)
+  --- [CMA-ES] Generation 21/30 (种群采样 λ=13) ---
+  [代际汇总] Gen 21 最佳 Loss = -0.64 | 全程最佳 Score = 65.55 (PAE=65.55%)
+  --- [CMA-ES] Generation 22/30 (种群采样 λ=13) ---
+  [代际汇总] Gen 22 最佳 Loss = -0.64 | 全程最佳 Score = 65.55 (PAE=65.55%)
+  --- [CMA-ES] Generation 23/30 (种群采样 λ=13) ---
+  [代际汇总] Gen 23 最佳 Loss = -0.65 | 全程最佳 Score = 65.55 (PAE=65.55%)
+  --- [CMA-ES] Generation 24/30 (种群采样 λ=13) ---
+  [代际汇总] Gen 24 最佳 Loss = -0.64 | 全程最佳 Score = 65.55 (PAE=65.55%)
+  --- [CMA-ES] Generation 25/30 (种群采样 λ=13) ---
+  [代际汇总] Gen 25 最佳 Loss = -0.64 | 全程最佳 Score = 65.55 (PAE=65.55%)
+  --- [CMA-ES] Generation 26/30 (种群采样 λ=13) ---
+  [代际汇总] Gen 26 最佳 Loss = -0.65 | 全程最佳 Score = 65.55 (PAE=65.55%)
+  --- [CMA-ES] Generation 27/30 (种群采样 λ=13) ---
+  [代际汇总] Gen 27 最佳 Loss = -0.65 | 全程最佳 Score = 65.55 (PAE=65.55%)
+  --- [CMA-ES] Generation 28/30 (种群采样 λ=13) ---
+  [代际汇总] Gen 28 最佳 Loss = -0.65 | 全程最佳 Score = 65.55 (PAE=65.55%)
+  --- [CMA-ES] Generation 29/30 (种群采样 λ=13) ---
+  [代际汇总] Gen 29 最佳 Loss = -0.65 | 全程最佳 Score = 65.55 (PAE=65.55%)
+  --- [CMA-ES] Generation 30/30 (种群采样 λ=13) ---
+  [代际汇总] Gen 30 最佳 Loss = -0.65 | 全程最佳 Score = 65.55 (PAE=65.55%)
+--------------------------------------------------------------------------------------
+  ★ [赛道 A 完训] CMA-ES 优化完成! 历经 30 代 | 耗时: 3151.82s | 候选网络评价: 391 次
+    - 平均 PAE: 63.82% -> 65.55% (净增量: +1.73%)
+    - 最劣 PAE: 61.40% -> 61.42%
+    - 最佳 Score: 65.55 | 最低 Pout: 41.07 dBm
+--------------------------------------------------------------------------------------
+
+  [终验 1/2] 提取整机全频带小信号 S 参数与 Rollett K 稳定因子...
+  [终验 2/2] 正在进行大信号恒定驱动 Pin=30.0 dBm 真实 HB 性能终验...
+        2.600   |    15.53 dB |   66.83 %  |  42.04 dBm |   12.04 dB |    30.0 dBm   | OK
+        2.950   |    15.74 dB |   64.94 %  |  41.71 dBm |   11.71 dB |    30.0 dBm   | OK
+        3.300   |    15.58 dB |   61.42 %  |  41.91 dBm |   11.91 dB |    30.0 dBm   | OK
+        3.650   |    15.22 dB |   64.69 %  |  42.20 dBm |   12.20 dB |    30.0 dBm   | OK
+        4.000   |    14.28 dB |   69.86 %  |  41.07 dBm |   11.07 dB |    30.0 dBm   | OK
+
+  [落盘] 联合终验报告 (就地覆盖): D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\test_stage\04_cma_optimization\run_20261110_144542_482199\B\result\joint_eval_report.txt
+  [落盘] 联合终验摘要 (就地覆盖): D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\test_stage\04_cma_optimization\run_20261110_144542_482199\B\result\joint_eval_summary.json

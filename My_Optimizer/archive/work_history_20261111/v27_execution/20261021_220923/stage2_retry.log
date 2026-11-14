@@ -1,0 +1,72 @@
+
+==============================================================================
+  阶段二启动: 3端口输入匹配网络级联候选生长 (版本二十七算法迭代)
+  架构: 等比阻抗轮廓初始化 + 双网整机HB择优 + 双阶低通偏置扼流 (0 并联枝节)
+  工况: Band=(2.6, 4.0)GHz, Pin=30.0dBm, Vds=28.0V, Vgs=-2.7V
+==============================================================================
+
+  source-pull 引导单主干 W/L 初值: {'initial_worst_gamma_distance': 0.6363892575412905, 'final_worst_gamma_distance': 0.09253050196812172, 'model': 'connectivity_based_quasi_TEM_initialization_only', 'accepted_by_full_pa_hb': True}
+  初始骨架: TL=2 | loss=22.0360 | S11=-4.40 dB | S21=-2.29 dB | S31=-18.23 dB | full-PA HB PAE=61.53% (min=58.57%, Pout_min=40.65 dBm)
+  候选 bias: 栅偏置低通候选[新增W=0.922/L=12.483mm；重标段W=3.509/L=2.238mm Gen1] | network_diagnostic_cv=5.263 | loss=13.9082 | S11=-5.33 dB | S21=-1.71 dB | S31=-24.74 dB | full-PA HB PAE=59.58% (min=54.12%, Pout_min=39.73 dBm)
+  候选 position: 偏置挂点θ=0.7854rad; tap=bias_tap_7; 分段仅为定位不算新增物理长度 | network_diagnostic_cv=12.03 | loss=32.0568 | S11=-3.19 dB | S21=-3.28 dB | S31=-22.90 dB | full-PA HB PAE=48.92% (min=18.78%, Pout_min=31.80 dBm)
+  候选 position: 偏置挂点θ=1.3024rad; tap=net_src_rf; 分段仅为定位不算新增物理长度 | network_diagnostic_cv=8.301 | loss=21.6965 | S11=-4.17 dB | S21=-2.34 dB | S31=-23.46 dB | full-PA HB PAE=45.06% (min=17.20%, Pout_min=31.30 dBm)
+  候选 bias_source_region: 栅偏置低通候选[新增W=0.922/L=12.483mm；重标段W=3.509/L=2.238mm Gen1] | {'initial_worst_gamma_distance': 0.3085678720614742, 'final_worst_gamma_distance': 0.09141831465661404, 'model': 'connectivity_based_quasi_TEM_initialization_only'} | network_diagnostic_cv=9.545 | loss=23.8762 | S11=-4.09 dB | S21=-2.49 dB | S31=-19.54 dB | full-PA HB PAE=61.79% (min=59.05%, Pout_min=40.70 dBm)
+  候选 position_source_region: 偏置挂点θ=0.7854rad; tap=bias_tap_7; 分段仅为定位不算新增物理长度 | {'initial_worst_gamma_distance': 0.9152371863659173, 'final_worst_gamma_distance': 0.19348645814976703, 'model': 'connectivity_based_quasi_TEM_initialization_only'} | network_diagnostic_cv=8.067 | loss=21.5597 | S11=-4.29 dB | S21=-2.35 dB | S31=-25.09 dB | full-PA HB PAE=60.68% (min=55.07%, Pout_min=39.95 dBm)
+  候选 position_source_region: 偏置挂点θ=1.3024rad; tap=net_src_rf; 分段仅为定位不算新增物理长度 | {'initial_worst_gamma_distance': 1.3550116958878957, 'final_worst_gamma_distance': 0.1795154209419772, 'model': 'connectivity_based_quasi_TEM_initialization_only'} | network_diagnostic_cv=7.468 | loss=19.9480 | S11=-4.34 dB | S21=-2.22 dB | S31=-30.51 dB | full-PA HB PAE=60.74% (min=56.65%, Pout_min=40.21 dBm)
+  接受 bias_source_region 生长: TL=3 | 带内积分 PAE=61.79%
+  候选 bias: 栅偏置低通候选[新增W=0.922/L=12.483mm；重标段W=3.509/L=2.238mm Gen2] | network_diagnostic_cv=17.74 | loss=43.5341 | S11=-4.13 dB | S21=-4.14 dB | S31=-8.33 dB | full-PA HB PAE=54.24% (min=0.43%, Pout_min=22.51 dBm)
+  候选 position: 偏置挂点θ=0.7854rad; tap=bias_tap_8; 分段仅为定位不算新增物理长度 | network_diagnostic_cv=12.45 | loss=32.6015 | S11=-3.16 dB | S21=-3.31 dB | S31=-20.98 dB | full-PA HB PAE=49.81% (min=23.48%, Pout_min=33.14 dBm)
+  候选 position: 偏置挂点θ=1.184rad; tap=net_src_rf; 分段仅为定位不算新增物理长度 | network_diagnostic_cv=9.233 | loss=24.0085 | S11=-3.90 dB | S21=-2.55 dB | S31=-22.47 dB | full-PA HB PAE=46.30% (min=21.46%, Pout_min=32.62 dBm)
+  候选 bias_source_region: 栅偏置低通候选[新增W=0.922/L=12.483mm；重标段W=3.509/L=2.238mm Gen2] | {'initial_worst_gamma_distance': 0.31757325640079703, 'final_worst_gamma_distance': 0.13984936561616676, 'model': 'connectivity_based_quasi_TEM_initialization_only'} | network_diagnostic_cv=18.95 | loss=46.0135 | S11=-3.40 dB | S21=-4.33 dB | S31=-5.79 dB | full-PA HB PAE=58.83% (min=5.99%, Pout_min=28.16 dBm)
+  候选 position_source_region: 偏置挂点θ=0.7854rad; tap=bias_tap_8; 分段仅为定位不算新增物理长度 | {'initial_worst_gamma_distance': 0.8153272982194261, 'final_worst_gamma_distance': 0.16872291126297287, 'model': 'connectivity_based_quasi_TEM_initialization_only'} | network_diagnostic_cv=8.86 | loss=23.8665 | S11=-3.82 dB | S21=-2.58 dB | S31=-29.20 dB | full-PA HB PAE=61.09% (min=56.61%, Pout_min=40.21 dBm)
+  候选 position_source_region: 偏置挂点θ=1.184rad; tap=net_src_rf; 分段仅为定位不算新增物理长度 | {'initial_worst_gamma_distance': 1.1366748387047256, 'final_worst_gamma_distance': 0.17660869700431506, 'model': 'connectivity_based_quasi_TEM_initialization_only'} | network_diagnostic_cv=8.009 | loss=21.4876 | S11=-4.09 dB | S21=-2.37 dB | S31=-29.76 dB | full-PA HB PAE=60.81% (min=56.61%, Pout_min=40.26 dBm)
+  当前物理状态下的生长候选未改善完整 PA HB 约束优先排序，停止本轮扩展。
+    终态网络诊断: TL=3根 | L_agg=23.8762 | S11=-4.09dB (最差=-3.14dB) | S21=-2.487dB | 平坦=1.608dB | S31=-19.54dB | 整机K由后续双网扫描评估
+
+==============================================================================
+  启动真实双网大信号 HB 联合终验: 挂接阶段一输出网络，检查 9 个配置频点...
+==============================================================================
+
+  【真实双网大信号 HB 联合终验成果 · 恒定 Pin=30.0 dBm 配置频点指标】
+  ------------------------------------------------------------------------------
+  频点 (GHz) | 恒定驱动 Pin=30.0dBm: PAE / Gain / Pout / Pdc
+  ------------------------------------------------------------------------------
+   2.600 GHz | PAE=61.43% / Gain=12.09dB / Pout=42.09dBm / Pdc=25.52W
+   2.688 GHz | PAE=61.74% / Gain=12.10dB / Pout=42.10dBm / Pdc=25.37W
+   2.775 GHz | PAE=61.83% / Gain=12.09dB / Pout=42.09dBm / Pdc=25.25W
+   2.862 GHz | PAE=62.01% / Gain=12.06dB / Pout=42.06dBm / Pdc=24.95W
+   2.950 GHz | PAE=61.72% / Gain=12.01dB / Pout=42.01dBm / Pdc=24.74W
+   3.038 GHz | PAE=61.70% / Gain=11.95dB / Pout=41.95dBm / Pdc=24.31W
+   3.125 GHz | PAE=61.18% / Gain=11.86dB / Pout=41.86dBm / Pdc=23.98W
+   3.212 GHz | PAE=60.95% / Gain=11.76dB / Pout=41.76dBm / Pdc=23.47W
+   3.300 GHz | PAE=60.74% / Gain=11.66dB / Pout=41.66dBm / Pdc=22.96W
+   3.388 GHz | PAE=60.86% / Gain=11.58dB / Pout=41.58dBm / Pdc=22.43W
+   3.475 GHz | PAE=61.64% / Gain=11.51dB / Pout=41.51dBm / Pdc=21.77W
+   3.562 GHz | PAE=62.56% / Gain=11.44dB / Pout=41.44dBm / Pdc=21.14W
+   3.650 GHz | PAE=63.38% / Gain=11.38dB / Pout=41.38dBm / Pdc=20.54W
+   3.737 GHz | PAE=63.72% / Gain=11.28dB / Pout=41.28dBm / Pdc=20.01W
+   3.825 GHz | PAE=62.97% / Gain=11.16dB / Pout=41.16dBm / Pdc=19.69W
+   3.913 GHz | PAE=61.38% / Gain=10.96dB / Pout=40.96dBm / Pdc=19.31W
+   4.000 GHz | PAE=59.05% / Gain=10.70dB / Pout=40.70dBm / Pdc=18.87W
+  ------------------------------------------------------------------------------
+  Pin=30.0dBm (全流程统一工况): 带宽积分平均 PAE=61.79% (59.05%~63.72%) | 带宽积分平均 Gain=11.64dB (10.70~12.10dB) | 最低Pout=40.70dBm
+
+==============================================================================
+  启动整机全频段真实 Rollett 稳定因子 K 扫频评估 (0.1 ~ 6.0 GHz, 119 个频点)...
+==============================================================================
+
+  【整机全频段 Rollett 稳定性评估报告 · 阶段二固定出厂流程】
+  --------------------------------------------------------------------------
+  工作带内 Rollett K 范围: 1.500 ~ 2.132 (平均: 1.803)
+  工作带内无条件绝对稳定判定: 【通过】 (K >= 1)
+  全频带 (0.1~6.0GHz) 最低 K 因子: 0.260 (稳定采样点: 90/119)
+  低频阻尼镇定机制: 由栅端 3.0Ω ∥ 15.0pF 稳定网络提供可靠镇定防护
+  --------------------------------------------------------------------------
+
+==============================================================================
+  阶段二自生长完训！交付产物已成功就地落盘:
+    - 核心网表: D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\02_input_network\best_input_circuit.net
+    - 汇总元数据: D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\02_input_network\input_summary.json
+    - 电路版图结构图: D:\study\research\project\HFSS\Growable_Irregular_Network\My_Optimizer\results\02_input_network\best_input_3port_structure.png
+==============================================================================
+

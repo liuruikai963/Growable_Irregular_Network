@@ -1,0 +1,249 @@
+{
+  "source_pull_metadata": {
+    "measurement_type": "source_pull_with_actual_output",
+    "output_network_sha256": "75d333d9c70b6ea7b3607fb8f4c26f5aa862743095c8401843a2919f2e1d674e",
+    "device_model_sha256": "b828ed7357efb18d925dc55785c068688a9a9cbf7a96919c5349ef89c4e3f96c",
+    "device_model": "CGH40010F",
+    "pin_dbm": 30.0,
+    "vds": 28.0,
+    "vgs": -2.7,
+    "target_band_ghz": [
+      2.6,
+      4.0
+    ],
+    "hb_order": 5,
+    "reference_plane": "upstream_of_parallel_gate_stability_RC",
+    "r_stab_ohm": 3.0,
+    "c_stab_pf": 15.0,
+    "input_block_pf": 15.0,
+    "source_power_definition": "available_power_at_real_resistance_generator_before_lossless_tuner",
+    "pae_definition": "100*(fundamental_load_power-net_delivered_generator_power)/total_dc_power",
+    "harmonic_boundary": "same_physical_series_L_or_C_plus_DC_block_and_bias_choke; not_independent_harmonic_pull",
+    "bias_l_uh": 1.0,
+    "r_range_ohm": [
+      2.0,
+      50.0
+    ],
+    "x_range_ohm": [
+      -40.0,
+      20.0
+    ],
+    "coarse_step_ohm": 8.0,
+    "grid_step_ohm": 1.0,
+    "pae_drop_pp": 2.0,
+    "pout_floor_dbm": 40.5,
+    "gain_floor_db": 11.5,
+    "substrate": [
+      3.66,
+      0.762,
+      0.035,
+      0.0037,
+      58130000.0
+    ],
+    "scan_time": "2026-10-21T21:50:57.556255",
+    "generating_script": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\core\\gate_target_guard.py",
+    "raw_data_dir": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\runs\\source_pull_20261021_214400_299444",
+    "region_scope": "sampled_local_near_optimal_set_not_global_optimum",
+    "freq_list": [
+      2.6,
+      2.775,
+      2.95,
+      3.125,
+      3.3,
+      3.475,
+      3.65,
+      3.825,
+      4.0
+    ]
+  },
+  "baseline_hb": {
+    "2.6": {
+      "pae": 36.85,
+      "gain": 9.65,
+      "pout": 39.65,
+      "de": 37.86,
+      "pdc": 24.35,
+      "pin_sat": 30.0
+    },
+    "2.775": {
+      "pae": 41.01,
+      "gain": 9.78,
+      "pout": 39.78,
+      "de": 42.06,
+      "pdc": 22.62,
+      "pin_sat": 30.0
+    },
+    "2.95": {
+      "pae": 45.06,
+      "gain": 9.77,
+      "pout": 39.77,
+      "de": 46.19,
+      "pdc": 20.53,
+      "pin_sat": 30.0
+    },
+    "3.125": {
+      "pae": 44.76,
+      "gain": 9.38,
+      "pout": 39.38,
+      "de": 45.99,
+      "pdc": 18.83,
+      "pin_sat": 30.0
+    },
+    "3.3": {
+      "pae": 43.73,
+      "gain": 9.2,
+      "pout": 39.2,
+      "de": 44.99,
+      "pdc": 18.49,
+      "pin_sat": 30.0
+    },
+    "3.475": {
+      "pae": 46.93,
+      "gain": 9.21,
+      "pout": 39.21,
+      "de": 48.33,
+      "pdc": 17.23,
+      "pin_sat": 30.0
+    },
+    "3.65": {
+      "pae": 46.61,
+      "gain": 9.03,
+      "pout": 39.03,
+      "de": 48.1,
+      "pdc": 16.64,
+      "pin_sat": 30.0
+    },
+    "3.825": {
+      "pae": 44.9,
+      "gain": 8.8,
+      "pout": 38.8,
+      "de": 46.44,
+      "pdc": 16.33,
+      "pin_sat": 30.0
+    },
+    "4.0": {
+      "pae": 41.16,
+      "gain": 8.43,
+      "pout": 38.43,
+      "de": 42.71,
+      "pdc": 16.33,
+      "pin_sat": 30.0
+    }
+  },
+  "baseline_rank": [
+    1.0,
+    13.29,
+    -44.000625,
+    -36.85
+  ],
+  "baseline_metrics": {
+    "pae_mean": 44.000625,
+    "pae_min": 36.85,
+    "gain_min": 8.43,
+    "pout_min": 38.43,
+    "constraint_violation": 13.29
+  },
+  "fit": {
+    "initial_worst_gamma_distance": 0.7250098391241759,
+    "final_worst_gamma_distance": 0.11844457595641562,
+    "model": "connectivity_based_quasi_TEM_initialization_only"
+  },
+  "candidate_hb": {
+    "2.6": {
+      "pae": 47.24,
+      "gain": 11.93,
+      "pout": 41.93,
+      "de": 48.89,
+      "pdc": 31.92,
+      "pin_sat": 30.0
+    },
+    "2.775": {
+      "pae": 54.12,
+      "gain": 12.32,
+      "pout": 42.32,
+      "de": 56.04,
+      "pdc": 30.45,
+      "pin_sat": 30.0
+    },
+    "2.95": {
+      "pae": 62.05,
+      "gain": 12.5,
+      "pout": 42.5,
+      "de": 64.36,
+      "pdc": 27.64,
+      "pin_sat": 30.0
+    },
+    "3.125": {
+      "pae": 56.94,
+      "gain": 11.63,
+      "pout": 41.63,
+      "de": 59.69,
+      "pdc": 24.36,
+      "pin_sat": 30.0
+    },
+    "3.3": {
+      "pae": 62.0,
+      "gain": 12.12,
+      "pout": 42.12,
+      "de": 64.63,
+      "pdc": 25.24,
+      "pin_sat": 30.0
+    },
+    "3.475": {
+      "pae": 66.22,
+      "gain": 12.11,
+      "pout": 42.11,
+      "de": 68.99,
+      "pdc": 23.55,
+      "pin_sat": 30.0
+    },
+    "3.65": {
+      "pae": 64.57,
+      "gain": 11.87,
+      "pout": 41.87,
+      "de": 67.33,
+      "pdc": 22.86,
+      "pin_sat": 30.0
+    },
+    "3.825": {
+      "pae": 59.82,
+      "gain": 11.47,
+      "pout": 41.47,
+      "de": 62.58,
+      "pdc": 22.43,
+      "pin_sat": 30.0
+    },
+    "4.0": {
+      "pae": 52.02,
+      "gain": 10.7,
+      "pout": 40.7,
+      "de": 54.8,
+      "pdc": 21.45,
+      "pin_sat": 30.0
+    }
+  },
+  "candidate_rank": [
+    1.0,
+    0.8000000000000007,
+    -59.418749999999996,
+    -47.24
+  ],
+  "candidate_metrics": {
+    "pae_mean": 59.418749999999996,
+    "pae_min": 47.24,
+    "gain_min": 10.7,
+    "pout_min": 40.7,
+    "constraint_violation": 0.8000000000000007
+  },
+  "accept_candidate": true,
+  "candidate_dimensions": {
+    "TL_main": {
+      "W": 4.12875,
+      "L": 11.09375
+    },
+    "TL_bias": {
+      "W": 2.0,
+      "L": 20.24
+    }
+  }
+}

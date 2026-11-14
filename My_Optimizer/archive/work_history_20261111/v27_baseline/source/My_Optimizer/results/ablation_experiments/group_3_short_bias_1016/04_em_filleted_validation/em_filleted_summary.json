@@ -1,0 +1,117 @@
+{
+  "timestamp": "2026-10-21 02:01:36",
+  "status": "DONE",
+  "stage": 4,
+  "mode": "Filleted_Only_MWTL",
+  "input_netlist": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\03_joint_evaluation\\best_joint_input_circuit.net",
+  "output_netlist": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\03_joint_evaluation\\best_joint_output_circuit.net",
+  "s3p_file": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\results\\ablation_experiments\\group_3_short_bias_1016\\04_em_filleted_validation\\Filleted_Stepped_3Port.s3p",
+  "freqs_ghz": [
+    2.6,
+    2.95,
+    3.3,
+    3.65,
+    4.0
+  ],
+  "ablation_comparison": {
+    "stepped_rectangular": {
+      "mean_s21_db": -1.61,
+      "mean_s11_db": -6.13,
+      "pae_mean": 60.03,
+      "pae_min": 48.24,
+      "pout_min": 40.52
+    },
+    "filleted_stepped": {
+      "mean_s21_db": -1.62,
+      "mean_s11_db": -6.14,
+      "pae_mean": 59.68,
+      "pae_min": 47.68,
+      "pout_min": 40.49
+    },
+    "proposed_solution": "filleted_stepped",
+    "filleted_improvement_vs_stepped": {
+      "s21_improvement_db": -0.01,
+      "pae_mean_improvement": -0.35,
+      "pae_min_improvement": -0.56,
+      "pout_improvement_db": -0.03
+    }
+  },
+  "results": [
+    {
+      "freq_ghz": 2.6,
+      "pae_stepped": 71.74,
+      "pae_filleted": 71.83,
+      "pae_delta_filleted": 0.09,
+      "pout_stepped": 41.22,
+      "pout_filleted": 41.24,
+      "pout_delta_filleted": 0.02,
+      "gain_filleted": 11.24,
+      "gain_ss_filleted": 15.99,
+      "gain_stepped": 11.22,
+      "gain_ss_stepped": 15.98,
+      "pdc_w": 17.87,
+      "pdc_stepped_w": 17.81
+    },
+    {
+      "freq_ghz": 2.95,
+      "pae_stepped": 61.82,
+      "pae_filleted": 61.53,
+      "pae_delta_filleted": -0.29,
+      "pout_stepped": 41.46,
+      "pout_filleted": 41.46,
+      "pout_delta_filleted": 0.0,
+      "gain_filleted": 11.46,
+      "gain_ss_filleted": 16.19,
+      "gain_stepped": 11.46,
+      "gain_ss_stepped": 16.2,
+      "pdc_w": 21.61,
+      "pdc_stepped_w": 21.53
+    },
+    {
+      "freq_ghz": 3.3,
+      "pae_stepped": 60.1,
+      "pae_filleted": 59.65,
+      "pae_delta_filleted": -0.45,
+      "pout_stepped": 42.18,
+      "pout_filleted": 42.2,
+      "pout_delta_filleted": 0.02,
+      "gain_filleted": 12.2,
+      "gain_ss_filleted": 15.7,
+      "gain_stepped": 12.18,
+      "gain_ss_stepped": 15.73,
+      "pdc_w": 26.4,
+      "pdc_stepped_w": 26.12
+    },
+    {
+      "freq_ghz": 3.65,
+      "pae_stepped": 58.27,
+      "pae_filleted": 57.71,
+      "pae_delta_filleted": -0.56,
+      "pout_stepped": 42.02,
+      "pout_filleted": 42.05,
+      "pout_delta_filleted": 0.03,
+      "gain_filleted": 12.05,
+      "gain_ss_filleted": 14.26,
+      "gain_stepped": 12.02,
+      "gain_ss_stepped": 14.27,
+      "pdc_w": 26.53,
+      "pdc_stepped_w": 26.11
+    },
+    {
+      "freq_ghz": 4.0,
+      "pae_stepped": 48.24,
+      "pae_filleted": 47.68,
+      "pae_delta_filleted": -0.56,
+      "pout_stepped": 40.52,
+      "pout_filleted": 40.49,
+      "pout_delta_filleted": -0.03,
+      "gain_filleted": 10.49,
+      "gain_ss_filleted": 11.89,
+      "gain_stepped": 10.52,
+      "gain_ss_stepped": 11.92,
+      "pdc_w": 22.49,
+      "pdc_stepped_w": 22.36
+    }
+  ],
+  "elapsed_sec": 169.16
+}

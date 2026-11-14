@@ -1,0 +1,63 @@
+{
+  "files": [
+    {
+      "path": "My_Optimizer/config.py",
+      "sha256": "2833967560ca4b547bc3dcd4e30cbc87f767c8c3148d7201d3f63abc431372db"
+    },
+    {
+      "path": "My_Optimizer/pipeline_stage4_em_filleted.py",
+      "sha256": "d0de2c301fc4ee9f4ef8092122af846c83c59f2f391515531ae1681786bd0169"
+    },
+    {
+      "path": "My_Optimizer/core/board_geometry.py",
+      "sha256": "44afde82d7703784b8169ca42b3b05306e86042b9e3ea7955913e852955b73c3"
+    },
+    {
+      "path": "My_Optimizer/results/03_joint_evaluation/best_joint_input_circuit.net",
+      "sha256": "080ceb6b8d57699bd0e55cf483c135dbad1c055400455a54f0926014873e3697"
+    },
+    {
+      "path": "My_Optimizer/results/03_joint_evaluation/best_joint_output_circuit.net",
+      "sha256": "92db73869b6058460e641325e56877ec5b633529f52398771989bddac7336a3b"
+    },
+    {
+      "path": "My_Optimizer/results/03_joint_evaluation/joint_eval_summary.json",
+      "sha256": "024ffad7420549b5f1a244c65194816052575158fe6b064d74bbe5725f72187b"
+    },
+    {
+      "path": "My_Optimizer/results/04_em_filleted_validation/board_geometry.json",
+      "sha256": "afbb5671eb373ab0cab28438abd44592726e7498317a2f3f31ec63f9a1cb21e7"
+    },
+    {
+      "path": "My_Optimizer/results/04_em_filleted_validation/convergence.csv",
+      "sha256": "b98584c19f4e747ebbad7e2986451fcb2982c332b364f8078b8f150a68334c1b"
+    },
+    {
+      "path": "My_Optimizer/results/04_em_filleted_validation/em_filleted_summary.json",
+      "sha256": "a97a50de250cb6ab7c3c49ddc33c08c2b46e44286d34eee2d465090a21b06b8f"
+    },
+    {
+      "path": "My_Optimizer/results/04_em_filleted_validation/filleted_em_layout.png",
+      "sha256": "14636eeb14f50ad76fb2e27d7ebe608250e632feaa4d82fca1e4b16d1dea2cf0"
+    },
+    {
+      "path": "My_Optimizer/results/04_em_filleted_validation/Filleted_Stepped_3Port.s3p",
+      "sha256": "3ffec06d0280b561369738698b523ce63a35224888446ccfdbddf787ea5b7539"
+    },
+    {
+      "path": "My_Optimizer/results/04_em_filleted_validation/stage4_fixed_drive_response_4quad.pdf",
+      "sha256": "3e55b7810695d9b167ac3919e6b187cb39a530c01204928267cefdaa15b4754f"
+    },
+    {
+      "path": "My_Optimizer/results/04_em_filleted_validation/stage4_fixed_drive_response_4quad.png",
+      "sha256": "ae310272e0a36c712ad310a0142ed6a39c773f16db4b01011fd9d680fe3bcbff"
+    }
+  ],
+  "note": "Stage4 root and stage3 netlists/results captured before trial; config and code captured after early guard stop, no code mutation occurred. Initial backup command failed because config is My_Optimizer/config.py, not core/config.py.",
+  "guard_mismatch": {
+    "source_sha256": {
+      "saved": "16d27cef2581e7e275993d7109d524715073ab1d7dd151f561244dceec4b46ac",
+      "current": "890fed360183484724e14f1dd165ff7d1e3091c870460f3ec3ceec0a3f8b15c5"
+    }
+  }
+}

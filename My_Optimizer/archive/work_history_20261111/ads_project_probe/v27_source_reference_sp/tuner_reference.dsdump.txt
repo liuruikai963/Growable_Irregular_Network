@@ -1,0 +1,38 @@
+##############################################################################
+* Vectorset name: "SP1.SP"
+* Vectorset number of attributes: 0
+* Independent number of variables: 1
+    0: "freq" 0 r
+	number of attributes: 1
+	    "flags" = "frequency type=real indep=yes mixop=neg"
+* Dependent number of variables: 6
+    0: "S[1,1]" 0 c
+	number of attributes: 1
+	    "flags" = "s-param type=complex indep=no"
+    1: "S[1,2]" 0 c
+	number of attributes: 1
+	    "flags" = "s-param type=complex indep=no"
+    2: "S[2,1]" 0 c
+	number of attributes: 1
+	    "flags" = "s-param type=complex indep=no"
+    3: "S[2,2]" 0 c
+	number of attributes: 1
+	    "flags" = "s-param type=complex indep=no"
+    4: "PortZ[1]" 0 c
+	number of attributes: 1
+	    "flags" = "port-impedance type=complex indep=no"
+    5: "PortZ[2]" 0 c
+	number of attributes: 1
+	    "flags" = "port-impedance type=complex indep=no"
+----------
+* Leaf node name: "DN=1=0"
+* Leaf node number of attributes: 0
+* Number of dependents: 6
+* Number of points: 1
+0: 3300000000
+(-0.605839416059013, -0.583941605839302)
+(0.507766510020384, 0.184780881637545)
+(0.507766510020384, 0.184780881637545)
+(0.839444096594629, -0.0579897039066517)
+(50, 0)
+(4.9903678944, 0)

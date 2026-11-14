@@ -1,0 +1,27 @@
+Options ResourceUsage=yes UseNutmegFormat=no EnableOptim=no TopDesignName="license_probe" DcopOutputNodeVoltages=yes DcopOutputPinCurrents=yes
+RFpower=30
+RFfreq=3.3 GHz
+Vhigh=28
+Vlow=-2.7
+SweepPlan:Plan_Pswp Start=30 Stop=30 Step=1
+HB:HB1 MaxOrder=6 Freq[1]=RFfreq Order[1]=5 StatusLevel=2 FundOversample=2 MaxIters=100 \
+Restart=no UseAllSS_Freqs=yes SweepVar="RFpower" SweepPlan="Plan_Pswp"
+#uselib "CGH40_r6" , "CGH40010F_r6_CGH40_r6"
+"CGH40010F_r6_CGH40_r6":X1 N_gate N_drain 0 0 tcase=25 crth=5.0
+Port:PORT1 N_rf_in 0 Num=1 Z=50 P[1]=dbmtow(RFpower) Freq[1]=RFfreq Noise=no
+Short:I_input N_rf_in N_in_probe Mode=0 SaveCurrent=yes
+C:C_in N_in_probe N_gate C=10 uF
+V_Source:SRC_VGS Vs_low 0 Type="V_DC" Vdc=Vlow SaveCurrent=1
+Short:Is_low Vs_low N_gate_choke Mode=0 SaveCurrent=yes
+L:L_gate N_gate_choke N_gate L=1 uH
+V_Source:SRC_VDS Vs_high 0 Type="V_DC" Vdc=Vhigh SaveCurrent=1
+Short:Is_high Vs_high N_drain_choke Mode=0 SaveCurrent=yes
+L:L_drain N_drain_choke N_drain L=1 uH
+C:C_out N_drain N_load_probe C=10 uF
+Short:Iload N_load_probe Vload Mode=0 SaveCurrent=yes
+Port:Term1 Vload 0 Num=2 Z=50 Ohm Noise=no
+Pdel_W=0.5*real(Vload[1]*conj(Iload.i[1]))
+Pdc=real(Vs_high[0]*Is_high.i[0]+Vs_low[0]*Is_low.i[0])
+P_In_Watts=0.5*real(N_in_probe[1]*conj(I_input.i[1]))
+PAE=max2(100*(Pdel_W-P_In_Watts)/Pdc,0)
+Gain_Transducer=10*log(Pdel_W/P_In_Watts)
