@@ -2,13 +2,14 @@
 """
 branch_predictor.py —— 基于真实网络两端口探针与传输线频变响应的支路物理尺寸搜索引擎
 严格遵循《版本34计划》第 2 节及工科物理定锚原则:
-1. 在完整网络与一致端接条件下提取器件参考面与挂点之间的两端口 S 参数 (RF端接50Ω负载, 偏置端交流短路, 输入侧对齐稳定网络前参考面);
+1. 在完整网络与一致端接条件下提取器件参考面与挂点之间的两端口 S 参数 (RF端接50Ω负载, 偏置端交流短路, 输入侧保留稳定 RC，统一到器件栅端);
 2. MTEE 的 W3 严格与支路根部宽度 Wroot 动态匹配 (W3 = Wroot)，彻底杜绝固定 W3 跨线宽复用的模型失配;
-3. 解析计算两段微带频变开路反射系数 Gamma_stub(f)，通过两端口探针方程推导器件端五频呈现阻抗;
+3. 解析计算单段微带频变开路反射系数 Gamma_stub(f)，通过两端口探针方程推导器件端五频呈现阻抗;
 4. 在工艺允许的制造公差内进行有限预算数值搜索，选出使五频最差区域距离最小的高质量物理尺寸起点;
 5. 记录每个挂点的预测阻抗、预测目标距离、试算次数、探针提取开销及总耗时。
 """
 
+import json
 import math
 import time
 import re
@@ -19,9 +20,10 @@ import numpy as np
 
 import config
 from circuit_graph import CircuitGraph, ComponentNode, NetNode
-from microstrip import z0_from_w, lambda_g_mm, parameter_bounds, adaptive_harmonic_stub_length_bounds
+from microstrip import z0_from_w, lambda_g_mm, adaptive_harmonic_stub_length_bounds
 from network_contract import port_net
 from target_guard import region_distance
+from physical_growth_dispatch import line_tracks, track_points, search_smith_grid
 from license_manager import ads_environment
 
 
@@ -35,7 +37,7 @@ def extract_branch_probe_2port_s_parameters(
 ) -> Tuple[Dict[float, List[complex]], float]:
     """
     提取当前完整网络在器件参考面与支路接入点 (MTEE 端口 3) 之间的两端口 S 参数。
-    Port 1: 器件管芯参考面 (drain / source-pull tee 前参考面)
+    Port 1: 器件管芯参考面 (封装漏端 / 稳定 RC 后的栅端)
     Port 2: MTEE 的支路接入端口 3 (线宽 W3 = w_root)
     偏置端按实际交流条件终接 (Short Mode=0 / 射频短路)
     RF 外部端接 50 欧姆电阻到地 (严格保证能量守恒与阻抗传递)
@@ -57,17 +59,8 @@ def extract_branch_probe_2port_s_parameters(
                 probe_graph.remove_component(cid)
 
     if role == 'in':
-        # 输入侧参考面严格对齐 source_region_response: 移出稳定网络，定位到 tee 节点
-        gate = port_net(probe_graph, 'gate')
-        stabilizers = [c for c in probe_graph.components if 'stab' in c.lower() and probe_graph.components[c].comp_type in ('R', 'C')]
-        if stabilizers and gate in probe_graph.comp_to_nets[stabilizers[0]]:
-            endpoints = probe_graph.comp_to_nets[stabilizers[0]]
-            dev_net = next(n for n in endpoints if n != gate)
-            for c in stabilizers:
-                probe_graph.components[c].is_locked = False
-                probe_graph.remove_component(c)
-        else:
-            dev_net = gate
+        # 保留稳定 RC，P1 设在器件栅端，与基波目标和完整 ADS 评估对齐。
+        dev_net = port_net(probe_graph, 'gate')
         rf_net = port_net(probe_graph, 'source')
     else:
         dev_net = port_net(probe_graph, 'drain')
@@ -188,48 +181,6 @@ def extract_branch_probe_2port_s_parameters(
     return freq_s, elapsed
 
 
-def calculate_stub_gamma(
-    f_ghz: float,
-    w_root: float,
-    l_root: float,
-    w_tip: float,
-    l_tip: float
-) -> Tuple[complex, complex]:
-    """
-    解析计算两段无耗开路微带支路在频点 f_ghz 下的输入阻抗 Z_stub 与反射系数 Gamma_stub。
-    级联方程:
-    1. 焊盘段: 开路终端, Z_pad = -j * Z0_tip * cot(beta_tip * L_tip)
-    2. 根部段: 终端接 Z_pad, 通过传输线方程变换到输入端得 Z_stub
-    3. Gamma_stub = (Z_stub - 50) / (Z_stub + 50)
-    """
-    z0_tip = z0_from_w(w_tip)
-    lg_tip = lambda_g_mm(f_ghz, w_tip)
-    beta_tip = 2.0 * math.pi / max(0.1, lg_tip)
-    th_tip = beta_tip * l_tip
-
-    sin_tip = math.sin(th_tip)
-    cos_tip = math.cos(th_tip)
-    if abs(sin_tip) < 1e-12:
-        sin_tip = 1e-12
-    cot_tip = cos_tip / sin_tip
-    z_pad = -1j * z0_tip * cot_tip
-
-    z0_root = z0_from_w(w_root)
-    lg_root = lambda_g_mm(f_ghz, w_root)
-    beta_root = 2.0 * math.pi / max(0.1, lg_root)
-    th_root = beta_root * l_root
-    tan_root = math.tan(th_root)
-
-    num = z_pad + 1j * z0_root * tan_root
-    den = z0_root + 1j * z_pad * tan_root
-    if abs(den) < 1e-12:
-        den = 1e-12
-    z_stub = z0_root * (num / den)
-
-    gamma_stub = (z_stub - 50.0) / (z_stub + 50.0)
-    return z_stub, gamma_stub
-
-
 def calculate_single_stub_gamma(
     f_ghz: float,
     w_stub: float,
@@ -255,265 +206,103 @@ def calculate_single_stub_gamma(
     return z_stub, gamma_stub
 
 
-def predict_single_branch_response(
-    s_params: Dict[float, List[complex]],
-    w_stub: float,
-    l_stub: float,
-    target: List[Dict[str, Any]],
-    harmonic_target: Optional[Dict[float, List[List[float]]]] = None,
-    alpha: float = 0.40,
-    baseline_max_dist: Optional[float] = None
-) -> Tuple[float, float, float, List[Dict[str, Any]]]:
-    """
-    版本36重构: 纯代数试算单段微带支路接入后器件端的基波与二次谐波呈现阻抗，并评估尺度归一化综合代价。
-    Cost = Dist_fund / sigma_fund + alpha * Cost_2f0 / sigma_harm
-    """
+
+def _harmonic_points(target, harmonic_target, width, length):
     points = []
-    distances = []
-    harm_distances = []
-
     for item in target:
-        f = item['freq_ghz']
-        s_list = s_params.get(round(f, 2))
-        if not s_list:
-            continue
-        s11, s12, s21, s22 = s_list
-
-        z_stub, gamma_stub = calculate_single_stub_gamma(f, w_stub, l_stub)
-
-        # 探针双端口阻抗换算方程
-        g_den = 1.0 - s22 * gamma_stub
-        if abs(g_den) < 1e-12:
-            g_den = 1e-12
-        gamma_in = s11 + (s12 * s21 * gamma_stub) / g_den
-
-        z_den = 1.0 - gamma_in
-        if abs(z_den) < 1e-12:
-            z_den = 1e-12
-        z_in = 50.0 * (1.0 + gamma_in) / z_den
-
-        dist = region_distance(z_in, item['region'])
-        distances.append(dist)
-        points.append({
-            'freq_ghz': f,
-            'z_predicted': [z_in.real, z_in.imag],
-            'distance': dist
-        })
-
-        if harmonic_target and round(f, 2) in harmonic_target:
-            z_stub_2f, _ = calculate_single_stub_gamma(2.0 * f, w_stub, l_stub)
-            h_region = harmonic_target[round(f, 2)]
-            # 计算开路短路陷波支路在 2f0 处与二次谐波合格区域的距离
-            d_h = region_distance(z_stub_2f, h_region)
-            harm_distances.append(d_h)
-
-    max_dist = max(distances) if distances else float('inf')
-    mean_dist = sum(distances) / len(distances) if distances else float('inf')
-
-    # 基波距离综合项
-    dist_fund = mean_dist + 0.50 * max_dist
-
-    # 谐波代价项
-    if harm_distances:
-        cost_2f0 = sum(harm_distances) / len(harm_distances)
-    else:
-        cost_2f0 = 0.0
-
-    # 尺度归一化 (基波 sigma=0.05, 谐波 sigma=0.50)
-    sigma_fund = 0.05
-    sigma_harm = 0.50
-    total_cost = (dist_fund / sigma_fund) + alpha * (cost_2f0 / sigma_harm)
-
-    # 基波最差频点护栏阻尼惩罚
-    if baseline_max_dist is not None and max_dist > 1.5 * baseline_max_dist:
-        total_cost += 10.0 * (max_dist - 1.5 * baseline_max_dist)
-
-    return total_cost, max_dist, mean_dist, points
+        freq = float(item['freq_ghz'])
+        region = harmonic_target.get(round(freq, 2))
+        if region:
+            impedance, _ = calculate_single_stub_gamma(2 * freq, width, length)
+            points.append(dict(fundamental_freq_ghz=freq, freq_ghz=2 * freq,
+                stub_input_ohm=[impedance.real, impedance.imag],
+                target_distance=region_distance(impedance, region)))
+    return points
 
 
-def predict_branch_response(
-    s_params: Dict[float, List[complex]],
-    w_root: float,
-    l_root: float,
-    w_tip: float,
-    l_tip: float,
-    target: List[Dict[str, Any]]
-) -> Tuple[float, float, List[Dict[str, Any]]]:
-    """
-    纯代数试算两段微带支路接入后器件端的五频呈现阻抗与目标区域距离。
-    """
-    points = []
-    distances = []
-
-    for item in target:
-        f = item['freq_ghz']
-        s_list = s_params.get(round(f, 2))
-        if not s_list:
-            continue
-        s11, s12, s21, s22 = s_list
-
-        z_stub, gamma_stub = calculate_stub_gamma(f, w_root, l_root, w_tip, l_tip)
-
-        # 探针双端口阻抗换算方程
-        g_den = 1.0 - s22 * gamma_stub
-        if abs(g_den) < 1e-12:
-            g_den = 1e-12
-        gamma_in = s11 + (s12 * s21 * gamma_stub) / g_den
-
-        z_den = 1.0 - gamma_in
-        if abs(z_den) < 1e-12:
-            z_den = 1e-12
-        z_in = 50.0 * (1.0 + gamma_in) / z_den
-
-        dist = region_distance(z_in, item['region'])
-        distances.append(dist)
-        points.append({
-            'freq_ghz': f,
-            'z_predicted': [z_in.real, z_in.imag],
-            'distance': dist
-        })
-
-    max_dist = max(distances) if distances else float('inf')
-    mean_dist = sum(distances) / len(distances) if distances else float('inf')
-    return max_dist, mean_dist, points
+def _branch_cost(distances, baseline_max_dist, alpha=0.0, harmonic_points=()):
+    maximum = max(distances)
+    mean = sum(distances) / len(distances)
+    fundamental = (mean + 0.50 * maximum) / 0.05
+    harmonic = (alpha * sum(p['target_distance'] for p in harmonic_points)
+                / len(harmonic_points) / 0.50 if harmonic_points else 0.0)
+    penalty = 0.0 if baseline_max_dist is None else 10.0 * max(0.0, maximum - 1.5 * baseline_max_dist)
+    return fundamental + harmonic + penalty, maximum, mean, fundamental, harmonic, penalty
 
 
-def search_optimal_branch_dimensions(
-    graph: CircuitGraph,
-    role: str,
-    tap_node: str,
-    target: List[Dict[str, Any]],
-    w_candidates: Optional[List[float]] = None,
-    l_range: Optional[Tuple[float, float]] = None,
-    l_steps: int = 25,
-    w_root_candidates: Optional[List[float]] = None,
-    run_prefix: str = "branch_search",
-    harmonic_target: Optional[Dict[float, List[List[float]]]] = None,
-    baseline_max_dist: Optional[float] = None,
-    **kwargs
-) -> Dict[str, Any]:
-    """
-    针对单段开路微带支路 (Ws, Ls)，按配置线宽分别提取自洽 MTEE 探针，
-    并进行频带自适应长度代数扫描，依据基波与二次谐波归一化综合代价选出最佳物理尺寸起点。
-    """
+def predict_single_branch_response(s_params, w_stub, l_stub, target, harmonic_target=None,
+                                   alpha=0.40, baseline_max_dist=None):
+    points = track_points(line_tracks(w_stub, target, s_params=s_params), l_stub, target)
+    harm = _harmonic_points(target, harmonic_target, w_stub, l_stub) if alpha and harmonic_target else []
+    cost, maximum, mean, *_ = _branch_cost([p['distance'] for p in points], baseline_max_dist, alpha, harm)
+    return cost, maximum, mean, points
+
+
+def search_optimal_branch_dimensions(graph, role, tap_node, target, w_candidates=None,
+                                     l_range=None, l_steps=25, w_root_candidates=None,
+                                     run_prefix="branch_search", harmonic_target=None,
+                                     baseline_max_dist=None, **search_options):
+    """每个线宽使用各自的 MTEE 探针，比较原有离散网格中的尺寸。"""
     if not target:
-        try:
-            from target_guard import ensure_target
-            target = ensure_target()
-        except Exception:
-            target = []
-
+        raise ValueError('支路尺寸搜索缺少器件参考面的基波目标')
     if w_candidates is None:
-        if w_root_candidates is not None:
-            w_candidates = w_root_candidates
-        else:
-            w_candidates = np.linspace(config.PASSIVE_BRANCH_WIDTH_MIN_MM,
-                                       config.PASSIVE_BRANCH_WIDTH_MAX_MM,
-                                       config.PASSIVE_BRANCH_WIDTH_POINTS).tolist()
-
-    # 频带自适应反解理论长度区间
+        w_candidates = w_root_candidates if w_root_candidates is not None else np.linspace(
+            config.PASSIVE_BRANCH_WIDTH_MIN_MM, config.PASSIVE_BRANCH_WIDTH_MAX_MM,
+            config.PASSIVE_BRANCH_WIDTH_POINTS).tolist()
     if l_range is None:
-        h_min, h_max, (abs_min, abs_max) = adaptive_harmonic_stub_length_bounds(w_stub_mm=1.50)
-        # 版本37: 严格锁定四分之一导波长理论启发区间 [h_min, h_max]，前置杜绝短尺寸候选
-        l_range = (h_min, h_max)
+        lo, hi, _ = adaptive_harmonic_stub_length_bounds(w_stub_mm=1.50)
+        l_range = lo, hi
+    lengths = np.linspace(*l_range, l_steps).tolist()
 
-    # 尝试加载二次谐波目标文件
-    if harmonic_target is None:
-        import json
-        h_file = "harmonic_loadpull_trajectory.json" if role in ('load', 'out') else "harmonic_sourcepull_trajectory.json"
-        h_path = Path(__file__).resolve().parent / h_file
-        if h_path.is_file():
-            try:
-                with open(h_path, 'r', encoding='utf-8') as f:
-                    h_data = json.load(f)
-                harmonic_target = {round(float(p['freq_ghz']), 2): p.get('region', [])
-                                   for p in h_data.get('trajectory', [])}
-            except Exception:
-                harmonic_target = None
-
-    # k is the coefficient after normalizing the fundamental coefficient to one.
     k = float(config.BRANCH_HARMONIC_K)
     if not math.isfinite(k) or k < 0:
         raise ValueError('支路谐波系数必须为有限非负数')
+    if k and harmonic_target is None:
+        name = "harmonic_loadpull_trajectory.json" if role in ('load', 'out') else "harmonic_sourcepull_trajectory.json"
+        path = Path(__file__).resolve().parent / name
+        if path.is_file():
+            data = json.loads(path.read_text(encoding="utf-8"))
+            harmonic_target = {round(float(p['freq_ghz']), 2): p['region'] for p in data['trajectory']}
+    if k:
+        # 旧版显式谐波回放不使用仅基波的解析界。
+        search_options['checks'] = None
     alpha = k * 10.0
 
-    total_evals = 0
-    best_res = None
-    best_cost = float('inf')
-    best_max_dist = float('inf')
-    best_mean_dist = float('inf')
+    probe_time = 0.0
+    probe_calls = 0
+    on_event = search_options.get('on_event')
 
-    probe_time_total = 0.0
-    search_time_total = 0.0
+    def build_tracks(width):
+        nonlocal probe_time, probe_calls
+        if on_event:
+            on_event(dict(action='smith_probe', family='branch', width_mm=width, status='started'))
+        s_params, elapsed = extract_branch_probe_2port_s_parameters(
+            graph, role, tap_node, width, run_prefix=f"{run_prefix}_w{int(width * 100)}")
+        probe_time += elapsed
+        probe_calls += 1
+        if on_event:
+            on_event(dict(action='smith_probe', family='branch', width_mm=width, status='completed', elapsed_sec=elapsed))
+        return line_tracks(width, target, s_params=s_params)
 
-    l_vals = np.linspace(l_range[0], l_range[1], l_steps)
+    def score(distances, width, length):
+        points = _harmonic_points(target, harmonic_target, width, length) if k and harmonic_target else []
+        return _branch_cost(distances, baseline_max_dist, alpha, points)
 
-    for w_s in w_candidates:
-        # 为当前 Ws 提取带严格匹配 MTEE (W3 = Ws) 的探针两端口
-        s_params, p_time = extract_branch_probe_2port_s_parameters(
-            graph, role, tap_node, w_s, run_prefix=f"{run_prefix}_w{int(w_s*100)}"
-        )
-        probe_time_total += p_time
-
-        s_tick = time.monotonic()
-        for l_s in l_vals:
-            total_evals += 1
-            cost, max_d, mean_d, pts = predict_single_branch_response(
-                s_params, float(w_s), float(l_s), target,
-                harmonic_target=harmonic_target,
-                alpha=alpha,
-                baseline_max_dist=baseline_max_dist
-            )
-            if cost < best_cost - 1e-5:
-                best_params = (float(w_s), float(l_s))
-                best_cost = cost
-                best_max_dist = max_d
-                best_mean_dist = mean_d
-                best_res = {
-                    "w_stub": round(float(w_s), 4),
-                    "l_stub": round(float(l_s), 4),
-                    # 向后兼容字典键
-                    "w_root": round(float(w_s), 4),
-                    "l_root": round(float(l_s), 4),
-                    "w_tip": round(float(w_s), 4),
-                    "l_tip": 0.0,
-                    "predicted_cost": cost,
-                    "predicted_max_distance": max_d,
-                    "predicted_mean_distance": mean_d,
-                    "predicted_points": pts
-                }
-        search_time_total += (time.monotonic() - s_tick)
-
-    if best_res is None:
-        raise RuntimeError("支路尺寸搜索未产生有效结果")
-
-    print(f"  [PROBE_EXTRACT] {len(w_candidates)}次探针耗时: {probe_time_total:.2f}s", flush=True)
-    print(f"  [ALGEBRAIC_SCAN] 长度代数扫描耗时: {search_time_total*1000:.1f}ms (综合代价: {best_cost:.4f})", flush=True)
-
-    # 只记录胜出起点的代价构成；不改变候选计算或排序。
-    h_points = []
-    if harmonic_target:
-        for item in target:
-            f = float(item['freq_ghz'])
-            if round(f, 2) not in harmonic_target:
-                continue
-            z_h, _ = calculate_single_stub_gamma(2*f, *best_params)
-            h_points.append(dict(fundamental_freq_ghz=f, freq_ghz=2*f,
-                stub_input_ohm=[z_h.real,z_h.imag],
-                target_distance=region_distance(z_h,harmonic_target[round(f,2)])))
-    fund_cost = (best_mean_dist + .5*best_max_dist)/.05
-    harmonic_cost = alpha*(sum(p['target_distance'] for p in h_points)/len(h_points))/.50 if h_points else 0.0
-    best_res['score_breakdown'] = dict(fundamental=fund_cost, harmonic=harmonic_cost,
-        worst_point_penalty=best_cost-fund_cost-harmonic_cost, total=best_cost,
-        harmonic_points=h_points, harmonic_reference_plane='open_stub_input_ideal_model',
-        target_reference_plane='unverified_target_file_or_argument',
-        warning='stub input and target reference planes may differ; target metadata not validated')
-    best_res['effective_harmonic_weight'] = k
-
-    best_res.update({
-        "numeric_search_count": total_evals,
-        "probe_time_sec": probe_time_total,
-        "search_time_sec": search_time_total,
-        "ads_probe_calls": len(w_candidates)
-    })
-    return best_res
+    tick = time.monotonic()
+    best, stats = search_smith_grid([(float(w), lengths) for w in w_candidates], build_tracks,
+        target, score, lambda new, old: new[0] < old[0] - 1e-5, family='branch', **search_options)
+    width, length, costs, predicted = best
+    cost, maximum, mean, fundamental, harmonic, penalty = costs
+    breakdown = dict(fundamental=fundamental, harmonic=harmonic, worst_point_penalty=penalty,
+                     total=cost, harmonic_points=[])
+    if k and harmonic_target:
+        breakdown.update(harmonic_points=_harmonic_points(target, harmonic_target, width, length),
+            harmonic_reference_plane='open_stub_input_ideal_model',
+            target_reference_plane='unverified_target_file_or_argument',
+            warning='stub input and target reference planes may differ; target metadata not validated')
+    w, l = round(width, 4), round(length, 4)
+    return dict(w_stub=w, l_stub=l, w_root=w, l_root=l, w_tip=w, l_tip=0.0,
+                predicted_cost=cost, predicted_max_distance=maximum, predicted_mean_distance=mean,
+                predicted_points=predicted, score_breakdown=breakdown, effective_harmonic_weight=k,
+                probe_time_sec=probe_time, search_time_sec=max(0.0, time.monotonic() - tick - probe_time),
+                ads_probe_calls=probe_calls, **stats)

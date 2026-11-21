@@ -89,6 +89,9 @@ class LocalizerTest(unittest.TestCase):
         finally:
             set_passive_budget(None)
         self.assertTrue(result)
+        cross = [r for r in result if r['location']=='cross_junction']
+        self.assertEqual(len(cross), 1)
+        self.assertEqual(cross[0]['side'], -graph.components[original].params['layout_side'])
         internal=[r for r in result if r['location']=='internal']
         self.assertEqual({r['component'] for r in internal},{'TL_main',tail})
         for cid in ('TL_main',tail):

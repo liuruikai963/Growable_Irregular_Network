@@ -182,7 +182,8 @@ def op_grow_forward_q_contour(
     freq_ghz: Optional[float] = None,
     r_drain: Optional[float] = None,
     r_load: float = 50.0,
-    *, run_prefix: Optional[str] = None, local_max_evals: Optional[int] = None, growth_report=None
+    *, run_prefix: Optional[str] = None, local_max_evals: Optional[int] = None, growth_report=None,
+    defer_refine=False, search_options=None, target_points=None
 ) -> Tuple[bool, str]:
     """
     版本二十终极主干生长: Load-Pull 实测大信号复阻抗驱动 + 自适应等 Q 顺延生长算子 (含全链动态重标定)。
@@ -196,15 +197,6 @@ def op_grow_forward_q_contour(
     import config
 
     f_c = freq_ghz if freq_ghz is not None else math.sqrt(float(config.TARGET_BAND[0]) * float(config.TARGET_BAND[1]))
-
-    # 动态从实测 Load-Pull 轨迹提取实部均值与虚部
-    if r_drain is None:
-        try:
-            traj = ensure_target(verbose=False)
-            r_vals = [p["r_opt"] for p in traj]
-            r_drain = float(sum(r_vals) / len(r_vals))
-        except Exception as exc:
-            raise RuntimeError("无有效负载目标，禁止固定阻抗兜底") from exc
 
     ordered_tls = _get_ordered_trunk_tls(graph)
     current_k = sum(not graph.components[c].params.get('junction_neck') for c in ordered_tls)
@@ -236,7 +228,6 @@ def op_grow_forward_q_contour(
 
     # 重新提取排序后的全链微带
     ordered_tls = _get_ordered_trunk_tls(graph)
-    k_total = sum(not graph.components[c].params.get('junction_neck') for c in ordered_tls)
 
     # 物理分段与解耦锁定机制 (Decoupling Invariant Protection):
     # 若网络中已存在公式初值节点 N_decouple_stub_mount，
@@ -287,24 +278,24 @@ def op_grow_forward_q_contour(
                 temp_graph.disconnect(c, mid_net_id)
                 temp_graph.connect(c, target)
             temp_graph.remove_net(mid_net_id)
-            try:
-                s_params, p_elapsed = extract_trunk_2port_s_parameters(temp_graph, 'out', None, run_prefix=run_prefix or 'trunk_probe')
-                pad=next((c for c in temp_graph.components.values() if c.params.get('interface_role')=='out_rf_interface'),None)
-                pad_dims=(pad.params['W'],pad.params['L']) if pad else None
-                search_res = search_optimal_trunk_dimensions(s_params, ensure_target(), w_prior, l_prior,
-                    c_block_pf=config.C_BLOCK_PF,rf_interface=pad_dims)
-                new_tl.params['W'] = search_res['best_w']
-                new_tl.params['L'] = search_res['best_l']
-                pred_dist = search_res['predicted_max_distance']
-                if growth_report is not None: growth_report.update(component_id=new_tl_id, seed=search_res)
-                search_info = f"数值搜索({search_res['numeric_search_count']}次,耗时{search_res['search_elapsed_sec']:.2f}s,预测最差距离={pred_dist:.4f})"
-            except Exception as e:
-                new_tl.params['W'] = w_prior
-                new_tl.params['L'] = 0.1 * lambda_g_mm(f_c, w_prior)
-                pred_dist = float('nan')
-                search_info = f"搜索异常降级({e})"
+            if target_points is None:
+                target_points = ensure_target()
+            s_params, probe_sec = extract_trunk_2port_s_parameters(
+                temp_graph, 'out', None, run_prefix=run_prefix or 'trunk_probe')
+            pad = next((c for c in temp_graph.components.values()
+                        if c.params.get('interface_role') == 'out_rf_interface'), None)
+            pad_dims = (pad.params['W'], pad.params['L']) if pad else None
+            seed = search_optimal_trunk_dimensions(s_params, target_points, w_prior, l_prior,
+                c_block_pf=config.C_BLOCK_PF, rf_interface=pad_dims, **(search_options or {}))
+            new_tl.params.update(W=seed['best_w'], L=seed['best_l'])
             prepare_junction_geometry(graph)
-            error = refine_complete_network(graph, 'out', ensure_target(),
+            if growth_report is not None:
+                growth_report.update(component_id=new_tl_id, component_ids=[last_tl_id, new_tl_id],
+                                     seed=seed, probe_calls=1, probe_sec=probe_sec)
+            search_info = f"预测最差距离={seed['predicted_max_distance']:.4f}"
+            if defer_refine:
+                return True, search_info
+            error = refine_complete_network(graph, 'out', target_points,
                 component_ids=[last_tl_id, new_tl_id], max_evals=local_max_evals, run_prefix=run_prefix)
             return math.isfinite(error), f'输出主干尺寸(W={new_tl.params["W"]},L={new_tl.params["L"]}|{search_info}) 完整网络局部校正 Gamma={error:.3f}'
         # 旧级联模型只表示一个固定端面的支路；任意位置支路必须由完整图求解。
@@ -383,6 +374,8 @@ def op_grow_forward_q_contour(
                                        run_prefix=run_prefix,max_evals=local_max_evals)
         return True, f"输出SRFT阶梯顺延[节{next_step}/{target_n_sections} 最优Gamma={best_g:.3f}: {'->'.join(rescaled_info)} Gen{generation}]"
 
+    if defer_refine:
+        return False, '新增主干未进入可搜索的后级路径'
     prepare_junction_geometry(graph)
     return True, f"输出主干顺延完成[节{next_step}/{target_n_sections} Gen{generation}]"
 
@@ -654,14 +647,15 @@ def _get_ordered_gate_trunk_tls(graph: CircuitGraph) -> List[str]:
     raise ValueError('输入主干未通过稳定 RC 连接至射频侧')
 
 
-def op_grow_gate_matching_cascade_step(graph,generation=1,target_n_sections=5,r_tee=None,r_source=50.0,*,correction_report=None,run_prefix=None,local_max_evals=None,growth_report=None):
+def op_grow_gate_matching_cascade_step(graph,generation=1,target_n_sections=5,r_tee=None,r_source=50.0,*,correction_report=None,run_prefix=None,local_max_evals=None,growth_report=None,
+                                       defer_refine=False, search_options=None, target_points=None):
     from gate_target_guard import extract_gate_z_trajectory
     from srft_synthesizer import synthesize_srft_gate_cascade,refine_complete_network
     from microstrip import w_from_z0,lambda_g_mm
     import config
-    target=extract_gate_z_trajectory(verbose=False)
-    from network_contract import source_targets_at_gate
-    target=dict(target,trajectory=source_targets_at_gate(target['trajectory']))
+    if target_points is None:
+        from network_contract import source_targets_at_gate
+        target_points = source_targets_at_gate(extract_gate_z_trajectory(verbose=False)['trajectory'])
     ordered=_get_ordered_gate_trunk_tls(graph)
     if sum(not graph.components[c].params.get('junction_neck') for c in ordered)>=target_n_sections:
         return False,'达到本候选匹配节数'
@@ -680,22 +674,27 @@ def op_grow_gate_matching_cascade_step(graph,generation=1,target_n_sections=5,r_
             from trunk_predictor import extract_trunk_2port_s_parameters,search_optimal_trunk_dimensions
             probe=graph.clone();probe.remove_component(cid)
             probe.disconnect(block,end);probe.connect(block,tee)
-            s_params,_=extract_trunk_2port_s_parameters(probe,'in',None,
+            s_params,probe_sec=extract_trunk_2port_s_parameters(probe,'in',None,
                 run_prefix=run_prefix or 'gate_second_probe',end_node=tee)
             pad=next((c for c in probe.components.values() if c.params.get('interface_role')=='in_rf_interface'),None)
             pad_dims=(pad.params['W'],pad.params['L']) if pad else None
-            seed=search_optimal_trunk_dimensions(s_params,target['trajectory'],first.params['W'],first.params['L'],
-                c_block_pf=config.IN_C_BLOCK_PF,rf_interface=pad_dims)
+            seed=search_optimal_trunk_dimensions(s_params,target_points,first.params['W'],first.params['L'],
+                c_block_pf=config.IN_C_BLOCK_PF,rf_interface=pad_dims, **(search_options or {}))
             graph.components[cid].params.update(W=seed['best_w'],L=seed['best_l'])
-            if growth_report is not None: growth_report.update(component_id=cid, seed=seed)
-            residual=refine_complete_network(graph,'in',target['trajectory'],component_ids=['TL_main',cid],
+            prepare_junction_geometry(graph)
+            if growth_report is not None:
+                growth_report.update(component_id=cid, component_ids=['TL_main', cid],
+                                     seed=seed, probe_calls=1, probe_sec=probe_sec)
+            if defer_refine:
+                return True, '输入第二根主干探针尺寸已确定'
+            residual=refine_complete_network(graph,'in',target_points,component_ids=['TL_main',cid],
                 max_evals=local_max_evals,report=correction_report,run_prefix=run_prefix)
             return math.isfinite(residual),f'输入第二根主干探针试算{seed["numeric_search_count"]}组，完整网络校正距离={residual:.4f}'
         return True,'输入第二根主干接入 RC 与隔直电容之间'
     last=ordered[-1];end='net_src_rf';mid=graph.new_net_id('gate_step')
     graph.add_net(NetNode(mid));cid=graph.new_comp_id('TL_in_cascade')
     f=math.sqrt(config.TARGET_BAND[0]*config.TARGET_BAND[1])
-    width=w_from_z0(math.sqrt(r_source*sum(p['r_opt'] for p in target['trajectory'])/len(target['trajectory'])))
+    width=w_from_z0(math.sqrt(r_source*sum(p['r_opt'] for p in target_points)/len(target_points)))
     graph.add_component(ComponentNode(cid,'TL',{'W':width,'L':lambda_g_mm(f,width)*0.1},birth_generation=generation))
     attached=[c for c in graph.net_to_comps[end] if c != last and graph.components[c].comp_type=='TL'
               and any(k in c.lower() for k in ('sis_root','stub','trap'))]
@@ -716,40 +715,38 @@ def op_grow_gate_matching_cascade_step(graph,generation=1,target_n_sections=5,r_
             temp_graph.disconnect(c, mid)
             temp_graph.connect(c, end)
         temp_graph.remove_net(mid)
-        try:
-            s_params, p_elapsed = extract_trunk_2port_s_parameters(temp_graph, 'in', None, run_prefix=run_prefix or 'gate_trunk_probe')
-            pad=next((c for c in temp_graph.components.values() if c.params.get('interface_role')=='in_rf_interface'),None)
-            pad_dims=(pad.params['W'],pad.params['L']) if pad else None
-            search_res = search_optimal_trunk_dimensions(s_params, target['trajectory'], w_prior, l_prior,
-                c_block_pf=config.IN_C_BLOCK_PF,rf_interface=pad_dims)
-            graph.components[cid].params['W'] = search_res['best_w']
-            graph.components[cid].params['L'] = search_res['best_l']
-            pred_dist = search_res['predicted_max_distance']
-            if growth_report is not None: growth_report.update(component_id=cid, seed=search_res)
-            search_info = f"数值搜索({search_res['numeric_search_count']}次,耗时{search_res['search_elapsed_sec']:.2f}s,预测最差距离={pred_dist:.4f})"
-        except Exception as e:
-            graph.components[cid].params['W'] = w_prior
-            graph.components[cid].params['L'] = 0.1 * lambda_g_mm(f, w_prior)
-            pred_dist = float('nan')
-            search_info = f"搜索异常降级({e})"
+        s_params, probe_sec = extract_trunk_2port_s_parameters(
+            temp_graph, 'in', None, run_prefix=run_prefix or 'gate_trunk_probe')
+        pad = next((c for c in temp_graph.components.values()
+                    if c.params.get('interface_role') == 'in_rf_interface'), None)
+        pad_dims = (pad.params['W'], pad.params['L']) if pad else None
+        seed = search_optimal_trunk_dimensions(s_params, target_points, w_prior, l_prior,
+            c_block_pf=config.IN_C_BLOCK_PF, rf_interface=pad_dims, **(search_options or {}))
+        graph.components[cid].params.update(W=seed['best_w'], L=seed['best_l'])
         prepare_junction_geometry(graph)
-        residual=refine_complete_network(graph,'in',target['trajectory'],component_ids=[last,cid],
+        if growth_report is not None:
+            growth_report.update(component_id=cid, component_ids=[last, cid],
+                                 seed=seed, probe_calls=1, probe_sec=probe_sec)
+        search_info = f"预测最差距离={seed['predicted_max_distance']:.4f}"
+        if defer_refine:
+            return True, search_info
+        residual=refine_complete_network(graph,'in',target_points,component_ids=[last,cid],
             max_evals=local_max_evals,report=correction_report,run_prefix=run_prefix)
         return math.isfinite(residual),f'输入主干尺寸(W={graph.components[cid].params["W"]},L={graph.components[cid].params["L"]}|{search_info}) 完整网络局部校正 Gamma={residual:.4f}'
     if any('sis_root' in c.lower() or 'stub' in c.lower() or 'trap' in c.lower()
            for c in graph.components):
         prepare_junction_geometry(graph)
         ids = [last,cid] if local_max_evals else ordered
-        residual=refine_complete_network(graph,'in',target['trajectory'],component_ids=ids,
+        residual=refine_complete_network(graph,'in',target_points,component_ids=ids,
             complete_sweep=True,report=correction_report,run_prefix=run_prefix,max_evals=local_max_evals)
         return (math.isfinite(residual),f'输入主干{len(ordered)}节，完整网络区域距离={residual:.4f}')
     first=graph.components[ordered[0]]
-    points={p['freq_ghz']:complex(p['r_opt'],p['x_opt']) for p in target['trajectory']}
+    points={p['freq_ghz']:complex(p['r_opt'],p['x_opt']) for p in target_points}
     w,l,_,_=synthesize_srft_gate_cascade(points,first.params['W'],first.params['L'],len(ordered)-1)
     for c,wi,li in zip(ordered[1:],w,l): graph.components[c].params.update(W=wi,L=li)
     prepare_junction_geometry(graph)
     ids = [last,cid] if local_max_evals else ordered
-    residual=refine_complete_network(graph,'in',target['trajectory'],component_ids=ids,
+    residual=refine_complete_network(graph,'in',target_points,component_ids=ids,
         complete_sweep=True,report=correction_report,run_prefix=run_prefix,max_evals=local_max_evals)
     return True,f'输入主干{len(ordered)}节，完整网络区域距离={residual:.4f}'
 

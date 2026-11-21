@@ -169,12 +169,23 @@ def _eval_joint_circuit(
     p_stop = getattr(config, "PIN_STOP", getattr(config, "PIN_DBM", 30.0))
     p_step = getattr(config, "PIN_STEP", 1.0)
 
-    # A real solver failure aborts this run; it is never a low-fitness candidate.
-    res = evaluate_joint_hb(tmp_in,tmp_out,pin_start=p_start,pin_stop=p_stop,pin_step=p_step)
-    freqs=config.target_freqs()
-    stability=evaluate_joint_stability(tmp_in,tmp_out,freqs[0],freqs[-1],(freqs[-1]-freqs[0])/(len(freqs)-1))
-    isolation=evaluate_bias_isolation(in_text,out_text,run_id)
-    time.sleep(0.15)
+    try:
+        res = evaluate_joint_hb(tmp_in,tmp_out,pin_start=p_start,pin_stop=p_stop,pin_step=p_step)
+        freqs=config.target_freqs()
+        stability=evaluate_joint_stability(tmp_in,tmp_out,freqs[0],freqs[-1],(freqs[-1]-freqs[0])/(len(freqs)-1))
+        isolation=evaluate_bias_isolation(in_text,out_text,run_id)
+        time.sleep(0.15)
+    except Exception as exc:
+        for p in [tmp_in, tmp_out]:
+            if os.path.exists(p):
+                try:
+                    os.remove(p)
+                except Exception:
+                    pass
+        if "cma_base" in str(run_id) or str(run_id).startswith("pair_0_0"):
+            raise
+        return dict(success=False,score=-999,loss=9999,pae_mean=0,pae_min=0,gain_mean=0,gain_min=0,
+            pout_min=0,pout_max=0,res={},error=str(exc))
 
     # 清理临时文件
     for p in [tmp_in, tmp_out]:
@@ -189,7 +200,10 @@ def _eval_joint_circuit(
     pout_list = [v["pout"] for v in res.values()]
 
     if len(pae_list)!=len(config.target_freqs()) or not all(math.isfinite(x) for x in pae_list+gain_list+pout_list):
-        raise RuntimeError('联合HB频点缺失或指标非有限，暂停而非记作低适应度')
+        if "cma_base" in str(run_id):
+            raise RuntimeError('联合HB频点缺失或指标非有限，暂停而非记作低适应度')
+        return dict(success=False,score=-999,loss=9999,pae_mean=0,pae_min=0,gain_mean=0,gain_min=0,
+            pout_min=0,pout_max=0,res={},error='联合HB频点缺失或指标非有限')
 
     from network_contract import band_average
     pae_mean = band_average(config.target_freqs(),pae_list)
@@ -299,9 +313,33 @@ def run_track_a_cmaes(
     print(f"  [动态反射扫描] 捕获全网微带元件: 输入 {len(tunable['in_mlins'])} 根 + 输出 {len(tunable['out_mlins'])} 根 = 共 {len(tunable['in_mlins']) + len(tunable['out_mlins'])} 根")
     print(f"  [连续优化维度] 优化变量总数: {n_vars} 维 (全量 W, L 双自由度，零硬编码)")
 
-    # 2. 获取起点基准
-    base_eval = _eval_joint_circuit(orig_in_text, orig_out_text, work_dir, "cma_base")
-    if not base_eval["success"]: raise RuntimeError("CMA起点无有效双网HB响应")
+    trace_path=Path(work_dir)/'cma_evaluation_history.jsonl'
+    status_path=Path(work_dir)/'cma_status.json'
+    pipeline_run_id = os.environ.get('MY_OPT_RUN_ID')
+
+    def trace_evaluation(evaluation, generation, candidate, accepted, input_text, output_text):
+        run_id = 'base' if generation == 0 else f'g{generation}_i{candidate}'
+        with trace_path.open('w' if generation == 0 else 'a', encoding='utf8') as trace:
+            trace.write(json.dumps(dict(run_id=run_id, pipeline_run_id=pipeline_run_id, stage=3,
+                generation=generation, candidate_index=candidate, time=datetime.now().astimezone().isoformat(),
+                accepted=accepted, input_netlist=input_text, output_netlist=output_text, **evaluation),
+                ensure_ascii=False)+'\n')
+
+    def record_status(state, generations, stop_reason=None, **details):
+        atomic_write_json(str(status_path), dict(state=state, generations=generations,
+            planned_generations=max_iters, stop_reason=stop_reason, pipeline_run_id=pipeline_run_id,
+            stage=3, updated_at=datetime.now().astimezone().isoformat(), **details))
+
+
+    record_status('RUNNING', 0, phase='baseline')
+    try:
+        base_eval = _eval_joint_circuit(orig_in_text, orig_out_text, work_dir, "cma_base")
+        trace_evaluation(base_eval, 0, None, base_eval['success'], orig_in_text, orig_out_text)
+        if not base_eval['success']:
+            raise RuntimeError("CMA起点无有效双网HB响应")
+    except (Exception, KeyboardInterrupt) as exc:
+        record_status('PAUSED', 0, type(exc).__name__+': '+str(exc), phase='baseline')
+        raise
     print(f"  [CMA-ES 起点] Score = {base_eval['score']} | 平均 PAE = {base_eval['pae_mean']}% (最低 {base_eval['pae_min']}%) | 最低 Pout = {base_eval['pout_min']} dBm")
 
     # 3. 配置 Nikolaus Hansen 官方 pycma 引擎
@@ -339,13 +377,8 @@ def run_track_a_cmaes(
     best_in_text = orig_in_text
     best_out_text = orig_out_text
 
-    trace_path=Path(work_dir)/'cma_evaluation_history.jsonl'
-    trace_path.write_text(json.dumps(dict(run_id='base',accepted=True,input_netlist=orig_in_text,
-        output_netlist=orig_out_text,**base_eval),ensure_ascii=False)+'\n',encoding='utf8')
-    status_path=Path(work_dir)/'cma_status.json'
     completed_generations=0
-    atomic_write_json(str(status_path),dict(state='RUNNING',generations=0,
-        planned_generations=max_iters,stop_reason=None))
+    record_status('RUNNING', 0)
     try:
         for generation in range(1,max_iters+1):
             candidates = es.ask()
@@ -373,9 +406,7 @@ def run_track_a_cmaes(
                 ranks.append(tuple(c_eval['objective']['rank']) if c_eval['success'] else (float('inf'),))
 
                 accepted=c_eval['success'] and hb_better(c_eval['hb_metrics'],best_eval['hb_metrics'])
-                with trace_path.open('a',encoding='utf8') as trace:
-                    trace.write(json.dumps(dict(run_id=f'g{generation}_i{idx}',accepted=accepted,
-                        input_netlist=c_in,output_netlist=c_out,**c_eval),ensure_ascii=False)+'\n')
+                trace_evaluation(c_eval, generation, idx, accepted, c_in, c_out)
                 if accepted:
                     best_eval=c_eval
                     best_score = c_eval["score"]
@@ -397,19 +428,16 @@ def run_track_a_cmaes(
 
             completed_generations=generation
             numerical_stops={key:value for key,value in es.stop().items() if key!='maxiter'}
-            atomic_write_json(str(status_path),dict(state='RUNNING',generations=completed_generations,
-                planned_generations=max_iters,stop_reason=None,best_objective=best_eval['objective']))
+            record_status('RUNNING', completed_generations, best_objective=best_eval['objective'])
             if numerical_stops:
                 raise RuntimeError('CMA数值/安全条件触发，未完成固定预算: '+repr(numerical_stops))
 
     except (Exception,KeyboardInterrupt) as exc:
-        atomic_write_json(str(status_path),dict(state='PAUSED',generations=completed_generations,
-            planned_generations=max_iters,stop_reason=type(exc).__name__+': '+str(exc),
-            best_objective=best_eval['objective'],evaluation_history=str(trace_path)))
+        record_status('PAUSED', completed_generations, type(exc).__name__+': '+str(exc),
+            best_objective=best_eval['objective'], evaluation_history=str(trace_path))
         raise
-    atomic_write_json(str(status_path),dict(state='DONE',generations=completed_generations,
-        planned_generations=max_iters,stop_reason='fixed_generation_budget_completed',
-        best_objective=best_eval['objective']))
+    record_status('DONE', completed_generations, 'fixed_generation_budget_completed',
+                  best_objective=best_eval['objective'])
 
     elapsed_sec = round(time.time() - t_start, 2)
     cma_in_file = os.path.join(work_dir, "best_cmaes_input_circuit.net")
@@ -563,6 +591,7 @@ def run_joint_eval(
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     summary = {
         "timestamp": now_str,
+        "run_id": os.environ.get("MY_OPT_RUN_ID"),
         "input_version": in_version,
         "output_version": out_version,
         "input_netlist": input_net,

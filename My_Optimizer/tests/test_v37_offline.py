@@ -22,7 +22,7 @@ def metric(isolation):
 class Evaluator:
     def evaluate(self, graph):
         n = sum(c.comp_type == 'TL' and 'bias' in k and not c.params.get('interface_role') for k,c in graph.components.items())
-        return metric(-27 if n == 2 else -20)
+        return metric(-27 if n == 2 else -19)
 
 
 class Version37Offline(unittest.TestCase):
@@ -58,7 +58,8 @@ class Version37Offline(unittest.TestCase):
         target = [dict(freq_ghz=3.3,region=[[20,0]])]
         sp = {3.3:(0j,.2+0j,.2+0j,0j)}
         harmonic = {3.3:[[5,10]]}
-        with patch.object(bp,'extract_branch_probe_2port_s_parameters',return_value=(sp,.01)):
+        with patch.object(config, 'BRANCH_HARMONIC_K', .20), \
+             patch.object(bp,'extract_branch_probe_2port_s_parameters',return_value=(sp,.01)):
             result = bp.search_optimal_branch_dimensions(None,'out','tap',target,
                 w_candidates=[1.0],l_range=(4,4),l_steps=1,harmonic_target=harmonic)
         score = result['score_breakdown']
@@ -96,10 +97,16 @@ class Version37Offline(unittest.TestCase):
         self.assertEqual(len([c for k,c in out.components.items() if 'bias' in k and c.comp_type=='TL' and not c.params.get('interface_role')]),2)
         self.assertEqual(result['isolation_db'],-27)
 
-    def test_unmet_bias_can_remain_searchable(self):
+    def test_isolation_boundary_and_no_invalid_fallback(self):
         graph=create_3port_skeleton(False,(3,5))
-        candidate=dict(graph=graph,metrics=metric(-20))
-        self.assertEqual(len(choose_candidates([candidate],3)),1)
+        self.assertEqual(config.IN_S31_ISOLATION_MIN_DB, -20.0)
+        allowed = dict(graph=graph, metrics=metric(-20.0))
+        weak = dict(graph=graph, metrics=metric(-19.99))
+        high_resistance = dict(graph=graph, metrics=dict(metric(-21), dc_feed_resistance_ohm=config.R_DC_MAX+.01))
+        disconnected = dict(graph=graph, metrics=dict(metric(-21), dc_connected=False))
+        unknown_resistance = dict(graph=graph, metrics=dict(metric(-21), dc_feed_resistance_ohm=None))
+        self.assertEqual(choose_candidates([weak, high_resistance, disconnected, unknown_resistance], 3), [])
+        self.assertEqual(choose_candidates([weak, allowed], 3), [allowed])
 
     def test_first_bias_acceptable_still_tries_second(self):
         graph=create_3port_skeleton(False,(3,5))
@@ -140,13 +147,13 @@ class Version37Offline(unittest.TestCase):
         add_fixed_interfaces(graph,'out')
         s={round(p['freq_ghz'],2):(0j,.2+0j,.2+0j,0j) for p in self.target}
         class Bad:
-            def evaluate(self, graph): return metric(-20)
+            def evaluate(self, graph): return metric(-19)
         with patch.object(bias_growth,'extract_branch_probe_2port_s_parameters',return_value=(s,.01)), patch('srft_synthesizer.refine_complete_network',return_value=float('inf')):
             out, result, events=bias_growth.grow_bias(graph,'out',self.target,Bad(),lambda g,m,e,r:(g,m))
         self.assertEqual(len([e for e in events if e['action']=='bias_growth']),2)
         self.assertFalse(events[-1]['selected'])
         self.assertEqual(sum(c.comp_type=='TL' and 'bias' in k and not c.params.get('interface_role') for k,c in out.components.items()),1)
-        self.assertEqual(result['isolation_db'],-20)
+        self.assertEqual(result['isolation_db'],-19)
 
 
 if __name__ == '__main__':

@@ -37,15 +37,17 @@ class Version39Offline(unittest.TestCase):
         self.assertAlmostEqual(arithmetic, 40)
         self.assertAlmostEqual(trapezoidal, 36.25)
 
-    def test_normal_flow_uses_selected_coefficient(self):
-        self.assertEqual(config.BRANCH_HARMONIC_K, .20)
+    def test_v40_normal_flow_disables_harmonic_scoring(self):
+        self.assertEqual(config.BRANCH_HARMONIC_K, 0.0)
         target = [dict(freq_ghz=3.3, region=[[20, 0]])]
         sp = {3.3: (0j, .2+0j, .2+0j, 0j)}
         with patch.dict('os.environ', {'MY_OPT_BRANCH_HARMONIC_K': '0.10'}), \
              patch.object(bp, 'extract_branch_probe_2port_s_parameters', return_value=(sp, .01)):
             result = bp.search_optimal_branch_dimensions(None, 'out', 'tap', target,
                 w_candidates=[1.0], l_range=(4, 4), l_steps=1, harmonic_target={3.3: [[5, 10]]})
-        self.assertEqual(result['effective_harmonic_weight'], .20)
+        self.assertEqual(result['effective_harmonic_weight'], 0.0)
+        self.assertEqual(result['score_breakdown']['harmonic'], 0.0)
+        self.assertEqual(result['score_breakdown']['harmonic_points'], [])
 
 
 if __name__ == '__main__':

@@ -105,8 +105,10 @@ def attach_single_stub(graph, node, generation, side=-1, dimensions=None):
     branches = [cid for cid in graph.net_to_comps[node]
                 if graph.components[cid].comp_type == 'TL' and cid not in main]
     has_terminal = any(graph.components[c].comp_type in ('Port', 'C', 'R') for c in graph.net_to_comps[node])
-    if (len(main) != 2 and not (len(main) == 1 and has_terminal)) or branches:
-        raise ValueError('挂接点须为主干节点且无现有支路')
+    if (len(main) != 2 and not (len(main) == 1 and has_terminal)) or len(branches) > 1:
+        raise ValueError('挂接点须为可容纳支路的主干节点')
+    if branches and (len(main) != 2 or side != -int(graph.components[branches[0]].params.get('layout_side', -1))):
+        raise ValueError('第二根支路需接在两段主干交界处的对侧')
 
     if dimensions:
         w_stub = float(dimensions.get('w_stub', dimensions.get('w_root', 1.5)))

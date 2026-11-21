@@ -1,6 +1,7 @@
 """版本32输入/输出共享的无源生长评价；不调用整机 HB。"""
 import hashlib
 import math
+import os
 import uuid
 import heapq
 import json
@@ -11,7 +12,7 @@ from ads_simulator import ADSSimulator, PassiveBudgetExhausted, set_passive_budg
 from board_geometry import validate_geometry, geometry_step, prepare_geometry_seed
 from circuit_graph import create_3port_input_skeleton, create_3port_skeleton
 from network_contract import port_net, source_region_response, validate_graph_junctions
-from physical_growth_dispatch import normalized_region_deficit
+from physical_growth_dispatch import normalized_region_deficit, smith_search_priority
 from physics_guided_operators import (_get_ordered_gate_trunk_tls, _get_ordered_trunk_tls,
     op_grow_forward_q_contour, op_grow_gate_matching_cascade_step)
 from srft_synthesizer import refine_complete_network
@@ -251,8 +252,8 @@ def split_equivalent(before, after):
 
 
 def rank(result):
-    r_dc=result.get('dc_feed_resistance_ohm',0.0 if result['dc_connected'] else None)
-    valid = (result['dc_connected'] and r_dc is not None and r_dc <= config.R_DC_MAX
+    r_dc=result.get('dc_feed_resistance_ohm')
+    valid = (result['dc_connected'] and r_dc is not None and 0.0 <= r_dc <= config.R_DC_MAX
              and result['isolation_db'] <= config.IN_S31_ISOLATION_MIN_DB)
     return (not valid, result['max_distance'], result['mean_distance'], -result['min_matched_transfer_db'])
 
@@ -285,7 +286,7 @@ def tune_bias(graph, metrics, evaluator, role):
     if not rank(best)[0]:
         return current,best
     def bias_cost(m):
-        r=m.get('dc_feed_resistance_ohm',0.0 if m['dc_connected'] else None)
+        r=m.get('dc_feed_resistance_ohm')
         return (float('inf') if r is None else max(0.0,r-config.R_DC_MAX),
                 max(0.0,m['isolation_db']-config.IN_S31_ISOLATION_MIN_DB),
                 m['max_distance'])
@@ -310,11 +311,7 @@ def choose_candidates(candidates, width):
     """距离接近时优先保留不同拓扑；明显变差的候选不予保留。"""
     ordered = sorted((c for c in candidates if not rank(c['metrics'])[0]), key=lambda c: rank(c['metrics']))
     if not ordered:
-        # 偏置未达标时保留可用候选继续搜索，实际状态仍保留在 metrics。
-        ordered = sorted((c for c in candidates if c['metrics']['dc_connected']),
-                         key=lambda c: (c['metrics']['isolation_db'], rank(c['metrics'])))
-        if not ordered:
-            return []
+        return []
     best_distance = ordered[0]['metrics']['max_distance']
     near = [c for c in ordered if c['metrics']['max_distance'] <= best_distance+config.PASSIVE_RANK_DISTANCE_TOLERANCE]
     best = _select_near(near)
@@ -334,13 +331,14 @@ def choose_candidates(candidates, width):
     return chosen
 
 
-def _grow(role, target, evaluator=None, on_event=None):
+def _grow(role, target, evaluator=None, on_event=None, replay_path=None):
     """每轮分别尝试主干和支路；返回末端候选及完整决策记录。"""
     if role not in ('in', 'out') or not target:
         raise ValueError('无效生长方向或空目标')
     if role == 'in' and target[0].get('reference_plane') != 'gate_after_stabilizer':
         from network_contract import source_targets_at_gate
         target = source_targets_at_gate(target)
+    started = time.monotonic()
     evaluator = evaluator or PassiveEvaluator(role, target)
     from trunk_predictor import search_first_trunk_dimensions
     if len({round(float(p['freq_ghz']), 2) for p in target}) != len(target) or any(not p.get('region') for p in target):
@@ -350,7 +348,21 @@ def _grow(role, target, evaluator=None, on_event=None):
     from circuit_graph import add_fixed_interfaces
     graph=add_fixed_interfaces(graph,role)
     set_passive_budget(config.PASSIVE_GROWTH_MAX_SOLVER_CALLS-config.PASSIVE_GROWTH_TERMINAL_RESERVE)
-    seed = search_first_trunk_dimensions(graph, role, target, evaluator.target_sim)
+    mode = config.PASSIVE_SMITH_SEARCH_MODE
+    if mode not in ('exhaustive', 'order_only', 'verified_pruning'):
+        raise ValueError(f'未知的 Smith 搜索模式 {mode!r}')
+    grid_checks = {} if mode == 'verified_pruning' else None
+    if mode == 'order_only':
+        grid_checks = dict.fromkeys(('first_trunk','extended_trunk','branch'), False)
+
+    def seed_event(event):
+        if on_event:
+            on_event(dict(event, generation=0, parent=None))
+    seed_event(dict(action='seed_probe', status='started', solver_usage=passive_budget_usage()[1]))
+    seed = search_first_trunk_dimensions(graph, role, target, evaluator.target_sim,
+                                         checks=grid_checks, on_event=seed_event, replay_path=replay_path)
+    seed_event(dict(action='seed_probe', status='completed', probe_sec=seed['probe_sec'],
+                    probe_calls=seed['probe_calls'], solver_usage=passive_budget_usage()[1]))
     dims = (seed['best_w'], seed['best_l'])
     print(f'[{role}] 首段主干多频搜索 W={dims[0]:.4f} L={dims[1]:.4f} mm '
           f'最差距离={seed["predicted_max_distance"]:.5f} 试算={seed["numeric_search_count"]} '
@@ -373,7 +385,7 @@ def _grow(role, target, evaluator=None, on_event=None):
         seed_actual=max(values)
     print(f'[{role}] 首段 ADS 验证：最差距离={seed_actual:.5f}',flush=True)
     from bias_growth import grow_bias
-    graph,first,bias_events = grow_bias(graph, role, target, evaluator, tune_bias, on_event)
+    graph,first,bias_events = grow_bias(graph, role, target, evaluator, tune_bias, seed_event)
     first=evaluator.evaluate(graph)
     # 首段主干在偏置形成后按完整网络重新校正，保留较好的结果。
     trial = graph.clone()
@@ -392,16 +404,16 @@ def _grow(role, target, evaluator=None, on_event=None):
             super().append(event)
             if on_event: on_event(event)
     history = History(bias_events)
-    history.append(dict(action='seed_search', dimensions={'W':dims[0], 'L':dims[1]},
+    history.append(dict(action='seed_search', generation=0, dimensions={'W':dims[0], 'L':dims[1]},
                         numeric_search_count=seed['numeric_search_count'],
                         predicted_max_distance=seed['predicted_max_distance'],
                         ads_max_distance=seed_actual,
                         probe_calls=seed['probe_calls'], probe_sec=seed['probe_sec'],
-                        elapsed_sec=seed['search_elapsed_sec']))
-    started = time.monotonic()
+                        elapsed_sec=seed['search_elapsed_sec'], scan=seed))
+    completed_bias_scans = [event for event in bias_events if event['action']=='bias_growth']
     time_breakdown = {
-        "probe_extraction_sec": 0.0,
-        "algebraic_search_sec": 0.0,
+        "probe_extraction_sec": seed['probe_sec'] + sum(event['probe_sec'] for event in completed_bias_scans),
+        "algebraic_search_sec": seed['search_elapsed_sec'] + sum(event['scan_sec'] for event in completed_bias_scans),
         "geometry_check_sec": 0.0,
         "full_eval_sec": 0.0,
         "local_tune_sec": 0.0,
@@ -423,149 +435,176 @@ def _grow(role, target, evaluator=None, on_event=None):
         print(f'[{role}] 第 {generation} 轮开始：{len(beam)} 条路线，'
               f'求解 {passive_budget_usage()[1]}/{passive_budget_usage()[0]}，'
               f'耗时 {time.monotonic()-started:.1f} 秒', flush=True)
-        for route_index, parent in enumerate(beam, 1):
-            p_m = parent['metrics']
-            p_dist = p_m['max_distance']
-            p_mean = p_m.get('mean_distance', 0.0)
-            p_trans = p_m.get('min_matched_transfer_db', 0.0)
-            p_iso = p_m.get('isolation_db', 0.0)
-            print(f'[{role}] 第 {generation} 轮 路线 {route_index}/{len(beam)} 父网络：'
-                  f'最差距离={p_dist:.4f}, 均值={p_mean:.4f}, 传输={p_trans:.2f}dB, 隔离={p_iso:.1f}dB', flush=True)
+        history.append(dict(action='round_start', generation=generation, routes=len(beam),
+                            solver_limit=passive_budget_usage()[0], solver_usage=passive_budget_usage()[1]))
+        for parent in beam:
             parent_id = topology_fingerprint(parent['graph'])
-            # 先对现有完整网络做有限校正；仅在约束及评价改善时采用。
-            adjusted=parent['graph'].clone()
+
+            def emit(event):
+                if event['action'] in ('branch_location_ready', 'branch_location'):
+                    time_breakdown['geometry_check_sec'] += event.get('geometry_sec', 0.0)
+                elif event['action'] == 'branch_scan_complete':
+                    time_breakdown['probe_extraction_sec'] += event['scan']['probe_time_sec']
+                    time_breakdown['algebraic_search_sec'] += event['scan']['search_time_sec']
+                history.append(dict(event, generation=generation, parent=parent_id))
+
+            phase = 'parent_refine'
+            context = {}
+            pending = set()
             try:
-                residual=refine_complete_network(adjusted,role,target,max_evals=config.BIAS_TUNE_MAX_EVALS,
-                                                 run_prefix=uuid.uuid4().hex[:12])
+                adjusted = parent['graph'].clone()
+                residual = refine_complete_network(adjusted, role, target, max_evals=config.BIAS_TUNE_MAX_EVALS,
+                                                  run_prefix=uuid.uuid4().hex[:12])
                 if math.isfinite(residual):
-                    adjusted_metrics=evaluator.evaluate(adjusted)
-                    if _better(adjusted_metrics, parent['metrics']):
-                        diff = adjusted_metrics['max_distance'] - p_dist
-                        print(f'[{role}]   -> 现有网络校正改善: 最差距离={adjusted_metrics["max_distance"]:.4f} '
-                              f'({"+" if diff>0 else ""}{diff:.4f}), 均值={adjusted_metrics.get("mean_distance",0):.4f}', flush=True)
-                        parent=dict(graph=adjusted,metrics=adjusted_metrics,action='correction',parent=parent_id)
+                    metrics = evaluator.evaluate(adjusted)
+                    if _better(metrics, parent['metrics']):
+                        parent = dict(graph=adjusted, metrics=metrics, action='correction', parent=parent_id)
                         pool.append(parent)
-            except PassiveBudgetExhausted:
-                budget_exhausted=True
-                break
-            trunk = parent['graph'].clone()
-            op = op_grow_gate_matching_cascade_step if role == 'in' else op_grow_forward_q_contour
-            tick=time.monotonic(); calls_before=passive_budget_usage()[1]
-            trunk_report = {}
-            try:
+
+                points = parent['metrics'].get('response', {}).get('points', [])
+                direction = normalized_region_deficit(points, target, config.PULL_FINE_STEP_OHM) if points else None
+                emit(dict(action='smith_parent', reference_plane='gate_after_stabilizer' if role == 'in' else 'package_drain',
+                          direction=direction, response=points, solver_usage=passive_budget_usage()[1],
+                          dimensions={cid: {k: c.params[k] for k in ('W', 'L')} for cid,c in
+                                      parent['graph'].components.items() if c.comp_type == 'TL'}))
+                vector = direction['points'] if direction else []
+                search = dict(checks=grid_checks, parent_direction=vector)
+                prepared = []
+                trunk = parent['graph'].clone()
+                op = op_grow_gate_matching_cascade_step if role == 'in' else op_grow_forward_q_contour
+                trunk_report = {}
+                phase = 'trunk_probe'
+                context = dict(candidate_id=uuid.uuid4().hex, candidate_action='trunk')
+                tick, calls = time.monotonic(), passive_budget_usage()[1]
+
+                def trunk_event(event):
+                    emit(dict(event, **context))
+
+                trunk_event(dict(action='smith_probe', family='extended_trunk', status='started'))
                 ok, detail = op(trunk, generation=generation, target_n_sections=config.MAX_TRUNK_SECTIONS,
-                                run_prefix=uuid.uuid4().hex[:12],local_max_evals=config.PASSIVE_GROWTH_LOCAL_MAX_EVALS,
-                                growth_report=trunk_report)
+                    run_prefix=uuid.uuid4().hex[:12], local_max_evals=config.PASSIVE_GROWTH_LOCAL_MAX_EVALS,
+                    growth_report=trunk_report, defer_refine=True, target_points=target,
+                    search_options=dict(search, on_event=trunk_event))
                 if ok:
-                    t_m = evaluator.evaluate(trunk)
-                    diff = t_m['max_distance'] - p_dist
-                    new_id=trunk_report.get('component_id')
-                    trunk_comparison=branch_response_comparison(role,parent['metrics'],t_m)
-                    trunk_candidate_id=uuid.uuid4().hex
-                    pool.append(dict(graph=trunk, metrics=t_m, action='trunk', parent=parent_id,
-                        candidate_id=trunk_candidate_id, trunk_comparison=trunk_comparison))
-                    trunk_report['candidate_id']=trunk_candidate_id
-                    trunk_report['comparison']=trunk_comparison
-                    trunk_report['ads_before_refine']=None
-                    trunk_report['ads_before_refine_reason']='not available; no extra ADS evaluation'
-                    if new_id in trunk.components:
-                        trunk_report['final_dimensions']={k:trunk.components[new_id].params[k] for k in ('W','L')}
-                    print(f'[{role}]   -> 主干生长候选完成: 最差距离={t_m["max_distance"]:.4f} '
-                          f'({"+" if diff>0 else ""}{diff:.4f}), 均值={t_m.get("mean_distance",0):.4f}, '
-                          f'传输={t_m.get("min_matched_transfer_db",0):.2f}dB, 详情: {detail}', flush=True)
+                    seed = trunk_report['seed']
+                    time_breakdown['probe_extraction_sec'] += trunk_report['probe_sec']
+                    time_breakdown['algebraic_search_sec'] += seed['search_elapsed_sec']
+                    trunk_event(dict(action='smith_probe', family='extended_trunk', status='completed',
+                                     probe_calls=trunk_report['probe_calls'], elapsed_sec=trunk_report['probe_sec']))
+                    trunk_event(dict(action='trunk_probe_ready', status='prepared', growth_report=dict(trunk_report)))
+                    pending.add(context['candidate_id'])
+                    prepared.append(dict(id=context['candidate_id'], action='trunk', graph=trunk,
+                        ids=trunk_report['component_ids'], predicted_points=seed['predicted_points'],
+                        started=tick, calls_before=calls, growth_report=trunk_report))
                 else:
-                    print(f'[{role}]   -> 主干生长尝试未产出: {detail}', flush=True)
-            except PassiveBudgetExhausted:
+                    trunk_event(dict(action='trunk', success=False, detail=detail,
+                        elapsed_sec=time.monotonic()-tick, solver_calls=passive_budget_usage()[1]-calls))
+
+                from branch_localizer import branch_candidates
+                phase = 'branch_locations'
+                context = {}
+                for loc in branch_candidates(parent['graph'], role, generation, ordered_tls(parent['graph']),
+                    evaluator, parent['metrics'], split_equivalent, emit, search_options=search):
+                    pending.add(loc['candidate_id'])
+                    prepared.append(dict(loc, action='branch', id=loc['candidate_id']))
+                if not any(item['action'] == 'branch' for item in prepared):
+                    emit(dict(action='branch', success=False, detail='有限位置搜索无可复核候选'))
+
+                for item in prepared:
+                    item['priority'] = smith_search_priority(item['predicted_points'], target,
+                                                            config.PULL_FINE_STEP_OHM, vector)
+                # Unrounded priority is logged. Quantization gives a deterministic numerical tie.
+                order = sorted(range(len(prepared)), key=lambda i: (
+                    round(prepared[i]['priority']['max_normalized_excess'], 8),
+                    max(p['distance'] for p in prepared[i]['predicted_points']),
+                    sum(p['distance'] for p in prepared[i]['predicted_points']),
+                    i)) if mode != 'exhaustive' else list(range(len(prepared)))
+                for priority, index in enumerate(order, 1):
+                    item = prepared[index]
+                    emit(dict(action='smith_candidate_order', candidate_id=item['id'],
+                              candidate_action=item['action'], location=item.get('location'),
+                              position_mm=item.get('position'), original_order=index+1, priority_rank=priority,
+                              direction=item['priority'], status='queued', scheduled_later=priority > index+1,
+                              full_ads=False))
+                evaluated = []
+                for priority, index in enumerate(order, 1):
+                    item = prepared[index]
+                    kind, candidate_id = item['action'], item['id']
+                    phase = 'full_ads'
+                    context = dict(candidate_id=candidate_id, candidate_action=kind)
+                    emit(dict(action='candidate_ads_start', **context, priority_rank=priority,
+                              solver_usage=passive_budget_usage()[1]))
+                    child, ids = item['graph'], item['ids']
+                    stats = dict(location=item['location'], position_mm=item['position'], component=item['component'],
+                        fraction=item['fraction'], offset_length_mm=item['offset_length'], side=item['side'],
+                        predicted_dimensions=item['predicted_dimensions'],
+                        predicted_max_distance=item['predicted_max_distance']) if kind == 'branch' else {}
+                    report = {}
+                    calls, tick = passive_budget_usage()[1], time.monotonic()
+                    residual = refine_complete_network(child, role, target, component_ids=ids,
+                        run_prefix=uuid.uuid4().hex[:12], max_evals=config.PASSIVE_GROWTH_LOCAL_MAX_EVALS,
+                        report=report)
+                    time_breakdown['local_tune_sec'] += time.monotonic()-tick
+                    success = math.isfinite(residual)
+                    event = dict(stats, action=kind, candidate_id=candidate_id, success=success,
+                                 priority_rank=priority, refinement=report)
+                    if not success:
+                        event['status'] = report.get('stop_reason', 'geometry_rejected')
+                    if success:
+                        event['ads_before_refine_distance'] = report.get('before_distance')
+                        tick = time.monotonic()
+                        result = evaluator.evaluate(child)
+                        time_breakdown['full_eval_sec'] += time.monotonic()-tick
+                        comparison = branch_response_comparison(role, parent['metrics'], result)
+                        metrics = {k:v for k,v in result.items() if k != 's_parameters'}
+                        event.update(metrics=metrics, max_distance=result['max_distance'], hard_pass=not rank(result)[0])
+                        compared = {kind + '_comparison': comparison}
+                        if kind == 'trunk':
+                            growth_report = item['growth_report']
+                            new_id = growth_report['component_id']
+                            growth_report.update(comparison=comparison, candidate_id=candidate_id,
+                                final_dimensions={k:child.components[new_id].params[k] for k in ('W','L')})
+                            event['growth_report'] = growth_report
+                        else:
+                            stats['stub_id'] = ids[0]
+                            event.update(stub_id=ids[0], branch_comparison=comparison,
+                                         final_stub_dimensions={k:child.components[ids[0]].params[k] for k in ('W','L')})
+                        evaluated.append((index, dict(stats, graph=child, metrics=result, action=kind, parent=parent_id,
+                                                      candidate_id=candidate_id, **compared)))
+                    else:
+                        event['detail'] = '局部校正未产生可行结果'
+                    emit(dict(event, elapsed_sec=time.monotonic()-item['started'],
+                              solver_calls=passive_budget_usage()[1]-calls))
+                    pending.remove(candidate_id)
+                # Retain the original grid/topology order for the final pool's tie handling.
+                pool.extend(item for _, item in sorted(evaluated))
+            except PassiveBudgetExhausted as exc:
+                emit(dict(action='candidate_budget_stop', phase=phase, error=str(exc),
+                          pending_candidate_ids=sorted(pending), **context))
                 budget_exhausted = True
                 break
-            history.append(dict(generation=generation, parent=parent_id, action='trunk', success=ok, detail=detail,
-                                growth_report=trunk_report, elapsed_sec=time.monotonic()-tick,solver_calls=passive_budget_usage()[1]-calls_before))
-            print(f'[{role}] 第 {generation} 轮 路线 {route_index}/{len(beam)}：'
-                  '搜索支路位置并校正', flush=True)
-            from branch_localizer import branch_candidates
-            try:
-                found = False
-                for located in branch_candidates(parent['graph'],role,generation,ordered_tls(parent['graph']),
-                                                 evaluator,parent['metrics'],split_equivalent,history.append):
-                    found = True
-                    branch=located['graph']
-                    s_stats = located.get('search_stats') or {}
-                    time_breakdown['probe_extraction_sec'] += float(s_stats.get('probe_time_sec', 0.0))
-                    time_breakdown['algebraic_search_sec'] += float(s_stats.get('search_time_sec', 0.0))
-                    report={}
-                    tune_tick = time.monotonic()
-                    residual=refine_complete_network(branch,role,target,component_ids=located['ids'],
-                        run_prefix=uuid.uuid4().hex[:12],max_evals=config.PASSIVE_GROWTH_LOCAL_MAX_EVALS,
-                        report=report)
-                    time_breakdown['local_tune_sec'] += (time.monotonic() - tune_tick)
-                    if math.isfinite(residual):
-                        result=evaluator.evaluate(branch)
-                        candidate_id = uuid.uuid4().hex
-                        comparison = branch_response_comparison(role, parent['metrics'], result)
-                        stub_id = located['ids'][0]
-                        final_stub = branch.components[stub_id].params
-                        pool.append(dict(graph=branch,metrics=result,action='branch',parent=parent_id,
-                            candidate_id=candidate_id, branch_comparison=comparison, stub_id=stub_id,
-                            location=located['location'],position_mm=located['position'],component=located['component'],
-                            fraction=located['fraction'],offset_length_mm=located['offset_length'],side=located['side'],
-                            predicted_dimensions=located.get('predicted_dimensions'),
-                            predicted_max_distance=located.get('predicted_max_distance')))
-                        diff = result['max_distance'] - p_dist
-                        pred_d = located.get('predicted_max_distance', float('nan'))
-                        dim_info = located.get('predicted_dimensions') or {}
-                        w_s = dim_info.get('w_stub', dim_info.get('w_root', '?'))
-                        l_s = dim_info.get('l_stub', dim_info.get('l_root', '?'))
-                        print(f'[{role}]   -> 单段支路候选校正完成 [{located["location"]} {located["position"]:.3f}mm, side={located["side"]}]: '
-                              f'尺寸(Wstub={w_s}, Lstub={l_s}mm) | '
-                              f'预测最差距离={pred_d:.4f} -> 微调后实测={result["max_distance"]:.4f} ({"+" if diff>0 else ""}{diff:.4f}), '
-                              f'均值={result.get("mean_distance",0):.4f}, 传输={result.get("min_matched_transfer_db",0):.2f}dB, '
-                              f'隔离={result.get("isolation_db",0):.1f}dB', flush=True)
-                        history.append(dict(generation=generation,parent=parent_id,action='branch',
-                            candidate_id=candidate_id, stub_id=stub_id,
-                            final_stub_dimensions={'W':final_stub['W'], 'L':final_stub['L']},
-                            ads_before_refine=None, ads_before_refine_reason='not available; no extra ADS evaluation',
-                            branch_comparison=comparison,
-                            location=located['location'],position_mm=located['position'],component=located['component'],success=True,
-                            fraction=located['fraction'],offset_length_mm=located['offset_length'],side=located['side'],
-                            predicted_dimensions=dim_info,predicted_max_distance=pred_d,
-                            max_distance=result['max_distance'],refinement=report,
-                            elapsed_sec=time.monotonic()-located['started'],
-                            solver_calls=passive_budget_usage()[1]-located['calls_before']))
-                    else:
-                        print(f'[{role}]   -> 支路候选未收敛 [{located["location"]} {located["position"]:.3f}mm]: 局部校正未产生可行结果', flush=True)
-                        history.append(dict(generation=generation,parent=parent_id,action='branch',
-                            location=located['location'],position_mm=located['position'],component=located['component'],
-                            fraction=located['fraction'],offset_length_mm=located['offset_length'],success=False,
-                            detail='局部校正未产生可行结果',
-                            elapsed_sec=time.monotonic()-located['started'],
-                            solver_calls=passive_budget_usage()[1]-located['calls_before']))
-                if not found:
-                    history.append(dict(generation=generation,parent=parent_id,action='branch',
-                        success=False,detail='有限位置搜索无合法候选'))
-            except PassiveBudgetExhausted:
-                budget_exhausted=True
-                break
+            except (Exception, KeyboardInterrupt) as exc:
+                emit(dict(action='candidate_error', phase=phase, error_type=type(exc).__name__, error=str(exc),
+                          pending_candidate_ids=sorted(pending), **context))
+                raise
         if budget_exhausted:
             history.append(dict(generation=generation,action='incomplete_round',selected=False,
-                                detail='预算不足，保留上一轮路线，不按半轮排序'))
+                                status='solver_budget_exhausted',
+                                detail='预算不足，保留上一轮已合格路线'))
             stop = 'solver_budget_exhausted'
             break
         new_beam = choose_candidates(pool,config.PASSIVE_GROWTH_BEAM_WIDTH)
-        if not new_beam:
-            stop = 'no_legal_candidate'
-            break
         unchanged = all(item['action'] in ('bias','retained') for item in new_beam)
         selected_ids = {id(item) for item in new_beam}
         selected_topologies = {topology_fingerprint(item['graph']) for item in new_beam}
-        eligible = [item for item in pool if not rank(item['metrics'])[0]] or [item for item in pool if item['metrics']['dc_connected']]
-        best_distance = min(item['metrics']['max_distance'] for item in eligible)
+        best_distance = min((item['metrics']['max_distance'] for item in pool if not rank(item['metrics'])[0]),
+                            default=math.inf)
         for item in pool:
             signature=topology_fingerprint(item['graph'])
             if id(item) in selected_ids:
-                reason=('保留：馈电或隔离未达标，继续探索' if rank(item['metrics'])[0]
-                        else '保留：通过硬约束及综合优胜')
+                reason='保留：通过硬约束及综合优胜'
             elif rank(item['metrics'])[0]:
-                reason='淘汰：硬约束未通过 (隔离/馈电电阻)'
+                reason='淘汰：硬约束未通过（直流连通、馈电电阻或隔离）'
             elif item['metrics']['max_distance'] > best_distance+config.PASSIVE_GROWTH_DIVERSITY_TOLERANCE:
                 reason=f'淘汰：最差频点距离超出多样性容差 ({item["metrics"]["max_distance"]:.4f} > {best_distance+config.PASSIVE_GROWTH_DIVERSITY_TOLERANCE:.4f})'
             elif signature in selected_topologies:
@@ -582,14 +621,19 @@ def _grow(role, target, evaluator=None, on_event=None):
                                      layout_side=c.params.get('layout_side'))
                             for cid,c in item['graph'].components.items() if c.comp_type=='TL'},
                 metrics={k:v for k,v in item['metrics'].items() if k!='s_parameters'}))
+        round_events = history[round_history_start:]
+        scans = [event['scan'] for event in round_events if event['action'] == 'branch_scan_complete']
+        scans += [event['growth_report']['seed'] for event in round_events if event['action'] == 'trunk_probe_ready']
         history.append(dict(generation=generation,action='candidate_summary',
-            categories=summarize_candidate_events(history[round_history_start:],pool,selected_ids),
-            accounting='candidate wall time includes nested work; rejected locations may fail before geometry check'))
-        for item in new_beam:
-            item['action'] = 'retained'
+            categories=summarize_candidate_events(round_events,pool,selected_ids),
+            scan_counts={key: sum(scan.get(key, 0) for scan in scans) for key in
+                         ('grid_points', 'numeric_search_count', 'pruned_grid_points', 'replay_grid_points', 'arc_bound_checks')},
+            ads_probe_calls=sum(event['action']=='smith_probe' and event.get('status')=='completed' for event in round_events),
+            accounting='candidate wall time includes nested steps; probe count excludes full-network ADS'))
         beam = new_beam
-        history.append(dict(generation=generation,action='round_complete',routes=len(beam),
-                            elapsed_sec=time.monotonic()-round_started,solver_usage=passive_budget_usage()[1]))
+        history.append(dict(generation=generation, action='round_complete', routes=len(beam),
+                            status='completed' if beam else 'no_legal_candidate',
+                            elapsed_sec=time.monotonic()-round_started, solver_usage=passive_budget_usage()[1]))
 
         # 终端实时打印本轮筛选与决策总览表 (满足版本34可观察性要求)
         print(f'[{role}] 第 {generation} 轮候选决策汇总 (共 {len(pool)} 个候选，保留 {len(new_beam)} 条路线):', flush=True)
@@ -610,16 +654,18 @@ def _grow(role, target, evaluator=None, on_event=None):
         for idx, item in enumerate(invalid_pool, len(ranked_pool) + 1):
             act = item.get('action', 'unknown')
             loc_str = f"({item.get('location', '')} {item.get('position_mm', 0):.2f}mm)" if act == 'branch' else ""
-            tag = '[保留继续探索，未达标]' if id(item) in selected_ids else '[淘汰]'
-            print(f'  #{idx} {tag} {act} {loc_str}: 硬约束未通过 (隔离={item["metrics"].get("isolation_db",0):.1f}dB, 连通={item["metrics"].get("dc_connected")})', flush=True)
+            print(f'  #{idx} [淘汰] {act} {loc_str}: 硬约束未通过 (隔离={item["metrics"].get("isolation_db",0):.1f}dB, 连通={item["metrics"].get("dc_connected")})', flush=True)
 
+        if not beam:
+            stop = 'no_legal_candidate'
+            print(f'[{role}] 第 {generation} 轮结束，没找到合格候选', flush=True)
+            break
+        for item in beam:
+            item['action'] = 'retained'
         print(f'[{role}] 第 {generation} 轮筛选完成：保留 {len(beam)} 条路线，'
               f'最差频点距离 {beam[0]["metrics"]["max_distance"]:.5g}，'
               f'求解 {passive_budget_usage()[1]}/{passive_budget_usage()[0]}，'
               f'耗时 {time.monotonic()-started:.1f} 秒', flush=True)
-        if budget_exhausted:
-            stop = 'solver_budget_exhausted'
-            break
         best = beam[0]['metrics']
         if (best['normalized_excess'] == 0
                 and not rank(best)[0] and best['min_matched_transfer_db'] >= config.IN_S21_TARGET_DB):
@@ -630,6 +676,7 @@ def _grow(role, target, evaluator=None, on_event=None):
             break
     extend_passive_budget(config.PASSIVE_GROWTH_MAX_SOLVER_CALLS)
     term_tick = time.monotonic()
+    beam = choose_candidates(beam, config.PASSIVE_GROWTH_BEAM_WIDTH)
     for candidate in beam:
         trial = candidate['graph'].clone()
         try:
@@ -653,15 +700,13 @@ def _grow(role, target, evaluator=None, on_event=None):
             metrics={k:v for k,v in result.items() if k!='s_parameters'}))
         if accepted:
             candidate['graph'], candidate['metrics'] = trial, result
-    legal_beam = choose_candidates(beam,config.PASSIVE_GROWTH_BEAM_WIDTH)
-    if legal_beam:
-        beam = legal_beam
-    else:
+    beam = choose_candidates(beam, config.PASSIVE_GROWTH_BEAM_WIDTH)
+    if not beam and not stop.startswith('solver_budget'):
         stop = 'no_legal_candidate'
     if beam:
         best = beam[0]['metrics']
         targets_met = (best['normalized_excess'] <= 0.0 and not rank(best)[0] and best['min_matched_transfer_db'] >= config.IN_S21_TARGET_DB)
-        if targets_met:
+        if targets_met and not stop.startswith('solver_budget'):
             stop = 'passive_targets_met'
         elif stop == 'passive_targets_met':
             stop = 'post_refine_targets_not_met'
@@ -680,13 +725,12 @@ def _grow(role, target, evaluator=None, on_event=None):
     print(f"[{role}] ==========================================================\n", flush=True)
 
     history.append(dict(action='growth_complete',elapsed_sec=total_growth_sec,stop_reason=stop,time_breakdown=time_breakdown))
-    set_passive_budget(None)
     return beam, history, stop, time_breakdown
 
 
-def grow(role, target, evaluator=None, on_event=None):
+def grow(role, target, evaluator=None, on_event=None, *, replay_path=None):
     try:
-        return _grow(role,target,evaluator,on_event)
+        return _grow(role,target,evaluator,on_event,replay_path)
     finally:
         set_passive_budget(None)
 
@@ -702,19 +746,46 @@ def run_stage(role, out_dir=None, version=None):
     root = Path(__file__).resolve().parents[1]
     folder = Path(out_dir) if out_dir else root/'results'/('02_input_network' if role=='in' else '01_output_network')
     folder.mkdir(parents=True,exist_ok=True)
-    target = extract_gate_z_trajectory(verbose=True)['trajectory'] if role == 'in' else ensure_target()
     history_path = folder/f'growth_history_{datetime.now():%Y%m%d_%H%M%S}_{uuid.uuid4().hex[:8]}.jsonl'
+    summary_path = folder/('input_summary.json' if role=='in' else 'output_summary.json')
+    run_id = os.environ.get('MY_OPT_RUN_ID') or history_path.stem
+    run_version = version or config.ALGORITHM_VERSION
+    phase = 'target_check'
+
     def record(event):
         with history_path.open('a',encoding='utf8') as stream:
-            stream.write(json.dumps(event,ensure_ascii=False,allow_nan=False)+'\n')
-    grow_res = grow(role,target,on_event=record)
-    if len(grow_res) == 4:
-        beam, history, stop, time_breakdown = grow_res
-    else:
-        beam, history, stop = grow_res
-        time_breakdown = {}
+            row = dict(event, run_id=run_id, version=run_version, pipeline_stage=2 if role=='in' else 1,
+                       role=role, time=datetime.now().astimezone().isoformat())
+            stream.write(json.dumps(row,ensure_ascii=False,allow_nan=False)+'\n')
+
+    def pause(stop, message, *, solver_valid, history=(), time_breakdown=None):
+        row = dict(version=run_version, run_id=run_id, role=role, state='PAUSED', stop_reason=stop,
+                   solver_valid=solver_valid, execution_complete=False, performance_pass=False,
+                   history_file=str(history_path), history=list(history), candidates=[],
+                   unmet_requirements=[message], time_breakdown=time_breakdown or {})
+        atomic_write_json(str(summary_path), row)
+        record(dict(action='stage_stop', status=stop, detail=message))
+
+    record(dict(action='stage_start', isolation_limit_db=config.IN_S31_ISOLATION_MIN_DB,
+                resistance_limit_ohm=config.R_DC_MAX, harmonic_weight=config.BRANCH_HARMONIC_K,
+                smith_mode=config.PASSIVE_SMITH_SEARCH_MODE))
+    try:
+        target = extract_gate_z_trajectory(verbose=True)['trajectory'] if role == 'in' else ensure_target()
+        phase = 'seed_bias_or_growth'
+        replay_path = root/'work'/run_version/f'first_trunk_replay_{role}.sha256'
+        beam, history, stop, time_breakdown = grow(role, target, on_event=record, replay_path=replay_path)
+    except PassiveBudgetExhausted as exc:
+        pause('solver_budget_exhausted', str(exc), solver_valid=True)
+        raise
+    except (Exception, KeyboardInterrupt) as exc:
+        record(dict(action='stage_error', phase=phase, error_type=type(exc).__name__, error=str(exc)))
+        pause('interrupted' if isinstance(exc, KeyboardInterrupt) else 'stage_error',
+              str(exc) or type(exc).__name__, solver_valid=False)
+        raise
     if not beam:
-        raise RuntimeError('无可交付的无源候选')
+        message = ('没找到合格候选' if stop == 'no_legal_candidate' else '预算耗尽，尚无合格候选')
+        pause(stop, message, solver_valid=True, history=history, time_breakdown=time_breakdown)
+        raise RuntimeError(f'{role} {message}，诊断见 {history_path}')
 
     # 版本35核心铁律: 清理历史多候选残留，每侧仅交付唯一最优网表
     for old_cand in folder.glob('passive_candidate_*.net'):
@@ -732,7 +803,7 @@ def run_stage(role, out_dir=None, version=None):
     candidates = [dict(path=str(net), sha256=hashlib.sha256(net.read_bytes()).hexdigest(),
                        topology=topology_fingerprint(beam[0]['graph']), metrics=best_metrics)]
 
-    summary=dict(version=version or config.ALGORITHM_VERSION,created_at=datetime.now().isoformat(),
+    summary=dict(version=run_version, run_id=run_id, created_at=datetime.now().isoformat(),
         design='passive_growth',role=role,stop_reason=stop,candidates=candidates,history=history,history_file=str(history_path),
         time_breakdown=time_breakdown,
         metadata={'target_band_ghz':list(config.TARGET_BAND),'evaluation':'passive_S_parameters'},
@@ -741,20 +812,11 @@ def run_stage(role, out_dir=None, version=None):
            ('bias_isolation_'+best['isolation_parameter'],best['isolation_db'],'<=',config.IN_S31_ISOLATION_MIN_DB,'passive'),
            ('matched_transducer_gain_db',best['min_matched_transfer_db'],'>=',config.IN_S21_TARGET_DB,'passive'),
            ('dc_path',int(best['dc_connected']),'>=',1,'constraint'),
-           ('feed_copper_resistance_ohm',best.get('dc_feed_resistance_ohm',0.0),'<=',config.R_DC_MAX,'constraint')]
+           ('feed_copper_resistance_ohm',best['dc_feed_resistance_ohm'],'<=',config.R_DC_MAX,'constraint')]
     finish_result(summary,[(role,str(net))],goals)
-    if stop != 'passive_targets_met':
-        if not summary.get('performance_pass'):
-            summary['unmet_requirements'].append('正常结束条件未全部满足: '+stop)
-        else:
-            stop = 'passive_targets_met'
-            summary['stop_reason'] = stop
-    if stop == 'no_legal_candidate':
-        summary['state'] = 'PAUSED'
-    summary_path=folder/('input_summary.json' if role=='in' else 'output_summary.json')
+    if stop != 'passive_targets_met' and not summary.get('performance_pass'):
+        summary['unmet_requirements'].append('正常结束条件未全部满足: '+stop)
     atomic_write_json(str(summary_path),summary)
-    if stop == 'no_legal_candidate':
-        raise RuntimeError(f'{role} 无满足馈电及隔离条件的候选，已保留诊断并暂停')
     import sys
     tools_dir=str(root/'tools')
     if tools_dir not in sys.path: sys.path.insert(0,tools_dir)
@@ -767,5 +829,6 @@ def run_stage(role, out_dir=None, version=None):
         summary['structure_figure']={'state':'FAILED','error':str(exc)}
         print(f'[{role}] 结构图生成失败: {exc}',flush=True)
     atomic_write_json(str(summary_path),summary)
+    record(dict(action='stage_stop', status=stop, performance_pass=summary['performance_pass']))
     print(f'[{role}] 无源生长结束: {stop}；约束合格={summary["performance_pass"]}；候选={len(candidates)}',flush=True)
     return summary

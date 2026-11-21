@@ -123,7 +123,7 @@ class PassiveOperatorTests(unittest.TestCase):
         attach_stepped_stub(other, node, 1)
         self.assertNotEqual(topology_fingerprint(g), topology_fingerprint(other))
         def candidate(graph, value):
-            return {'graph': graph, 'metrics': dict(dc_connected=True, isolation_db=-30,
+            return {'graph': graph, 'metrics': dict(dc_connected=True,dc_feed_resistance_ohm=.01, isolation_db=-30,
                 max_distance=value, mean_distance=value, min_s21_db=-1,min_matched_transfer_db=-1)}
         self.assertEqual(len(choose_candidates([candidate(g,.1),candidate(other,.11)],2)),2)
         self.assertEqual(len(choose_candidates([candidate(g,.1),candidate(other,.5)],2)),1)
@@ -132,7 +132,7 @@ class PassiveOperatorTests(unittest.TestCase):
         g=create_3port_skeleton(False);other=g.clone()
         node,_=split_trunk(other,'TL_main',.5,1);attach_stepped_stub(other,node,1)
         def candidate(graph,distance,transfer):
-            return dict(graph=graph,metrics=dict(dc_connected=True,isolation_db=-30,
+            return dict(graph=graph,metrics=dict(dc_connected=True,dc_feed_resistance_ohm=.01,isolation_db=-30,
                 max_distance=distance,mean_distance=.1,min_matched_transfer_db=transfer))
         best=choose_candidates([candidate(g,.1,-2),candidate(other,.102,-.5)],1)[0]
         self.assertIs(best['graph'],other)
@@ -143,7 +143,7 @@ class PassiveOperatorTests(unittest.TestCase):
         g=create_3port_skeleton(False);other=g.clone()
         node,_=split_trunk(other,'TL_main',.5,1);attach_stepped_stub(other,node,1)
         def candidate(graph,distance,harmonic):
-            return dict(graph=graph,metrics=dict(dc_connected=True,isolation_db=-30,
+            return dict(graph=graph,metrics=dict(dc_connected=True,dc_feed_resistance_ohm=.01,isolation_db=-30,
                 max_distance=distance,mean_distance=.1,min_matched_transfer_db=-1,
                 harmonic_reference_error=harmonic))
         best=choose_candidates([candidate(g,.1,.3),candidate(other,.102,.1)],1)[0]
@@ -330,10 +330,16 @@ class PassiveOperatorTests(unittest.TestCase):
 
     def test_force_all_rechecks_targets_before_parallel_stages(self):
         import pipeline_launch as launch
+        from tempfile import TemporaryDirectory
+        from types import SimpleNamespace
+
         events=[]
+        harmonic_scan = SimpleNamespace(scan_harmonic_pull=lambda **kw: events.append(('harmonic', kw)))
         def load(**kwargs): events.append(('load',kwargs.get('force_rescan')))
         def source(**kwargs): events.append(('source',kwargs.get('force_rescan')))
-        with patch.object(sys,'argv',['pipeline_launch.py','--force-all','--version','v32']), \
+        with TemporaryDirectory() as tmp, patch.object(launch, 'CURRENT_DIR', tmp), \
+             patch.object(sys,'argv',['pipeline_launch.py','--force-all','--version','v40']), \
+             patch.dict(sys.modules, {'scan_harmonic_pull':harmonic_scan}), \
              patch('license_manager.ensure_license'),patch('target_guard.ensure_target',side_effect=load), \
              patch('gate_target_guard.extract_gate_z_trajectory',side_effect=source), \
              patch.object(launch,'_run_parallel_passive',side_effect=lambda *a:events.append(('parallel',True))), \
@@ -342,7 +348,8 @@ class PassiveOperatorTests(unittest.TestCase):
              patch.object(config,'ALGORITHM_VERSION',config.ALGORITHM_VERSION), \
              patch.dict(launch.os.environ,{},clear=False):
             launch.main()
-        self.assertEqual(events[:3],[('load',False),('source',False),('parallel',True)])
+            self.assertTrue((Path(tmp)/'work/pipeline_timing_profile.json').is_file())
+        self.assertEqual(events,[('load',False),('source',False),('parallel',True)])
 
     def test_stage_saves_passive_candidates_without_hb(self):
         import json
@@ -351,13 +358,13 @@ class PassiveOperatorTests(unittest.TestCase):
         graph=create_3port_skeleton(False)
         op_seed_output_bias_ladder(graph)
         response=dict(points=[dict(freq_ghz=f,z_actual=[50,0],distance=0) for f in config.target_freqs()])
-        metrics=dict(response=response,normalized_excess=0,dc_connected=True,
+        metrics=dict(response=response,normalized_excess=0,dc_connected=True,dc_feed_resistance_ohm=.01,
                      isolation_db=-30,isolation_parameter='S31',min_s21_db=-.1,min_matched_transfer_db=-.1)
         beam=[dict(graph=graph,metrics=metrics,action='retained',parent=None)]
         def finish(summary,networks,goals):
             summary.update(state='DONE',performance_pass=True)
         with TemporaryDirectory() as tmp, patch('target_guard.ensure_target',return_value=[{}]), \
-             patch.object(passive_growth,'grow',return_value=(beam,[],'passive_targets_met')), \
+             patch.object(passive_growth,'grow',return_value=(beam,[],'passive_targets_met',{})), \
              patch('version_manager.finish_result',side_effect=finish), \
              patch('circuit_schematic_renderer.render_stage_candidate') as render, \
              patch('ads_hb_simulator.ADSHBSimulator',side_effect=AssertionError('HB should not run')):
@@ -373,7 +380,7 @@ class PassiveOperatorTests(unittest.TestCase):
         import json
         import passive_growth
         from tempfile import TemporaryDirectory
-        def interrupt(role,target,on_event):
+        def interrupt(role,target,on_event,**_):
             on_event(dict(generation=1,action='branch',success=False,detail='geometry'))
             raise RuntimeError('simulated interruption')
         with TemporaryDirectory() as tmp, patch('target_guard.ensure_target',return_value=[{}]), \
@@ -382,7 +389,10 @@ class PassiveOperatorTests(unittest.TestCase):
                 passive_growth.run_stage('out',out_dir=tmp,version='test')
             paths=list(Path(tmp).glob('growth_history_*.jsonl'))
             self.assertEqual(len(paths),1)
-            self.assertEqual(json.loads(paths[0].read_text(encoding='utf8'))['detail'],'geometry')
+            events = [json.loads(line) for line in paths[0].read_text(encoding='utf8').splitlines()]
+            self.assertEqual([item['action'] for item in events], ['stage_start','branch','stage_error','stage_stop'])
+            self.assertEqual(events[1]['detail'], 'geometry')
+            self.assertEqual(events[-1]['status'], 'stage_error')
 
 
 if __name__ == '__main__':

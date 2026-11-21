@@ -2,24 +2,22 @@
 """按各段主干比例、阶梯原生节点、已有 MTEE 升级 MCROSS 和末端延长范围生成支路，基于真实网络探针搜索最优尺寸，逐个交由统一评价。"""
 import math
 import time
+import uuid
 
 import config
 from ads_simulator import PassiveBudgetExhausted, passive_budget_usage
 from board_geometry import prepare_geometry_seed, validate_geometry
 from microstrip import lambda_g_mm
-from passive_growth_operators import split_trunk, attach_single_stub, attach_stepped_stub, append_offset_stub
+from passive_growth_operators import split_trunk, attach_single_stub
 from branch_predictor import search_optimal_branch_dimensions
 
 
-def branch_candidates(graph, role, generation, ordered, evaluator, baseline, equivalent, on_event):
+def branch_candidates(graph, role, generation, ordered, evaluator, baseline, equivalent, on_event, *, search_options=None):
     """沿晶体管至外端依次遍历每段主干，利用真实网络探针搜索尺寸，返回全部可行候选。"""
     if not ordered:
         return
     from network_contract import port_net
     start = port_net(graph, 'gate' if role == 'in' else 'drain')
-    if start not in graph.nets:
-        from network_contract import port_net
-        start = port_net(graph, 'gate' if role == 'in' else 'drain')
     current = start
     total = 0.0
     segments = []
@@ -95,12 +93,26 @@ def branch_candidates(graph, role, generation, ordered, evaluator, baseline, equ
         tick = time.monotonic()
         calls = passive_budget_usage()[1]
         print(f'[{role}] 支路挂点：{kind} {position:.3f} mm，开始提取探针并搜索尺寸', flush=True)
+        mode = 'geometry'
+        geometry_started = tick
+        geometry_sec = 0.0
+        candidate_id = uuid.uuid4().hex
+
+        def report(event):
+            on_event(dict(event, generation=generation, location=kind, position_mm=position,
+                          candidate_id=candidate_id))
+        report(dict(action='branch_location_start', status='started'))
         try:
             candidate = graph.clone()
             if kind == 'internal':
                 node, tail = split_trunk(candidate, component, value if direction else 1 - value, generation)
                 validate_geometry(candidate, role)
-                if not equivalent(baseline, evaluator.evaluate(candidate)):
+                geometry_sec += time.monotonic() - geometry_started
+                mode = 'solver'
+                split_response = evaluator.evaluate(candidate)
+                mode = 'geometry'
+                geometry_started = time.monotonic()
+                if not equivalent(baseline, split_response):
                     raise ValueError('拆分前后响应超差')
                 tap_node = node
             elif kind in ('step_junction', 'cross_junction'):
@@ -131,17 +143,24 @@ def branch_candidates(graph, role, generation, ordered, evaluator, baseline, equ
                 tap_node = end_net
 
             # 基于真实网络二端口探针数值搜索出该挂点的最佳物理尺寸起点
+            geometry_sec += time.monotonic() - geometry_started
+            mode = 'probe'
+            options = dict(search_options, on_event=report) if search_options is not None else {}
             eval_target = getattr(evaluator, 'target', None)
-            if not eval_target:
-                try:
+            if eval_target is None:
+                if role == 'in':
+                    from gate_target_guard import extract_gate_z_trajectory
+                    from network_contract import source_targets_at_gate
+                    eval_target = source_targets_at_gate(extract_gate_z_trajectory(verbose=False)['trajectory'])
+                else:
                     from target_guard import ensure_target
                     eval_target = ensure_target()
-                except Exception:
-                    eval_target = []
             dim_res = search_optimal_branch_dimensions(
                 candidate, role, tap_node, eval_target,
-                run_prefix=f"{role}_{kind}_{int(position*10)}"
-            )
+                run_prefix=f"{role}_{kind}_{candidate_id[:12]}", **options)
+            report(dict(action='branch_scan_complete', status='completed', scan=dim_res))
+            mode = 'geometry'
+            geometry_started = time.monotonic()
             w_s = dim_res.get("w_stub", dim_res.get("w_root"))
             l_s = dim_res.get("l_stub", dim_res.get("l_root"))
             print(f'[{role}]   -> 挂点 [{kind} {position:.3f} mm] 单段支路探针尺寸搜索完成: '
@@ -177,21 +196,28 @@ def branch_candidates(graph, role, generation, ordered, evaluator, baseline, equ
             else:
                 raise ValueError('两侧支路均无法满足几何条件: ' + '; '.join(side_errors))
 
-            yield dict(graph=attempt, ids=ids, position=position, location=kind,
+            report(dict(action='branch_location_ready', status='prepared', dimensions={'W': w_s, 'L': l_s},
+                        solver_calls=passive_budget_usage()[1] - calls,
+                        geometry_sec=geometry_sec + time.monotonic() - geometry_started))
+            yield dict(graph=attempt, ids=ids, position=position, location=kind, candidate_id=candidate_id,
                        component=component,
                        fraction=value if kind == 'internal' else None,
                        offset_length=value if kind == 'extension' else None,
                        side=side, started=tick, calls_before=calls,
                        predicted_dimensions=dim_res,
                        predicted_max_distance=dim_res["predicted_max_distance"],
-                       predicted_points=dim_res["predicted_points"],
-                       search_stats=dim_res)
+                       predicted_points=dim_res["predicted_points"])
         except PassiveBudgetExhausted:
+            report(dict(action='branch_location_budget_stop', phase=mode))
             raise
-        except (ValueError, RuntimeError) as exc:
+        except Exception as exc:
+            if mode != 'geometry' or not isinstance(exc, ValueError):
+                report(dict(action='branch_location_error', status='error',
+                            phase=mode, error_type=type(exc).__name__, error=str(exc)))
+                raise
             print(f'[{role}] 支路候选被拒 [{kind} {position:.3f} mm]: {exc}', flush=True)
-            on_event(dict(action='branch_location', generation=generation, success=False, location=kind,
-                          component=component, fraction=value if kind == 'internal' else None,
-                          position_mm=position, detail=str(exc),
+            report(dict(action='branch_location', success=False, status='geometry_rejected',
+                          component=component, fraction=value if kind == 'internal' else None, detail=str(exc),
                           elapsed_sec=time.monotonic() - tick,
+                          geometry_sec=geometry_sec + time.monotonic() - geometry_started,
                           solver_calls=passive_budget_usage()[1] - calls))

@@ -1,18 +1,10 @@
 # -*- coding: utf-8 -*-
-"""
-pipeline_launch.py —— 四重多尺度多物理协同设计流水线总控 (Four-Layer Co-Design Framework)
-架构体系 (严格对标修改点 #81):
-  Layer I: Output Graph Synthesis (输出漏极三端口图拓扑自适应生成) -> results/01_output_network/
-  Layer II: Input Graph Synthesis & Pre-Equalization (输入栅极图拓扑生成与正斜率预加重) -> results/02_input_network/
-  Layer III: Dual-Network CMA-ES Co-Optimization (双网高维 CMA-ES 非线性协同优化) -> results/03_joint_evaluation/
-  Layer IV: Macro-Micro Co-Design & CSTL Electromagnetic Mapping (宏微协同流线重塑与 3D 全波终验) -> results/04_em_filleted_validation/
+"""三阶段 PA 设计入口。阶段 1 和 2 并行生成输出、输入匹配网络，阶段 3 运行双网 CMA-ES 与 HB 终验。
 
-用法:
-  python pipeline_launch.py                 # 整链按序运行 (缺哪层补哪层，已完成自动复用)
-  python pipeline_launch.py --stage 1       # 运行 Layer I
-  python pipeline_launch.py --test-stage    # 重跑输入/输出无源网络并直接双网 HB；不运行 CMA/HFSS
-  python pipeline_launch.py --test-cma      # 以测试阶段网表为起点，并行运行 A/B/C/D CMA
-  python pipeline_launch.py --force-all     # 强制从头完整重跑全部四重层级
+python pipeline_launch.py --force-all --version v40
+python pipeline_launch.py --stage 1
+python pipeline_launch.py --test-stage
+python pipeline_launch.py --test-cma
 """
 
 import os
@@ -20,6 +12,7 @@ import sys
 import shutil
 import subprocess
 import argparse
+import uuid
 import json
 import traceback
 import time
@@ -46,9 +39,10 @@ STAGE_TIMINGS = []
 def _write_status(state,stage=None,message=""):
     path=os.path.join(CURRENT_DIR,"work",config.ALGORITHM_VERSION,"pipeline_status.json")
     os.makedirs(os.path.dirname(path),exist_ok=True)
-    with open(path,"w",encoding="utf8") as handle:
-        json.dump(dict(state=state,stage=stage,message=message,
-            updated_at=datetime.now().isoformat(),version=config.ALGORITHM_VERSION),handle,ensure_ascii=False,indent=2)
+    from version_manager import atomic_write_json
+    atomic_write_json(path, dict(state=state, stage=stage, message=message,
+        updated_at=datetime.now().astimezone().isoformat(), version=config.ALGORITHM_VERSION,
+        run_id=os.environ.get("MY_OPT_RUN_ID")))
 
 
 def _archive_existing_results():
@@ -160,38 +154,7 @@ def _stage3_done() -> bool:
         return False
 
 
-def _stage4_done() -> bool:
-    summary = os.path.join(CURRENT_DIR, "results", "04_em_filleted_validation", "em_filleted_summary.json")
-    if not os.path.exists(summary):
-        return False
-    try:
-        import config
-        with open(summary, "r", encoding="utf-8") as f:
-            d = json.load(f)
-        freqs = d.get("freqs_ghz", [])
-        from version_manager import reusable_result
-        if d.get("version") != config.ALGORITHM_VERSION or not reusable_result(d): return False
-        from pathlib import Path
-        import hashlib
-        from pipeline_stage4_em_filleted import stage4_fingerprint,validate_touchstone,validate_convergence,check_hfss_messages
-        stage3=Path(CURRENT_DIR)/'results/03_joint_evaluation'
-        if d.get('geometry_scope')!='separate_input_output_3port' or freqs!=list(config.target_freqs()): return False
-        if d.get('fingerprint')!=stage4_fingerprint(stage3/'best_joint_input_circuit.net',stage3/'best_joint_output_circuit.net'): return False
-        snp=Path(d.get('sparameter_file',''))
-        if snp.suffix.lower()!='.s3p' or not snp.is_file(): return False
-        if d.get('sparameter_sha256')!=hashlib.sha256(snp.read_bytes()).hexdigest(): return False
-        validate_touchstone(snp,3);validate_convergence(snp.parent);check_hfss_messages(snp.parent)
-        input_snp=Path(d.get('input_sparameter_file',''))
-        if input_snp.suffix.lower()!='.s3p' or not input_snp.is_file(): return False
-        if d.get('input_sparameter_sha256')!=hashlib.sha256(input_snp.read_bytes()).hexdigest(): return False
-        validate_touchstone(input_snp,3);validate_convergence(input_snp.parent);check_hfss_messages(input_snp.parent)
-        if len(d.get('results',[]))!=len(config.target_freqs()): return False
-        return True
-    except Exception:
-        return False
-
-
-# 各层级执行脚本与产物描述 (严格遵循修改点 #81 四重协同架构 Layer I ~ IV)
+# 正式入口的三个阶段及产物。
 STAGES = [
     {
         "n": 1,
@@ -217,15 +180,11 @@ STAGES = [
         "done": _stage3_done,
         "force": "--force-stage 3"
     },
-    {
-        "n": 4,
-        "name": "三维仿真HFSS（3D EM 场路协同终验）",
-        "script": "pipeline_stage4_em_filleted.py",
-        "summary": "04_em_filleted_validation/em_filleted_summary.json",
-        "done": _stage4_done,
-        "force": "--force-stage 4"
-    },
 ]
+
+# 阶段四（HFSS 3D 全波终验）已停用：代码归档至 archive/stage4_hfss_disabled/。
+# 全流程在 CMA-ES 联合优化（阶段三）结束即完成；版图由 ADS 原理图手动导出。
+# 仅当显式传入 --with-hfss 时才把阶段四追加回执行队列。
 
 
 def _license_failure_signature():
@@ -359,7 +318,8 @@ def _run_parallel_passive(stages, extra_args, result_dirs=None):
             if summary.is_file():
                 path.with_suffix('.previous_summary.json').write_bytes(summary.read_bytes())
             atomic_write_json(str(summary),dict(state='RUNNING',version=config.ALGORITHM_VERSION,
-                stage=stage['n'],execution_complete=False,solver_valid=False,geometry_valid=None,log=str(path)))
+                stage=stage['n'],execution_complete=False,solver_valid=False,geometry_valid=None,log=str(path),
+                run_id=env.get('MY_OPT_RUN_ID')))
             handle=path.open('w',encoding='utf8')
             cmd=[sys.executable,'-u',os.path.join(CURRENT_DIR,stage['script'])]+extra_args
             if result_dirs:
@@ -446,6 +406,8 @@ def _render_all_pipeline_structures():
 
 
 def main():
+    STAGE_TIMINGS.clear()
+    os.environ["MY_OPT_RUN_ID"] = f"{datetime.now():%Y%m%d_%H%M%S}_{uuid.uuid4().hex[:8]}"
     started=time.perf_counter()
     ap = argparse.ArgumentParser(description="My_Optimizer 四阶段一键全闭环流水线")
     ap.add_argument("--stage", default=None,
@@ -453,7 +415,7 @@ def main():
     ap.add_argument("--force-stage", default=None,
                     help="强制重跑指定阶段，支持逗号分隔 (如 1 或 1,2)")
     ap.add_argument("--force-all", action="store_true",
-                    help="强制从头完整重跑全部四阶段 (1->2->3->4，无视旧产物)")
+                    help="强制从头完整重跑全部阶段 (1->2->3，无视旧产物；阶段四HFSS已停用)")
     ap.add_argument("--test-stage", action="store_true", help="并行重跑输入/输出无源生长并直接做双网HB；不运行CMA/HFSS")
     ap.add_argument("--test-cma", action="store_true", help="使用测试阶段已选输入输出网表，并行运行A/B/C/D四组CMA及HB")
     ap.add_argument("--skip-target-guard", action="store_true",
@@ -474,8 +436,9 @@ def main():
 
     banner = f"""
 {'='*78}
-  My_Optimizer — 四阶段一体化流水线 (自动化就地覆盖与全链路版本留痕)
-  ①/② 输入、输出无源网络并行生长 → ③ 双网HB与CMA → ④ 双S3P场路验证
+  My_Optimizer — 三阶段一体化流水线 (自动化就地覆盖与全链路版本留痕)
+  ①/② 输入、输出无源网络并行生长 → ③ 双网HB与CMA 结束即完成
+  （阶段四 HFSS 3D 全波已停用，代码归档于 archive/stage4_hfss_disabled/；版图由 ADS 原理图手动导出）
   启动时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} (GMT+8)
 {'='*78}"""
     print(banner, flush=True)
@@ -495,7 +458,7 @@ def main():
 
     _write_status("RUNNING",message="开始目标校验")
 
-    # 阶段零：目标真值与谐波牵引前置守卫 (逐频复用强校验)
+    # 阶段零：基波目标真值校验，按配置检查谐波牵引。
     if not args.skip_target_guard:
         previous = _license_failure_signature()
         try:
@@ -509,25 +472,28 @@ def main():
             from gate_target_guard import extract_gate_z_trajectory
             extract_gate_z_trajectory(force_rescan=False)
 
-            # 阶段零：谐波牵引逐频强校验复用
-            try:
-                from scan_harmonic_pull import scan_harmonic_pull
-                print("\n>>> [阶段零] 离线双侧物理谐波牵引（Load-Pull & Source-Pull 强校验缓存检查）...")
-                t0_h = time.perf_counter()
-                scan_harmonic_pull(role='load')
-                scan_harmonic_pull(role='source')
-                h_dur = time.perf_counter() - t0_h
-                STAGE_TIMINGS.append({
-                    "stage_id": 0,
-                    "stage_name": "阶段零: 离线双侧物理谐波牵引",
-                    "start_time": datetime.fromtimestamp(time.time() - h_dur).strftime("%Y-%m-%d %H:%M:%S"),
-                    "end_time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                    "duration_sec": round(h_dur, 2),
-                    "status": "DONE (CACHE_VERIFIED)"
-                })
-                print(f">>> [阶段零] 完成，耗时 {h_dur:.2f} 秒 (缓存校验/复用)", flush=True)
-            except Exception as he:
-                print(f"[阶段零] 谐波牵引校验提示: {he}", flush=True)
+            if config.BRANCH_HARMONIC_K:
+                # 阶段零：谐波牵引逐频强校验复用
+                try:
+                    from scan_harmonic_pull import scan_harmonic_pull
+                    print("\n>>> [阶段零] 离线双侧物理谐波牵引（Load-Pull & Source-Pull 强校验缓存检查）...")
+                    t0_h = time.perf_counter()
+                    scan_harmonic_pull(role='load')
+                    scan_harmonic_pull(role='source')
+                    h_dur = time.perf_counter() - t0_h
+                    STAGE_TIMINGS.append({
+                        "stage_id": 0,
+                        "stage_name": "阶段零: 离线双侧物理谐波牵引",
+                        "start_time": datetime.fromtimestamp(time.time() - h_dur).strftime("%Y-%m-%d %H:%M:%S"),
+                        "end_time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                        "duration_sec": round(h_dur, 2),
+                        "status": "DONE (CACHE_VERIFIED)"
+                    })
+                    print(f">>> [阶段零] 完成，耗时 {h_dur:.2f} 秒 (缓存校验/复用)", flush=True)
+                except Exception as he:
+                    print(f"[阶段零] 谐波牵引校验提示: {he}", flush=True)
+            else:
+                print("[阶段零] 支路谐波评分为零，本轮只校验基波目标。", flush=True)
 
         except Exception as e:
             log_path = os.path.join(CURRENT_DIR, "work", config.ALGORITHM_VERSION, "target_guard_failure.log")
@@ -607,6 +573,8 @@ def main():
 
     timing_file = os.path.join(CURRENT_DIR, "work", "pipeline_timing_profile.json")
     timing_report = {
+        "run_id": os.environ.get("MY_OPT_RUN_ID"),
+        "version": config.ALGORITHM_VERSION,
         "pipeline_start": datetime.fromtimestamp(time.time() - total_sec).strftime("%Y-%m-%d %H:%M:%S"),
         "pipeline_end": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "total_wall_sec": round(total_sec, 2),

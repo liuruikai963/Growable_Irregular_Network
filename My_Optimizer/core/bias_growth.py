@@ -70,17 +70,21 @@ def grow_bias(graph, role, target, evaluator, tune_bias, on_event=None):
     probes = {}
     probe_sec = 0.0
     for w in config.PASSIVE_BIAS_WIDTHS_MM:
+        if on_event:
+            on_event(dict(action='bias_probe', width_mm=w, status='started'))
         data, elapsed = extract_branch_probe_2port_s_parameters(graph, role, tap, w,
                                       run_prefix='bias_'+uuid.uuid4().hex[:12],probe_prefix='TL_bias_probe')
         if any(round(f, 2) not in data for f in freqs):
             raise ValueError('偏置探针缺少目标频点')
         probes[float(w)] = data
         probe_sec += elapsed
+        if on_event:
+            on_event(dict(action='bias_probe', width_mm=w, status='completed', elapsed_sec=elapsed))
 
     def search(widths, previous=None, base=None):
         ranked = []
         scan_start = time.monotonic()
-        for w in widths:
+        for index, w in enumerate(widths, 1):
             p = probes[float(w if previous is None else previous[0])]
             for length in lengths:
                 errors, loading = [], []
@@ -107,6 +111,10 @@ def grow_bias(graph, role, target, evaluator, tune_bias, on_event=None):
                 if len(errors) == len(target):
                     score = (max(loading), max(errors), sum(errors)/len(errors))
                     ranked.append((score, float(w), float(length)))
+            if on_event:
+                on_event(dict(action='bias_scan', stage=1 if previous is None else 2,
+                    width_mm=w, widths_completed=index, widths_planned=len(widths),
+                    grid_points_completed=index*len(lengths), grid_points_planned=len(widths)*len(lengths)))
         for best in sorted(ranked):
             try:
                 validate_geometry(_insert(base or graph, role, best[1], best[2], second=previous is not None), role)
@@ -168,10 +176,14 @@ def grow_bias(graph, role, target, evaluator, tune_bias, on_event=None):
     previous = (float(candidate.components['TL_bias'].params['W']), float(candidate.components['TL_bias'].params['L']))
     # 微调后的第一段宽度可能不在已提取网格；重新提取匹配参考面。
     if previous[0] not in probes:
+        if on_event:
+            on_event(dict(action='bias_probe', stage=2, width_mm=previous[0], status='started'))
         probes[previous[0]], elapsed = extract_branch_probe_2port_s_parameters(graph, role, tap, previous[0],
                                                 run_prefix='bias2_'+uuid.uuid4().hex[:12],probe_prefix='TL_bias_probe')
         probe_sec = elapsed
         probe_calls = 1
+        if on_event:
+            on_event(dict(action='bias_probe', stage=2, width_mm=previous[0], status='completed', elapsed_sec=elapsed))
     else:
         probe_sec = 0.0
         probe_calls = 0
@@ -207,5 +219,5 @@ def grow_bias(graph, role, target, evaluator, tune_bias, on_event=None):
           f'{"保留" if accepted else "回退单段"}',flush=True)
     if accepted: candidate,metrics=trial,new_metrics
     if _bias_cost(metrics)[:3] != (False,0.0,0.0):
-        print(f'[{role}] 偏置未达标，记录并继续生长: 隔离={metrics["isolation_db"]:.2f} dB',flush=True)
+        print(f'[{role}] 偏置初始网络未达标，候选进入轮末硬筛: 隔离={metrics["isolation_db"]:.2f} dB',flush=True)
     return candidate, metrics, events

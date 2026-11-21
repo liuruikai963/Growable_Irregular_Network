@@ -16,12 +16,12 @@ import numpy as np
 
 import config
 from circuit_graph import CircuitGraph, ComponentNode, NetNode
-from microstrip import z0_from_w, lambda_g_mm, parameter_bounds
+from microstrip import z0_from_w, lambda_g_mm
 from network_contract import port_net
-from target_guard import region_distance
+from physical_growth_dispatch import line_tracks, search_smith_grid, track_points
 
 
-def search_first_trunk_dimensions(graph, role, target, simulator):
+def search_first_trunk_dimensions(graph, role, target, simulator, *, replay_path=None, **search_options):
     """探测首段外侧固定网络，在器件侧串接候选传输线进行多频搜索。"""
     import uuid
     probe = graph.clone()
@@ -49,36 +49,56 @@ def search_first_trunk_dimensions(graph, role, target, simulator):
     probe_sec=time.monotonic()-started
     if not response.success:
         raise RuntimeError('首段固定网络探针失败: '+response.error_msg)
-    loads=[]
+    loads = {}
     for item in target:
-        f=float(item['freq_ghz'])
-        i=min(range(len(response.freqs_ghz)),key=lambda k:abs(response.freqs_ghz[k]-f))
-        if abs(response.freqs_ghz[i]-f)>1e-5:
+        f = float(item['freq_ghz'])
+        index = min(range(len(response.freqs_ghz)), key=lambda i: abs(response.freqs_ghz[i]-f))
+        if abs(response.freqs_ghz[index]-f) > 1e-5:
             raise ValueError(f'首段探针缺少 {f:g} GHz')
-        gamma=response.s11_complex[i]
-        if gamma is None or abs(1-gamma)<1e-12:
+        gamma = response.s11_complex[index]
+        if gamma is None or abs(1-gamma) < 1e-12:
             raise ValueError(f'首段探针 {f:g} GHz 阻抗无效')
-        loads.append((item,50*(1+gamma)/(1-gamma)))
-    best=None; scan_start=time.monotonic()
-    candidates=[(float(w),float(l)) for w in np.linspace(1,5,17) for l in np.linspace(1,10,19)]
-    if (1.6,1.6) not in candidates: candidates.append((1.6,1.6))
-    for w,length in candidates:
-        z0=z0_from_w(w); distances=[]; points=[]
-        for item,z in loads:
-            f=float(item['freq_ghz']);theta=2*math.pi*length/lambda_g_mm(f,w)
-            c,s=math.cos(theta),math.sin(theta)
-            den=z0*c+1j*z*s
-            if abs(den)<1e-12: break
-            zin=z0*(z*c+1j*z0*s)/den
-            d=region_distance(zin,item['region'])
-            distances.append(d);points.append(dict(freq_ghz=f,z_predicted=[zin.real,zin.imag],distance=d))
-        if len(distances)!=len(target): continue
-        score=(max(distances),sum(distances)/len(distances))
-        if best is None or score<best[0]: best=(score,w,length,points)
-    if best is None: raise ValueError('首段扫描无频点完整的有效候选')
-    return dict(best_w=best[1],best_l=best[2],predicted_max_distance=best[0][0],
-        predicted_mean_distance=best[0][1],predicted_points=best[3],numeric_search_count=len(candidates),
-        search_elapsed_sec=time.monotonic()-scan_start,probe_sec=probe_sec,probe_calls=1)
+        loads[round(f, 2)] = 50*(1+gamma)/(1-gamma)
+    scan_start = time.monotonic()
+    grid = [(float(w), tuple(float(l) for l in np.linspace(1,10,19))) for w in np.linspace(1,5,17)]
+    grid.append((1.6, (1.6,)))
+    checks = search_options.get('checks')
+    family = 'first_trunk'
+    log = search_options.get('on_event')
+    if replay_path is not None and checks is not None and family not in checks:
+        import hashlib
+        from pathlib import Path
+        fingerprint = hashlib.sha256(repr((target, loads, grid, np.__version__)).encode('utf8'))
+        for name in ('trunk_predictor.py', 'physical_growth_dispatch.py', 'microstrip.py', '../config.py'):
+            fingerprint.update((Path(__file__).parent / name).read_bytes())
+        proof = fingerprint.hexdigest()
+        try:
+            cache_hit = replay_path.read_text(encoding='utf8').strip() == proof
+        except OSError:
+            cache_hit = False
+        if cache_hit:
+            checks[family] = True
+        if log:
+            log(dict(action='smith_seed_replay_cache', family=family, reused=cache_hit))
+    else:
+        proof = None
+
+    (w, length, (maximum, mean), points), stats = search_smith_grid(
+        grid, lambda width: line_tracks(width,target,None,loads), target,
+        _trunk_score, lambda candidate, incumbent: candidate < incumbent,
+        family=family, **search_options)
+    if proof is not None and stats['pruning_verified'] and stats['replay_grid_points']:
+        # A partial cache cannot grant permission, because the complete fingerprint must match.
+        try:
+            replay_path.parent.mkdir(parents=True, exist_ok=True)
+            replay_path.write_text(proof, encoding='utf8')
+        except OSError as exc:
+            if log:
+                log(dict(action='smith_seed_replay_cache', family=family, status='write_failed', error=str(exc)))
+    return dict(best_w=w, best_l=length, predicted_max_distance=maximum,
+                predicted_mean_distance=mean, predicted_points=points,
+                search_elapsed_sec=time.monotonic()-scan_start, probe_sec=probe_sec,
+                probe_calls=1, **stats)
 
 
 def extract_trunk_2port_s_parameters(
@@ -201,80 +221,39 @@ def extract_trunk_2port_s_parameters(
     return freq_s, elapsed
 
 
-def predict_trunk_step_response(
-    s_params: Dict[float, List[complex]],
-    w: float,
-    l: float,
-    target: List[Dict[str, Any]],
-    c_block_pf: float = 15.0,
-    rf_interface: Optional[Tuple[float,float]] = None
-) -> Tuple[float, float, List[Dict[str, Any]]]:
-    """
-    利用解析传输线方程快速预测在末端接入新微带 (w, l) + (C_block + 50Ω) 负载后的呈现阻抗与目标盒距离。
-    纯代数试算，绝不调用 ADS。
-    """
-    z0 = z0_from_w(w)
-    points = []
-    distances = []
-
-    for item in target:
-        f = item['freq_ghz']
-        s_list = s_params.get(round(f, 2))
-        if not s_list:
-            raise ValueError(f'主干探针缺少频点 {f:g} GHz')
-        s11, s12, s21, s22 = s_list
-
-        lg = lambda_g_mm(f, w)
-        beta = 2.0 * math.pi / max(0.1, lg)
-        theta = beta * l
-        tan_th = math.tan(theta)
-
-        # 隔直电容与 50 欧姆负载的组合终端阻抗
-        omega = 2.0 * math.pi * f * 1e9
-        xc = 1.0 / (omega * c_block_pf * 1e-12) if c_block_pf > 0 else 0.0
-        z_term = 50.0+0j
+def _terminal_loads(target, c_block_pf, rf_interface):
+    loads = {}
+    for point in target:
+        f = float(point['freq_ghz'])
+        z = 50+0j
         if rf_interface is not None:
-            iw,il=rf_interface
-            iz0=z0_from_w(iw);itheta=2*math.pi*il/lambda_g_mm(f,iw)
-            ic,isn=math.cos(itheta),math.sin(itheta)
-            iden=iz0*ic+1j*z_term*isn
-            if abs(iden)<1e-12: raise ValueError('射频固定接口终接奇异')
-            z_term=iz0*(z_term*ic+1j*iz0*isn)/iden
-        z_term -= 1j * xc
+            width, length = rf_interface
+            zc = z0_from_w(width)
+            theta = 2*math.pi*length/lambda_g_mm(f,width)
+            c, s = math.cos(theta), math.sin(theta)
+            denominator = zc*c+1j*z*s
+            if abs(denominator) < 1e-12:
+                raise ValueError('射频固定接口终接奇异')
+            z = zc*(z*c+1j*zc*s)/denominator
+        if c_block_pf > 0:
+            z -= 1j/(2*math.pi*f*1e9*c_block_pf*1e-12)
+        loads[round(f, 2)] = z
+    return loads
 
-        # 终端阻抗经过微带变换到末端节点呈现的阻抗 Z_load
-        num = z_term + 1j * z0 * tan_th
-        den = z0 + 1j * z_term * tan_th
-        if abs(den) < 1e-12:
-            den = 1e-12
-        z_load = z0 * (num / den)
 
-        # 负载反射系数
-        gamma_l = (z_load - 50.0) / (z_load + 50.0)
+def _trunk_score(distances, width=None, length=None):
+    return max(distances), sum(distances)/len(distances)
 
-        # 经过主网络变换到器件端
-        g_den = 1.0 - s22 * gamma_l
-        if abs(g_den) < 1e-12:
-            g_den = 1e-12
-        gamma_in = s11 + (s12 * s21 * gamma_l) / g_den
 
-        # 阻抗换算
-        z_den = 1.0 - gamma_in
-        if abs(z_den) < 1e-12:
-            z_den = 1e-12
-        z_in = 50.0 * (1.0 + gamma_in) / z_den
-
-        dist = region_distance(z_in, item['region'])
-        distances.append(dist)
-        points.append({
-            'freq_ghz': f,
-            'z_predicted': [z_in.real, z_in.imag],
-            'distance': dist
-        })
-
-    max_dist = max(distances) if distances else float('inf')
-    mean_dist = sum(distances) / len(distances) if distances else float('inf')
-    return max_dist, mean_dist, points
+def predict_trunk_step_response(
+    s_params: Dict[float, List[complex]], w: float, l: float, target: List[Dict[str, Any]],
+    c_block_pf: float = 15.0, rf_interface: Optional[Tuple[float,float]] = None
+) -> Tuple[float, float, List[Dict[str, Any]]]:
+    """Predict the existing network with the new line and its actual RF termination."""
+    tracks = line_tracks(w,target,s_params,_terminal_loads(target,c_block_pf,rf_interface))
+    points = track_points(tracks,l,target)
+    maximum, mean = _trunk_score([p['distance'] for p in points])
+    return maximum, mean, points
 
 
 def search_optimal_trunk_dimensions(
@@ -287,41 +266,24 @@ def search_optimal_trunk_dimensions(
     w_steps: int = 17,
     l_steps: int = 19,
     c_block_pf: float = 15.0,
-    rf_interface: Optional[Tuple[float,float]] = None
+    rf_interface: Optional[Tuple[float,float]] = None,
+    **search_options
 ) -> Dict[str, Any]:
-    """
-    在工艺允许范围内进行有限预算离散数值网格搜索，选取使五频目标区域偏差较小的一组 W/L。
-    声明: 此为基于传输线解析方程的离散搜索，非经典 SRFT 亦非全局最优。
-    """
+    """Select initial dimensions on the existing discrete grid with Smith arc bounds."""
     tick = time.monotonic()
-    w_vals = np.linspace(w_range[0], w_range[1], w_steps)
-    l_vals = np.linspace(l_range[0], l_range[1], l_steps)
+    lengths = tuple(float(l) for l in np.linspace(*l_range,l_steps))
+    grid = [(float(w),lengths) for w in np.linspace(*w_range,w_steps)]
+    loads = _terminal_loads(target,c_block_pf,rf_interface)
 
-    best_w = w_init
-    best_l = l_init
-    best_max_dist = float('inf')
-    best_mean_dist = float('inf')
-    best_points = []
-    eval_count = 0
+    def improves(candidate, incumbent):
+        maximum, mean = candidate
+        best_maximum, best_mean = incumbent
+        return maximum < best_maximum - 1e-5 or (
+            abs(maximum-best_maximum) <= 1e-5 and mean < best_mean)
 
-    for w in w_vals:
-        for l in l_vals:
-            eval_count += 1
-            max_d, mean_d, pts = predict_trunk_step_response(s_params, float(w), float(l), target, c_block_pf, rf_interface)
-            if max_d < best_max_dist - 1e-5 or (abs(max_d - best_max_dist) <= 1e-5 and mean_d < best_mean_dist):
-                best_max_dist = max_d
-                best_mean_dist = mean_d
-                best_w = float(w)
-                best_l = float(l)
-                best_points = pts
-
-    elapsed = time.monotonic() - tick
-    return {
-        "best_w": round(best_w, 4),
-        "best_l": round(best_l, 4),
-        "predicted_max_distance": best_max_dist,
-        "predicted_mean_distance": best_mean_dist,
-        "predicted_points": best_points,
-        "numeric_search_count": eval_count,
-        "search_elapsed_sec": elapsed
-    }
+    (w, length, (maximum, mean), points), stats = search_smith_grid(
+        grid, lambda width: line_tracks(width,target,s_params,loads),
+        target, _trunk_score, improves, family='extended_trunk', primary_tolerance=1e-5, **search_options)
+    return dict(best_w=round(w,4), best_l=round(length,4), predicted_max_distance=maximum,
+                predicted_mean_distance=mean, predicted_points=points,
+                search_elapsed_sec=time.monotonic()-tick, **stats)

@@ -480,10 +480,14 @@ def refine_complete_network(graph, role, points, component_ids=None, max_evals=N
     bounds = {(cid, param): parameter_bounds(float(graph.components[cid].params[param]), param, comp_id=cid)
               for cid in ids for param in ("W", "L")}
     current=graph.clone(); best,response=cost(current)
+    if not math.isfinite(best):
+        if report is not None:
+            report.update(stop_reason='invalid_geometry', evaluations=evaluations,
+                          solver_calls=solver_calls, skipped=skipped)
+        return best
     if report is not None:
         report.update(adjustable_components=ids,complete_sweep=complete_sweep,
                       max_evaluations=budget,before_distance=best,before=snapshot(current,response),sweeps=[])
-    if not math.isfinite(best): return best
     stop_reason='step_schedule_completed'
     for fraction in fractions:
         if (max_evals is None or complete_sweep) and evaluations + sweep_cost > budget:

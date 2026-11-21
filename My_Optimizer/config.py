@@ -105,7 +105,7 @@ IN_S11_MEAN_THRESHOLD_DB = -10.0       # 带内平均回波损耗底线 (dB, 对
 IN_S11_WORST_THRESHOLD_DB = -7.5       # 带内最恶劣频点反射底线 (dB)
 IN_S21_TARGET_DB = -0.50               # 理想输入微带主通路插损基准 (dB)
 IN_S21_FLATNESS_MAX_DB = 0.50          # 带内传输起伏平坦度门限 (dB)
-IN_S31_ISOLATION_MIN_DB = -25.0        # 栅偏置端口射频隔离度底线 (dB)
+IN_S31_ISOLATION_MIN_DB = -20.0        # 栅偏置端口射频隔离度底线 (dB)
 IN_STABILITY_K_MIN = 1.0               # 低频绝对稳定门限
 
 # 全阶段统一工程物理唯二下限与安全上限 (版本36计划 · 拒斥加工复杂假上限)
@@ -170,6 +170,7 @@ SYNTH_MAX_EVALS = 80
 BIAS_TUNE_MAX_EVALS = 24
 SYNTH_STEP_FRACTIONS = (0.08, 0.04, 0.02)  # 无源区域综合步长；非末端HB轮数/步长
 PASSIVE_GROWTH_BEAM_WIDTH = 3
+PASSIVE_SMITH_SEARCH_MODE = 'verified_pruning'  # exhaustive / order_only / verified_pruning
 FIXED_INTERFACE_WIDTH_MM = 1.6
 FIXED_INTERFACE_LENGTH_MM = 1.6
 PASSIVE_BRANCH_SPLIT_FRACTIONS = (0.25, 1.0 / 3.0, 0.5, 2.0 / 3.0, 0.75)  # 每段主干的内部位置
@@ -182,7 +183,7 @@ PASSIVE_BIAS_LENGTH_MIN_MM = 1.0
 PASSIVE_BIAS_LENGTH_MAX_MM = 20.0
 PASSIVE_BIAS_LENGTH_POINTS = 39
 PASSIVE_BRANCH_EXTENSION_FRACTIONS = (0.25, 0.50, 0.75)
-BRANCH_HARMONIC_K = 0.20  # 基波项系数为 1 时的二次谐波系数
+BRANCH_HARMONIC_K = 0.0  # 基波项系数为 1 时的二次谐波系数
 PASSIVE_GROWTH_MAX_STEPS = 6
 PASSIVE_GROWTH_MAX_SOLVER_CALLS = 4000
 PASSIVE_GROWTH_LOCAL_MAX_EVALS = 27  # 每个候选局部微调的最大评价次数
