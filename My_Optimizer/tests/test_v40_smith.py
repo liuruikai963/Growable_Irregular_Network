@@ -127,10 +127,19 @@ class Version40Smith(unittest.TestCase):
              patch('branch_localizer.branch_candidates',branch), patch('bias_growth.grow_bias',bias), \
              patch.object(growth,'refine_complete_network',return_value=.2):
             beam, _, stop, _ = growth.grow('out',target,evaluator,events.append)
+            screened = []
+            growth.grow('out',target,evaluator,screened.append,direction_calibration={'trunk':.01,'branch':.01})
         self.assertEqual(beam, [])
         self.assertEqual(stop, 'no_legal_candidate')
         actual_order = [e['candidate_action'] for e in events if e['action']=='candidate_ads_start']
         self.assertEqual(actual_order, ['branch','trunk'])
+        self.assertEqual([e['candidate_action'] for e in screened if e['action']=='candidate_ads_start'], ['branch'])
+        [skipped] = [e for e in screened if e.get('status')=='skipped_direction']
+        self.assertEqual(skipped['candidate_action'],'trunk')
+        self.assertFalse(skipped['full_ads'])
+        [seed] = [e for e in screened if e['action']=='seed_search']
+        self.assertEqual(seed['ads_response']['points'][0]['freq_ghz'],3.3)
+        self.assertIn('z_actual',seed['ads_response']['points'][0])
         self.assertTrue(any(e.get('status')=='no_legal_candidate' for e in events))
         self.assertFalse(any(e.get('selected') for e in events))
 

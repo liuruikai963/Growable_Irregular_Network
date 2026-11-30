@@ -10,7 +10,7 @@ from pathlib import Path
 import config
 from ads_hb_simulator import ADSHBSimulator
 from license_manager import ensure_license
-from target_guard import region_from_samples,scan_evidence,ensure_target,verified_fine_samples
+from target_guard import check_target,region_from_samples,scan_evidence,ensure_target,verified_fine_samples
 from common.target_signature import build_metadata, validate_payload
 from ideal_tuner import source_drive_netlist, source_boundary, MODEL, REFERENCE_PLANE
 
@@ -22,9 +22,15 @@ def output_path(path=None):
     return Path(path) if path else ROOT/'results/01_output_network/best_3port_circuit.net'
 
 
-def load_context():
+def load_context(*, allow_rescan=True):
     """已校验的逐频负载目标是源牵引的对侧边界。"""
-    trajectory = ensure_target(verbose=False)
+    if allow_rescan:
+        trajectory = ensure_target(verbose=False)
+    else:
+        valid, reasons, payload = check_target()
+        if not valid:
+            raise ValueError(f'源牵引原始负载边界校验失败: {reasons}')
+        trajectory = payload['trajectory']
     points = []
     for freq in config.target_freqs():
         matching = [p for p in trajectory if abs(float(p['freq_ghz']) - freq) < 1e-7]
@@ -50,7 +56,7 @@ def check_gate_target_validity(traj_path, out_net_path=None):
         expected={'target_type':'source_terminal_region','reference_plane':REFERENCE_PLANE,
             'model_sha256':hashlib.sha256(Path(config.CGH40_LIB_PATH).read_bytes()).hexdigest(),
             'substrate':[config.SUB_ER,config.SUB_H_MM,config.COPPER_T_MM,config.SUB_TAND],
-            'load_boundary':load_context(),
+            'load_boundary':load_context(allow_rescan=False),
             'freq_list':list(config.target_freqs()),'hb_order':config.HB_ORDER,
             'r_stab':config.IN_R_STAB_OHM,'c_stab_pf':config.IN_C_STAB_PF,
             'source_boundary':source_boundary(), 'tuner':MODEL}

@@ -408,7 +408,6 @@ def refine_complete_network(graph, role, points, component_ids=None, max_evals=N
     import config
     from ads_simulator import ADSSimulator
     from network_contract import validate_graph_junctions
-    from target_guard import region_distance
     from board_geometry import validate_geometry,geometry_step,prepare_geometry_seed
     started=time.monotonic()
     try:
@@ -451,31 +450,24 @@ def refine_complete_network(graph, role, points, component_ids=None, max_evals=N
             skipped+=1
             return float('inf'),None
         solver_calls+=1
+        run_id = f'{run_prefix}full_{role}_{evaluations}'
         if role=='in':
             from network_contract import source_region_response
             response=source_region_response(candidate,points,
-                lambda model:sim.simulate(model,run_id=f'{run_prefix}full_{role}_{evaluations}'))
+                lambda model:sim.simulate(model,run_id=run_id))
             value=response['max_distance']
         else:
-            res=sim.simulate(candidate,run_id=f'{run_prefix}full_{role}_{evaluations}')
-            if not res.success:
-                raise RuntimeError(f'{run_prefix}full_{role}_{evaluations}: ADS求解失败: {res.error_msg}')
-            values=[]
-            for point in points:
-                f=float(point['freq_ghz']); idx=min(range(len(res.freqs_ghz)),key=lambda i:abs(res.freqs_ghz[i]-f))
-                if abs(res.freqs_ghz[idx]-f)>1e-5: raise RuntimeError('完整网络 ADS 响应频点缺失')
-                g=res.s11_complex[idx]
-                z=50*(1+g)/(1-g)
-                value=region_distance(z,point['region'])
-                if not math.isfinite(value): raise RuntimeError('完整网络 ADS 响应/目标区域距离非有限值')
-                values.append(value)
-            value=max(values);response=None
+            res=sim.simulate(candidate,run_id=run_id)
+            from network_contract import output_region_response
+            response = output_region_response(res, points)
+            value = response['max_distance']
+        response['ads_run_id'] = run_id
         answer=value,response
         cache[key]=answer
         return answer
     def snapshot(candidate,response):
         net=sim.translator.generate_sparam_netlist(candidate)
-        return dict(source_region=response,netlist=net,
+        return dict(response=response, source_region=response if role=='in' else None, netlist=net,
                     netlist_sha256=hashlib.sha256(net.encode('utf8')).hexdigest())
     bounds = {(cid, param): parameter_bounds(float(graph.components[cid].params[param]), param, comp_id=cid)
               for cid in ids for param in ("W", "L")}

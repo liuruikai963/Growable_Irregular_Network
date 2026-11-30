@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>基于阻抗轨迹引导的宽带功率放大器匹配网络自主生长方法</title>
+<style>
+
+@page {
+    size: A4 portrait;
+    margin: 13mm 12mm 13mm 12mm;
+    @top-center {
+        content: "IEEE MICROWAVE AND WIRELESS TECHNOLOGY LETTERS (MANUSCRIPT SUBMISSION)";
+        font-family: 'Times New Roman', Times, serif;
+        font-size: 7.5pt;
+        color: #475569;
+    }
+    @bottom-center {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: 'Times New Roman', Times, serif;
+        font-size: 8.0pt;
+        color: #475569;
+    }
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Times New Roman', 'SimSun', 'Songti SC', serif;
+    font-size: 8.45pt;
+    line-height: 1.19;
+    color: #000000;
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+}
+
+.title-area {
+    text-align: center;
+    margin-bottom: 8pt;
+    padding-bottom: 2pt;
+}
+
+h1.paper-title {
+    font-family: 'SimHei', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    font-size: 26pt;
+    font-weight: 900;
+    line-height: 1.28;
+    margin: 4pt 0 10pt 0;
+    color: #000000;
+    letter-spacing: 0.5px;
+}
+
+.author-line {
+    font-size: 9.6pt;
+    margin: 2.5pt 0 2pt 0;
+    font-weight: bold;
+}
+
+.affiliation-line {
+    font-size: 8.4pt;
+    font-style: italic;
+    color: #334155;
+    margin: 0 0 6pt 0;
+}
+
+.abstract-box {
+    margin: 0 0 8pt 0;
+    padding: 0;
+    background: none;
+    border: none;
+    font-size: 8.8pt;
+    font-weight: bold;
+    line-height: 1.30;
+    text-align: justify;
+}
+
+.abstract-text {
+    margin: 0 0 4pt 0;
+    text-indent: 2em;
+    font-family: 'Times New Roman', 'SimSun', serif;
+    font-weight: bold;
+}
+
+.abstract-title {
+    font-weight: bold;
+    font-family: 'Times New Roman', 'SimHei', serif;
+}
+
+.keywords-line {
+    font-size: 8.5pt;
+    margin: 4pt 0 8pt 0;
+    text-indent: 2em;
+    text-align: justify;
+    font-weight: bold;
+}
+
+.title-separator {
+    display: none;
+}
+
+.two-column-body {
+    column-count: 2;
+    column-fill: auto;
+    column-gap: 4.8mm;
+    text-align: justify;
+    width: 100%;
+}
+
+p {
+    margin: 0 0 3.8pt 0;
+    text-indent: 2em;
+    line-height: 1.19;
+    orphans: 2;
+    widows: 2;
+}
+
+p.first-para {
+    text-indent: 0;
+    margin: 0 0 4.5pt 0;
+    line-height: 1.22;
+}
+
+.drop-cap {
+    float: left;
+    font-size: 28pt;
+    line-height: 24pt;
+    padding-top: 1pt;
+    padding-right: 3pt;
+    padding-bottom: 0;
+    font-family: 'Times New Roman', serif;
+    font-weight: bold;
+    color: #000000;
+}
+
+h2.ieee-h1 {
+    font-size: 8.5pt;
+    font-weight: bold;
+    text-align: center;
+    text-transform: uppercase;
+    margin-top: 5.5pt;
+    margin-bottom: 2.2pt;
+    letter-spacing: 0.25px;
+    break-after: avoid;
+    font-family: 'Times New Roman', 'SimHei', serif;
+}
+
+h3.ieee-h2 {
+    font-size: 8.7pt;
+    font-weight: bold;
+    font-style: italic;
+    text-align: left;
+    margin-top: 4.0pt;
+    margin-bottom: 1.8pt;
+    text-indent: 0;
+    break-after: avoid;
+    font-family: 'Times New Roman', 'SimHei', serif;
+}
+
+h4.ieee-h3 {
+    font-size: 8.4pt;
+    font-style: italic;
+    font-weight: bold;
+    text-align: left;
+    margin-top: 3.0pt;
+    margin-bottom: 1.5pt;
+    text-indent: 0;
+    break-after: avoid;
+}
+
+.fig-single {
+    width: 100%;
+    float: right;
+    margin: 3.5pt 0 2.0pt 0;
+    text-align: center;
+    break-inside: avoid;
+}
+
+.fig-single img {
+    width: 94%;
+    height: auto;
+    max-height: none;
+    object-fit: contain;
+    border: none;
+    display: block;
+    margin: 0 auto 2.0pt auto;
+    background: #ffffff;
+}
+
+.fig-single img[src*="Fig01_Growth_Scope_Lifecycle"],
+.fig-single img[src*="Fig03_Growth_Operators"] {
+    width: 100%;
+    max-height: none;
+}
+
+.fig-single img[src*="Fig02_Target_Regions_Smith"] {
+    width: 80%;
+}
+
+.fig-single img[src*="Fig_V41_Framework_Pipeline"] {
+    width: 96%;
+}
+
+.fig-single img[src*="Fig_V41_IO_Smith_Combined"] {
+    width: 78%;
+}
+
+.fig-single img[src*="Fig_V41_Guided_Candidates"] {
+    width: 72%;
+}
+
+.fig-single img[src*="Fig_V41_Target_MD"],
+.fig-single img[src*="Fig_V41_HB"] {
+    width: 84%;
+}
+
+.fig-single img[src*="Fig_V41_Graph_Layout"] {
+    width: 100%;
+}
+
+.fig-single img[src*="Fig_V41_Probe_Candidates"] {
+    width: 98%;
+}
+
+.fig-single img[src*="Fig_V41_CMA_PowerSweep"] {
+    width: 86%;
+}
+
+
+.fig-wide {
+    width: 100%;
+    margin: 3.5pt 0 2.0pt 0;
+    text-align: center;
+    break-inside: avoid;
+}
+
+.fig-wide img {
+    width: 100%;
+    max-height: 85mm;
+    object-fit: contain;
+    border: 0.5pt solid #cbd5e1;
+    display: block;
+    margin: 0 auto 2.0pt auto;
+    background: #ffffff;
+}
+
+.fig-caption {
+    font-size: 7.8pt;
+    line-height: 1.22;
+    color: #1e293b;
+    margin-top: 2.0pt;
+    margin-bottom: 4.0pt;
+    text-align: justify;
+    font-family: 'Times New Roman', 'SimSun', serif;
+}
+
+.table-box {
+    margin: 4pt 0 3pt 0;
+    break-inside: avoid;
+    width: 100%;
+}
+
+.table-wide {
+    column-span: all;
+    margin: 5pt 0 3.5pt 0;
+}
+
+.table-caption {
+    font-size: 7.8pt;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 2pt;
+    font-family: 'Times New Roman', 'SimSun', serif;
+    text-transform: uppercase;
+}
+
+table.ieee-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 7.2pt;
+    line-height: 1.15;
+    margin: 0 auto;
+    border-top: 1.2pt solid #000000;
+    border-bottom: 1.2pt solid #000000;
+}
+
+table.ieee-table th {
+    border-bottom: 0.75pt solid #000000;
+    padding: 2.2pt 2.5pt;
+    font-weight: bold;
+    text-align: center;
+    background-color: #f8fafc;
+}
+
+table.ieee-table td {
+    padding: 2.0pt 2.5pt;
+    text-align: center;
+    border: none;
+}
+
+table.ieee-table tr:hover {
+    background-color: #f1f5f9;
+}
+
+.ref-list {
+    font-size: 7.2pt;
+    line-height: 1.18;
+    margin-top: 3pt;
+    padding-left: 0;
+    list-style-type: none;
+}
+
+.ref-list li {
+    margin-bottom: 2.2pt;
+    text-indent: -1.3em;
+    padding-left: 1.3em;
+    text-align: left;
+    overflow-wrap: anywhere;
+    break-inside: avoid;
+}
+
+.table-note {
+    font-size: 6.9pt;
+    line-height: 1.18;
+    color: #334155;
+    margin-top: 2.0pt;
+    text-align: justify;
+    font-family: 'Times New Roman', 'SimSun', serif;
+}
+
+.math-display {
+    text-align: center;
+    margin: 2.5pt 0;
+    font-size: 8.4pt;
+    break-inside: avoid;
+    overflow-x: auto;
+}
+
+.math-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin: 2.5pt 0;
+    break-inside: avoid;
+}
+
+.math-eq {
+    flex: 1 1 auto;
+    text-align: center;
+    font-size: 8.4pt;
+    overflow: visible;
+}
+
+.math-tag {
+    flex: 0 0 auto;
+    font-size: 8.4pt;
+    padding-left: 6pt;
+    font-family: 'Times New Roman', serif;
+}
+
+.inline-math {
+    font-size: 8.6pt;
+    font-family: 'Times New Roman', serif;
+}
+
+</style>
+</head>
+<body>
+
+<div class="title-area">
+    <h1 class="paper-title">基于阻抗轨迹引导的宽带功率放大器<br>匹配网络自主生长方法</h1>
+    <div class="author-line">柳锐凯 (Ruikai Liu)</div>
+    <div class="affiliation-line">杭州电子科技大学电子信息学院，浙江 杭州 310018</div>
+</div>
+
+<div class="two-column-body">
+<div class="abstract-box">
+    <p class="abstract-text"><span class="abstract-title">摘要——</span>本文提出一种基于阻抗轨迹引导的宽带功率放大器匹配网络自适应进化方法。该方法将输入、输出匹配网络映射为无向二部图，无需预设拓扑模板，从单根主干及固定接口出发，依据多频阻抗失配自适应进化出由主干、支路和偏置微带构成的三端口网络。与依赖随机变异或盲目枚举的事后淘汰方式不同，算法借助无源网络虚拟两端口 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi></mrow></math></span> 参数探针与传输线解析关系，将候选微带的几何变化直接映射为器件参考面上的多频阻抗轨迹，并依据目标方向与保圆弧长下界在全量仿真前剪除背离候选，实现有序导向演化。两侧网络并行生长后经大信号联合优化形成完整功放。基于 CGH40010F 器件在 3 小时内完成了 2.6–4.0 GHz（42.4% 相对带宽）宽带功放的自动化设计；版图场路协同仿真实现了 40.09–42.80 dBm 输出功率、53.59%–67.87% 功率附加效率（PAE）及 10.09–12.80 dB 增益（电路级仿真 PAE 为 57.57%–66.54%，增益 10.98–12.17 dB）。</p>
+    <div class="keywords-line"><span class="keywords-title">索引词——</span>宽带功率放大器、匹配网络、无向二部图、阻抗轨迹引导、自主生长。</div>
+</div>
+<h2 class="ieee-h1">第一章 引言 <span style="white-space: nowrap;">(INTRODUCTION)</span></h2>
+<p class="first-para"><span class="drop-cap">宽</span>带功率放大器的输入、输出匹配网络需要在工作频带内为晶体管提供合适的源、负载阻抗，同时兼顾直流馈电和射频隔离 [1]。微带线的宽度、长度及连接方式共同决定网络的阻抗变换。预先确定拓扑虽然可以简化设计，却也限制了可调的连接自由度与宽带拓展空间。</p>
+<p>已有研究通过优化微带轮廓或连接关系扩展设计空间。He 等 [2] 采用轮廓叠加传输线优化微带几何形状，但仍受限于预设拓扑的固定连接关系；Pablo 等 [3] 通过一维元件序列枚举、排列去重与统一代价函数优化探索串联及并联枝节组合，但仍需在事后对大量枚举排列逐一执行全量优化评价；Chen 等 [4] 则利用电路图交叉与随机变异联合搜索拓扑与尺寸，其自动化流程耗时约 1.5 天。上述方法本质上均属先生成候选结构、再依赖全量优化或仿真做事后淘汰的搜索方式，由于缺乏器件参考面的实际阻抗轨迹方向引导与事前解析剪枝，大量背离目标阻抗的无效候选进入昂贵评价，成为制约设计效率的核心瓶颈。</p>
+<p>针对上述缺口，本文提出一种基于阻抗轨迹引导的匹配网络自主生长方法。该方法将网络映射为无向二部图，从单根主干及必要接口零起点出发，自主生成主干、支路和偏置微带候选；与先生成后评价的搜索策略不同，算法在全量仿真前利用单次虚拟探针解析预测候选在器件参考面上的多频阻抗轨迹，依据目标方向与保圆下界提前剪除背离候选，仅保留有改进潜力的结构继续演化。依托这一轨迹导航机制，本文在 3 小时内完成了基于 CGH40010F 的 2.6–4.0 GHz（42.4% 相对带宽）宽带功放自动化设计，显著降低了拓扑搜索开销，电路仿真 PAE 为 57.57%–66.54%（增益 10.98–12.17 dB）。</p>
+<div style="display: flow-root; break-inside: avoid;">
+<div class="fig-single"><img src="figures/Fig_V41_Regions.png" alt="图1. 功放的固定接口及输入、输出网络生长区域。"><div class="fig-caption">图1. 功放的固定接口及输入、输出网络生长区域。</div></div>
+</div>
+<h2 class="ieee-h1" style="font-size: 7.45pt; letter-spacing: -0.15px; white-space: nowrap;">第二章 阻抗轨迹引导的匹配网络自主生长方法 <span style="white-space: nowrap;">(PROPOSED METHOD)</span></h2>
+<p>针对图 1 所示的固定接口与可生长区域，本文方法依次包含三个递进阶段：首先（阶段一）建立无向二部图抽象并提取器件参考面的多频目标阻抗集合；随后（阶段二）并行开展输入、输出无源网络的逐轮生长，每轮仅提取一次虚拟探针 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi></mrow></math></span> 参数即可完成 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span> 解析映射与事前轨迹筛选，直接剪除背离或超界候选，仅将少量收敛候选送入 Keysight ADS 完成无源全量校核与更新迭代；最后（阶段三）合并双侧收敛拓扑与晶体管非线性模型构成完整有源功放网表，经大信号谐波平衡（HB）联合尺寸优化与版图电磁（Momentum）场路协同验证完成闭环。以下 II-A 至 II-C 节先分别阐述核心建模与轨迹筛选机理，II-D 节再给出完整闭环流程与有源联合优化。</p>
+<h3 class="ieee-h2">A. 网络映射与多频目标</h3>
+<p>在初始化与目标提取阶段，功放电路围绕固定外部骨架展开，预先锁定晶体管封装接口、输入/输出射频隔直电容与直流偏置旁路电容，以及输入侧用于低频稳定的电阻–电容并联网络；自主生长仅作用于连接各固定接口之间的微带拓扑及其几何参数。输入、输出匹配网络分别映射为无向二部图 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi mathvariant="script">G</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><msub><mi mathvariant="script">V</mi><mi>N</mi></msub><mo>&#x0222A;</mo><msub><mi mathvariant="script">V</mi><mi>C</mi></msub><mo>&#x0002C;</mo><mi mathvariant="script">E</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>，其中 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi mathvariant="script">V</mi><mi>N</mi></msub></mrow></math></span> 为电路连接节点，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi mathvariant="script">V</mi><mi>C</mi></msub></mrow></math></span> 为元件节点，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi mathvariant="script">E</mi></mrow></math></span> 连接元件与相应电路节点。二部图将微带元件与电路连接关系解耦，使主干延伸、并联支路接入及偏置馈电均能统一表示为局部图算子，并在结构上天然规避无效短接与悬空节点。网络从单根微带主干及必要接口出发，通过增设元件和更新连接关系生长。图 2 以三通连接为例说明局部映射。</p>
+<div style="display: flow-root; break-inside: avoid;">
+<div class="fig-single"><img src="figures/Fig_V41_Local_Bipartite.png" alt="图2. 微带三通连接的拓扑抽象。（a）无向二部图，N1–N4 为连接节点，TL1–TL3 为微带元件。（b）ADS 版图中的三通铜箔局部，虚线区分主干段 TL1、TL2、支路 TL3 与三通接头 MTEE。"><div class="fig-caption">图2. 微带三通连接的拓扑抽象。（a）无向二部图，N1–N4 为连接节点，TL1–TL3 为微带元件。（b）ADS 版图中的三通铜箔局部，虚线区分主干段 TL1、TL2、支路 TL3 与三通接头 MTEE。</div></div>
+</div>
+<p>宽带匹配需要同时满足多个频点的性能要求，而同一频点往往存在多个符合要求的阻抗。本文分别通过源牵引和负载牵引获取两侧各设计频点的合格阻抗样本。图 3 以输出侧为例说明多频目标及距离评价。</p>
+<div style="display: flow-root; break-inside: avoid;">
+<div class="fig-single"><img src="figures/Fig_V41_Target_MD.png" alt="图3. 输出侧多频目标阻抗与距离评价。不同颜色区分各频点的合格阻抗样本，插图以示意阻抗说明到同频最近目标样本的距离 $d_m$。"><div class="fig-caption">图3. 输出侧多频目标阻抗与距离评价。不同颜色区分各频点的合格阻抗样本，插图以示意阻抗说明到同频最近目标样本的距离 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>d</mi><mi>m</mi></msub></mrow></math></span>。</div></div>
+</div>
+<div style="display: flow-root; break-inside: avoid;">
+<p>在同一器件参考面上，以当前阻抗到同频最近目标样本的 Smith 图距离 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>d</mi><mi>m</mi></msub></mrow></math></span> 衡量单频失配，以最大距离 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">d</mi></mrow></mrow></math></span> 评价宽带匹配，如式 (1) 所示：</p>
+<div class="math-row"><div class="math-eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>d</mi><mi>m</mi></msub><mo>&#x0003D;</mo><msub><mo>min</mo><mrow><msub><mi>Z</mi><mi>t</mi></msub><mo>&#x02208;</mo><msub><mi mathvariant="script">R</mi><mi>m</mi></msub></mrow></msub><mo stretchy="false">&#x0007C;</mo><mi>&#x00393;</mi><mo stretchy="false">&#x00028;</mo><msub><mi>Z</mi><mi>m</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><mi>&#x00393;</mi><mo stretchy="false">&#x00028;</mo><msub><mi>Z</mi><mi>t</mi></msub><mo stretchy="false">&#x00029;</mo><mo stretchy="false">&#x0007C;</mo><mo>&#x0002C;</mo><mspace width="1em" /><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">d</mi></mrow><mo>&#x0003D;</mo><msub><mo>max</mo><mi>m</mi></msub><msub><mi>d</mi><mi>m</mi></msub><mo>&#x0002E;</mo></mrow></math></div><div class="math-tag">(1)</div></div>
+</div>
+<p>其中，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>Z</mi><mi>m</mi></msub></mrow></math></span> 为第 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>m</mi></mrow></math></span> 个频点的当前阻抗，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi mathvariant="script">R</mi><mi>m</mi></msub></mrow></math></span> 为同频目标样本集合，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x00393;</mi></mrow></math></span> 为以 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>50</mn><mspace width="0.167em" /><mi>&#x003A9;</mi></mrow></math></span> 为参考的反射系数。输入目标换算到稳定电路后的栅极参考面，输出目标对应封装漏极参考面。算法在这些参考面上预测并筛选生长候选，使两侧网络分别向各自的多频目标演化。</p>
+<h3 class="ieee-h2">B. 阻抗轨迹引导的生长算子与预测</h3>
+<p>在无源生长阶段，算法首先根据当前母网络生成主干延伸、开路支路和偏置微带三类候选。主干延伸在射频通路中增加线段，开路支路接入主干的可行位置（同一节点亦可在既有支路对侧反向接入第二根支路，升级为微带十字交叉结），偏置微带形成或调整直流馈电路径。</p>
+<p>图 4 展示了主干延伸、开路支路和偏置微带的候选接入方式。每行左侧为无向二部图，右侧为对应的微带线原理图，虚线表示候选结构。主干候选从末端节点延伸，支路和偏置候选从主干节点接入。</p>
+<div style="display: flow-root; break-inside: avoid;">
+<div class="fig-single"><img src="figures/Fig_V41_Probe_Candidates_3Rows.png" alt="图4. 两端口探针及候选微带的接入位置。（a）主干延伸。（b）开路支路。（c）偏置接入。左侧为无向二部图，右侧为微带线原理图；A 位于器件参考面，B 位于候选结构的接入位置。"><div class="fig-caption">图4. 两端口探针及候选微带的接入位置。（a）主干延伸。（b）开路支路。（c）偏置接入。左侧为无向二部图，右侧为微带线原理图；A 位于器件参考面，B 位于候选结构的接入位置。</div></div>
+</div>
+<div style="display: flow-root; break-inside: avoid;">
+<p>如图 4 所示，探针 A 位于器件参考面，探针 B 位于候选结构的接入位置。通过 ADS 提取当前无源网络的逐频探针 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi></mrow></math></span> 参数，并结合候选微带的尺寸及终接条件，计算探针 B 端的终接反射系数 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x00393;</mi><mrow><mi mathvariant="normal">B</mi></mrow></msub></mrow></math></span>。器件参考面的预测反射系数由式 (2) 得到：</p>
+<div class="math-row"><div class="math-eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>&#x00393;</mi><mrow><mi mathvariant="normal">A</mi></mrow></msub><mo>&#x0003D;</mo><msub><mi>S</mi><mrow><mn>11</mn></mrow></msub><mo>&#x0002B;</mo><mfrac><mrow><msub><mi>S</mi><mrow><mn>12</mn></mrow></msub><msub><mi>S</mi><mrow><mn>21</mn></mrow></msub><msub><mi>&#x00393;</mi><mrow><mi mathvariant="normal">B</mi></mrow></msub></mrow><mrow><mn>1</mn><mo>&#x02212;</mo><msub><mi>S</mi><mrow><mn>22</mn></mrow></msub><msub><mi>&#x00393;</mi><mrow><mi mathvariant="normal">B</mi></mrow></msub></mrow></mfrac><mo>&#x0002E;</mo></mrow></math></div><div class="math-tag">(2)</div></div>
+<p>该机制以毫秒级代数预筛选替代海量盲目试算，使仿真算力聚焦于有效收敛方向。</p>
+</div>
+<p>固定线宽下，无耗主干延伸与并联开路支路的端口反射系数 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x00393;</mi><mrow><mi mathvariant="normal">B</mi></mrow></msub></mrow></math></span> 均可表示为相移因子 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>u</mi><mo>&#x0003D;</mo><msup><mi>e</mi><mrow><mo>&#x02212;</mo><mi>j</mi><mn>2</mn><mi>&#x003B2;</mi><mi>L</mi></mrow></msup></mrow></math></span> 的分式线性变换；其与式 (2) 复合后在 Smith 图上仍严格保持为圆弧。图 5 示意理想无耗条件下的局部轨迹：主干特性阻抗等于参考阻抗时，线长变化对应等反射系数幅度圆；开路支路与射频短路终接的偏置支路在接入点均表现为并联纯电纳，故随线长增加同沿等电导圆演进（两者终端边界相差 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003BB;</mi><mo>&#x0002F;</mo><mn>4</mn></mrow></math></span> 相位）。实际主干和开路支路采用探针映射到器件参考面的预测终点进行方向判断。对于偏置微带，算法在主干馈电节点与固定去耦接口（含旁路电容）之间最多逐段生长两段传输线，同样经由两端口探针映射至器件参考面，并按“最小化全带射频加载优先、兼顾参考面匹配失配”的准则筛选宽长组合，最终由完整 ADS 仿真校核直流连通性及射频隔离约束。</p>
+<div style="display: flow-root; break-inside: avoid;">
+<div class="fig-single"><img src="figures/Fig_V41_Operator_Circles_2Panel.png" alt="图5. 生长算子的理想单频局部轨迹。（a）主干延伸（等反射系数幅度圆）。（b）开路与偏置支路接入（等电导圆）。实线为示例动作，虚线补全轨迹圆。"><div class="fig-caption">图5. 生长算子的理想单频局部轨迹。（a）主干延伸（等反射系数幅度圆）。（b）开路与偏置支路接入（等电导圆）。实线为示例动作，虚线补全轨迹圆。</div></div>
+</div>
+<h3 class="ieee-h2">C. 基于目标方向的候选筛选</h3>
+<p>算法沿当前主干寻找可行的生长位置。主干候选由射频通路延伸得到。支路可接入多个可行连接节点，也可在线段内部接入或在主干末端延伸后接入。算法对各位置及尺寸组合预测器件参考面的多频阻抗。</p>
+<div style="display: flow-root; break-inside: avoid;">
+<p>在第 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>m</mi></mrow></math></span> 个设计频点，以当前反射系数 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x00393;</mi><mi>m</mi></msub></mrow></math></span> 指向最近目标样本 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x00393;</mi><mrow><mi>t</mi><mo>&#x0002C;</mo><mi>m</mi></mrow></msub></mrow></math></span> 的向量为目标方向，以 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover accent="true"><mi>&#x00393;</mi><mo>&#x0005E;</mo></mover><mi>m</mi></msub><mo>&#x02212;</mo><msub><mi>&#x00393;</mi><mi>m</mi></msub></mrow></math></span> 为候选引起的位移，其中 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover accent="true"><mi>&#x00393;</mi><mo>&#x0005E;</mo></mover><mi>m</mi></msub></mrow></math></span> 为预测反射系数。由式 (3) 计算方向内积：</p>
+<div class="math-row"><div class="math-eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>p</mi><mi>m</mi></msub><mo>&#x0003D;</mo><mo>Re</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x0007B;</mo><mo stretchy="false">&#x00028;</mo><msub><mi>&#x00393;</mi><mrow><mi>t</mi><mo>&#x0002C;</mo><mi>m</mi></mrow></msub><mo>&#x02212;</mo><msub><mi>&#x00393;</mi><mi>m</mi></msub><msup><mo stretchy="false">&#x00029;</mo><mo>&#x0002A;</mo></msup><mo stretchy="false">&#x00028;</mo><msub><mover accent="true"><mi>&#x00393;</mi><mo>&#x0005E;</mo></mover><mi>m</mi></msub><mo>&#x02212;</mo><msub><mi>&#x00393;</mi><mi>m</mi></msub><mo stretchy="false">&#x00029;</mo><mo stretchy="true" fence="true" form="postfix">&#x0007D;</mo></mrow><mo>&#x0002E;</mo></mrow></math></div><div class="math-tag">(3)</div></div>
+</div>
+<p>当 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>p</mi><mi>m</mi></msub><mo>&#x0003C;</mo><mn>0</mn></mrow></math></span> 时，两向量夹角大于 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>90</mn><mo>&#x02218;</mo></msup></mrow></math></span>，该候选在此频点具有背离目标的分量。图 6 用单频模型展示不同候选终点对应的位移方向。</p>
+<div style="display: flow-root; break-inside: avoid;">
+<div class="fig-single"><img src="figures/Fig_V41_Guided_Candidates_SingleColumn.png" alt="图6. 主干与开路支路的方向筛选示意。两图共用当前阻抗与目标区域，灰色圆为理想候选轨迹，棕黄色虚线为目标方向；青绿色实线为保留位移，暗红色虚线及深蓝色删除符号为满足示例筛选条件的跳过位移。"><div class="fig-caption">图6. 主干与开路支路的方向筛选示意。两图共用当前阻抗与目标区域，灰色圆为理想候选轨迹，棕黄色虚线为目标方向；青绿色实线为保留位移，暗红色虚线及深蓝色删除符号为满足示例筛选条件的跳过位移。</div></div>
+</div>
+<div style="display: flow-root; break-inside: avoid;">
+<p>目标样本阻抗网格步长 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x00394;</mi><mi>Z</mi></mrow></math></span> 经一阶映射折算为各频点的反射系数距离容差 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B5;</mi><mi>m</mi></msub><mo>&#x0003D;</mo><mfrac><mrow><mn>100</mn><mspace width="0.167em" /><mi>&#x00394;</mi><mi>Z</mi></mrow><mrow><msqrt><mrow><mn>2</mn></mrow></msqrt><mspace width="0.167em" /><mo stretchy="false">&#x0007C;</mo><msub><mi>Z</mi><mrow><mi>t</mi><mo>&#x0002C;</mo><mi>m</mi></mrow></msub><mo>&#x0002B;</mo><mn>50</mn><msup><mo stretchy="false">&#x0007C;</mo><mn>2</mn></msup></mrow></mfrac></mrow></math></span>（其中 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>Z</mi><mrow><mi>t</mi><mo>&#x0002C;</mo><mi>m</mi></mrow></msub></mrow></math></span> 为最近同频目标样本）。结合式 (1) 得到的距离 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>d</mi><mi>m</mi></msub></mrow></math></span>，由式 (4) 计算归一化超差 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>e</mi><mi>m</mi></msub></mrow></math></span> 及其最大值 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>E</mi><mrow><mo>max</mo></mrow></msub></mrow></math></span>：</p>
+<div class="math-row"><div class="math-eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>e</mi><mi>m</mi></msub><mo>&#x0003D;</mo><mfrac><mrow><mo>max</mo><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo>&#x0002C;</mo><msub><mi>d</mi><mi>m</mi></msub><mo>&#x02212;</mo><msub><mi>&#x003B5;</mi><mi>m</mi></msub><mo stretchy="false">&#x00029;</mo></mrow><mrow><msub><mi>&#x003B5;</mi><mi>m</mi></msub></mrow></mfrac><mo>&#x0002C;</mo><mspace width="1em" /><msub><mi>E</mi><mrow><mo>max</mo></mrow></msub><mo>&#x0003D;</mo><msub><mo>max</mo><mi>m</mi></msub><msub><mi>e</mi><mi>m</mi></msub><mo>&#x0002E;</mo></mrow></math></div><div class="math-tag">(4)</div></div>
+</div>
+<p>算法用预测的 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>E</mi><mrow><mo>max</mo></mrow></msub></mrow></math></span> 排定候选优先级；针对宽带多频点可能存在的方向冲突，重点监控当前失配最重的瓶颈频点。若候选在这些瓶颈频点上均朝远离目标的方向移动且距离增幅超出探针残差校准余量，说明其必然恶化全带短板，直接予以剪除。两端口探针解析映射与配对残差余量共同划定局部保真边界，在削减冗余候选的同时控制剪枝漏选风险。</p>
+<p>利用分式线性变换的保圆性，固定线宽与频率下随电长度变化的理想响应在 Smith 图上保持为圆弧。算法解析计算该圆弧到目标区域的距离下界，当线长区间评分下界高于当前最优评分与保守余量之和时直接剪除该区间，避免全区间逐点网格扫描。</p>
+<h3 class="ieee-h2">D. 网络进化与联合优化</h3>
+<p>结合前述网络映射、多频目标、探针预测与候选筛选，图 7 给出了所提方法的完整设计流程。</p>
+<div style="display: flow-root; break-inside: avoid;">
+<div class="fig-single"><img src="figures/Fig_V41_Framework_Pipeline.png" alt="图7. 阻抗轨迹引导的宽带功率放大器匹配网络自主生长总体框架。"><div class="fig-caption">图7. 阻抗轨迹引导的宽带功率放大器匹配网络自主生长总体框架。</div></div>
+</div>
+<p>在图 7 的阶段二，输入和输出匹配网络分别生长。每轮从保留的母网络出发，生成主干和支路候选，并利用探针预测候选的多频阻抗响应。经轨迹筛选的候选接受完整无源网络仿真，与上一轮保留的网络共同参与评价。</p>
+<p>如图 8 所示，算法首先检查网络的直流馈电和射频隔离等约束，再根据多频目标距离与匹配传输选择较优网络。对于性能接近的候选，优先保留不同拓扑，每轮最多保留三条路线，作为下一轮的母网络。多条路线分别生成和评价候选，使网络在逐轮生长中探索不同的拓扑结构。当达到目标、无可保留的改进候选或用尽搜索预算时，停止生长。</p>
+<div style="display: flow-root; break-inside: avoid;">
+<div class="fig-single"><img src="figures/Fig_V41_Growth_Routes.png" alt="图8. 多路线网络进化示意。实心节点表示保留网络，虚线节点表示淘汰候选；各轮最多保留三条路线。"><div class="fig-caption">图8. 多路线网络进化示意。实心节点表示保留网络，虚线节点表示淘汰候选；各轮最多保留三条路线。</div></div>
+</div>
+<p>两侧网络分别完成生长后，进入图 7 的阶段三：将所得网络与晶体管非线性模型及外围电路组合，形成完整功放。在生长得到的拓扑基础上，通过大信号谐波平衡（HB）仿真联合优化输入、输出微带尺寸，以功率附加效率和输出功率为目标改善整机性能。</p>
+<div style="display: flow-root; break-inside: avoid;">
+<p>优化完成后，将匹配网络转换为版图，提取 Momentum 无源电磁模型并回接晶体管和外围器件，开展大信号场路协同仿真。</p>
+</div>
+<h2 class="ieee-h1">第三章 设计实例与仿真结果 <span style="white-space: nowrap;">(DESIGN EXAMPLE)</span></h2>
+<h3 class="ieee-h2">A. 网络生长与阻抗轨迹</h3>
+<p>采用 CGH40010F 器件设计 2.6–4.0 GHz 宽带功放。方向筛选余量由同工况参考运行的完整无源 ADS 评价与探针预测之间的最大配对残差标定。无源自主生长全过程共生成 126 个拓扑候选，经目标方向筛选直接排除 50 个背离目标候选，仅 76 个候选进入 ADS 局部微调与全量校核。在既有多频牵引目标库就绪的前提下，双侧并行无源生长与大信号联合优化耗时在 3 小时内，显著节省了拓扑搜索与仿真开销。图 9 并列展示联合优化后网表的二部图和 ADS 版图的铜箔轮廓。</p>
+<div style="display: flow-root; break-inside: avoid;">
+<div class="fig-single"><img src="figures/Fig_V41_Graph_Layout.png" alt="图9. 输入、输出匹配网络的无向二部图和 ADS 铜箔轮廓。（a）、（c）输入侧。（b）、（d）输出侧。R、C 为外围器件连接示意。"><div class="fig-caption">图9. 输入、输出匹配网络的无向二部图和 ADS 铜箔轮廓。（a）、（c）输入侧。（b）、（d）输出侧。R、C 为外围器件连接示意。</div></div>
+</div>
+<p>图 9 展示了联合优化后三端口网络的拓扑形态与物理版图实现：输入侧由单根主干自主演化出多段级联主干、开路调谐支路、四通十字交叉结及偏置馈电支路，并与栅端并联阻容稳定网络衔接；输出侧则形成紧凑的级联主干与单开路支路，并在主干节点引出漏极偏置通路。图 10 连接所选生长路线的逐阶段阻抗点，分别展示栅端源阻抗与漏端负载阻抗的演变轨迹。</p>
+<div style="display: flow-root; break-inside: avoid;">
+<div class="fig-single"><img src="figures/Fig_V41_IO_Smith_Combined.png" alt="图10. 所选生长路线的多频阻抗轨迹。（a）输入网络（参考面为稳定电路后的栅极）。（b）输出网络（参考面为晶体管封装漏端）。"><div class="fig-caption">图10. 所选生长路线的多频阻抗轨迹。（a）输入网络（参考面为稳定电路后的栅极）。（b）输出网络（参考面为晶体管封装漏端）。</div></div>
+</div>
+<p>图 10 展示了输入、输出匹配网络在生长过程中的多频阻抗轨迹。随着网络拓扑与微带尺寸的逐轮更新，整体网络不断趋近并收敛至目标区域，验证了所提阻抗轨迹引导方法能够结合多频目标组织候选生长，实现匹配网络的自主收敛。</p>
+<h3 class="ieee-h2">B. 大信号电路仿真</h3>
+<p>大信号联合优化后，根据演化和联合优化所得拓扑及微带几何尺寸在 ADS 原理图中建立完整电路模型并开展五阶 HB 仿真，偏置为 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>&#x0003D;</mo><mn>28</mn><mspace width="0.167em" /><mi>&#x00056;</mi></mrow></math></span>、<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>V</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>2.7</mn><mspace width="0.167em" /><mi>&#x00056;</mi></mrow></math></span>。可用输入功率为 30 dBm 时，2.60–4.00 GHz 范围内的输出功率为 40.98–42.17 dBm，PAE 为 57.57%–66.54%，大信号增益为 10.98–12.17 dB。此处 PAE 统一按可用射频输入功率与漏极直流功率计算，增益为输出功率与可用输入功率之差。需要指出的是，由于优化目标聚焦宽带高效率与饱和输出功率的负载–源牵引轨迹匹配，输入端在部分频段对小信号回波反射 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><msub><mi>S</mi><mrow><mn>11</mn></mrow></msub><mo stretchy="false">&#x0007C;</mo></mrow></math></span> 作了一定折中。图 11 给出同一电路模型在 14–32 dBm 可用输入功率下的五阶 HB 功率扫描响应（选取 8 个代表频点绘制）。</p>
+<div style="display: flow-root; break-inside: avoid;">
+<div class="fig-single"><img src="figures/Fig_V41_CMA_PowerSweep_10freq.png" alt="图11. 原理图电路五阶 HB 功率扫描响应（CGH40010F，$V_{DS}=28\,\mathrm{V}$，$V_{GS}=-2.7\,\mathrm{V}$，输入功率 14–32 dBm）。（a）增益、（b）PAE 及（d）直流功耗随输出功率变化；（c）输出功率随可用输入功率变化。PAE 按可用输入功率与漏极直流功率计算。"><div class="fig-caption">图11. 原理图电路五阶 HB 功率扫描响应（CGH40010F，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>&#x0003D;</mo><mn>28</mn><mspace width="0.167em" /><mi>&#x00056;</mi></mrow></math></span>，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>V</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>2.7</mn><mspace width="0.167em" /><mi>&#x00056;</mi></mrow></math></span>，输入功率 14–32 dBm）。（a）增益、（b）PAE 及（d）直流功耗随输出功率变化；（c）输出功率随可用输入功率变化。PAE 按可用输入功率与漏极直流功率计算。</div></div>
+</div>
+<p>设计网络在 2.6–4.0 GHz 目标工作频带内保持稳定；由于输入侧采用单组并联阻容网络兼顾带内增益与损耗平衡，带外低频段（0.1–1.55 GHz）仍存在 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>K</mi><mo>&#x0003C;</mo><mn>1</mn></mrow></math></span>（最小 0.269），后续工程化中可在栅极偏置支路进一步增设低频阻性吸收电路予以抑制。</p>
+<h3 class="ieee-h2">C. 版图场路仿真</h3>
+<p>从 ADS 版图提取 Momentum 模型并回接 HB。偏置为 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>&#x0003D;</mo><mn>28</mn><mspace width="0.167em" /><mi>&#x00056;</mi></mrow></math></span>、<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>V</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>2.7</mn><mspace width="0.167em" /><mi>&#x00056;</mi></mrow></math></span>，可用输入功率为 30 dBm。在 2.6–4.0 GHz、间隔 0.1 GHz 的采样结果中，输出功率为 40.09–42.80 dBm，PAE 为 53.59%–67.87%，增益为 10.09–12.80 dB。此处 PAE 以可用输入功率和漏极直流功率计算，15 个采样频点中有 13 个高于 60%。</p>
+<div style="display: flow-root; break-inside: avoid;">
+<div class="fig-single"><img src="figures/Fig_V41_HB.png" alt="图12. Momentum–HB 版图场路协同仿真的 PAE 与大信号增益曲线（CGH40010F，$V_{DS}=28\,\mathrm{V}$，$V_{GS}=-2.7\,\mathrm{V}$，$P_{\mathrm{in,avail}}=30\,\mathrm{dBm}$）。"><div class="fig-caption">图12. Momentum–HB 版图场路协同仿真的 PAE 与大信号增益曲线（CGH40010F，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>&#x0003D;</mo><mn>28</mn><mspace width="0.167em" /><mi>&#x00056;</mi></mrow></math></span>，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>V</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>2.7</mn><mspace width="0.167em" /><mi>&#x00056;</mi></mrow></math></span>，<span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mrow><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi><mo>&#x0002C;</mo><mi mathvariant="normal">a</mi><mi mathvariant="normal">v</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">l</mi></mrow></mrow></msub><mo>&#x0003D;</mo><mn>30</mn><mspace width="0.167em" /><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">B</mi><mi mathvariant="normal">m</mi></mrow></mrow></math></span>）。</div></div>
+</div>
+<p>表 I 将本工作的版图场路协同仿真结果与已发表的同类单管宽带 GaN 功放进行了系统对照。</p>
+<div class="table-box table-wide">
+<div class="table-caption">表I. 宽带功率放大器设计结果对照</div>
+<table class="ieee-table">
+<tr>
+<th>文献（年份）</th>
+<th>器件与设计方法</th>
+<th>工作频段 [相对带宽]</th>
+<th>输出功率 (dBm)</th>
+<th>PAE (%)</th>
+<th>增益 (dB)</th>
+</tr>
+<tr>
+<td>Saad 等 [5] (2010)</td>
+<td>10 W GaN，源/负载牵引与宽带匹配，实测</td>
+<td>1.9–4.3 GHz [77.4%]</td>
+<td>>40</td>
+<td>50–62</td>
+<td>9–11</td>
+</tr>
+<tr>
+<td>Poluri 等 [6] (2021)</td>
+<td>CGH40010F，阻抗与匹配网络联合搜索，实测</td>
+<td>2.4–4.6 GHz [62.9%]</td>
+<td>40–42.8</td>
+<td>峰值 >44</td>
+<td>12.8–14.9</td>
+</tr>
+<tr>
+<td>Zhu 等 [7] (2024)</td>
+<td>CGH40010F，滤波反馈宽带匹配，实测</td>
+<td>0.5–3.0 GHz [142.9%]</td>
+<td>39.2–42.1</td>
+<td>56.3–72.7</td>
+<td>10.2–12.2</td>
+</tr>
+<tr>
+<td>Chen 等 [4] (2026)</td>
+<td>CG2H40010F，图演化及版图综合，实测</td>
+<td>3.2–4.3 GHz [29.3%]</td>
+<td>41.23–42.04</td>
+<td>峰值 40–63</td>
+<td>约 10.1–11.2</td>
+</tr>
+<tr>
+<td><b>本工作</b></td>
+<td><b>CGH40010F，阻抗轨迹引导自主生长，Momentum–HB 仿真</b></td>
+<td><b>2.6–4.0 GHz [42.4%]</b></td>
+<td><b>40.09–42.80</b></td>
+<td><b>53.59–67.87</b></td>
+<td><b>10.09–12.80</b></td>
+</tr>
+</table>
+<div class="table-note">注：Poluri 等 [6] 的 PAE 为带内各频点峰值的下限。Chen 等 [4] 的输出功率为饱和实测值，增益据原文图 19 中各频点实测峰值 PAE 对应工况读取。本工作为固定驱动 <span class="inline-math"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>P</mi><mrow><mrow><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi><mo>&#x0002C;</mo><mi mathvariant="normal">a</mi><mi mathvariant="normal">v</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">l</mi></mrow></mrow></msub><mo>&#x0003D;</mo><mn>30</mn><mspace width="0.167em" /><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">B</mi><mi mathvariant="normal">m</mi></mrow></mrow></math></span> 下的版图场路仿真采样范围，硬件实测留待后续制板验证。</div>
+</div>
+<p>由表 I 可见，与同为无预设拓扑、采用图演化自动化设计的最新工作 Chen 等 [4]（2026 年，CG2H40010F 实测）相比，本工作在相近功率等级器件上将相对带宽从 29.3%（3.2–4.3 GHz）拓展至 42.4%（2.6–4.0 GHz），并将端到端搜索耗时控制在 3 小时以内；在 42.4% 相对带宽下，Momentum–HB 版图场路仿真获得 53.59%–67.87% PAE（15 个采样频点中有 13 个超过 60%），验证了无需人工拓扑先验即可实现宽带高效匹配收敛的可行性，实际实物测试留待后续硬件加工完成。相较于依赖人工先验构建多节或滤波反馈拓扑的超宽带设计 [5]、[7]，本方法在拓扑自主生成自由度与自动化设计效率之间取得了良好的工程权衡。</p>
+<h2 class="ieee-h1">第四章 结论 <span style="white-space: nowrap;">(CONCLUSION)</span></h2>
+<p>本文提出了一种基于阻抗轨迹引导的宽带功率放大器匹配网络自主生长方法。该方法将输入、输出匹配网络映射为无向二部图，从单根主干及必要接口零起点出发，自主生成包含主干、支路和偏置微带的三端口匹配网络。通过将无源网络两端口探针解析映射与多频目标方向筛选、弧长包络下界剪枝相结合，算法在控制漏选风险的前提下大幅节省了拓扑搜索与仿真开销。</p>
+<p>基于所提方法，本文在 3 小时内完成了 2.6–4.0 GHz（42.4% 相对带宽）CGH40010F 宽带功放自动化设计：按可用输入功率统一计算，ADS 电路仿真 PAE 为 57.57%–66.54%（增益 10.98–12.17 dB，输出功率 40.98–42.17 dBm），Momentum–HB 版图场路协同仿真 PAE 达 53.59%–67.87%（15 个采样频点中 13 个超过 60%，输出功率 40.09–42.80 dBm）。所提方法摆脱了对人工预设拓扑先验的依赖，为宽带高效率射频功放的快速自动化综合提供了物理可解释的工程路径。</p>
+<h2 class="ieee-h1">参考文献 <span style="white-space: nowrap;">(REFERENCES)</span></h2>
+<div class="ref-list"><li>[1] F. H. Raab et al., "Power amplifiers and transmitters for RF and microwave," IEEE Trans. Microw. Theory Techn., vol. 50, no. 3, pp. 814–826, 2002, doi: 10.1109/22.989965.</li></div>
+<div class="ref-list"><li>[2] X. He, Z. Zhang, D. Zhou, and T. Zhang, "Design of power amplifiers based on contour-superposed transmission line structures with algorithm assistance," IEEE Trans. Microw. Theory Techn., 2026, doi: 10.1109/TMTT.2026.3703400.</li></div>
+<div class="ref-list"><li>[3] S. L. de Pablo, J. Mesas, P. de Paco, and J. Verdú, "Algorithmic exploration of matching network topologies for power amplifiers," IEEE Trans. Microw. Theory Techn., vol. 74, no. 7, pp. 6221–6232, Jul. 2026, doi: 10.1109/TMTT.2026.3692744.</li></div>
+<div class="ref-list"><li>[4] Y. Chen, H. Yu, Z. J. Su, and S. Boumaiza, "Automated broadband power amplifier design via circuit-graph evolution and layout-aware synthesis," IEEE Trans. Microw. Theory Techn., 2026, doi: 10.1109/TMTT.2026.3724479.</li></div>
+<div class="ref-list"><li>[5] P. Saad, C. Fager, H. Cao, H. Zirath, and K. Andersson, "Design of a highly efficient 2–4-GHz octave bandwidth GaN-HEMT power amplifier," IEEE Trans. Microw. Theory Techn., vol. 58, no. 7, pp. 1677–1685, 2010, doi: 10.1109/TMTT.2010.2049770.</li></div>
+<div class="ref-list"><li>[6] N. Poluri and M. M. De Souza, "Designing a broadband amplifier without load-pull," IEEE Microw. Wireless Compon. Lett., vol. 31, no. 6, pp. 593–596, 2021, doi: 10.1109/LMWC.2021.3061804.</li></div>
+<div class="ref-list"><li>[7] Z. Zhu et al., "Design of multi-octave power amplifier based on feedback structure of Butterworth filter," IEICE Electron. Express, vol. 21, no. 22, 2024, Art. no. 20240508, doi: 10.1587/elex.21.20240508.</li></div>
+</div>
+
+</body>
+</html>

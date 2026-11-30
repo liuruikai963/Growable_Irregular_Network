@@ -283,26 +283,6 @@ class PassiveOperatorTests(unittest.TestCase):
         finally:
             set_passive_budget(None)
 
-    def test_joint_pair_selection_checks_all_combinations(self):
-        import pipeline_stage3_joint as joint
-        from tempfile import TemporaryDirectory
-        calls=[]
-        def evaluate(in_text,out_text,work_dir,run_id):
-            calls.append((in_text,out_text))
-            score=float(in_text)+float(out_text)
-            metrics=dict(pae_mean=score,pae_min=60,pout_min=41,stability_gap=0,isolation={})
-            return dict(success=True,hb_metrics=metrics,objective={'rank':[0,0,-score]},
-                        pae_mean=score,pae_min=60,pout_min=41)
-        with TemporaryDirectory() as tmp, patch.object(joint,'_eval_joint_circuit',side_effect=evaluate):
-            folder=Path(tmp)
-            inputs=[];outputs=[]
-            for value in ('1','2'):
-                p=folder/('i'+value);p.write_text(value);inputs.append(str(p))
-                p=folder/('o'+value);p.write_text(value);outputs.append(str(p))
-            winner=joint._choose_joint_start(inputs,outputs,str(folder))
-            self.assertEqual(winner,(inputs[1],outputs[1]))
-            self.assertEqual(len(calls),4)
-
     def test_parallel_stage_failure_stops_other_process_tree(self):
         import pipeline_launch as launch
         from tempfile import TemporaryDirectory

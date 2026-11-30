@@ -81,13 +81,15 @@ class CircuitSchematicRenderer:
     def _parse_tees(text):
         # 三通在图分析中归并节点，但显示信息必须保留原网表实例和端口顺序。
         components = []
-        for m in re.finditer(r'^\s*(MTEE(?:_ADS)?):(\S+)\s+(\S+)\s+(\S+)\s+(\S+)([^\r\n]*)', text, re.M):
-            params = {f'W{i}': float(re.search(rf'\bW{i}=([\d.eE+-]+)', m[6])[1]) for i in (1, 2, 3)}
+        for m in re.finditer(r'^\s*(MTEE(?:_ADS)?|MSCROSS):(\S+)\s+([^\r\n]*)', text, re.M):
+            count = 4 if m[1] == 'MSCROSS' else 3
+            ports = m[3].split()[:count]
+            params = {f'W{i}': float(re.search(rf'\bW{i}=([\d.eE+-]+)', m[3])[1]) for i in range(1, count+1)}
             params['model'] = m[1]
-            params['ports'] = list(m.group(3, 4, 5))
+            params['ports'] = ports
             params['attached'] = [next((line.split()[0].split(':')[1] for line in text.splitlines()
                 if line.startswith('MLIN:') and n in line.split()[1:3]), None) for n in params['ports']]
-            components.append(CircuitComponentData(m[2], 'MTEE', params, [m[3]]))
+            components.append(CircuitComponentData(m[2], 'MTEE', params, [ports[0]]))
         return components
 
     @staticmethod
@@ -111,7 +113,7 @@ class CircuitSchematicRenderer:
 
         for tee in CircuitSchematicRenderer._parse_tees(elements):
             from network_contract import junctions
-            index=re.fullmatch(r'Tee_(\d+)',tee.comp_id)
+            index=re.fullmatch(r'(?:Tee|Cross)_(\d+)',tee.comp_id)
             refs=junctions(graph)
             if not index or int(index[1])>=len(refs):
                 raise ValueError(f'{tee.comp_id}: 无法唯一映射三通节点')
@@ -787,8 +789,20 @@ class CircuitSchematicRenderer:
                 wire((cx,by),(cx,by+direction*.16));ax.text(cx,by+direction*.5,'开路',ha='center',fontsize=7,color='#B64A35')
                 if direction > 0: ymax=max(ymax,by+.9)
                 else: ymin=min(ymin,by-.9)
+                for other in chains[1:]:
+                    side = int(other[0].params.get('layout_side', -direction))
+                    if side == direction or len(other) != 1 or tees[node].params['model'] != 'MSCROSS':
+                        raise ValueError(f'{node}: 多支节方向或四通映射无法唯一绘制')
+                    start, end = y+side*.9, y+side*2.9
+                    wire((cx,y+side*.45),(cx,start))
+                    line_symbol(other[0],(cx,start),(cx,end),True)
+                    wire((cx,end),(cx,end+side*.16))
+                    ax.plot(cx,end+side*.2,'o',mfc='white',mec='#B64A35',ms=4)
+                    ax.text(cx,end+side*.5,'开路',ha='center',fontsize=7,color='#B64A35')
+                    if side > 0: ymax=max(ymax,end+.9)
+                    else: ymin=min(ymin,end-.9)
         self._draw_tees(ax,topo,coords)
-        ax.text(left-2,ymax+.6,'View (a) 网表原理图 · 独立 MTEE 器件（不按比例）',fontsize=11,weight='bold',color='#263238')
+        ax.text(left-2,ymax+.6,'View (a) 网表原理图 · 独立接头器件（不按比例）',fontsize=11,weight='bold',color='#263238')
         ax.set_xlim(left-2.5,right+3);ax.set_ylim(ymin-1,ymax+1.3)
 
     def _draw_tees(self, ax, topo, node_coords):
@@ -803,6 +817,26 @@ class CircuitSchematicRenderer:
             x, y = node_coords[tee.nets[0]], 3.2
             chains = topo['main_stubs'].get(tee.nets[0], [])
             direction = int(chains[0][0].params.get('layout_side',-1)) if chains else 1
+            if tee.params['model'] == 'MSCROSS':
+                if len(chains) != 2 or {int(c[0].params.get('layout_side',0)) for c in chains} != {-1,1}:
+                    raise ValueError(f'{tee.comp_id}: 四通双支节无法唯一定位')
+                vertices = [(x-.42,y-.17),(x-.17,y-.17),(x-.17,y-.45),(x+.17,y-.45),
+                            (x+.17,y-.17),(x+.42,y-.17),(x+.42,y+.17),(x+.17,y+.17),
+                            (x+.17,y+.45),(x-.17,y+.45),(x-.17,y+.17),(x-.42,y+.17)]
+                ax.add_patch(patches.Polygon(vertices,fc='#E8EAF6',ec='#3949AB',lw=1.2,zorder=12))
+                index = topo['main_nodes'].index(tee.nets[0])
+                before = next((c.comp_id for c in topo['main_tls'] if tee.nets[0] in c.nets
+                               and topo['main_nodes'][index-1] in c.nets),None)
+                branch_sides = {chain[0].comp_id:int(chain[0].params['layout_side']) for chain in chains}
+                for i,cid in enumerate(tee.params['attached'],1):
+                    if cid == before: dx,dy = -.30,0
+                    elif cid in branch_sides: dx,dy = 0,.33*branch_sides[cid]
+                    elif cid is not None: dx,dy = .30,0
+                    else: raise ValueError(f'{tee.comp_id}: 端口 {i} 无法映射')
+                    ax.text(x+dx,y+dy,str(i),fontsize=5.5,color='#3949AB',ha='center',va='center',zorder=13)
+                label = f"MSCROSS {tee.comp_id}\n"+'  '.join(f"W{i}={tee.params[f'W{i}']:.3f}" for i in (1,2,3,4))+' mm'
+                ax.text(x,y-1.05,label,ha='center',va='top',fontsize=6.1,color='#3949AB',zorder=13)
+                continue
             vertices = [(x-.42,y-.17),(x+.42,y-.17),(x+.42,y+.17),
                         (x+.16,y+.17),(x+.16,y+.45),(x-.16,y+.45),
                         (x-.16,y+.17),(x-.42,y+.17)]

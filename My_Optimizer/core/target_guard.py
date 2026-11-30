@@ -129,6 +129,37 @@ def region_from_samples(samples):
     return [s for s in valid if s['pae'] >= peak-config.PULL_REGION_PAE_DROP_PP]
 
 
+def read_explicit_target(path, role):
+    """Read an experiment target without starting a solver or refreshing the default target."""
+    import hashlib
+    from pathlib import Path
+    path = Path(path).resolve()
+    raw = path.read_bytes()
+    if role == 'in':
+        from gate_target_guard import check_gate_target_validity
+        valid, reasons = check_gate_target_validity(path)
+    elif role == 'out':
+        valid, reasons, _ = check_target(str(path))
+    else:
+        raise ValueError(f'无效目标端: {role}')
+    if not valid or path.read_bytes() != raw:
+        raise ValueError(f'{role} 目标无效或校验期间被修改: {path} {reasons}')
+    data = json.loads(raw)
+    meta = data['metadata']
+    plane = 'Tee11_before_stabilizer' if role == 'in' else 'package_drain'
+    if (meta.get('reference_plane') != plane or meta.get('hb_order') != config.HB_ORDER
+            or meta.get('grid_step_ohm') != config.PULL_FINE_STEP_OHM):
+        raise ValueError(f'{role} 目标参考面、HB 阶数或实际细扫步长不符: {path}')
+    for point in data['trajectory']:
+        samples = json.loads(Path(point['samples_file']).read_bytes())
+        retained = region_from_samples(samples)
+        order = lambda sample: (float(sample['r']), float(sample['x']))
+        if sorted(point['region'],key=order) != sorted(retained,key=order):
+            raise ValueError(f'{role} {point["freq_ghz"]} GHz 合格点与扫描样本/现行门限不符')
+    return data, dict(target_path=str(path), target_sha256=hashlib.sha256(raw).hexdigest(),
+                      target_reference_plane=plane, target_grid_step_ohm=meta['grid_step_ohm'])
+
+
 def region_distance(z, region):
     """仅对已验证离散样本求距离，不把未经仿真的包络内部认定为合格。支持 dict 与 [r, x] 两种格式。"""
     gamma = (z-50)/(z+50)

@@ -41,6 +41,8 @@ def normalized_region_deficit(response_points, target_points, grid_step_ohm, *, 
             raise ValueError(f'{freq:g} GHz 缺少实际阻抗，不能按网格分辨率判误差')
         z_actual = complex(*raw_z)
         gamma_actual = _gamma(z_actual)
+        if not cmath.isfinite(gamma_actual):
+            raise ValueError(f'{freq:g} GHz Smith 反射系数非有限')
         impedances, gammas = samples
         if gammas is None:
             nearest = min(impedances, key=lambda z: abs(gamma_actual - _gamma(z)))
@@ -85,6 +87,35 @@ def smith_search_priority(points, target, grid_step, parent_direction=(), *, sam
                          parent_normalized_excess=start['normalized_excess'],
                          orientation='toward' if projection > 1e-12 else 'away' if projection < -1e-12 else 'neutral')
     return deficit
+
+
+def worst_frequency_direction(parent, prediction, uncertainty):
+    """Return an auditable decision using a measured residual radius in the Γ plane."""
+    if not parent or not any(p['normalized_excess'] > 0 for p in parent):
+        return dict(skip=False, reason='target_met', frequencies=[])
+    if uncertainty is None or not math.isfinite(uncertainty) or uncertainty < 0:
+        return dict(skip=False, reason='uncalibrated', frequencies=[])
+    predicted = {p['freq_ghz']: p for p in prediction}
+    if len(prediction) != len(parent) or predicted.keys() != {p['freq_ghz'] for p in parent}:
+        return dict(skip=False, reason='incomplete_prediction', frequencies=[])
+    worst = max(p['normalized_excess'] for p in parent)
+    margin = max(uncertainty, 1e-12)
+    checks = []
+    for start in parent:
+        tolerance = start['resolution_tolerance_gamma']
+        if start['normalized_excess'] <= 0 or (worst-start['normalized_excess'])*tolerance > margin:
+            continue
+        candidate = predicted[start['freq_ghz']]
+        direction = abs(complex(*start['direction']))
+        projection = candidate.get('target_projection')
+        along = projection/direction if projection is not None and direction > 0 else None
+        increase = candidate['distance_gamma']-start['distance_gamma']
+        away = along is not None and math.isfinite(along) and math.isfinite(increase) and along < -margin and increase > margin
+        checks.append(dict(freq_ghz=start['freq_ghz'], parent_normalized_excess=start['normalized_excess'],
+                           along_target_gamma=along, distance_increase_gamma=increase, away=away))
+    skip = bool(checks) and all(p['away'] for p in checks)
+    return dict(skip=skip, reason='worst_frequency_away' if skip else 'retained',
+                uncertainty_gamma=margin, frequencies=checks)
 
 
 def line_tracks(width, target, s_params=None, loads=None):

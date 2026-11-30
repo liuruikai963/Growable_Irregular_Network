@@ -21,7 +21,8 @@ def evaluate_joint_hb(in_net_path,out_net_path,pin_start=None,pin_stop=None,pin_
     import hashlib
     from pathlib import Path
     key=hashlib.sha256(Path(in_net_path).read_bytes()+Path(out_net_path).read_bytes()+repr((config.PIN_DBM,config.VDS_VOLTAGE,config.VGS_VOLTAGE,config.HB_ORDER)).encode()).hexdigest()[:20]
-    sim=ADSHBSimulator(work_dir=str(Path(MY_OPT_DIR)/'runs/joint_hb'/key),pin_start=config.PIN_DBM,pin_stop=config.PIN_DBM,
+    runs = Path(os.environ.get('MY_OPT_ADS_WORK_DIR', Path(MY_OPT_DIR)/'runs'))
+    sim=ADSHBSimulator(work_dir=str(runs/'joint_hb'/key),pin_start=config.PIN_DBM,pin_stop=config.PIN_DBM,
         pin_step=config.PIN_STEP,hb_order=config.HB_ORDER,clean_temp=False)
     values={}
     for f in config.target_freqs():
@@ -35,6 +36,9 @@ def evaluate_joint_hb(in_net_path,out_net_path,pin_start=None,pin_stop=None,pin_
             de=100*10**((pout-30)/10)/pdc,pin_sat=config.PIN_DBM,
             pin_accepted_w=result.pin_accepted_w[0],
             pae_available_percent=100*(10**((pout-30)/10)-10**((config.PIN_DBM-30)/10))/pdc)
+        if os.environ.get('MY_OPT_EXPERIMENT_GROUP'):
+            print(f'[HB] {f:g} GHz {Path(in_net_path).stem} PAE={pae:.4f}% '
+                  f'Pout={pout:.4f} dBm Gain={pout-config.PIN_DBM:.4f} dB', flush=True)
     return values
 
 
@@ -56,7 +60,8 @@ def evaluate_joint_stability(
     import hashlib
     from pathlib import Path
     key=hashlib.sha256(Path(in_net_path).read_bytes()+Path(out_net_path).read_bytes()+repr((f_start_ghz,f_stop_ghz,f_step_ghz,config.VDS_VOLTAGE,config.VGS_VOLTAGE)).encode()).hexdigest()[:20]
-    work_dir = os.path.join(MY_OPT_DIR, 'runs', 'joint_stability_verify',key)
+    runs = os.environ.get('MY_OPT_ADS_WORK_DIR',os.path.join(MY_OPT_DIR,'runs'))
+    work_dir = os.path.join(runs, 'joint_stability_verify',key)
     os.makedirs(work_dir, exist_ok=True)
     run_id = "joint_stability"
 
@@ -190,14 +195,22 @@ def evaluate_joint_stability(
     }
 
 
-def run_track_input_cascade(version=None, out_dir=None):
+def run_track_input_cascade(version=None, out_dir=None, *, source_target=None, smith_mode=None, calibration_path=None):
     from passive_growth import run_stage
-    return run_stage('in',version=version,out_dir=out_dir)
+    return run_stage('in',version=version,out_dir=out_dir,target_path=source_target,
+                     smith_mode=smith_mode,calibration_path=calibration_path)
 
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser(description='输入无源网络生长')
     parser.add_argument('--version',default=config.ALGORITHM_VERSION)
     parser.add_argument('--out-dir',default=None)
+    parser.add_argument('--source-target',help='显式指定版本化的输入源牵引 JSON')
+    parser.add_argument('--smith-mode',choices=('exhaustive','order_only','verified_pruning'))
+    parser.add_argument('--direction-calibration')
     args=parser.parse_args()
-    run_track_input_cascade(version=args.version,out_dir=args.out_dir)
+    if (args.source_target or args.smith_mode or args.direction_calibration) and not args.out_dir:
+        parser.error('对照实验需要 --out-dir 指向独立结果目录')
+    run_track_input_cascade(version=args.version,out_dir=args.out_dir,
+                            source_target=args.source_target,smith_mode=args.smith_mode,
+                            calibration_path=args.direction_calibration)

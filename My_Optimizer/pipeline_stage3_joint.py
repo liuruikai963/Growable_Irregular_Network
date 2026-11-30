@@ -4,6 +4,7 @@
 """
 
 import os
+import hashlib
 import sys
 import json
 import time
@@ -42,10 +43,10 @@ if sys.stdout:
 
 
 def _pick_net_path(explicit_path: Optional[str], default_rel: str) -> str:
-    if explicit_path and os.path.exists(explicit_path):
-        return explicit_path
-    def_path = os.path.join(CURRENT_DIR, "results", default_rel)
-    return def_path
+    path = explicit_path or os.path.join(CURRENT_DIR, 'results', default_rel)
+    if not Path(path).is_file():
+        raise FileNotFoundError(f'阶段三缺少接力网表: {path}')
+    return path
 
 
 def _get_target_freqs():
@@ -145,19 +146,19 @@ def _eval_joint_circuit(
     work_dir: str,
     run_id: str = "eval"
 ) -> Dict[str, Any]:
-    """统一固定驱动多频 HB；仅仿真前几何无效可跳过，实际 ADS 失败立即暂停。"""
+    """统一固定驱动多频 HB，保留可供 CMA 分辨的失败类型。"""
     from network_contract import refresh_netlist_junctions
     try:
         in_text=refresh_netlist_junctions(in_text,'in')
         out_text=refresh_netlist_junctions(out_text,'out')
     except ValueError as exc:
         return dict(success=False,score=-999,loss=9999,pae_mean=0,pae_min=0,gain_mean=0,gain_min=0,
-            pout_min=0,pout_max=0,res={},error=str(exc))
+            pout_min=0,pout_max=0,res={},failure_type='geometry',error=str(exc))
     from version_manager import result_fingerprint
-    import hashlib,copy
+    import copy
     cache_key=hashlib.sha256((in_text+out_text+repr(result_fingerprint([]))).encode('utf8')).hexdigest()
     if cache_key in _JOINT_CACHE:
-        return copy.deepcopy(_JOINT_CACHE[cache_key])
+        return dict(copy.deepcopy(_JOINT_CACHE[cache_key]), cache_hit=True)
     tmp_in = os.path.join(work_dir, f"{run_id}_in.net")
     tmp_out = os.path.join(work_dir, f"{run_id}_out.net")
     with open(tmp_in, "w", encoding="utf-8") as f:
@@ -182,10 +183,10 @@ def _eval_joint_circuit(
                     os.remove(p)
                 except Exception:
                     pass
-        if "cma_base" in str(run_id) or str(run_id).startswith("pair_0_0"):
+        if run_id == 'cma_base':
             raise
         return dict(success=False,score=-999,loss=9999,pae_mean=0,pae_min=0,gain_mean=0,gain_min=0,
-            pout_min=0,pout_max=0,res={},error=str(exc))
+            pout_min=0,pout_max=0,res={},failure_type='solver',error=str(exc))
 
     # 清理临时文件
     for p in [tmp_in, tmp_out]:
@@ -203,7 +204,7 @@ def _eval_joint_circuit(
         if "cma_base" in str(run_id):
             raise RuntimeError('联合HB频点缺失或指标非有限，暂停而非记作低适应度')
         return dict(success=False,score=-999,loss=9999,pae_mean=0,pae_min=0,gain_mean=0,gain_min=0,
-            pout_min=0,pout_max=0,res={},error='联合HB频点缺失或指标非有限')
+            pout_min=0,pout_max=0,res={},failure_type='solver',error='联合HB频点缺失或指标非有限')
 
     from network_contract import band_average
     pae_mean = band_average(config.target_freqs(),pae_list)
@@ -220,69 +221,30 @@ def _eval_joint_circuit(
     answer=dict(success=True,score=objective['score'],loss=objective['loss'],
                 pae_mean=pae_mean,pae_min=pae_min,gain_mean=gain_mean,gain_min=gain_min,
                 pout_min=pout_min,pout_max=pout_max,res=res,bias_isolation_db=isolation,
+                s11_points_db={p['freq_ghz']:20*math.log10(max(p['s11_mag'],1e-15)) for p in stability['points']},
+                evaluated_input_sha256=hashlib.sha256(in_text.encode('utf8')).hexdigest(),
+                evaluated_output_sha256=hashlib.sha256(out_text.encode('utf8')).hexdigest(),
                 hb_metrics=metrics,objective=objective,evaluation_key=cache_key)
     _JOINT_CACHE[cache_key]=copy.deepcopy(answer)
     return answer
-
-
-def _passive_candidates(folder, summary_name, default_path):
-    """仅接受摘要和网表哈希相符的本轮无源候选。"""
-    import hashlib
-    from version_manager import reusable_result
-    summary_path = Path(folder)/summary_name
-    if not summary_path.is_file():
-        return [str(default_path)]
-    data = json.loads(summary_path.read_text(encoding='utf8'))
-    if data.get('design') != 'passive_growth':
-        return [str(default_path)]
-    if not reusable_result(data):
-        raise ValueError(f'无源候选摘要已过期: {summary_path}')
-    candidates=[]
-    for item in data.get('candidates',[]):
-        path=Path(item['path'])
-        if path.resolve().parent != Path(folder).resolve() or not path.is_file():
-            raise ValueError(f'无效候选路径: {path}')
-        if hashlib.sha256(path.read_bytes()).hexdigest()!=item['sha256']:
-            raise ValueError(f'候选网表哈希不匹配: {path}')
-        candidates.append(str(path))
-    if not candidates:
-        raise ValueError('无可用无源候选')
-    return candidates
-
-
-def _choose_joint_start(input_candidates, output_candidates, work_dir):
-    """统一工况比较输入/输出候选组合；求解失败立即暂停。"""
-    os.makedirs(work_dir,exist_ok=True)
-    best=None
-    records=[]
-    for i, inn in enumerate(input_candidates):
-        for j, out in enumerate(output_candidates):
-            result=_eval_joint_circuit(Path(inn).read_text(encoding='utf8'),
-                Path(out).read_text(encoding='utf8'),work_dir,run_id=f'pair_{i}_{j}')
-            if not result['success']:
-                records.append(dict(input=inn,output=out,success=False,error=result.get('error')))
-                continue
-            records.append(dict(input=inn,output=out,success=True,objective=result['objective'],
-                pae_mean=result['pae_mean'],pae_min=result['pae_min'],pout_min=result['pout_min']))
-            if best is None or hb_better(result['hb_metrics'],best[2]['hb_metrics']):
-                best=(inn,out,result)
-    if best is None:
-        raise RuntimeError('所有双网候选组合均不可用，暂停阶段三')
-    atomic_write_json(os.path.join(work_dir,'pair_selection.json'),dict(candidates=records,
-                      selected_input=best[0],selected_output=best[1]))
-    return best[0],best[1]
-
 
 
 # ======================================================================
 # 2. 赛道 A: Chen 顶刊原生方案 (CMA-ES 优化引擎)
 # ======================================================================
 
+def cma_population_size(dimensions):
+    if dimensions < 1:
+        raise ValueError('CMA 网表没有可调整的尺寸')
+    return max(8, 4+int(3.0*math.log(dimensions)))
+
+
 def run_track_a_cmaes(
     in_net_path: str,
     out_net_path: str,
     work_dir: str,
-    max_iters: int = config.CO_TUNE_CMAES_MAX_ITERS
+    max_iters: int = config.CO_TUNE_CMAES_MAX_ITERS,
+    *, population_size=None,
 ) -> Dict[str, Any]:
     """赛道 A: 复刻滑铁卢 Chen 等人顶刊标准思路 (全网 2N 维高斯椭球自适应优化)"""
     print("\n" + "=" * 86)
@@ -317,13 +279,20 @@ def run_track_a_cmaes(
     status_path=Path(work_dir)/'cma_status.json'
     pipeline_run_id = os.environ.get('MY_OPT_RUN_ID')
 
-    def trace_evaluation(evaluation, generation, candidate, accepted, input_text, output_text):
-        run_id = 'base' if generation == 0 else f'g{generation}_i{candidate}'
+    def trace_evaluation(evaluation, generation, candidate, accepted, input_text, output_text,
+                         *, started, parameters, attempt=0):
+        run_id = 'base' if generation == 0 else f'g{generation}_i{candidate}_a{attempt}'
+        values = evaluation if evaluation['success'] else dict(success=False, error=evaluation.get('error'),
+                                                                 failure_type=evaluation.get('failure_type'))
         with trace_path.open('w' if generation == 0 else 'a', encoding='utf8') as trace:
             trace.write(json.dumps(dict(run_id=run_id, pipeline_run_id=pipeline_run_id, stage=3,
                 generation=generation, candidate_index=candidate, time=datetime.now().astimezone().isoformat(),
-                accepted=accepted, input_netlist=input_text, output_netlist=output_text, **evaluation),
-                ensure_ascii=False)+'\n')
+                group=os.environ.get('MY_OPT_EXPERIMENT_GROUP'),
+                attempt=attempt, elapsed_sec=time.monotonic()-started, parameters=parameters,
+                input_sha256=hashlib.sha256(input_text.encode('utf8')).hexdigest(),
+                output_sha256=hashlib.sha256(output_text.encode('utf8')).hexdigest(),
+                accepted=accepted, input_netlist=input_text, output_netlist=output_text, **values),
+                ensure_ascii=False,allow_nan=False)+'\n')
 
     def record_status(state, generations, stop_reason=None, **details):
         atomic_write_json(str(status_path), dict(state=state, generations=generations,
@@ -333,8 +302,10 @@ def run_track_a_cmaes(
 
     record_status('RUNNING', 0, phase='baseline')
     try:
+        tick = time.monotonic()
         base_eval = _eval_joint_circuit(orig_in_text, orig_out_text, work_dir, "cma_base")
-        trace_evaluation(base_eval, 0, None, base_eval['success'], orig_in_text, orig_out_text)
+        trace_evaluation(base_eval, 0, None, base_eval['success'], orig_in_text, orig_out_text,
+                         started=tick, parameters=x0)
         if not base_eval['success']:
             raise RuntimeError("CMA起点无有效双网HB响应")
     except (Exception, KeyboardInterrupt) as exc:
@@ -343,7 +314,7 @@ def run_track_a_cmaes(
     print(f"  [CMA-ES 起点] Score = {base_eval['score']} | 平均 PAE = {base_eval['pae_mean']}% (最低 {base_eval['pae_min']}%) | 最低 Pout = {base_eval['pout_min']} dBm")
 
     # 3. 配置 Nikolaus Hansen 官方 pycma 引擎
-    popsize = max(8, 4 + int(3.0 * math.log(n_vars)))
+    popsize = population_size if population_size is not None else cma_population_size(n_vars)
     cma_opts = {
         "bounds": [lb, ub],
         "popsize": popsize,
@@ -354,7 +325,7 @@ def run_track_a_cmaes(
         "tolx": 0, "tolxstagnation": False,
         "CMA_stds": stds,
         "verbose": -9,
-        "seed": 42
+        "seed": config.CO_TUNE_CMAES_SEED
     }
     # 每维按自身窗口归一化，W/L的毫米量级不再决定搜索尺度。
     scales = [high-low for low,high in zip(lb,ub)]
@@ -365,7 +336,7 @@ def run_track_a_cmaes(
     es = cma.CMAEvolutionStrategy(normalized_x0, 1.0, cma_opts)
 
     sim_calls = 1
-    proposed_vectors=0;rejected_geometry=0
+    proposed_vectors = rejected_geometry = solver_failures = cache_hits = 0
     best_eval = base_eval
     best_loss = base_eval["loss"]
     best_score = base_eval["score"]
@@ -390,23 +361,36 @@ def run_track_a_cmaes(
                 cand_x = [low+float(value)*scale for low,value,scale in zip(lb,normalized_x,scales)]
                 c_in, c_out = _inject_vector_to_netlists(cand_x, var_meta, orig_in_text, orig_out_text)
                 proposed_vectors+=1
+                tick = time.monotonic()
+                attempt = 0
                 c_eval = _eval_joint_circuit(c_in, c_out, work_dir, f"cma_g{generation}_i{idx}")
                 for retry in range(config.CO_TUNE_GEOMETRY_RETRIES):
                     if c_eval['success']: break
-                    rejected_geometry+=1;proposed_vectors+=1
+                    trace_evaluation(c_eval, generation, idx, False, c_in, c_out, started=tick,
+                                     parameters=cand_x, attempt=attempt)
+                    attempt += 1
+                    rejected_geometry += int(c_eval.get('failure_type')=='geometry')
+                    solver_failures += int(c_eval.get('failure_type')=='solver')
+                    proposed_vectors += 1
                     normalized_x=es.ask(1)[0]
                     candidates[idx]=normalized_x
                     cand_x=[low+float(value)*scale for low,value,scale in zip(lb,normalized_x,scales)]
                     c_in,c_out=_inject_vector_to_netlists(cand_x,var_meta,orig_in_text,orig_out_text)
+                    tick = time.monotonic()
                     c_eval=_eval_joint_circuit(c_in,c_out,work_dir,f'cma_g{generation}_i{idx}_r{retry}')
-                if c_eval['success']: sim_calls += 1
-                else: rejected_geometry+=1
+                if c_eval['success']:
+                    sim_calls += 1
+                    cache_hits += int(bool(c_eval.get('cache_hit')))
+                else:
+                    rejected_geometry += int(c_eval.get('failure_type')=='geometry')
+                    solver_failures += int(c_eval.get('failure_type')=='solver')
                 loss_val = c_eval["loss"]
                 fitnesses.append(loss_val)
                 ranks.append(tuple(c_eval['objective']['rank']) if c_eval['success'] else (float('inf'),))
 
                 accepted=c_eval['success'] and hb_better(c_eval['hb_metrics'],best_eval['hb_metrics'])
-                trace_evaluation(c_eval, generation, idx, accepted, c_in, c_out)
+                trace_evaluation(c_eval, generation, idx, accepted, c_in, c_out, started=tick,
+                                 parameters=cand_x, attempt=attempt)
                 if accepted:
                     best_eval=c_eval
                     best_score = c_eval["score"]
@@ -428,7 +412,8 @@ def run_track_a_cmaes(
 
             completed_generations=generation
             numerical_stops={key:value for key,value in es.stop().items() if key!='maxiter'}
-            record_status('RUNNING', completed_generations, best_objective=best_eval['objective'])
+            record_status('RUNNING', completed_generations, best_objective=best_eval['objective'],
+                          solver_failures=solver_failures, cache_hits=cache_hits)
             if numerical_stops:
                 raise RuntimeError('CMA数值/安全条件触发，未完成固定预算: '+repr(numerical_stops))
 
@@ -457,6 +442,7 @@ def run_track_a_cmaes(
     return {
         "track": "Track A (Chen CMA-ES)",
         "proposed_vectors": proposed_vectors, "rejected_geometry": rejected_geometry,
+        "solver_failures": solver_failures, "cache_hits": cache_hits,
         "evaluated_hb_networks": sim_calls,
         "evaluation_history": str(trace_path),
         "objective": best_eval["objective"],
@@ -464,6 +450,8 @@ def run_track_a_cmaes(
         "out_net": cma_out_file,
         "generations": completed_generations,
         "planned_generations": max_iters,
+        "population_size": popsize,
+        "seed": config.CO_TUNE_CMAES_SEED,
         "stop_reason": "fixed_generation_budget_completed",
         "status_file": str(status_path),
         "sim_calls": sim_calls,
@@ -503,8 +491,20 @@ def run_joint_eval(
     input_net = _pick_net_path(input_net_path, os.path.join("02_input_network", "best_input_circuit.net"))
 
     output_net = _pick_net_path(output_net_path, os.path.join("01_output_network", "best_3port_circuit.net"))
-    if not os.path.exists(output_net):
-        output_net = _pick_net_path(output_net_path, os.path.join("output_network", "best_3port_circuit.net"))
+    pipeline_run_id = os.environ.get('MY_OPT_RUN_ID')
+    group = os.environ.get('MY_OPT_EXPERIMENT_GROUP')
+    handoff = None
+    if group:
+        handoff = json.loads((Path(out_dir)/'handoff.json').read_bytes())
+        contract = json.loads(Path(os.environ['MY_OPT_EXPERIMENT_CONTRACT']).read_bytes())
+        if (handoff['run_id'] != pipeline_run_id or handoff['group'] != group
+                or handoff['targets'] != contract['targets']):
+            raise ValueError('阶段三接力归属或目标不符')
+        for role, net in (('in',input_net),('out',output_net)):
+            path = Path(net).resolve()
+            expected = handoff['networks'][role]
+            if path != Path(expected['path']).resolve() or hashlib.sha256(path.read_bytes()).hexdigest()!=expected['sha256']:
+                raise ValueError(f'{role} 阶段三接力网表不符')
 
     # 版本35核心铁律: 直接锁定阶段一二唯一最优成果作为唯一种子，彻底取消多候选交叉初测
     print(f"[阶段三] 严格锁定阶段一二唯一最佳成果: 输入={input_net}, 输出={output_net}", flush=True)
@@ -552,10 +552,12 @@ def run_joint_eval(
     if not enable_cotune:
         winner_track = "Baseline Direct Evaluation"
     else:
-        work_cotune = os.path.join(CURRENT_DIR, "runs", "joint_cma")
+        runs = os.environ.get('MY_OPT_ADS_WORK_DIR', os.path.join(CURRENT_DIR, 'runs'))
+        work_cotune = os.path.join(runs, 'joint_cma')
         os.makedirs(work_cotune, exist_ok=True)
 
-        track_a_res=run_track_a_cmaes(input_net,output_net,work_cotune,max_iters=config.CO_TUNE_CMAES_MAX_ITERS)
+        options = {'population_size':handoff['cma_population_size']} if handoff else {}
+        track_a_res=run_track_a_cmaes(input_net,output_net,work_cotune,max_iters=config.CO_TUNE_CMAES_MAX_ITERS,**options)
         winner_track='Track A (CMA-ES)'
         best_final_in,best_final_out=track_a_res['in_net'],track_a_res['out_net']
 
@@ -590,6 +592,9 @@ def run_joint_eval(
 
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     summary = {
+        'pipeline_run_id': pipeline_run_id,
+        'group': group,
+        'handoff': handoff,
         "timestamp": now_str,
         "run_id": os.environ.get("MY_OPT_RUN_ID"),
         "input_version": in_version,

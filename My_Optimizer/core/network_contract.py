@@ -381,6 +381,25 @@ def source_targets_at_gate(points):
     return out
 
 
+def output_region_response(response, points):
+    """50-ohm RF termination, bias RF short, viewed from the packaged drain."""
+    from target_guard import region_distance
+    if not response.success:
+        raise RuntimeError('漏端参考面 ADS 求解失败: '+response.error_msg)
+    values = []
+    for point in points:
+        f = float(point['freq_ghz'])
+        matches = [i for i, freq in enumerate(response.freqs_ghz) if abs(freq-f) <= 1e-5]
+        if len(matches) != 1:
+            raise ValueError(f'漏端参考面缺少唯一 ADS 频点: {f:g} GHz')
+        gamma = response.s11_complex[matches[0]]
+        if gamma is None or not math.isfinite(abs(gamma)) or abs(1-gamma) < 1e-15:
+            raise ValueError(f'漏端参考面阻抗无效: {f:g} GHz')
+        z = 50*(1+gamma)/(1-gamma)
+        values.append(dict(freq_ghz=f, z_actual=[z.real,z.imag], distance=region_distance(z,point['region'])))
+    return dict(reference_plane='package_drain', points=values, max_distance=max(p['distance'] for p in values))
+
+
 def source_region_response(graph, points, simulate):
     """Source impedance before the stabilizing RC, as in source-pull.
 
@@ -413,7 +432,7 @@ def source_region_response(graph, points, simulate):
         if abs(response.freqs_ghz[idx]-f)>1e-5:
             raise ValueError('源阻抗参考面缺少目标频点')
         gamma=response.s22_complex[idx]
-        if abs(1-gamma)<1e-15:
+        if gamma is None or not math.isfinite(abs(gamma)) or abs(1-gamma)<1e-15:
             raise ValueError('源阻抗参考面阻抗非有限')
         z=50*(1+gamma)/(1-gamma)
         distance=region_distance(z,point['region'])

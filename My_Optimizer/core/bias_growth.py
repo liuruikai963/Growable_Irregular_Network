@@ -127,6 +127,7 @@ def grow_bias(graph, role, target, evaluator, tune_bias, on_event=None):
     first, scan_sec = search(config.PASSIVE_BIAS_WIDTHS_MM)
     candidate = _insert(graph, role, first[1], first[2])
     metrics = evaluator.evaluate(candidate)
+    first_response = metrics.get('response')
     candidate, metrics = tune_bias(candidate, metrics, evaluator, role)
     # 已合格时也有限校正偏置，改善目标距离；任何退化都回退。
     def refine_valid(g, m):
@@ -145,6 +146,7 @@ def grow_bias(graph, role, target, evaluator, tune_bias, on_event=None):
         return g, m
     candidate, metrics = refine_valid(candidate, metrics)
     first_event = dict(action='bias_growth', stage=1, dimensions={'W':first[1], 'L':first[2]},
+        ads_initial_response=first_response,
         final_dimensions={k:dict(W=c.params['W'],L=c.params['L']) for k,c in candidate.components.items() if c.comp_type == 'TL' and 'bias' in k.lower()},
         metrics={k:v for k,v in metrics.items() if k != 's_parameters'}, probe_calls=len(probes),
         probe_sec=probe_sec, scan_sec=scan_sec, scan_count=len(probes)*len(lengths),
@@ -190,6 +192,7 @@ def grow_bias(graph, role, target, evaluator, tune_bias, on_event=None):
     second, scan_sec = search(config.PASSIVE_BIAS_SECOND_WIDTHS_MM, previous, candidate)
     trial = _insert(candidate, role, second[1], second[2], second=True)
     new_metrics = evaluator.evaluate(trial)
+    second_response = new_metrics.get('response')
     trial, new_metrics = tune_bias(trial, new_metrics, evaluator, role)
     trial, new_metrics = refine_valid(trial, new_metrics)
     accepted = _bias_cost(new_metrics) < _bias_cost(metrics)
@@ -208,6 +211,7 @@ def grow_bias(graph, role, target, evaluator, tune_bias, on_event=None):
             after_db=p['value_db'],delta_db=p['value_db']-first_points[round(float(p['freq_ghz']),9)])
             for p in new_metrics.get(field,[]) if round(float(p['freq_ghz']),9) in first_points]
     event = dict(action='bias_growth',stage=2,comparison=comparison,dimensions={'W':second[1],'L':second[2]},
+        ads_initial_response=second_response,
         final_dimensions={k:dict(W=c.params['W'],L=c.params['L']) for k,c in trial.components.items() if c.comp_type == 'TL' and 'bias' in k.lower()},
         metrics={k:v for k,v in new_metrics.items() if k != 's_parameters'},selected=accepted,
         probe_calls=probe_calls,probe_sec=probe_sec,scan_sec=scan_sec,

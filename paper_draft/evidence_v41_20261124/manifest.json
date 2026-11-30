@@ -1,0 +1,26 @@
+{
+  "liu_41_yanzheng.ds": {
+    "source": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\ads_workspace\\data\\liu_41_yanzheng.ds",
+    "sha256": "7e133d522bf8b5ac1494f12ef72f14e25b9d03aa386b36751ad2d44002337361"
+  },
+  "netlist.log": {
+    "source": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\ads_workspace\\netlist.log",
+    "sha256": "25d556e687196f4c1b38dea9f09d374d2e0237b6204efe0091058dd13452bd0e"
+  },
+  "hb_log.txt": {
+    "source": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\ads_workspace\\data\\liu_41_yanzheng_data\\logFile.txt",
+    "sha256": "cb59a10c0271e8a75469c38f4f52b166e221ed696e8e34fda8884a043d55cba0"
+  },
+  "momentum_log.txt": {
+    "source": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\ads_workspace\\simulation\\MyLibrary_lib\\banben41\\layout\\emSetup_MoM\\proj.log",
+    "sha256": "ca086ed0e44a8cc972b3cff450c0cc19ba87fbde1ba3bae3f20aba91b4064a4e"
+  },
+  "model.ndx": {
+    "source": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\ads_workspace\\MyLibrary_lib\\banben41\\em%Model\\model.ndx",
+    "sha256": "0912888b00085207c42b870991a3de106acf056dfd7ed1a976a6897453ac6563"
+  },
+  "data.000.sio": {
+    "source": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\work\\ads_workspace\\MyLibrary_lib\\banben41\\em%Model\\data.000.sio",
+    "sha256": "c819a61e31146d203550a6ee554574c0afc918d5485de81e94d45a9b25c0a443"
+  }
+}

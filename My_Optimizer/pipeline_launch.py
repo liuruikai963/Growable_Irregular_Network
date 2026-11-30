@@ -283,13 +283,13 @@ def _run_script(stage: dict, extra_args: list):
     print(f"{datetime.now().strftime('%H:%M:%S')} <<< 阶段{stage['n']} 完成，耗时 {dur:.1f} 秒", flush=True)
 
 
-def _run_parallel_passive(stages, extra_args, result_dirs=None):
+def _run_parallel_passive(stages, extra_args, result_dirs=None, *, stage_args=None, run_env=None, log_dir=None):
     """并行运行独立无源生长；一侧失败时停止另一侧。"""
     import time
     from pathlib import Path
     from version_manager import atomic_write_json
-    env = dict(os.environ, PYTHONUNBUFFERED='1', PYTHONIOENCODING='utf-8:backslashreplace')
-    log_dir = Path(CURRENT_DIR)/'work'/config.ALGORITHM_VERSION
+    env = dict(run_env or os.environ, PYTHONUNBUFFERED='1', PYTHONIOENCODING='utf-8:backslashreplace')
+    log_dir = log_dir or Path(CURRENT_DIR)/'work'/config.ALGORITHM_VERSION
     log_dir.mkdir(parents=True,exist_ok=True)
     started=time.perf_counter()
     running=[]
@@ -325,7 +325,15 @@ def _run_parallel_passive(stages, extra_args, result_dirs=None):
             if result_dirs:
                 cmd += ['--out-dir', str(result_dirs[stage['n']])]
             print(f"[并行阶段{stage['n']}] 日志: {path}",flush=True)
-            proc=subprocess.Popen(cmd,cwd=CURRENT_DIR,env=env,stdout=handle,stderr=subprocess.STDOUT)
+            child_env = env
+            if stage_args:
+                cmd += stage_args[stage['n']]
+                child_env = dict(env, MY_OPT_ADS_WORK_DIR=str(summary.parent/'ads_runs'))
+            try:
+                proc=subprocess.Popen(cmd,cwd=CURRENT_DIR,env=child_env,stdout=handle,stderr=subprocess.STDOUT)
+            except BaseException:
+                handle.close()
+                raise
             running.append((stage,proc,handle,path,summary))
         while any(proc.poll() is None for _,proc,_,_,_ in running):
             show_progress()
@@ -358,16 +366,19 @@ def _run_parallel_passive(stages, extra_args, result_dirs=None):
             "status": "DONE"
         })
         print(f'[并行阶段1/2] 总墙钟耗时 {par_dur:.1f} 秒',flush=True)
-    except Exception as exc:
+    except (Exception, KeyboardInterrupt) as exc:
         for stage,proc,_,path,summary in running:
             stop_child(proc)
             proc.wait()
             if result_dirs or not stage['done']():
                 existing=json.loads(summary.read_text(encoding='utf8')) if summary.is_file() else {}
+                if existing.get('state') == 'DONE':
+                    continue
                 existing.update(state='PAUSED',version=config.ALGORITHM_VERSION,
                     stage=stage['n'],execution_complete=False,error=str(exc),log=str(path))
                 atomic_write_json(str(summary),existing)
-        _write_status('PAUSED',message=str(exc))
+        if run_env is None:
+            _write_status('PAUSED',message=str(exc))
         raise
     finally:
         for _,_,handle,_,_ in running: handle.close()
@@ -422,12 +433,25 @@ def main():
                     help="跳过目标真值前置校验 (仅调试用)")
     ap.add_argument("--version", default=config.ALGORITHM_VERSION,
                     help="显式指定本轮版本号（默认采用配置，不自动递增）")
+    v41 = ap.add_mutually_exclusive_group()
+    v41.add_argument('--v41-compare', action='store_true', help='运行版本41 A/B 独立三阶段对照')
+    v41.add_argument('--v41-check', action='store_true', help='仅离线校验版本41目标和运行配置')
     args = ap.parse_args()
     if args.test_cma and (args.test_stage or args.stage or args.force_stage or args.force_all or args.skip_target_guard):
         ap.error('--test-cma 独立运行，不能与其他阶段或跳过目标校验参数同时使用')
     if args.version:
         os.environ['MY_OPT_ALGORITHM_VERSION'] = args.version
         config.ALGORITHM_VERSION = args.version
+
+    v41_full_run = args.version == 'v41' and args.force_all
+    if args.v41_compare or args.v41_check or v41_full_run:
+        if (args.test_cma or args.test_stage or args.stage or args.force_stage or args.skip_target_guard
+                or (args.force_all and not v41_full_run)):
+            ap.error('版本41对照使用独立流程，不接受其他阶段或调试开关')
+        config.ALGORITHM_VERSION = 'v41'
+        from pipeline_v41_compare import run_comparison
+        run_comparison(check_only=args.v41_check)
+        return 0
 
     if args.test_cma:
         from pipeline_test_cma import run_test_cma

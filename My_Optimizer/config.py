@@ -123,6 +123,7 @@ CO_TUNE_INITIAL_RELATIVE_STEP = 0.10
 # ======================================================================
 CO_TUNE_TARGET_PAE = 65.0          # PAE 期望目标门限 (%)
 CO_TUNE_CMAES_MAX_ITERS = 30       # 固定代数预算；正常完成不等于收敛
+CO_TUNE_CMAES_SEED = 42
 CMA_PAE_AVERAGING = os.environ.get('MY_OPT_CMA_PAE_AVERAGING', 'trapezoidal')
 
 # ======================================================================

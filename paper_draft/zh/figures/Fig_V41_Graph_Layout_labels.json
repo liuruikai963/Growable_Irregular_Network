@@ -1,0 +1,73 @@
+{
+  "in": {
+    "net_labels": {
+      "J1_P1": "N0",
+      "J2_P1": "N1",
+      "J3_P1": "N2",
+      "N_P1": "N3",
+      "N_P2": "N4",
+      "N_P3": "N5",
+      "net_net_N_bypass_interface_9": "N6",
+      "net_net_N_sis_open_11": "N7",
+      "net_net_N_sis_open_12": "N8",
+      "net_net_N_sis_open_14": "N9",
+      "net_net_gate_step_15": "N10",
+      "net_net_net_P_Source": "N11",
+      "net_net_net_rc_device": "N12",
+      "net_net_net_src_rf": "N13",
+      "net_net_net_tee11": "N14",
+      "0": "GND"
+    },
+    "component_labels": {
+      "P_Source": "IN",
+      "P_Gate": "G",
+      "P_VGS": "VGS",
+      "C_Block_In": "C",
+      "C_Bypass_Gate": "C",
+      "R_Stab": "R",
+      "C_Stab": "C",
+      "TL_main": "TL1",
+      "TL_rf_interface_3": "TL2",
+      "TL_bypass_interface_4": "TL3",
+      "TL_bias_interface_5": "TL4",
+      "TL_bias": "TL5",
+      "TL_split_6": "TL6",
+      "TL_sis_stub_7": "TL7",
+      "TL_sis_stub_8": "TL8",
+      "TL_in_cascade_9": "TL9",
+      "TL_split_10": "TL10",
+      "TL_sis_stub_11": "TL11",
+      "TL_in_cascade_12": "TL12"
+    }
+  },
+  "out": {
+    "net_labels": {
+      "J0_P1": "N0",
+      "J1_P1": "N1",
+      "J2_P1": "N2",
+      "N_P1": "N3",
+      "N_P2": "N4",
+      "N_P3": "N5",
+      "net_net_N_bypass_interface_8": "N6",
+      "net_net_N_main_rf": "N7",
+      "net_net_N_rf_out": "N8",
+      "net_net_N_sis_open_10": "N9",
+      "0": "GND"
+    },
+    "component_labels": {
+      "P_Drain": "D",
+      "P_RF_Out": "OUT",
+      "P_VDD": "VDD",
+      "C_Block": "C",
+      "C_Bypass": "C",
+      "TL_main": "TL1",
+      "TL_rf_interface_3": "TL2",
+      "TL_bypass_interface_4": "TL3",
+      "TL_bias_interface_5": "TL4",
+      "TL_bias": "TL5",
+      "TL_split_6": "TL6",
+      "TL_sis_stub_7": "TL7",
+      "TL_fwd_8": "TL8"
+    }
+  }
+}

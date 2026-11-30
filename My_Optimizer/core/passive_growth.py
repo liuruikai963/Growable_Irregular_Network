@@ -11,8 +11,8 @@ import config
 from ads_simulator import ADSSimulator, PassiveBudgetExhausted, set_passive_budget, passive_budget_usage, extend_passive_budget
 from board_geometry import validate_geometry, geometry_step, prepare_geometry_seed
 from circuit_graph import create_3port_input_skeleton, create_3port_skeleton
-from network_contract import port_net, source_region_response, validate_graph_junctions
-from physical_growth_dispatch import normalized_region_deficit, smith_search_priority
+from network_contract import output_region_response, port_net, source_region_response, validate_graph_junctions
+from physical_growth_dispatch import normalized_region_deficit, smith_search_priority, worst_frequency_direction
 from physics_guided_operators import (_get_ordered_gate_trunk_tls, _get_ordered_trunk_tls,
     op_grow_forward_q_contour, op_grow_gate_matching_cascade_step)
 from srft_synthesizer import refine_complete_network
@@ -94,7 +94,7 @@ class PassiveEvaluator:
         freqs = config.target_freqs()
         opts = dict(ads_root=config.ADS_ROOT, f_start_ghz=freqs[0], f_stop_ghz=freqs[-1],
                     f_step_ghz=(freqs[-1]-freqs[0])/(len(freqs)-1), target_band=config.TARGET_BAND,
-                    z_port1=50, z_port2=50, clean_temp=True)
+                    z_port1=50, z_port2=50, clean_temp=not bool(os.environ.get('MY_OPT_EXPERIMENT_GROUP')))
         self.physical = ADSSimulator(**opts)
         self.target_sim = ADSSimulator(**opts)
         self.target_sim.translator.bias_rf_short = True
@@ -120,21 +120,9 @@ class PassiveEvaluator:
             isolation = sp.s32_complex
         else:
             target_sp = self.target_sim.simulate(graph, run_id='target_'+tag)
-            if not target_sp.success:
-                raise RuntimeError('无源目标端接 ADS 求解失败：'+target_sp.error_msg)
-            points = []
-            for p in self.target:
-                idx = min(range(len(target_sp.freqs_ghz)), key=lambda i: abs(target_sp.freqs_ghz[i]-p['freq_ghz']))
-                if abs(target_sp.freqs_ghz[idx]-p['freq_ghz']) > 1e-5:
-                    raise ValueError('目标频点缺失')
-                gamma = target_sp.s11_complex[idx]
-                if abs(1-gamma) < 1e-15:
-                    raise ValueError('输出参考面阻抗无穷大')
-                z = 50*(1+gamma)/(1-gamma)
-                points.append(dict(freq_ghz=p['freq_ghz'], z_actual=[z.real,z.imag],
-                                   distance=region_distance(z,p['region'])))
-            response = {'points': points, 'max_distance': max(p['distance'] for p in points)}
+            response = output_region_response(target_sp,self.target)
             isolation = sp.s31_complex
+        response['ads_run_id'] = 'target_'+tag
         if len(isolation) != len(config.target_freqs()) or any(z is None for z in isolation):
             raise ValueError('无源偏置隔离结果缺失')
         harmonic_points = [dict(freq_ghz=2*f,region=[dict(r=50.0,x=0.0)]) for f in config.target_freqs()]
@@ -331,7 +319,7 @@ def choose_candidates(candidates, width):
     return chosen
 
 
-def _grow(role, target, evaluator=None, on_event=None, replay_path=None):
+def _grow(role, target, evaluator=None, on_event=None, replay_path=None, smith_mode=None, direction_calibration=None):
     """每轮分别尝试主干和支路；返回末端候选及完整决策记录。"""
     if role not in ('in', 'out') or not target:
         raise ValueError('无效生长方向或空目标')
@@ -348,7 +336,7 @@ def _grow(role, target, evaluator=None, on_event=None, replay_path=None):
     from circuit_graph import add_fixed_interfaces
     graph=add_fixed_interfaces(graph,role)
     set_passive_budget(config.PASSIVE_GROWTH_MAX_SOLVER_CALLS-config.PASSIVE_GROWTH_TERMINAL_RESERVE)
-    mode = config.PASSIVE_SMITH_SEARCH_MODE
+    mode = smith_mode or config.PASSIVE_SMITH_SEARCH_MODE
     if mode not in ('exhaustive', 'order_only', 'verified_pruning'):
         raise ValueError(f'未知的 Smith 搜索模式 {mode!r}')
     grid_checks = {} if mode == 'verified_pruning' else None
@@ -360,7 +348,8 @@ def _grow(role, target, evaluator=None, on_event=None, replay_path=None):
             on_event(dict(event, generation=0, parent=None))
     seed_event(dict(action='seed_probe', status='started', solver_usage=passive_budget_usage()[1]))
     seed = search_first_trunk_dimensions(graph, role, target, evaluator.target_sim,
-                                         checks=grid_checks, on_event=seed_event, replay_path=replay_path)
+                                         checks=grid_checks,
+                                         on_event=seed_event, replay_path=replay_path)
     seed_event(dict(action='seed_probe', status='completed', probe_sec=seed['probe_sec'],
                     probe_calls=seed['probe_calls'], solver_usage=passive_budget_usage()[1]))
     dims = (seed['best_w'], seed['best_l'])
@@ -368,22 +357,23 @@ def _grow(role, target, evaluator=None, on_event=None, replay_path=None):
           f'最差距离={seed["predicted_max_distance"]:.5f} 试算={seed["numeric_search_count"]} '
           f'耗时={seed["search_elapsed_sec"]:.3f}s', flush=True)
     graph.components['TL_main'].params.update(W=dims[0],L=dims[1])
-    if role == 'in':
-        seed_actual = source_region_response(graph,target,lambda g:evaluator.target_sim.simulate(
-            g,run_id='seed_verify_'+uuid.uuid4().hex[:12]))['max_distance']
-    else:
-        verified=evaluator.target_sim.simulate(graph,run_id='seed_verify_'+uuid.uuid4().hex[:12])
-        if not verified.success: raise RuntimeError('首段ADS验证失败: '+verified.error_msg)
-        values=[]
-        for p in target:
-            i=min(range(len(verified.freqs_ghz)),key=lambda j:abs(verified.freqs_ghz[j]-float(p['freq_ghz'])))
-            if abs(verified.freqs_ghz[i]-float(p['freq_ghz']))>1e-5:
-                raise ValueError('首段ADS验证缺少目标频点')
-            g=verified.s11_complex[i]
-            if g is None or abs(1-g)<1e-12: raise ValueError('首段ADS验证阻抗无效')
-            values.append(region_distance(50*(1+g)/(1-g),p['region']))
-        seed_actual=max(values)
-    print(f'[{role}] 首段 ADS 验证：最差距离={seed_actual:.5f}',flush=True)
+    seed_run = 'seed_verify_'+uuid.uuid4().hex[:12]
+    def simulate_seed(model):
+        return evaluator.target_sim.simulate(model, run_id=seed_run)
+    seed_record = dict(action='seed_search', generation=0, topology=topology_fingerprint(graph),
+        dimensions={'W':dims[0], 'L':dims[1]}, numeric_search_count=seed['numeric_search_count'],
+        predicted_max_distance=seed['predicted_max_distance'], probe_calls=seed['probe_calls'],
+        probe_sec=seed['probe_sec'], elapsed_sec=seed['search_elapsed_sec'], scan=seed, ads_run_id=seed_run)
+    try:
+        seed_response = (source_region_response(graph, target, simulate_seed) if role=='in'
+                         else output_region_response(simulate_seed(graph), target))
+    except (Exception, KeyboardInterrupt) as exc:
+        seed_event(dict(seed_record, status='ads_failed', error=str(exc)))
+        raise
+    seed_record.update(status='ads_completed', ads_response=seed_response,
+                       ads_max_distance=seed_response['max_distance'])
+    seed_event(seed_record)
+    print(f'[{role}] 首段 ADS 验证：最差距离={seed_response["max_distance"]:.5f}',flush=True)
     from bias_growth import grow_bias
     graph,first,bias_events = grow_bias(graph, role, target, evaluator, tune_bias, seed_event)
     first=evaluator.evaluate(graph)
@@ -394,22 +384,29 @@ def _grow(role, target, evaluator=None, on_event=None, replay_path=None):
     residual = refine_complete_network(trial, role, target, component_ids=ids,
                                       max_evals=config.BIAS_TUNE_MAX_EVALS,
                                       run_prefix=uuid.uuid4().hex[:12])
+    correction = None
     if math.isfinite(residual):
         corrected = evaluator.evaluate(trial)
-        if _better(corrected, first):
+        accepted = _better(corrected, first)
+        correction = dict(action='initial_refine', generation=0, selected=accepted,
+            topology=topology_fingerprint(trial), metrics={k:v for k,v in corrected.items() if k!='s_parameters'})
+        if accepted:
             graph,first = trial,corrected
     beam = [dict(graph=graph, metrics=first, action='bias', parent=None)]
     class History(list):
         def append(self, event):
             super().append(event)
             if on_event: on_event(event)
-    history = History(bias_events)
-    history.append(dict(action='seed_search', generation=0, dimensions={'W':dims[0], 'L':dims[1]},
-                        numeric_search_count=seed['numeric_search_count'],
-                        predicted_max_distance=seed['predicted_max_distance'],
-                        ads_max_distance=seed_actual,
-                        probe_calls=seed['probe_calls'], probe_sec=seed['probe_sec'],
-                        elapsed_sec=seed['search_elapsed_sec'], scan=seed))
+    history = History([seed_record,*bias_events])
+    if correction is not None:
+        history.append(correction)
+    from ads_translator import ADSNetlistTranslator
+    translator = ADSNetlistTranslator()
+    def net_sha(model):
+        return hashlib.sha256(translator.generate_sparam_netlist(model).encode('utf8')).hexdigest()
+    history.append(dict(action='growth_start', generation=0, smith_mode=mode, sha256=net_sha(graph),
+                        topology=topology_fingerprint(graph), metrics={k:v for k,v in first.items() if k!='s_parameters'},
+                        solver_usage=passive_budget_usage()[1]))
     completed_bias_scans = [event for event in bias_events if event['action']=='bias_growth']
     time_breakdown = {
         "probe_extraction_sec": seed['probe_sec'] + sum(event['probe_sec'] for event in completed_bias_scans),
@@ -468,6 +465,7 @@ def _grow(role, target, evaluator=None, on_event=None, replay_path=None):
                           dimensions={cid: {k: c.params[k] for k in ('W', 'L')} for cid,c in
                                       parent['graph'].components.items() if c.comp_type == 'TL'}))
                 vector = direction['points'] if direction else []
+                parent_sha256 = net_sha(parent['graph']) if on_event else None
                 search = dict(checks=grid_checks, parent_direction=vector)
                 prepared = []
                 trunk = parent['graph'].clone()
@@ -511,24 +509,43 @@ def _grow(role, target, evaluator=None, on_event=None, replay_path=None):
                     emit(dict(action='branch', success=False, detail='有限位置搜索无可复核候选'))
 
                 for item in prepared:
-                    item['priority'] = smith_search_priority(item['predicted_points'], target,
-                                                            config.PULL_FINE_STEP_OHM, vector)
+                    try:
+                        item['priority'] = smith_search_priority(item['predicted_points'], target,
+                                                                config.PULL_FINE_STEP_OHM, vector)
+                    except (TypeError, ValueError, ZeroDivisionError, OverflowError) as exc:
+                        item['priority'] = None
+                        emit(dict(action='smith_prediction_unusable', candidate_id=item['id'], error=str(exc)))
+                    if on_event:
+                        item['candidate_sha256'] = net_sha(item['graph'])
                 # Unrounded priority is logged. Quantization gives a deterministic numerical tie.
                 order = sorted(range(len(prepared)), key=lambda i: (
-                    round(prepared[i]['priority']['max_normalized_excess'], 8),
-                    max(p['distance'] for p in prepared[i]['predicted_points']),
-                    sum(p['distance'] for p in prepared[i]['predicted_points']),
+                    round(prepared[i]['priority']['max_normalized_excess'], 8) if prepared[i]['priority'] else math.inf,
+                    max(p['distance'] for p in prepared[i]['predicted_points']) if prepared[i]['priority'] else math.inf,
+                    sum(p['distance'] for p in prepared[i]['predicted_points']) if prepared[i]['priority'] else math.inf,
                     i)) if mode != 'exhaustive' else list(range(len(prepared)))
                 for priority, index in enumerate(order, 1):
                     item = prepared[index]
+                    kind = item['action']
+                    decision = None if direction_calibration is None else worst_frequency_direction(
+                        vector, item['priority']['points'] if item['priority'] else [], direction_calibration.get(kind))
+                    if decision and decision['skip']:
+                        pending.remove(item['id'])
+                    item['direction_screen'] = decision
                     emit(dict(action='smith_candidate_order', candidate_id=item['id'],
                               candidate_action=item['action'], location=item.get('location'),
                               position_mm=item.get('position'), original_order=index+1, priority_rank=priority,
-                              direction=item['priority'], status='queued', scheduled_later=priority > index+1,
+                              parent_sha256=parent_sha256, candidate_sha256=item.get('candidate_sha256'),
+                              predicted_dimensions={cid: {k:item['graph'].components[cid].params[k] for k in ('W','L')}
+                                                    for cid in item['ids']},
+                              direction=item['priority'], direction_screen=decision,
+                              status='skipped_direction' if decision and decision['skip'] else 'queued',
+                              scheduled_later=priority > index+1,
                               full_ads=False))
                 evaluated = []
                 for priority, index in enumerate(order, 1):
                     item = prepared[index]
+                    if item['direction_screen'] and item['direction_screen']['skip']:
+                        continue
                     kind, candidate_id = item['action'], item['id']
                     phase = 'full_ads'
                     context = dict(candidate_id=candidate_id, candidate_action=kind)
@@ -626,6 +643,7 @@ def _grow(role, target, evaluator=None, on_event=None, replay_path=None):
         scans += [event['growth_report']['seed'] for event in round_events if event['action'] == 'trunk_probe_ready']
         history.append(dict(generation=generation,action='candidate_summary',
             categories=summarize_candidate_events(round_events,pool,selected_ids),
+            direction_skipped=sum(event.get('status')=='skipped_direction' for event in round_events),
             scan_counts={key: sum(scan.get(key, 0) for scan in scans) for key in
                          ('grid_points', 'numeric_search_count', 'pruned_grid_points', 'replay_grid_points', 'arc_bound_checks')},
             ads_probe_calls=sum(event['action']=='smith_probe' and event.get('status')=='completed' for event in round_events),
@@ -696,7 +714,8 @@ def _grow(role, target, evaluator=None, on_event=None, replay_path=None):
             stop = 'solver_budget_exhausted_before_terminal_refine'
             break
         accepted = _better(result, candidate['metrics'])
-        history.append(dict(action='terminal_refine',selected=accepted,
+        history.append(dict(action='terminal_refine',selected=accepted, parent=topology_fingerprint(candidate['graph']),
+            topology=topology_fingerprint(trial), candidate_id=candidate.get('candidate_id'),
             metrics={k:v for k,v in result.items() if k!='s_parameters'}))
         if accepted:
             candidate['graph'], candidate['metrics'] = trial, result
@@ -728,34 +747,44 @@ def _grow(role, target, evaluator=None, on_event=None, replay_path=None):
     return beam, history, stop, time_breakdown
 
 
-def grow(role, target, evaluator=None, on_event=None, *, replay_path=None):
+def grow(role, target, evaluator=None, on_event=None, *, replay_path=None, smith_mode=None, direction_calibration=None):
     try:
-        return _grow(role,target,evaluator,on_event,replay_path)
+        return _grow(role,target,evaluator,on_event,replay_path,smith_mode,direction_calibration)
     finally:
         set_passive_budget(None)
 
 
-def run_stage(role, out_dir=None, version=None):
+def run_stage(role, out_dir=None, version=None, *, target_path=None, smith_mode=None, calibration_path=None):
     """生成阶段一或二的候选网表和无源评价摘要。"""
     from datetime import datetime
     from pathlib import Path
     from ads_translator import ADSNetlistTranslator
-    from target_guard import ensure_target
-    from gate_target_guard import extract_gate_z_trajectory
+    from target_guard import TARGET_PATH, ensure_target, read_explicit_target
+    from gate_target_guard import TARGET, extract_gate_z_trajectory
     from version_manager import finish_result, atomic_write_json
     root = Path(__file__).resolve().parents[1]
-    folder = Path(out_dir) if out_dir else root/'results'/('02_input_network' if role=='in' else '01_output_network')
+    folder = Path(out_dir).resolve() if out_dir else root/'results'/('02_input_network' if role=='in' else '01_output_network')
     folder.mkdir(parents=True,exist_ok=True)
     history_path = folder/f'growth_history_{datetime.now():%Y%m%d_%H%M%S}_{uuid.uuid4().hex[:8]}.jsonl'
     summary_path = folder/('input_summary.json' if role=='in' else 'output_summary.json')
     run_id = os.environ.get('MY_OPT_RUN_ID') or history_path.stem
     run_version = version or config.ALGORITHM_VERSION
     phase = 'target_check'
+    target_info = {}
+    calibration = None
+    stage = 2 if role=='in' else 1
+    group = os.environ.get('MY_OPT_EXPERIMENT_GROUP')
+    if (calibration_path is not None and (group!='B' or target_path is None)) or (group=='B' and calibration_path is None):
+        raise ValueError('方向校准仅用于已绑定明确目标和本轮 A 组记录的 B 组')
 
     def record(event):
         with history_path.open('a',encoding='utf8') as stream:
-            row = dict(event, run_id=run_id, version=run_version, pipeline_stage=2 if role=='in' else 1,
-                       role=role, time=datetime.now().astimezone().isoformat())
+            row = dict(event, **target_info, run_id=run_id, version=run_version, pipeline_stage=stage,
+                group=group, role=role, time=datetime.now().astimezone().isoformat(),
+                reference_plane='gate_after_stabilizer' if role=='in' else 'package_drain',
+                target_z0_ohm=50, target_termination=dict(rf_ohm=50, bias='rf_short'),
+                distance_definition='nearest qualified sample, Euclidean distance in 50-ohm Gamma plane',
+                distance_unit='dimensionless')
             stream.write(json.dumps(row,ensure_ascii=False,allow_nan=False)+'\n')
 
     def pause(stop, message, *, solver_valid, history=(), time_breakdown=None):
@@ -768,12 +797,34 @@ def run_stage(role, out_dir=None, version=None):
 
     record(dict(action='stage_start', isolation_limit_db=config.IN_S31_ISOLATION_MIN_DB,
                 resistance_limit_ohm=config.R_DC_MAX, harmonic_weight=config.BRANCH_HARMONIC_K,
-                smith_mode=config.PASSIVE_SMITH_SEARCH_MODE))
+                smith_mode=smith_mode or config.PASSIVE_SMITH_SEARCH_MODE,
+                solver_budget=config.PASSIVE_GROWTH_MAX_SOLVER_CALLS,
+                terminal_reserve=config.PASSIVE_GROWTH_TERMINAL_RESERVE, round_limit=config.PASSIVE_GROWTH_MAX_STEPS))
     try:
-        target = extract_gate_z_trajectory(verbose=True)['trajectory'] if role == 'in' else ensure_target()
+        if target_path is not None:
+            data, target_info = read_explicit_target(target_path, role)
+            target = data['trajectory']
+            contract_path = os.environ.get('MY_OPT_EXPERIMENT_CONTRACT')
+            if contract_path:
+                expected = json.loads(Path(contract_path).read_bytes())['targets'][role]
+                if target_info != expected:
+                    raise ValueError('实验目标与启动时冻结的路径或哈希不一致')
+            if calibration_path is not None:
+                calibration_data = json.loads(Path(calibration_path).read_bytes())
+                if calibration_data['targets'][role] != target_info or calibration_data['baseline_run_id'] != run_id.rsplit('-', 1)[0]+'-A':
+                    raise ValueError('方向校准与本次对照的 A 组或目标不匹配')
+                calibration = calibration_data['uncertainty_gamma'][role]
+            record(dict(action='target_verified', direction_calibration=calibration))
+        else:
+            target = extract_gate_z_trajectory(verbose=True)['trajectory'] if role == 'in' else ensure_target()
+            path = TARGET if role=='in' else Path(TARGET_PATH)
+            target_info = dict(target_path=str(path), target_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
         phase = 'seed_bias_or_growth'
-        replay_path = root/'work'/run_version/f'first_trunk_replay_{role}.sha256'
-        beam, history, stop, time_breakdown = grow(role, target, on_event=record, replay_path=replay_path)
+        replay_path = None if group else root/'work'/run_version/f'first_trunk_replay_{role}.sha256'
+        search = dict(direction_calibration=calibration) if calibration is not None else {}
+        if smith_mode is not None:
+            search['smith_mode'] = smith_mode
+        beam, history, stop, time_breakdown = grow(role, target, on_event=record, replay_path=replay_path, **search)
     except PassiveBudgetExhausted as exc:
         pause('solver_budget_exhausted', str(exc), solver_valid=True)
         raise
@@ -787,13 +838,6 @@ def run_stage(role, out_dir=None, version=None):
         pause(stop, message, solver_valid=True, history=history, time_breakdown=time_breakdown)
         raise RuntimeError(f'{role} {message}，诊断见 {history_path}')
 
-    # 版本35核心铁律: 清理历史多候选残留，每侧仅交付唯一最优网表
-    for old_cand in folder.glob('passive_candidate_*.net'):
-        try:
-            old_cand.unlink()
-        except OSError:
-            pass
-
     translator = ADSNetlistTranslator()
     net = folder/('best_input_circuit.net' if role=='in' else 'best_3port_circuit.net')
     net_text = translator.generate_sparam_netlist(beam[0]['graph'])
@@ -804,9 +848,11 @@ def run_stage(role, out_dir=None, version=None):
                        topology=topology_fingerprint(beam[0]['graph']), metrics=best_metrics)]
 
     summary=dict(version=run_version, run_id=run_id, created_at=datetime.now().isoformat(),
-        design='passive_growth',role=role,stop_reason=stop,candidates=candidates,history=history,history_file=str(history_path),
+        design='passive_growth',role=role,group=group,stop_reason=stop,candidates=candidates,history=history,history_file=str(history_path),
         time_breakdown=time_breakdown,
-        metadata={'target_band_ghz':list(config.TARGET_BAND),'evaluation':'passive_S_parameters'},
+        metadata={'target_band_ghz':list(config.TARGET_BAND),'evaluation':'passive_S_parameters',
+                  'smith_mode':smith_mode or config.PASSIVE_SMITH_SEARCH_MODE,
+                  'direction_calibration':calibration, **target_info},
         point_details=best['response']['points'])
     goals=[('target_region_normalized_excess',best['normalized_excess'],'<=',0.0,'passive'),
            ('bias_isolation_'+best['isolation_parameter'],best['isolation_db'],'<=',config.IN_S31_ISOLATION_MIN_DB,'passive'),

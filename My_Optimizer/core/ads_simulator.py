@@ -98,7 +98,7 @@ class ADSSimulator:
     ):
         self.ads_root = ads_root
         parent_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        self.work_dir = work_dir if work_dir else os.path.join(parent_dir, "runs")
+        self.work_dir = work_dir or os.environ.get('MY_OPT_ADS_WORK_DIR') or os.path.join(parent_dir, "runs")
         os.makedirs(self.work_dir, exist_ok=True)
         
         self.sim_exe = os.path.join(ads_root, "bin", "hpeesofsim.exe")

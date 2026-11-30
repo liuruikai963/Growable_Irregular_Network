@@ -32,3 +32,6 @@ My_Optimizer/results/*backup*/
 
 # 本地临时排查与分析脚本目录 (scratch)
 scratch/
+
+# 浏览器无头渲染临时缓存目录
+paper_draft/edge_*_profile*/

@@ -1,0 +1,74 @@
+; Top Design: "MyLibrary_lib:liu_41_yanzheng:schematic"
+; Netlisted using Hierarchy Policy: "Standard"
+
+Options ResourceUsage=yes UseNutmegFormat=no EnableOptim=no TopDesignName="MyLibrary_lib:liu_41_yanzheng:schematic" DcopOutputNodeVoltages=yes DcopOutputPinCurrents=yes DcopOutputAllSweepPoints=no DcopOutputDcopType=0
+; Library Name: MyLibrary_lib
+; Cell Name: banben41
+; View Name: emModel
+define banben41 ( P1  P2  P3  P4  P5  P6  P7  P8  P9  P10  P11  P12  P13  P14  Ref=0 ) 
+;parameters 
+; MomCmpt model has node 0 as implicit reference. Ref node will be ignored and assumed to be grounded!
+em_data_name="MyLibrary_lib:banben41:emModel"
+MomCmpt:em_data  P1 P2 P3 P4 P5 P6 P7 P8 P9 P10 \
+   P11 P12 P13 P14 \
+    name=em_data_name \
+    paramFile="" \
+    modelFile="D:/study/research/project/HFSS/Growable_Irregular_Network/work/ads_workspace/MyLibrary_lib/banben41/em%Model/model.ndx" \
+    ModelReuse=1 \
+    ModelType="MOMMW" \
+    ExtrapolationMode="linear" \
+    EnforcePassivity=-1
+end banben41
+
+banben41:X4  N__29 N__28 N__27 N__26 N__25 N__8 N__7 N__32 N__24 N__23 N__22 N__14 N__17 N__18 
+
+Pin=30
+RFfreq=3.3
+ParamSweep:Sweep1 SimInstanceName[1]="HB1" StatusLevel=2 SweepVar="RFfreq" SweepPlan="Sweep1_stim" 
+
+SweepPlan: Sweep1_stim Start=2.6 Stop=4 Step=0.1 
+
+HB:HB1 MaxOrder=4 Freq[1]=RFfreq GHz Order[1]=5 StatusLevel=2 Restart=no HBSS_WSP=0 SweepVar="Pin" SweepPlan="HB1_stim" OutputPlan="HB1_Output" 
+
+SweepPlan: HB1_stim Start=14 Stop=32 Step=1 
+
+OutputPlan:HB1_Output \
+      Type="Output" \
+      UseNodeNestLevel=yes \
+      NodeNestLevel=2 \
+      UseEquationNestLevel=yes \
+      EquationNestLevel=2 \
+      UseSavedEquationNestLevel=yes \
+      SavedEquationNestLevel=2 \
+      UseDeviceCurrentNestLevel=no \
+      DeviceCurrentNestLevel=0 \
+      DeviceCurrentDeviceType="All" \
+      DeviceCurrentSymSyntax=yes \
+      UseCurrentNestLevel=yes \
+      CurrentNestLevel=999 \
+      UseDeviceVoltageNestLevel=no \
+      DeviceVoltageNestLevel=0 \
+      DeviceVoltageDeviceType="All"
+
+Tran:HB1_tran HB_Sol=1 SteadyState=1 StatusLevel=3 \
+Freq[1]=RFfreq GHz Order[1]=5 
+
+Component:tahb_HB1 Module="ATAHB" Type="ModelExtractor" \ 
+ Tran_Analysis="HB1_tran" HB_Analysis="HB1" 
+
+#uselib "CGH40_r6" , "CGH40010F_r6_CGH40_r6"
+"CGH40010F_r6_CGH40_r6":X3  N__32 N__24 0 0 tcase=25 crth=5.0 
+C:C9  N__8 N__7 C=15.0 pF 
+R:R1  N__8 N__7 R=3 Ohm Noise=yes 
+C:C10  N__14 N__17 C=15.0 pF 
+Short:I_dc_in  V_dc_in N__26 Mode=0 SaveCurrent=yes 
+C:C7  N__25 0 C=15.0 pF 
+C:C8  N__22 0 C=15.0 pF 
+Short:I_dc_out  V_dc_out N__23 Mode=0 SaveCurrent=yes 
+Short:I_rf_in  V_rf_in N__29 Mode=0 SaveCurrent=yes 
+V_Source:SRC1  V_dc_in 0 Type="V_DC" Vdc=-2.7 V SaveCurrent=1 
+V_Source:SRC2  V_dc_out 0 Type="V_DC" Vdc=28 V SaveCurrent=1 
+Short:I_rf_out  N__18 V_rf_out Mode=0 SaveCurrent=yes 
+C:C6  N__28 N__27 C=15.0 pF 
+Port:PORT1  V_rf_in 0 Num=1 Z=50 Ohm P[1]=dbmtow(Pin) Freq[1]=RFfreq GHz    Noise=no 
+Port:Term2  V_rf_out 0 Num=2 Z=50 Ohm Noise=yes 

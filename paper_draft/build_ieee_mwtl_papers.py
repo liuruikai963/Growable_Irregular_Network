@@ -11,6 +11,9 @@ import sys
 import re
 import subprocess
 import shutil
+from pathlib import Path
+import tempfile
+import time
 from latex2mathml.converter import convert
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -31,7 +34,7 @@ if not os.path.exists(EDGE_EXE):
 IEEE_MWTL_CSS = """
 @page {
     size: A4 portrait;
-    margin: 14mm 12mm 14mm 12mm;
+    margin: 13mm 12mm 13mm 12mm;
     @top-center {
         content: "IEEE MICROWAVE AND WIRELESS TECHNOLOGY LETTERS (MANUSCRIPT SUBMISSION)";
         font-family: 'Times New Roman', Times, serif;
@@ -52,8 +55,8 @@ IEEE_MWTL_CSS = """
 
 body {
     font-family: 'Times New Roman', 'SimSun', 'Songti SC', serif;
-    font-size: 9.0pt;
-    line-height: 1.28;
+    font-size: 8.45pt;
+    line-height: 1.19;
     color: #000000;
     margin: 0;
     padding: 0;
@@ -133,17 +136,17 @@ h1.paper-title {
 }
 
 p {
-    margin: 0 0 5.5pt 0;
+    margin: 0 0 3.8pt 0;
     text-indent: 2em;
-    line-height: 1.28;
+    line-height: 1.19;
     orphans: 2;
     widows: 2;
 }
 
 p.first-para {
     text-indent: 0;
-    margin: 0 0 5.5pt 0;
-    line-height: 1.28;
+    margin: 0 0 4.5pt 0;
+    line-height: 1.22;
 }
 
 .drop-cap {
@@ -159,13 +162,13 @@ p.first-para {
 }
 
 h2.ieee-h1 {
-    font-size: 8.9pt;
+    font-size: 8.5pt;
     font-weight: bold;
     text-align: center;
     text-transform: uppercase;
     margin-top: 5.5pt;
     margin-bottom: 2.2pt;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.25px;
     break-after: avoid;
     font-family: 'Times New Roman', 'SimHei', serif;
 }
@@ -202,7 +205,7 @@ h4.ieee-h3 {
 }
 
 .fig-single img {
-    width: 100%;
+    width: 94%;
     height: auto;
     max-height: none;
     object-fit: contain;
@@ -220,6 +223,35 @@ h4.ieee-h3 {
 
 .fig-single img[src*="Fig02_Target_Regions_Smith"] {
     width: 80%;
+}
+
+.fig-single img[src*="Fig_V41_Framework_Pipeline"] {
+    width: 96%;
+}
+
+.fig-single img[src*="Fig_V41_IO_Smith_Combined"] {
+    width: 78%;
+}
+
+.fig-single img[src*="Fig_V41_Guided_Candidates"] {
+    width: 72%;
+}
+
+.fig-single img[src*="Fig_V41_Target_MD"],
+.fig-single img[src*="Fig_V41_HB"] {
+    width: 84%;
+}
+
+.fig-single img[src*="Fig_V41_Graph_Layout"] {
+    width: 100%;
+}
+
+.fig-single img[src*="Fig_V41_Probe_Candidates"] {
+    width: 98%;
+}
+
+.fig-single img[src*="Fig_V41_CMA_PowerSweep"] {
+    width: 86%;
 }
 
 
@@ -310,7 +342,18 @@ table.ieee-table tr:hover {
     margin-bottom: 2.2pt;
     text-indent: -1.3em;
     padding-left: 1.3em;
+    text-align: left;
+    overflow-wrap: anywhere;
+    break-inside: avoid;
+}
+
+.table-note {
+    font-size: 6.9pt;
+    line-height: 1.18;
+    color: #334155;
+    margin-top: 2.0pt;
     text-align: justify;
+    font-family: 'Times New Roman', 'SimSun', serif;
 }
 
 .math-display {
@@ -319,6 +362,29 @@ table.ieee-table tr:hover {
     font-size: 8.4pt;
     break-inside: avoid;
     overflow-x: auto;
+}
+
+.math-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin: 2.5pt 0;
+    break-inside: avoid;
+}
+
+.math-eq {
+    flex: 1 1 auto;
+    text-align: center;
+    font-size: 8.4pt;
+    overflow: visible;
+}
+
+.math-tag {
+    flex: 0 0 auto;
+    font-size: 8.4pt;
+    padding-left: 6pt;
+    font-family: 'Times New Roman', serif;
 }
 
 .inline-math {
@@ -357,12 +423,18 @@ def format_latex_fallback(latex_str: str) -> str:
 def replace_math_expressions(text: str) -> str:
     def display_math_sub(match):
         latex_code = match.group(1).strip()
+        tag_num = None
+        m_tag = re.search(r'\\tag\{([^}]+)\}\s*$', latex_code)
+        if m_tag:
+            tag_num = m_tag.group(1).strip()
+            latex_code = latex_code[:m_tag.start()].strip()
         try:
             m_html = convert(latex_code, display="block")
-            return f'<div class="math-display">{m_html}</div>'
         except Exception:
-            res = format_latex_fallback(latex_code)
-            return f'<div class="math-display"><i>{res}</i></div>'
+            m_html = f'<i>{format_latex_fallback(latex_code)}</i>'
+        if tag_num is not None:
+            return f'<div class="math-row"><div class="math-eq">{m_html}</div><div class="math-tag">({tag_num})</div></div>'
+        return f'<div class="math-display">{m_html}</div>'
 
     text = re.sub(r'\$\$(.*?)\$\$', display_math_sub, text, flags=re.DOTALL)
 
@@ -446,17 +518,27 @@ def parse_markdown_to_ieee_html(md_path: str, lang: str = 'zh') -> str:
     is_first_para = False
     force_col_break = False
 
-    for line in body_lines:
+    idx_b = 0
+    while idx_b < len(body_lines):
+        line = body_lines[idx_b]
         s = line.strip()
 
         if not s:
             if in_table:
-                # 闭合表格
-                table_html = render_table(table_rows, table_caption, is_wide_table)
+                # Look ahead for table note after optional blank lines
+                look = idx_b + 1
+                while look < len(body_lines) and not body_lines[look].strip():
+                    look += 1
+                note_txt = ""
+                if look < len(body_lines) and (body_lines[look].strip().startswith('注：') or body_lines[look].strip().startswith('Note:')):
+                    note_txt = body_lines[look].strip()
+                    idx_b = look
+                table_html = render_table(table_rows, table_caption, is_wide_table, note_txt)
                 body_html.append(table_html)
                 in_table = False
                 table_rows = []
                 table_caption = ""
+            idx_b += 1
             continue
 
         # 检测表格标题
@@ -464,6 +546,7 @@ def parse_markdown_to_ieee_html(md_path: str, lang: str = 'zh') -> str:
             table_caption = re.sub(r'^\*\*(表\s*[I|V|X|0-9]+[.:\s]|TABLE\s*[I|V|X|0-9]+[.:\s])\*\*\s*', r'\1 ', s)
             table_caption = table_caption.replace('**', '')
             is_wide_table = ('横向' in s or '对标' in s or 'COMPILATION' in s.upper() or 'TABLE I' in s.upper() or '表I' in s)
+            idx_b += 1
             continue
 
         # 检测 Markdown 表格行
@@ -472,14 +555,27 @@ def parse_markdown_to_ieee_html(md_path: str, lang: str = 'zh') -> str:
                 in_table = True
                 table_rows = []
             table_rows.append(s)
+            idx_b += 1
             continue
         else:
             if in_table:
+                note_txt = ""
+                if s.startswith('注：') or s.startswith('Note:'):
+                    note_txt = s
+                    idx_b += 1
+                    table_html = render_table(table_rows, table_caption, is_wide_table, note_txt)
+                    body_html.append(table_html)
+                    in_table = False
+                    table_rows = []
+                    table_caption = ""
+                    continue
                 table_html = render_table(table_rows, table_caption, is_wide_table)
                 body_html.append(table_html)
                 in_table = False
                 table_rows = []
                 table_caption = ""
+
+        idx_b += 1
 
         # 原生 HTML 块直接透传
         if s.startswith('<div') or s.startswith('</div') or s.startswith('<p') or s.startswith('</p') or s.startswith('<!--'):
@@ -501,8 +597,10 @@ def parse_markdown_to_ieee_html(md_path: str, lang: str = 'zh') -> str:
             if force_col_break:
                 body_html.append('<div style="break-before: column;"></div>')
                 force_col_break = False
-            h1_text = s[3:].strip()
-            body_html.append(f'<h2 class="ieee-h1">{h1_text}</h2>')
+            raw_h1 = s[3:].strip()
+            h1_text = re.sub(r'(\([A-Za-z0-9\s\-]+\))\s*$', r'<span style="white-space: nowrap;">\1</span>', raw_h1)
+            extra_style = ' style="font-size: 7.45pt; letter-spacing: -0.15px; white-space: nowrap;"' if len(raw_h1) > 32 else ''
+            body_html.append(f'<h2 class="ieee-h1"{extra_style}>{h1_text}</h2>')
             # 严格遵循 IEEE MWTL / Transactions 规范：仅第一章引言首段启用首字下沉，其余章节严禁首字下沉
             if '第一章' in h1_text or 'Section I:' in h1_text or 'INTRODUCTION' in h1_text.upper():
                 is_first_para = True
@@ -536,7 +634,9 @@ def parse_markdown_to_ieee_html(md_path: str, lang: str = 'zh') -> str:
             fig_cls = "fig-single"
             col_break_style = ' style="break-before: column;"' if force_col_break else ''
             force_col_break = False
-            body_html.append(f'<div class="{fig_cls}"{col_break_style}><img src="{src}" alt="{cap}"><div class="fig-caption">{cap}</div></div>')
+            cap_html = replace_math_expressions(cap)
+            cap_alt = cap.replace('"', '&quot;')
+            body_html.append(f'<div class="{fig_cls}"{col_break_style}><img src="{src}" alt="{cap_alt}"><div class="fig-caption">{cap_html}</div></div>')
             continue
 
         # 图题单独成行检测 (如果上面已经附带 caption，则跳过纯图题行防止重复)
@@ -627,7 +727,7 @@ def parse_markdown_to_ieee_html(md_path: str, lang: str = 'zh') -> str:
     return html
 
 
-def render_table(rows: list, caption: str, is_wide: bool = False) -> str:
+def render_table(rows: list, caption: str, is_wide: bool = False, note: str = "") -> str:
     if not rows:
         return ""
     box_cls = "table-box table-wide" if is_wide else "table-box"
@@ -651,7 +751,10 @@ def render_table(rows: list, caption: str, is_wide: bool = False) -> str:
             res.append(f'<{tag}>{c_clean}</{tag}>')
         res.append('</tr>')
 
-    res.append('</table></div>')
+    res.append('</table>')
+    if note:
+        res.append(f'<div class="table-note">{replace_math_expressions(note)}</div>')
+    res.append('</div>')
     return "\n".join(res)
 
 
@@ -668,13 +771,17 @@ def html_to_pdf(html_path: str, target_pdf: str) -> str:
         EDGE_EXE,
         "--headless",
         "--disable-gpu",
+        f"--user-data-dir={tempfile.mkdtemp(prefix='mwtl_edge_')}",
         "--no-pdf-header-footer",
         f"--print-to-pdf={target_pdf}",
-        html_path
+        Path(html_path).resolve().as_uri()
     ]
 
     try:
         proc = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=45)
+        deadline = time.monotonic() + 30
+        while proc.returncode == 0 and not os.path.exists(target_pdf) and time.monotonic() < deadline:
+            time.sleep(0.2)
         if proc.returncode == 0 and os.path.exists(target_pdf):
             os.replace(target_pdf, final_pdf)
             target_pdf = final_pdf
@@ -690,14 +797,40 @@ def html_to_pdf(html_path: str, target_pdf: str) -> str:
 
 
 def main():
+    """支持可选参数：
+       python build_ieee_mwtl_papers.py                          # 默认：编译 zh/paper_mwtl_zh.md
+       python build_ieee_mwtl_papers.py --md <输入.md> --pdf <输出.pdf>
+    """
+    import argparse
+    ap = argparse.ArgumentParser(add_help=True,
+                                 description="IEEE MWTL 双栏中文论文编译（支持自定义输入输出）")
+    ap.add_argument("--md", default=None, help="输入 Markdown 路径（默认 zh/paper_mwtl_zh.md）")
+    ap.add_argument("--pdf", default=None, help="输出 PDF 路径（默认 pdf/IEEE_MWTL_Paper_Chinese_TwoColumn.pdf）")
+    args, _unknown = ap.parse_known_args()
+
     print("=" * 80)
     print("  [IEEE MWTL 官方4页双栏标准] 中文顶刊快报 PDF 自动化排版与编译系统")
     print("  项目负责人: 柳锐凯 (杭州电子科技大学电子信息学院)")
     print("=" * 80)
 
-    zh_md = os.path.join(ZH_DIR, "paper_mwtl_zh.md")
-    html_zh = os.path.join(ZH_DIR, "IEEE_MWTL_Manuscript_TwoColumn_ZH.html")
-    pdf_zh = os.path.join(PDF_DIR, "IEEE_MWTL_Paper_Chinese_TwoColumn.pdf")
+    zh_md = args.md if args.md else os.path.join(ZH_DIR, "paper_mwtl_zh.md")
+    zh_md = os.path.abspath(zh_md)
+    if not os.path.isfile(zh_md):
+        print(f"[错误] 输入 Markdown 不存在: {zh_md}")
+        return None
+
+    # HTML 与 PDF 与输入 md 同名同目录（放在 md 所在目录下），避免多个副本互相覆盖
+    md_dir = os.path.dirname(zh_md)
+    stem = os.path.splitext(os.path.basename(zh_md))[0]
+    html_zh = os.path.join(md_dir, stem + "_TwoColumn.html")
+    if args.pdf:
+        pdf_zh = os.path.abspath(args.pdf)
+        os.makedirs(os.path.dirname(pdf_zh), exist_ok=True)
+    else:
+        pdf_zh = os.path.join(PDF_DIR, "IEEE_MWTL_Paper_Chinese_TwoColumn.pdf")
+
+    print(f"\n>>> 输入: {zh_md}")
+    print(f">>> 输出: {pdf_zh}")
 
     print("\n>>> 正在解析中文 MWTL Markdown 并生成 IEEE 双栏 HTML (正文字号 8.85pt, 严格控制 4 页紧凑版面)...")
     html_content_zh = parse_markdown_to_ieee_html(zh_md, lang="zh")
@@ -712,6 +845,7 @@ def main():
     print("  [完成] IEEE MWTL 官方双栏中文论文 PDF 编译完毕！")
     print(f"  交付路径: {pdf_zh}")
     print("=" * 80)
+    return res_zh
 
 
 if __name__ == "__main__":

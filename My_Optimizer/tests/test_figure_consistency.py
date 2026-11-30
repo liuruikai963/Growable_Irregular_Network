@@ -50,6 +50,32 @@ class FigureConsistency(unittest.TestCase):
         self.assertEqual(tees[1].params['W2'], 3.7)
         self.assertEqual(tees[1].params['attached'], ['TL_main', 'TL_bridge', 'TL_sis_root'])
 
+    def test_cross_schematic_preserves_all_four_ports_and_both_branches(self):
+        text = STEPPED_OUTPUT.replace(
+            'MLIN:TL_sis_root J1_P3 M W=1.1 mm L=3 mm\nMLIN:TL_sis_pad M OPEN W=3.6 mm L=2 mm',
+            'MLIN:TL_sis_root J1_P3 OPEN1 W=1.1 mm L=3 mm ; layout_side=-1\n'
+            'MLIN:TL_sis_pad J1_P4 OPEN2 W=3.6 mm L=2 mm ; layout_side=1')
+        text = text.replace('MTEE_ADS:Tee_1 J1_P1 J1_P2 J1_P3 W1=5 mm W2=3.7 mm W3=1.1 mm',
+            'MSCROSS:Cross_1 J1_P1 J1_P2 J1_P3 J1_P4 W1=5 mm W2=3.7 mm W3=1.1 mm W4=3.6 mm')
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp)/'output.net'; source.write_text(text,encoding='utf8')
+            renderer = CircuitSchematicRenderer(dpi=40)
+            components,_ = renderer.parse_netlist_file(str(source))
+            cross = next(c for c in components if c.comp_id == 'Cross_1')
+            self.assertEqual(cross.params['attached'], ['TL_main','TL_bridge','TL_sis_root','TL_sis_pad'])
+            self.assertEqual(cross.params['W4'], 3.6)
+            topo = renderer._analyze_topology(components)
+            topo['variables'] = {c.comp_id:('W_'+c.comp_id,'L_'+c.comp_id) for c in components if c.comp_type=='TL'}
+            fig,ax = plt.subplots()
+            try:
+                renderer._render_tee_schematic(ax,topo)
+                labels = [t.get_text() for t in ax.texts]
+                self.assertTrue(any(t.startswith('MSCROSS Cross_1') for t in labels))
+                self.assertTrue(any(t.startswith('TL_sis_root') for t in labels))
+                self.assertTrue(any(t.startswith('TL_sis_pad') for t in labels))
+                self.assertEqual(sum(t == '开路' for t in labels), 2)
+            finally: plt.close(fig)
+
     def test_stepped_tee_picture_uses_shared_copper_and_raw_lengths(self):
         with tempfile.TemporaryDirectory() as temp:
             source=Path(temp)/'output.net';source.write_text(STEPPED_OUTPUT,encoding='utf8')
