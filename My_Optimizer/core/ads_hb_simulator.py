@@ -44,6 +44,7 @@ class HBSimulationResult:
     gain_db: List[float] = field(default_factory=list)
     pdc_w: List[float] = field(default_factory=list)
     pin_accepted_w: List[float] = field(default_factory=list)
+    pae_accepted_percent: List[float] = field(default_factory=list)
     
     # 旧字段名保留供调用端兼容，实际锚点由配置/原始数据集的 Pin 指定。
     pout_at_33: float = 0.0
@@ -893,6 +894,7 @@ Gain_Transducer=Pdel_dBm-RFpower
         gain_list = []
         pdc_list = []
         pin_accepted_list = []
+        pae_accepted_list = []
         z_h2_list = []   # 版本十一 #9: 各 Pin 点漏极 2f₀ 阻抗 (None 表示该点不可得)
         z_h3_list = []   # 版本十一 #9: 各 Pin 点漏极 3f₀ 阻抗
         z_f0_list = []   # 版本十七 #52: 各 Pin 点漏极基波阻抗 (负载线真值)
@@ -971,7 +973,9 @@ Gain_Transducer=Pdel_dBm-RFpower
             
             if not all(math.isfinite(v) for v in (pdel_w,pdc,p_in_w)) or pdc<=0 or pdel_w<=0:
                 return HBSimulationResult(success=False,error_msg='HB功率非有限或DC/输出功率非正，不能形成有效PA指标')
-            pae=100.0*(pdel_w-p_in_w)/pdc
+            pin_avail_w = 10.0 ** ((pin_dbm - 30.0) / 10.0)
+            pae_accepted = 100.0 * (pdel_w - p_in_w) / pdc
+            pae = 100.0 * (pdel_w - pin_avail_w) / pdc
             
             gain = pdel_dbm - pin_dbm
             
@@ -980,6 +984,7 @@ Gain_Transducer=Pdel_dBm-RFpower
             gain_list.append(gain)
             pdc_list.append(pdc)
             pin_accepted_list.append(p_in_w)
+            pae_accepted_list.append(pae_accepted)
             z_h2_list.append(z_h2_cur)
             z_h3_list.append(z_h3_cur)
             z_f0_list.append(z_f0_cur)
@@ -1018,6 +1023,7 @@ Gain_Transducer=Pdel_dBm-RFpower
             gain_db=gain_list,
             pdc_w=pdc_list,
             pin_accepted_w=pin_accepted_list,
+            pae_accepted_percent=pae_accepted_list,
             pout_at_33=pout_list[closest_idx],
             pae_at_33=pae_list[closest_idx],
             gain_at_33=gain_list[closest_idx],
@@ -1360,7 +1366,9 @@ ParamSweep:Sweep_Freq SimInstanceName="HB1" SweepVar="RFfreq" SweepPlan="Plan_Fr
                     pin_w = 0.5 * float((vin_fund * np.conj(iin_fund)).real)
                     if not all(math.isfinite(v) for v in (pdel_w,pdc_w,pin_w)) or pdc_w<=0 or pdel_w<=0:
                         return {f:HBSimulationResult(success=False,error_msg='HB功率无效') for f in freq_list}
-                    pae=100.0*(pdel_w-pin_w)/pdc_w
+                    pin_avail_w = 10.0 ** ((pwr_val - 30.0) / 10.0)
+                    pae_accepted = 100.0 * (pdel_w - pin_w) / pdc_w
+                    pae = 100.0 * (pdel_w - pin_avail_w) / pdc_w
                     gain = pdel_dbm - pwr_val
 
                     z_h2 = None
@@ -1401,6 +1409,7 @@ ParamSweep:Sweep_Freq SimInstanceName="HB1" SweepVar="RFfreq" SweepPlan="Plan_Fr
                         "gain": gain,
                         "pdc": pdc_w,
                         "pin_accepted": pin_w,
+                        "pae_accepted": pae_accepted,
                         "z_h2": z_h2,
                         "z_h3": z_h3,
                         "z_f0": z_f0,
@@ -1430,6 +1439,7 @@ ParamSweep:Sweep_Freq SimInstanceName="HB1" SweepVar="RFfreq" SweepPlan="Plan_Fr
                 gain_db=[r["gain"] for r in recs_sorted],
                 pdc_w=[r["pdc"] for r in recs_sorted],
                 pin_accepted_w=[r["pin_accepted"] for r in recs_sorted],
+                pae_accepted_percent=[r["pae_accepted"] for r in recs_sorted],
                 pout_at_33=best_rec["pout"],
                 pae_at_33=best_rec["pae"],
                 gain_at_33=best_rec["gain"],

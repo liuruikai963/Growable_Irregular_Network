@@ -138,13 +138,15 @@ def plot_stage4_power_sweep(sweep,out_png,out_pdf=None,source=None):
     runs=sweep['runs'];pins=sweep['pin_dbm']
     if [p['freq_ghz'] for p in runs]!=sweep['freqs_ghz'] or len(pins)<2 or any(b<=a for a,b in zip(pins,pins[1:])):
         raise ValueError('扫描频点或功率坐标不完整')
+    use_net_pae = (sweep.get('power_reference') or {}).get('pae') == 'net_RF_power_accepted_at_PA_input'
     for run in runs:
         if run['pin']!=pins or any(len(run[k])!=len(pins) for k in ('pae','pout','gain','pdc','pin_accepted_w')):
             raise ValueError('扫描数据长度或Pin不一致')
         for i,pin in enumerate(pins):
             if not all(math.isfinite(run[k][i]) for k in ('pae','pout','gain','pdc','pin_accepted_w')) or run['pdc'][i]<=0:
                 raise ValueError('扫描包含非有限值或非正直流功耗')
-            expected=100*(10**((run['pout'][i]-30)/10)-run['pin_accepted_w'][i])/run['pdc'][i]
+            pin_ref_w = run['pin_accepted_w'][i] if use_net_pae else 10**((pin-30)/10)
+            expected=100*(10**((run['pout'][i]-30)/10)-pin_ref_w)/run['pdc'][i]
             if abs(run['gain'][i]-(run['pout'][i]-pin))>1e-6 or abs(run['pae'][i]-expected)>1e-6:
                 raise ValueError('扫描PAE或增益与原始功率参考不一致')
     if out_png is None: return

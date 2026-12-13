@@ -223,7 +223,7 @@ def _harmonic_points(target, harmonic_target, width, length):
 def _branch_cost(distances, baseline_max_dist, alpha=0.0, harmonic_points=()):
     maximum = max(distances)
     mean = sum(distances) / len(distances)
-    fundamental = (mean + 0.50 * maximum) / 0.05
+    fundamental = maximum / 0.05
     harmonic = (alpha * sum(p['target_distance'] for p in harmonic_points)
                 / len(harmonic_points) / 0.50 if harmonic_points else 0.0)
     penalty = 0.0 if baseline_max_dist is None else 10.0 * max(0.0, maximum - 1.5 * baseline_max_dist)
@@ -290,7 +290,8 @@ def search_optimal_branch_dimensions(graph, role, tap_node, target, w_candidates
 
     tick = time.monotonic()
     best, stats = search_smith_grid([(float(w), lengths) for w in w_candidates], build_tracks,
-        target, score, lambda new, old: new[0] < old[0] - 1e-5, family='branch', **search_options)
+        target, score, lambda new, old: new[0] < old[0] - 1e-5,
+        family='branch', primary_tolerance=1e-5, **search_options)
     width, length, costs, predicted = best
     cost, maximum, mean, fundamental, harmonic, penalty = costs
     breakdown = dict(fundamental=fundamental, harmonic=harmonic, worst_point_penalty=penalty,

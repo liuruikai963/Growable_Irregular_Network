@@ -1,0 +1,885 @@
+{
+  "batch": "20261210_004401_90b6428e",
+  "run_id": "v41_20261210_004401_90b6428e_B",
+  "run_dir": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\work\\v41\\run_b_unified_20261210_004401_90b6428e",
+  "passive_elapsed_sec": 0.0,
+  "stage3_elapsed_sec": 3924.71,
+  "total_elapsed_sec": 3926.52,
+  "passive": {
+    "out": {
+      "stop_reason": "passive_targets_met",
+      "performance_pass": true,
+      "acceptance": [
+        {
+          "metric": "target_region_normalized_excess",
+          "value": 0.0,
+          "operator": "<=",
+          "threshold": 0.0,
+          "passed": true,
+          "kind": "passive"
+        },
+        {
+          "metric": "bias_isolation_S31",
+          "value": -23.702925488444208,
+          "operator": "<=",
+          "threshold": -20.0,
+          "passed": true,
+          "kind": "passive"
+        },
+        {
+          "metric": "matched_transducer_gain_db",
+          "value": -0.09492387848177106,
+          "operator": ">=",
+          "threshold": -0.5,
+          "passed": true,
+          "kind": "passive"
+        },
+        {
+          "metric": "dc_path",
+          "value": 1,
+          "operator": ">=",
+          "threshold": 1,
+          "passed": true,
+          "kind": "constraint"
+        },
+        {
+          "metric": "feed_copper_resistance_ohm",
+          "value": 0.00979701494463887,
+          "operator": "<=",
+          "threshold": 0.3,
+          "passed": true,
+          "kind": "constraint"
+        }
+      ],
+      "point_details": [
+        {
+          "freq_ghz": 2.6,
+          "z_actual": [
+            19.010854246285284,
+            1.0629350996291798
+          ],
+          "distance": 0.0013408930982484963
+        },
+        {
+          "freq_ghz": 2.95,
+          "z_actual": [
+            20.292659486734085,
+            1.4902412124499018
+          ],
+          "distance": 0.0041866795876841206
+        },
+        {
+          "freq_ghz": 3.3,
+          "z_actual": [
+            19.360307102264404,
+            0.3463636457547456
+          ],
+          "distance": 0.004307427954118297
+        },
+        {
+          "freq_ghz": 3.65,
+          "z_actual": [
+            15.99861196453267,
+            0.5227941210588467
+          ],
+          "distance": 0.0005242298518293697
+        },
+        {
+          "freq_ghz": 4.0,
+          "z_actual": [
+            12.406948854079983,
+            3.0846288393215744
+          ],
+          "distance": 0.0032171277815043406
+        }
+      ],
+      "selected_rounds": [
+        {
+          "round": 1,
+          "topology": "3ff7ce41a38f0f926327f6b2544a39baf5d87e6ab19490d6c2513f46ee56c580",
+          "candidate": "0d2218635ed641cf82634a9f6c55b9ae",
+          "points": [
+            {
+              "freq_ghz": 2.6,
+              "z_actual": [
+                11.491870913390496,
+                -0.5972764396626227
+              ],
+              "distance": 0.13356898014508764
+            },
+            {
+              "freq_ghz": 2.95,
+              "z_actual": [
+                11.910141861869192,
+                4.386083002047071
+              ],
+              "distance": 0.021877756966470346
+            },
+            {
+              "freq_ghz": 3.3,
+              "z_actual": [
+                13.681342345694572,
+                8.571936194916447
+              ],
+              "distance": 0.023912726925307087
+            },
+            {
+              "freq_ghz": 3.65,
+              "z_actual": [
+                16.90286320147345,
+                11.198088925580768
+              ],
+              "distance": 0.08131183818553907
+            },
+            {
+              "freq_ghz": 4.0,
+              "z_actual": [
+                20.390751086818323,
+                10.427718673940365
+              ],
+              "distance": 0.12767903583927181
+            }
+          ]
+        },
+        {
+          "round": 2,
+          "topology": "a011641116565dc6bf531b6e9fde93baf026e4e9413ff1fcc9c116c9f36b3652",
+          "candidate": "c45b459b800240ffadbfcb9ad8f20a4f",
+          "points": [
+            {
+              "freq_ghz": 2.6,
+              "z_actual": [
+                18.999550110706128,
+                1.109274639181403
+              ],
+              "distance": 0.0022947004010923063
+            },
+            {
+              "freq_ghz": 2.95,
+              "z_actual": [
+                20.268539132282413,
+                1.5341714503646295
+              ],
+              "distance": 0.004720715368775356
+            },
+            {
+              "freq_ghz": 3.3,
+              "z_actual": [
+                19.342516060064145,
+                0.4096410981267354
+              ],
+              "distance": 0.0037672930080631215
+            },
+            {
+              "freq_ghz": 3.65,
+              "z_actual": [
+                16.006531002924742,
+                0.5926947237218289
+              ],
+              "distance": 0.0021328951020490386
+            },
+            {
+              "freq_ghz": 4.0,
+              "z_actual": [
+                12.434476602061858,
+                3.147960078320893
+              ],
+              "distance": 0.00413689867542822
+            }
+          ]
+        }
+      ],
+      "direction_skipped": 0,
+      "full_candidate_ads_entries": 17,
+      "solver_budget": {
+        "action": "solver_budget",
+        "limit": 4000,
+        "used": 760,
+        "target_path": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\work\\v41\\output_pull_6ohm\\load_target_expanded.json",
+        "target_sha256": "2ddcfd4a49faface60943c917e0bb47f486054629369ce35413c5efd1b5cc241",
+        "target_reference_plane": "package_drain",
+        "target_grid_step_ohm": 0.5,
+        "run_id": "v41_20261210_004401_90b6428e_B",
+        "version": "v41",
+        "pipeline_stage": 1,
+        "group": null,
+        "role": "out",
+        "time": "2026-12-10T01:02:54.376179+08:00",
+        "reference_plane": "package_drain",
+        "target_z0_ohm": 50,
+        "target_termination": {
+          "rf_ohm": 50,
+          "bias": "rf_short"
+        },
+        "distance_definition": "nearest qualified sample, Euclidean distance in 50-ohm Gamma plane",
+        "distance_unit": "dimensionless"
+      },
+      "time_breakdown": {
+        "probe_extraction_sec": 184.5973319000077,
+        "algebraic_search_sec": 1.3932598999854235,
+        "geometry_check_sec": 0.5797970999992685,
+        "full_eval_sec": 64.25110730000597,
+        "local_tune_sec": 516.143007599996,
+        "terminal_tune_sec": 74.32397409999976,
+        "total_growth_sec": 1132.5043339000003
+      },
+      "trial_count": 1793,
+      "probes": 142
+    },
+    "in": {
+      "stop_reason": "solver_budget_exhausted",
+      "performance_pass": true,
+      "acceptance": [
+        {
+          "metric": "target_region_normalized_excess",
+          "value": 0.0,
+          "operator": "<=",
+          "threshold": 0.0,
+          "passed": true,
+          "kind": "passive"
+        },
+        {
+          "metric": "bias_isolation_S32",
+          "value": -24.937351395548415,
+          "operator": "<=",
+          "threshold": -20.0,
+          "passed": true,
+          "kind": "passive"
+        },
+        {
+          "metric": "matched_transducer_gain_db",
+          "value": -0.333811694202216,
+          "operator": ">=",
+          "threshold": -0.5,
+          "passed": true,
+          "kind": "passive"
+        },
+        {
+          "metric": "dc_path",
+          "value": 1,
+          "operator": ">=",
+          "threshold": 1,
+          "passed": true,
+          "kind": "constraint"
+        },
+        {
+          "metric": "feed_copper_resistance_ohm",
+          "value": 0.00804984996462738,
+          "operator": "<=",
+          "threshold": 0.3,
+          "passed": true,
+          "kind": "constraint"
+        }
+      ],
+      "point_details": [
+        {
+          "freq_ghz": 2.6,
+          "z_source": [
+            14.408936270907988,
+            -12.046264417932116
+          ],
+          "distance": 0.00494254638082391
+        },
+        {
+          "freq_ghz": 2.95,
+          "z_source": [
+            13.596783769957856,
+            -11.080853967440234
+          ],
+          "distance": 0.0042974639345576306
+        },
+        {
+          "freq_ghz": 3.3,
+          "z_source": [
+            12.769139175689062,
+            -10.94866420169355
+          ],
+          "distance": 0.004809085779122394
+        },
+        {
+          "freq_ghz": 3.65,
+          "z_source": [
+            11.303029211366164,
+            -11.112681466374603
+          ],
+          "distance": 0.004253778800116854
+        },
+        {
+          "freq_ghz": 4.0,
+          "z_source": [
+            9.22957191063267,
+            -10.761191974842268
+          ],
+          "distance": 0.00397432288312463
+        }
+      ],
+      "selected_rounds": [
+        {
+          "round": 1,
+          "topology": "7d23429711715b3f31996b201ab4c846205e42c7117549887384c5b1b060772d",
+          "candidate": "51af77c09425460bb8a5ac5d183e776d",
+          "points": [
+            {
+              "freq_ghz": 2.6,
+              "z_source": [
+                19.47848650943348,
+                -16.795555297427697
+              ],
+              "distance": 0.1508069978026599
+            },
+            {
+              "freq_ghz": 2.95,
+              "z_source": [
+                15.462463334938523,
+                -14.049531190939156
+              ],
+              "distance": 0.07580114351882958
+            },
+            {
+              "freq_ghz": 3.3,
+              "z_source": [
+                12.749578625284345,
+                -11.141193185804326
+              ],
+              "distance": 0.008132804582682953
+            },
+            {
+              "freq_ghz": 3.65,
+              "z_source": [
+                10.890725896807952,
+                -8.219463699559867
+              ],
+              "distance": 0.014503160195517447
+            },
+            {
+              "freq_ghz": 4.0,
+              "z_source": [
+                9.623539859898957,
+                -5.280533287312849
+              ],
+              "distance": 0.15525961608565728
+            }
+          ]
+        },
+        {
+          "round": 1,
+          "topology": "1ea4b0280023f71b76ec95ca9e4e75653a81e05d455fbefabd018cd905d2c6ff",
+          "candidate": "29cebd88e93948b89a8d2ba492e615b7",
+          "points": [
+            {
+              "freq_ghz": 2.6,
+              "z_source": [
+                16.998328581657933,
+                -18.191013479523498
+              ],
+              "distance": 0.14151885480506665
+            },
+            {
+              "freq_ghz": 2.95,
+              "z_source": [
+                13.532937166874982,
+                -14.674326068231478
+              ],
+              "distance": 0.05798698642467353
+            },
+            {
+              "freq_ghz": 3.3,
+              "z_source": [
+                11.399448395455236,
+                -11.459799297225933
+              ],
+              "distance": 0.005978846635211824
+            },
+            {
+              "freq_ghz": 3.65,
+              "z_source": [
+                10.077557952378099,
+                -8.506514837684124
+              ],
+              "distance": 0.003532933821542336
+            },
+            {
+              "freq_ghz": 4.0,
+              "z_source": [
+                9.31626582578165,
+                -5.720599567764748
+              ],
+              "distance": 0.14347110816008277
+            }
+          ]
+        },
+        {
+          "round": 2,
+          "topology": "52296aac015dcabf4590569cf3bf74649226da9a7a4aef4e007d22fad4bb5162",
+          "candidate": "7f53d7d9cfe543d3b973cc763d50a689",
+          "points": [
+            {
+              "freq_ghz": 2.6,
+              "z_source": [
+                13.784725886223278,
+                -18.466875972304525
+              ],
+              "distance": 0.10121353508415866
+            },
+            {
+              "freq_ghz": 2.95,
+              "z_source": [
+                10.879426793849435,
+                -15.164829663843527
+              ],
+              "distance": 0.0651245451862038
+            },
+            {
+              "freq_ghz": 3.3,
+              "z_source": [
+                9.088144558803048,
+                -12.287709804263612
+              ],
+              "distance": 0.0016538151951253001
+            },
+            {
+              "freq_ghz": 3.65,
+              "z_source": [
+                7.965618964470384,
+                -9.736015451017835
+              ],
+              "distance": 0.005625992498397805
+            },
+            {
+              "freq_ghz": 4.0,
+              "z_source": [
+                7.298794071960481,
+                -7.404390563346418
+              ],
+              "distance": 0.10301392296966505
+            }
+          ]
+        },
+        {
+          "round": 3,
+          "topology": "52296aac015dcabf4590569cf3bf74649226da9a7a4aef4e007d22fad4bb5162",
+          "candidate": null,
+          "points": [
+            {
+              "freq_ghz": 2.6,
+              "z_source": [
+                13.373586788237928,
+                -18.48937743998453
+              ],
+              "distance": 0.09572691522938903
+            },
+            {
+              "freq_ghz": 2.95,
+              "z_source": [
+                10.56959290150271,
+                -15.227986311444226
+              ],
+              "distance": 0.06718691292657394
+            },
+            {
+              "freq_ghz": 3.3,
+              "z_source": [
+                8.846124295015567,
+                -12.4052995413951
+              ],
+              "distance": 0.006927736462956397
+            },
+            {
+              "freq_ghz": 3.65,
+              "z_source": [
+                7.77220294195026,
+                -9.912930954500736
+              ],
+              "distance": 0.0064411367173338495
+            },
+            {
+              "freq_ghz": 4.0,
+              "z_source": [
+                7.143217627794879,
+                -7.643072720172483
+              ],
+              "distance": 0.096273766259394
+            }
+          ]
+        },
+        {
+          "round": 3,
+          "topology": "37eff658a1ce26cc0a3e5542afa60e76fea9987e0aba64d4805ee227ba56f0ef",
+          "candidate": "be2c4094ae3c4ecf8044920b293224cd",
+          "points": [
+            {
+              "freq_ghz": 2.6,
+              "z_source": [
+                15.321551205272048,
+                -15.97613893533893
+              ],
+              "distance": 0.08202822502926052
+            },
+            {
+              "freq_ghz": 2.95,
+              "z_source": [
+                12.790179784674828,
+                -13.68125370961427
+              ],
+              "distance": 0.02870869775349356
+            },
+            {
+              "freq_ghz": 3.3,
+              "z_source": [
+                11.113947579755154,
+                -11.625098404619898
+              ],
+              "distance": 0.0057088800399464745
+            },
+            {
+              "freq_ghz": 3.65,
+              "z_source": [
+                9.955810220352163,
+                -9.765812032350777
+              ],
+              "distance": 0.006063638660686768
+            },
+            {
+              "freq_ghz": 4.0,
+              "z_source": [
+                9.149152809085104,
+                -8.028759311649237
+              ],
+              "distance": 0.07924608172349581
+            }
+          ]
+        },
+        {
+          "round": 4,
+          "topology": "36ceeeb269010c66655d2923dacf9e633d5d6cde6671996ae980d3852cff631a",
+          "candidate": "3ee9e54a5fe54615b2003db21925f209",
+          "points": [
+            {
+              "freq_ghz": 2.6,
+              "z_source": [
+                15.5210103026571,
+                -14.496392967904123
+              ],
+              "distance": 0.06112500826703485
+            },
+            {
+              "freq_ghz": 2.95,
+              "z_source": [
+                13.473624503504544,
+                -12.722276339398084
+              ],
+              "distance": 0.022219613313131045
+            },
+            {
+              "freq_ghz": 3.3,
+              "z_source": [
+                12.044467122662127,
+                -11.244515570678768
+              ],
+              "distance": 0.00295089047565227
+            },
+            {
+              "freq_ghz": 3.65,
+              "z_source": [
+                10.918353772293111,
+                -9.962483080758892
+              ],
+              "distance": 0.002277387374630816
+            },
+            {
+              "freq_ghz": 4.0,
+              "z_source": [
+                9.957469480062752,
+                -8.737259056341385
+              ],
+              "distance": 0.06111892067553331
+            }
+          ]
+        },
+        {
+          "round": 4,
+          "topology": "0a30e8e6be6fc182daeff05a639acb4413ed0b02ee9db9b7d48b01493dafae12",
+          "candidate": "4ab69616744e4bc5a0de86d4927cbf75",
+          "points": [
+            {
+              "freq_ghz": 2.6,
+              "z_source": [
+                16.25752156561077,
+                -12.566630677958468
+              ],
+              "distance": 0.04415759802477828
+            },
+            {
+              "freq_ghz": 2.95,
+              "z_source": [
+                15.130421306294803,
+                -11.232225124576308
+              ],
+              "distance": 0.024393512836897998
+            },
+            {
+              "freq_ghz": 3.3,
+              "z_source": [
+                14.413171916654438,
+                -10.64418696927029
+              ],
+              "distance": 0.02705470559153234
+            },
+            {
+              "freq_ghz": 3.65,
+              "z_source": [
+                13.485356390683403,
+                -10.631968186095412
+              ],
+              "distance": 0.016341225949198193
+            },
+            {
+              "freq_ghz": 4.0,
+              "z_source": [
+                11.96898789423856,
+                -10.676597236103762
+              ],
+              "distance": 0.04270138347502884
+            }
+          ]
+        },
+        {
+          "round": 4,
+          "topology": "37eff658a1ce26cc0a3e5542afa60e76fea9987e0aba64d4805ee227ba56f0ef",
+          "candidate": "1f9c24a6f5c9417788ad050b2414f4ff",
+          "points": [
+            {
+              "freq_ghz": 2.6,
+              "z_source": [
+                15.711985184965082,
+                -14.32448632076502
+              ],
+              "distance": 0.060666765089833395
+            },
+            {
+              "freq_ghz": 2.95,
+              "z_source": [
+                13.736164409858823,
+                -12.604937191278186
+              ],
+              "distance": 0.02583877365585679
+            },
+            {
+              "freq_ghz": 3.3,
+              "z_source": [
+                12.336458314600087,
+                -11.205375696715832
+              ],
+              "distance": 0.006798396286775401
+            },
+            {
+              "freq_ghz": 3.65,
+              "z_source": [
+                11.191401091131276,
+                -9.999115893297784
+              ],
+              "distance": 0.0063316379546718045
+            },
+            {
+              "freq_ghz": 4.0,
+              "z_source": [
+                10.17181227949218,
+                -8.819254415030324
+              ],
+              "distance": 0.06075149690977917
+            }
+          ]
+        },
+        {
+          "round": 5,
+          "topology": "0a30e8e6be6fc182daeff05a639acb4413ed0b02ee9db9b7d48b01493dafae12",
+          "candidate": null,
+          "points": [
+            {
+              "freq_ghz": 2.6,
+              "z_source": [
+                15.186666751072478,
+                -12.419381851311044
+              ],
+              "distance": 0.02163293042520421
+            },
+            {
+              "freq_ghz": 2.95,
+              "z_source": [
+                14.207237275934231,
+                -11.21821495421216
+              ],
+              "distance": 0.010585317483183372
+            },
+            {
+              "freq_ghz": 3.3,
+              "z_source": [
+                13.457297636288915,
+                -10.795438993058331
+              ],
+              "distance": 0.013893655913634631
+            },
+            {
+              "freq_ghz": 3.65,
+              "z_source": [
+                12.326278222391576,
+                -10.838094033514952
+              ],
+              "distance": 0.0059851240535672345
+            },
+            {
+              "freq_ghz": 4.0,
+              "z_source": [
+                10.595864814591803,
+                -10.70727532439574
+              ],
+              "distance": 0.019202080015814815
+            }
+          ]
+        },
+        {
+          "round": 5,
+          "topology": "c1efa908b10080f36c21ce754f7a15c94727c09d3744eca4320d1104d5f0ea6b",
+          "candidate": "dd0a048df507498d8eccb92b7442c9ed",
+          "points": [
+            {
+              "freq_ghz": 2.6,
+              "z_source": [
+                15.135854203356164,
+                -12.601112282784174
+              ],
+              "distance": 0.023647254897196816
+            },
+            {
+              "freq_ghz": 2.95,
+              "z_source": [
+                14.059503104879918,
+                -11.330901045856407
+              ],
+              "distance": 0.008367962517480341
+            },
+            {
+              "freq_ghz": 3.3,
+              "z_source": [
+                13.271585326269156,
+                -10.789557347678356
+              ],
+              "distance": 0.011556441067094853
+            },
+            {
+              "freq_ghz": 3.65,
+              "z_source": [
+                12.194591507791523,
+                -10.714840312724677
+              ],
+              "distance": 0.007491702268607126
+            },
+            {
+              "freq_ghz": 4.0,
+              "z_source": [
+                10.580921360949844,
+                -10.543139518702613
+              ],
+              "distance": 0.02316574180387329
+            }
+          ]
+        },
+        {
+          "round": 5,
+          "topology": "ff9beb721cf88df2bdcdc6644af06fbe0ba9ba94cb15086dd15723111a793124",
+          "candidate": "ff763852f2bb4758a16a7b9b602f99e5",
+          "points": [
+            {
+              "freq_ghz": 2.6,
+              "z_source": [
+                15.762556551053324,
+                -10.353332708741918
+              ],
+              "distance": 0.03026571242295373
+            },
+            {
+              "freq_ghz": 2.95,
+              "z_source": [
+                15.451572747761212,
+                -9.634075927243135
+              ],
+              "distance": 0.004179522565863029
+            },
+            {
+              "freq_ghz": 3.3,
+              "z_source": [
+                15.047207409023098,
+                -9.960221720313672
+              ],
+              "distance": 0.026408993034154827
+            },
+            {
+              "freq_ghz": 3.65,
+              "z_source": [
+                13.74442569912636,
+                -10.725751222022758
+              ],
+              "distance": 0.02063667882128461
+            },
+            {
+              "freq_ghz": 4.0,
+              "z_source": [
+                11.550688460776055,
+                -10.879978988808249
+              ],
+              "distance": 0.03196079869888784
+            }
+          ]
+        }
+      ],
+      "direction_skipped": 0,
+      "full_candidate_ads_entries": 92,
+      "solver_budget": {
+        "action": "solver_budget",
+        "limit": 4000,
+        "used": 3520,
+        "target_path": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\work\\v41\\source_pull_6ohm\\source_target_expanded.json",
+        "target_sha256": "dc61dbc8bfca2e4b2a85b5bff08dd4f3ddd320017ddd80b87c183e55ee0795a4",
+        "target_reference_plane": "Tee11_before_stabilizer",
+        "target_grid_step_ohm": 0.5,
+        "run_id": "v41_20261210_004401_90b6428e_B",
+        "version": "v41",
+        "pipeline_stage": 2,
+        "group": null,
+        "role": "in",
+        "time": "2026-12-10T02:14:12.813830+08:00",
+        "reference_plane": "gate_after_stabilizer",
+        "target_z0_ohm": 50,
+        "target_termination": {
+          "rf_ohm": 50,
+          "bias": "rf_short"
+        },
+        "distance_definition": "nearest qualified sample, Euclidean distance in 50-ohm Gamma plane",
+        "distance_unit": "dimensionless"
+      },
+      "time_breakdown": {
+        "probe_extraction_sec": 1036.4430901999804,
+        "algebraic_search_sec": 4.490350500029308,
+        "geometry_check_sec": 6.215498399920762,
+        "full_eval_sec": 323.4450260999947,
+        "local_tune_sec": 2748.763927300017,
+        "terminal_tune_sec": 386.7825171000004,
+        "total_growth_sec": 5410.906458099998
+      },
+      "trial_count": 3802,
+      "probes": 834
+    }
+  },
+  "joint_summary_path": "D:\\study\\research\\project\\HFSS\\Growable_Irregular_Network\\My_Optimizer\\work\\v41\\run_b_unified_20261210_004401_90b6428e\\03_joint_evaluation\\joint_eval_summary.json",
+  "performance_pass": false,
+  "pae_mean": 65.75,
+  "pae_min": 61.34,
+  "pae_max": 68.91,
+  "pout_min": 41.42,
+  "pout_max": 42.55,
+  "power_reference": {
+    "pae": "available_input_power",
+    "gain": "Pout_minus_available_Pin",
+    "drive": "fixed_available_input_power; no_saturation_or_optimal_drive_claim"
+  }
+}

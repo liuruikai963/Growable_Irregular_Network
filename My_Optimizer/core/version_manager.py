@@ -54,7 +54,7 @@ def finish_result(summary,networks,goals):
         unmet_requirements=[c['metric'] for c in checks if not c['passed']],
         provenance=result_fingerprint([p for _,p in networks]),
         averaging='trapezoidal_integral_over_frequency_span',
-        power_reference=dict(pae='net_RF_power_accepted_at_PA_input',gain='Pout_minus_available_Pin',
+        power_reference=dict(pae='available_input_power',gain='Pout_minus_available_Pin',
             drive='fixed_available_input_power; no_saturation_or_optimal_drive_claim'))
     return summary
 

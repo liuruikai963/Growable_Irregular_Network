@@ -243,18 +243,20 @@ def rank(result):
     r_dc=result.get('dc_feed_resistance_ohm')
     valid = (result['dc_connected'] and r_dc is not None and 0.0 <= r_dc <= config.R_DC_MAX
              and result['isolation_db'] <= config.IN_S31_ISOLATION_MIN_DB)
-    return (not valid, result['max_distance'], result['mean_distance'], -result['min_matched_transfer_db'])
+    return (not valid, result['max_distance'], -result['min_matched_transfer_db'])
 
 
 def _select_near(candidates):
-    """按已声明的容差依次比较平均匹配、传输和可选谐波参考。"""
-    mean = min(c['metrics']['mean_distance'] for c in candidates)
-    candidates = [c for c in candidates if c['metrics']['mean_distance'] <= mean+config.PASSIVE_RANK_MEAN_TOLERANCE]
+    """按 md 容差、匹配传输与可选谐波参考依次择优（取消平均距离参与排序）。"""
+    md_min = min(c['metrics']['max_distance'] for c in candidates)
+    candidates = [c for c in candidates if c['metrics']['max_distance'] <= md_min + config.PASSIVE_RANK_DISTANCE_TOLERANCE]
     transfer = max(c['metrics']['min_matched_transfer_db'] for c in candidates)
-    candidates = [c for c in candidates if c['metrics']['min_matched_transfer_db'] >= transfer-config.PASSIVE_RANK_TRANSFER_TOLERANCE_DB]
-    return min(candidates,key=lambda c:(c['metrics'].get('harmonic_reference_error')
+    candidates = [c for c in candidates if c['metrics']['min_matched_transfer_db'] >= transfer - config.PASSIVE_RANK_TRANSFER_TOLERANCE_DB]
+    return min(candidates, key=lambda c: (
+        c['metrics'].get('harmonic_reference_error')
         if c['metrics'].get('harmonic_reference_error') is not None else 0.0,
-        c['metrics']['max_distance'],c['metrics']['mean_distance'], -c['metrics']['min_matched_transfer_db']))
+        c['metrics']['max_distance'],
+        -c['metrics']['min_matched_transfer_db']))
 
 
 def _better(candidate, current):

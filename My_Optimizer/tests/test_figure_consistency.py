@@ -36,8 +36,10 @@ def sweep_fixture(freqs=(2.6,4)):
     for f in freqs:
         pin=[0,30];pout=[15,40];pdc=[7,20];accepted=[.0005,.5]
         runs.append(dict(freq_ghz=f,pin=pin,pout=pout,pdc=pdc,pin_accepted_w=accepted,
-            gain=[a-b for a,b in zip(pout,pin)],pae=[100*(10**((a-30)/10)-b)/c for a,b,c in zip(pout,accepted,pdc)]))
-    return dict(freqs_ghz=list(freqs),pin_dbm=[0,30],runs=runs,hb_order=4)
+            gain=[a-b for a,b in zip(pout,pin)],
+            pae=[100*(10**((a-30)/10)-10**((b-30)/10))/c for a,b,c in zip(pout,pin,pdc)]))
+    return dict(freqs_ghz=list(freqs),pin_dbm=[0,30],runs=runs,hb_order=4,
+                power_reference=dict(pae='available_input_power',gain='Pout_minus_available_Pin'))
 
 
 class FigureConsistency(unittest.TestCase):

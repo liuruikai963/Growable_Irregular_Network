@@ -1,5 +1,34 @@
 # 可生长不规则三端口漏极网络：项目上下文
 
+- **MWTL 中文稿图 7（2026-12-13）**：负责人倾向原图样式，认可新版字体。四联图按 `paper_draft/preview/Fig_V42_Graph_Layout_Linked_Preview.png` 的浅弧和配色排布，左列输入、右列输出。圆内保留 N、TL 编号，生长微带的 TL 编号下标明相应阶段，呼应下方 ADS 版图白底数字。七项图例在底部。重编后四页除图 7 区域外渲染一致。
+
+- **MWTL 中文稿 P0、P1 校订（2026-12-13）**：按同侧同类算子的校准裕量及全部瓶颈频点的双重条件描述预剪枝。图 9 两侧最大失配距离在阶段 2 短暂上升，精修后输入、输出分别为 0.0061、0.0037。终版原理图 HB 数据未提供无条件稳定判据，撤去相关断言。图 7 由 `paper_draft/plot_v41_bipartite_layout.py` 读取原网表、标签映射和 Momentum 网格重绘。当前中文 PDF 仍为 4 页，P2、P3 暂缓。
+
+- **MWTL 中文稿排版（2026-12-13）**：当前 `paper_draft/pdf/IEEE_MWTL_Paper_Chinese_TwoColumn.pdf` 共 4 页。图 3 随图注移到式 (1) 的说明之后，图 4 随图注移到式 (3) 后，保持原文、字体和插图尺寸。
+
+- **MWTL 双网流程图讨论（2026-12-12）**：中文图 2 两侧独立并行生长，突出父代两端口提取、子代轨迹预测、方向预剪枝和轨迹反馈择优。两网与 CGH40010F 模型直接汇入“HB + CMA-ES 联合优化”，省略网表框。场路验证留在正文。由 `paper_draft/draw_parallel_growth_preview.py` 生成单栏预览 `paper_draft/preview/Fig_MWTL_Parallel_Compact.png` 及同名 SVG，待审核，未替换正式插图或重编 PDF。
+
+- **MWTL 论文邮编与 Zotero 同步测试（2026-12-11）**：负责人要求删除作者单位后「310018」以检查 Zotero 链接更新。已从 `paper_draft/zh/paper_mwtl_zh.md` 删除并重新生成 `paper_draft/pdf/IEEE_MWTL_Paper_Chinese_TwoColumn.pdf`，核验首页无该邮编，PDF 为 5 页；Zotero 已打开的阅读标签是否自动刷新待负责人确认。
+
+- **Zotero 个人论文分类（2026-12-11）**：负责人要求在「射频功率放大器」下与 T-MTT、MWTL 并列建立「我的」。已加入现有论文条目，本地链接附件显示名为「柳锐凯的SCI_MWTL」，指向 `paper_draft/pdf/IEEE_MWTL_Paper_Chinese_TwoColumn.pdf`，用于查看脚本重新生成的论文。原有存储附件包含 35 处嵌入式 PDF 批注，负责人指定标题为「老师回信一」。若在同一路径重新生成 PDF，链接打开更新后的文件；Zotero 元数据和全文索引需另行核对。
+
+- **作者姓名（2026-12-11）**：负责人确认学长姓名为张甜梓，导师姓名为张志维。涉及英文署名时应逐篇对照原论文，避免仅凭中文姓名推测。
+
+- **Zotero Agent 的命令行环境（2026-12-11）**：负责人已安装独立 Windows 版 Codex CLI 0.177.1，位于 `%LOCALAPPDATA%\Programs\OpenAI\Codex\bin`，`codex login status` 返回已使用 ChatGPT 登录。Zotero 一键安装遗留的 `uv` 进程发生锁超时，结束该进程后用 `uv` 和本机 Python 3.13 完成 `zotero-mcp-server` 0.18.0 安装，`zotero-cli` 位于 `%USERPROFILE%\.local\bin`。已通过 `zotero-cli` 在 Zotero 10.0.10 的本地接口查到「射频功率放大器」分类。Zotero Agent 侧栏尚待复检。
+
+- **Zotero 射频功率放大器文献分类（2026-12-11）**：在 Zotero 的「我的文库」下建立「射频功率放大器」分类，从 `D:\study\research\text\不规则微带线\output` 导入 9 份标为「纯中文版」的 PDF，核对每篇条目和附件的对应关系及文件 SHA-256。9 篇均加入主分类，按期刊分入 T-MTT 子分类 5 篇和 MWTL 子分类 4 篇，标题按负责人要求统一为中文，原有英文标题保存在条目的额外字段。插件安装包目录为 `E:\person_load\Zotero\Plugins`。
+
+- **AI 论文协作平台（2026-12-11）**：独立源代码在 D:\study\research\project\AI_Paper_Workbench，程序在 E:\person_load\AI_Paper_Workbench，默认文献库在 D:\study\research\AI_Paper_Libraries，桌面快捷方式为 AI Paper Workbench.lnk。已验证多库隔离、PDF 导入和定位、标注、改稿建议及版本、备份、Word 双栏与原生公式、PDF 和 Markdown 导出。Codex MCP 已实调，Antigravity CLI 已确认注册启用，未发起模型会话；客户端 API 流程通过模拟验证，真实服务待配置。
+
+- **开发工具安装位置（2026-12-11）**：负责人选择 `E:\person_load\DevTools` 作为 Rust 和 Java 开发环境的目录。Temurin Java 21.0.13.1 已完成校验、安装及编译运行测试，目录为 `E:\person_load\DevTools\Java\jdk-21.0.13.1+2`。Rust 1.100.1 和 Cargo 1.100.1 已安装在 E 盘，环境变量已核对；补装 MSVC 后简单 Rust 程序已成功编译并运行。
+
+- **Visual Studio C++ 组件（2026-12-11）**：负责人已为 `D:\person_download_old\vs2026\IDE` 安装 MSVC C++ 工具和 Windows SDK；检测到 MSVC 14.51.36231 与 Windows SDK 10.0.26100.0，Rust 简单程序已成功编译并运行。
+
+- **中文写作括号偏好（2026-12-09）**：负责人要求删除不必要的括号，优先自然融入正文；公式、单位、引用等必要括号保留。规则已写入 `AGENTS.md`。
+
+- **RO4350 基板迁移（2026-12-04）**：按负责人要求，将 `work/ads_workspace/MyLibrary_lib/RO4350.subst` 复制至 `work/liu_working/MyLibrary_lib/`，并从旧库补入缺失的 `Dielectric_1` 材料；新库原材料备份于 `work/substrate_migration_backup_20261204/liu_working_materials.matdb`。文件哈希和材料 XML 已核对，ADS 重载与 EM Setup 层映射仍待用户确认。
+
+
 - **MWTL 中文稿十项审稿修订与 4 页出版定稿（2026-11-28）**：经负责人逐项审图及正文校对后，完成最新一轮 6 项定制修改并重编 `paper_draft/zh/paper_mwtl_zh.md`、`paper_draft/build_ieee_mwtl_papers.py` 与 `paper_draft/pdf/IEEE_MWTL_Paper_Chinese_TwoColumn.pdf`。全篇统一按可用射频输入功率与漏极直流功率口径计算 PAE（`Pin = 30 dBm`）：电路级原理图 (`work/ads_workspace/data/liu_banben41_sch.ds`) 给出 Pout `40.98–42.17 dBm`、PAE `57.57%–66.54%`、Gain `10.98–12.17 dB`；Momentum–HB 版图场路 (`paper_draft/evidence_v41_20261124/liu_41_yanzheng.ds`) 给出 Pout `40.09–42.80 dBm`、PAE `53.59%–67.87%`、Gain `10.09–12.80 dB`（15 个频点中 13 个 > 60%）。文内第 I 章引言按要求移除版图仿真数据，第 III-A 节在图 8 与图 9 间穿插拓扑演化解读打破右栏纯图墙。配图定稿：图 2 采用 `proj.msh` 真实 `MTEE_ADS:Tee_0` 尺寸以虚线清晰区分 `TL1`、`MTEE`、`TL2`、`TL3` 四部分；图 4 恢复原版低饱和配色及三段式探针并整体放大（PDF 设 `width: 98%`）；图 6 移除 `95°`，恢复深蓝带白竖纹垃圾桶、4 绿 3 红舒展向量与常规细体注释；图 8 放大 `(a)/(b)` 二部图且在 PDF 中设为 `width: 100%` 充满单栏不留白；图 3、5、9 保持原版构图（图 9 擦除内部组别标识）；图 10 保持最新数据与柔和细线风格；图 11 保留无水平虚线双轴图。最终 PDF 严格保持 4 页整。未修改 `My_Optimizer/` 代码及原 ADS 工程。详见工作日志。
 
 - **MWTL 插图统一单栏（2026-11-27）**：负责人明确规定所有插图不得横跨双栏。图 4 收紧组间留白，图 5 采用两行子图，图 6 将两张 Smith 图纵向排列。图 4–6 均在第 2 页，每幅图边界均位于单栏内。当前 PDF 为 4 页。
@@ -685,6 +714,39 @@ HFSS 2021 R1 早于当前 PyAEDT 官方最低支持版本，需先做兼容性�
 - 每次更新后检查“当前未决事项”和“下一步”是否仍准确。
 
 ## 14. 精简变更记录
+
+- 2026-12-12：制作双网并行生长与合并流程图讨论预览。
+- 2026-12-12：另绘图 2 独立双回路预览，按功放信号方向展示双网合并。
+- 2026-12-12：按负责人意见将图 2 改为三路汇入网表，导出 83.4 × 61 mm 独立预览。
+- 2026-12-12：图 2 绘图脚本新增 `--en`，英文单栏预览为 `paper_draft/preview/Fig_MWTL_Parallel_Compact_EN.png` 及同名 SVG，中文稿保持不变。
+- 2026-12-12：按指定四句更新中文图 2 两侧闭环并简化三路汇合，英文预览保持原样。
+- 2026-12-12：中文图 2 两侧采用确认的精简措辞，四个流程框字号统一为 6.8 pt。
+- 2026-12-13：调整中文稿图 3、4 的排版位置，消除第 2、3 页栏底大块留白，核验 10 幅插图及文字字体。
+- 2026-12-13：完成 MWTL 中文稿 P0、P1 校订，核对 126 个候选与 15 个 HB 频点，见工作日志同名条目。
+
+- 2026-12-11：将 Zotero 实时论文附件显示名改为「柳锐凯的SCI_MWTL」。
+
+- 2026-12-11：删除 MWTL 中文稿作者单位邮编并重编 Zotero 链接的 PDF，待读者界面刷新确认。
+
+- 2026-12-11：将含批注的 Zotero 论文附件标记为「老师回信一」，保留脚本生成论文的实时链接。
+
+- 2026-12-11：建立 Zotero「我的」分类并链接当前 MWTL 中文论文 PDF。
+
+- 2026-12-11：记录张甜梓、张志维的正确中文姓名，并要求英文署名逐篇核对原文。
+
+- 2026-12-11：将 Zotero 射频功放分类的 9 篇论文标题统一为中文。
+
+- 2026-12-11：将 9 篇中文版论文加入 Zotero 射频功放分类，分为 T-MTT 5 篇和 MWTL 4 篇。
+
+- 2026-12-11：解除 Zotero CLI 安装锁，安装 `zotero-mcp-server` 0.18.0 并验证可读取 Zotero 分类。
+
+- 2026-12-11：核验 Zotero Agent 所需的独立 Codex CLI 已装好并使用 ChatGPT 登录。
+
+- 2026-12-11：建立 Zotero 插件安装包目录，记录负责人已勾选本地接口。
+
+- 2026-12-11：建立 Zotero「射频功率放大器」分类，已导入并核验 9 份纯中文版 PDF，待将已有条目加入该分类。
+
+- 2026-12-11：完成独立 AI 论文协作平台安装及本地流程验证，桌面快捷方式可用；Codex MCP 已实调，Antigravity 已注册。详见工作日志。
 
 - 2026-11-13 18:20：统一放大图1六段接口示意并调整偏置布局，预览待审核；详见论文计划和工作日志。
 
@@ -1765,3 +1827,84 @@ HFSS 2021 R1 早于当前 PyAEDT 官方最低支持版本，需先做兼容性�
 - 2026-11-29：按负责人确认重写第二章 D 节，加入多路线生长示意图并顺延后续图号，生成并检查 T-MTT 双栏 PDF，示意同一母网络可产生多条保留路线。
 
 - 2026-11-29：按负责人要求恢复原 MWTL 双栏排版流程，在原版式中加入多路线进化图和 D 节说明，生成四页 IEEE_MWTL_Paper_Chinese_TwoColumn.pdf；不再以 T-MTT 版式替代原稿。
+
+- 2026-11-30：经负责人授权完成 `版本41`（提交 `363bbae`）全量打包提交与分段推送同步至 `origin/codex/v27-from-v23`；随后解析导师首轮批注 PDF（`paper_draft/老师回信/1/IEEE_MWTL_Paper_Chinese_TwoColumn.pdf` 全部 35 条标注与黄色高亮）及邮件反馈，并完成本地 8 篇高匹配顶刊原始 PDF 逐句精读（含 Ahsan 2026 与 Gao 2026 本地译本失真预警），将一对一批注修改建议与句间逻辑范式库写入 `paper_draft/论文修改计划.md` 与 `docs/planning/版本42计划.md`（仅作计划，暂未修改论文正文、插图或代码，待核查数据后迎战周五 16:00 导师面谈）。
+
+- 2026-12-04：负责人明确版本 42 以投稿 IEEE MWTL 为目标，按导师批注逐句检查逻辑，参照同刊论文的行文与图文衔接，突出阻抗轨迹引导的有序、自适应生长。Gemini 讨论由 Codex 独立评议，准则见 paper_draft/论文修改计划.md。
+
+- 2026-12-04：版本 42 的 P1-8 计划补充图 1 实线参考面标注及 II-A 节图 1、图 3 与式 (1) 的衔接；实线版预览见 paper_draft/preview/Fig_V42_Regions_Reference_Planes_Preview.png，待负责人审图。
+
+- 2026-12-04：负责人选定版本 42 图 1 参考面方案 1，以半透明截面取代引线；预览见 `paper_draft/preview/Fig_V42_Regions_Translucent_Planes_Preview.png`，已更新 P1-8 修改计划，待审图。
+
+- 2026-12-04：迁移 RO4350 基板及缺失介质到 liu_working，保留材料备份；ADS 重载待确认。
+
+- 2026-12-09：负责人要求原图 8 保留横向不规则树状布局，各父代用省略号表示其余候选，突出整代筛选与父代接续。按原图补建 `tools/figure_sources/methodology/draw_growth_routes.py`，预览见 `paper_draft/preview/Fig_V42_Growth_Routes_Tree_Preview.png`，待审图。
+
+- 2026-12-09：图 8 预览更新为所有新候选先用红色虚线圆表示，整代筛选后仅入选节点延伸为下一代父代；更新原预览脚本和图片，待审图。
+
+- 2026-12-09：图 8 预览中，第 3 代中间和底部路线均由第 2 代底部父代生长；移除底部说明行并补「… 第 x 代」，待审图。
+
+- 2026-12-09：图 8 右侧单留一列，第 x 代标题与代际省略号竖向分开，更新横向树图预览。
+
+- 2026-12-09：图 8 改用短圆角框表示完整匹配网络；初始网络用深灰实心、待筛候选用灰色虚线、入选父代与跨代连线用暗砖红，更新预览待审图。
+
+- 2026-12-09：负责人审定原图 8 的暗砖红横向圆角框版，采用 `paper_draft/preview/Fig_V42_Growth_Routes_Tree_Preview.png`；版本 42 修改计划 P3-4 已记录，待统一替换入稿。
+- 2026-12-09：按 B 组演化日志与 ADS 版图生成版本 42 图 9/10 联动预览（`paper_draft/preview/Fig_V42_Graph_Layout_Linked_Preview.png`、`paper_draft/preview/Fig_V42_IO_Smith_Linked_Preview.png`）。固定接口用浅灰，生长微带用淡橙，初始主干编号从 1 开始；图 10 沿用五频点及原插图，按图 9 对齐阶段编号。输入侧阶段 7 为尺寸校正，无新增微带。待审图。
+- 2026-12-09：图 9 预览上排二部图恢复原配色，微带节点统一用黑底白字并保留阶段号；下排版图继续使用浅灰固定接口与淡橙生长微带。
+- 2026-12-09：图 10 另生成单栏 2×2 两频预览 `paper_draft/preview/Fig_V42_IO_Smith_TwoFreq_Preview.png`，按图 9 编号展示输入、输出侧 2.60 与 4.00 GHz 轨迹；另生成 `paper_draft/preview/Fig_V42_Max_SingleFreq_Distance_Preview.png`，按 B 组归档五频数据重算并与逐频日志校核。末尾精修的最大单频距离为输入侧 0.0061、输出侧 0.0037，待审图。
+- 2026-12-09：最大单频距离曲线的输出侧终点改标「生长合格」，沿用原始数据坐标。
+- 2026-12-09：版本 42 修改计划 P3-7 已记录图 9 联动版、图 10 双频点轨迹和五频点最大单频距离曲线，待统一入稿。
+- 2026-12-09：最大单频距离曲线的输入侧终点也改标「生长合格」，与输出侧一致；已同步版本 42 修改计划 P3-7。
+- 2026-12-09：负责人决定论文中不拆解设计流程各阶段耗时；表 I 的“文献（年份）”高亮可能涉及表头名称，待核对实际表格，已记录于版本 42 修改计划。
+
+- 2026-12-09：按负责人要求在 AGENTS.md 增加精简不必要括号的中文写作规则。
+
+- 2026-12-09 23:58：完成版本 42 论文全量修订落地，替换/更新图 1、图 2、图 4、图 5、图 8–11（共 13 图），重写 `paper_draft/zh/paper_mwtl_zh.md`（去“探针/保圆下界/Möbius/md/残差”及全部防御性写作，补充 CMA 前同口径 PAE 61.96%–65.82% 与表 I 下方定性融合论证），调整 `build_ieee_mwtl_papers.py` 并重编 `paper_draft/pdf/IEEE_MWTL_Paper_Chinese_TwoColumn.pdf`（5 页双栏，旧词 0 残留）。
+
+- 2026-12-10 03:25：完成三项算法统一与 Group B 独立全流程闭环验证（`My_Optimizer/work/v41/run_b_unified_20261210_004401_90b6428e`）：（1）CMA 与 HB 仿真统一采用动态信号源可用输入功率 PAE（`power_reference.pae='available_input_power'`）；（2）无源生长全链路取消 `mean_distance` 参与择优，统一为 `md=max_m d_m` 与容差内 `-min_matched_transfer_db` 裁决；（3）基准与实跑证实圆弧下界剪枝仅省 <1 ms/次（占无源总耗时 0.1%）且与穷举 100% 一致；新 B 组在可用输入口径下 30 代 CMA 终验带内平均 PAE 达 65.75%（61.34%–68.91%）、最低 Pout 41.42 dBm，较原 B 组同口径（64.94%，60.57%–68.50%）提升 +0.81 pp；详见 `logs/工作日志.md`。
+
+- **新版 v2 栅端窄凸台核验（2026-12-11）**：Momentum 2027 运行的 banben41_v2_layout 保留栅极 P8，并在原宽铜边加 0.0254 mm 长、0.921 mm 宽的凸台。旧 P8 的 1.86644 GHz 起电尺寸告警在新日志消失，P5 仍从 3.98663 GHz 起告警。新提取端口表为 13 端口，不能沿用旧 14 端口场路网表。核验时新 EM 扫频仍进行，未见同批 HB 结果。证据为 work/ads_workspace/simulation/MyLibrary_lib/banben41_v2_layout/layout/emSetup_MoM 下的 proj_a、proj.pin、proj.prt 和 proj.log。
+
+- 2026-12-11 15:02：核验 v2 的 14:56 Momentum 与 15:00 HB。最终恢复 14 端口，栅极 P15 对应求解器端口 14，1.86644 GHz 电尺寸告警重现；此前 13 端口 P8 窄凸台结果与本次分开。30 dBm、2.6–4.0 GHz 下 PAE 58.35%–65.81%，Gain 10.90–12.67 dB，Pout 40.90–42.67 dBm，详见工作日志。
+
+- 2026-12-11 15:40：负责人明确后续 ADS 验证统一沿用最新 Data Display 的 PAE 口径。基波输出功率取 50 Ω 负载，输入扣除信号源可用功率（30 dBm 时为 1 W），直流分母取 28 V 乘漏极直流电流。HFSS 与 Momentum 回接的 HB 对照执行同一公式。
+
+- 2026-12-11：Rust 与 Java 使用 E 盘目录，因下载多次停顿而停止；安装及验证未完成。
+
+- 2026-12-11：确认下载文件大小显示存在延迟，已恢复 Rust 与 Java 下载；验证待完成。
+
+- 2026-12-11：Java 21 已在 E 盘安装并通过编译运行测试，Rust 仍在安装。
+
+- 2026-12-11 16:27：启动 banben41_v2 最终铜箔 14 端口 HFSS 验证，20 GHz 网格已收敛，宽带扫频和 HB 对照待完成。派生工程和同口径基准见 work/hfss_ads_dxf/banben41_v2_hfss，详见工作日志。
+
+- 2026-12-11：准备 Rust 安装批处理供负责人自行运行，已停止之前的安装进程，完成状态待核。
+
+- 2026-12-11：修复 Rust 批处理编码与换行，并复制到桌面，CMD 无副作用启动测试通过；完整安装待运行。
+
+- 2026-12-11 16:50：banben41_v2 最终 14 端口 HFSS 全波与 ADS 2027 五阶 HB 对照完成。0.05–20 GHz S14P 400 点通过无源性与互易性检查。30 dBm、2.6–4.0 GHz 共 15 点，HFSS 回接 PAE 57.31%–67.85%（均值 64.28%）、Gain 10.43–12.65 dB、Pout 40.43–42.65 dBm。Momentum 按同口径复算 PAE 均值 62.16%。逐点对照见 work/hfss_ads_dxf/banben41_v2_hfss/comparison.json。
+
+- 2026-12-11：Rust 与 Cargo 安装完成，环境变量已核对；简单编译因缺少 MSVC link.exe 失败，待补齐编译工具。
+
+- 2026-12-11：核对已有 Visual Studio 2026 缺少 MSVC，准备桌面脚本启动 C++ 组件配置。
+
+- 2026-12-11：负责人完成 Visual Studio MSVC 与 Windows SDK 安装，Rust 简单程序编译运行通过。
+
+- 2026-12-12 12:39：核对 work/liu_working 的 banben41_v2_layout 12 月 11 日 20:04 Momentum 结果。基波段内涉及栅极 P15（端口 14，整条 9.112 mm 铜边）及输入 RC 右端 P5，RF OUT P14 为端口 13。P4 坐标在凸台内部，端口范围待验证。未改工程，详见工作日志。
+
+- 2026-12-12 23:46：liu_working 已换用 ads_workspace 的 banben41_v2、_layout、_yanzheng 和对应结果（Momentum 12 月 11 日 14:56），原 20:04 版及旧索引移至 work/backup_v2_20261212_234547/old。复用相同 RO4350 及已有器件库。文件校验通过，未重新仿真。
+
+- 2026-12-12 23:50：从 liu_working 新建 work/liu_v2_working，仅保留 banben41_v2、_layout、_yanzheng 三个设计及配套显示和仿真数据，使用 RO4350 和本机共享 CGH40_r6。两源工作区未改。文件校验通过，未启动 ADS。
+
+- 2026-12-13 00:00：liu_working 重建为 v1、v2 两套设计，版图与验证后缀 _layout、_verify。旧内容备份 work/liu_working_backup_20261212_v1v2。两套验证网表归一后相同于迁移前各自网表，未重跑仿真。详见工作日志。
+
+- 2026-12-13 00:56：liu_v2_working/banben41_v2_layout 的 Momentum 2857/2620 运行中，proj.prt 保留 14=P15，proj.pin 为 1.27 × 0.0254 mm 矩形，端口 14 电尺寸警告未再出现。此记录不适用于 liu_working/v2_layout，未验证 HB。
+
+- 2026-12-13 01:05：liu_v2_working 仅调整 P15 后，30 dBm 仿真高端失配加剧，4 GHz PAE 59.77%→42.42%，带内 15 点平均 62.16%→59.72%，有 HB 截断警告，详见工作日志。
+- 2026-12-13 01:07：MWTL 图 7 恢复左右对照的弧形二部图与 ADS 版图，核验论文其他区域未变。
+- 2026-12-13 01:13：依据原图恢复图 7 圆内 N、TL、阶段编号及底部图例，保留较大的标题和端口文字。
+- 2026-12-13 01:16：liu_v2_working 的 P15 线形试验见工作日志，2851/2611，线内缩 22 µm，尚未验证贴边结果。
+- 2026-12-13 01:23：v2_verify 01:22 调用 liu_working 的旧点端口模型，30 dBm 15 点与基准一致。liu_v2_working 线端口 EM 01:18 完成，须独立验证，见工作日志。
+- 2026-12-13 01:29：liu_working/v2_layout 的 27 个 PCell 求值仍查找旧根设计，迁移校验遗漏，见工作日志。修复前不采用该版图作为新 EM 结果。
+- 2026-12-13 01:38：P15 内缩线端口独立 HB 见工作日志，30 dBm 平均 PAE 59.5354%，4 GHz 41.6355%、8.5862 dB，未验证贴边。
+- 2026-12-13 10:39:00：P15 点转内缩线的 4 GHz 增益降幅 2.317 dB，其中净输入变化对应 1.807 dB，见工作日志。
+- 2026-12-13 10:46:23：P15 五频无源复核，4 GHz 栅端电抗由 −9.47 变为 −4.36 Ω，目标最大距离 0.0620→0.2246。见工作日志及 work/p15_line_011842/gate_impedance_audit.csv。

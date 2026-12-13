@@ -9,6 +9,7 @@
 不得直接修改用户的原始 ADS 导师工程或自有基准工程；自动化代码和派生文件写入本工作区。需要修改或复制外部工程时先明确目标并获得所需权限。
 
 ## 学术技能自主按需调用规范
+中文写作时检查括号用法：删除重复、空泛或可直接并入正文的括号内容，减少不必要的括号与连续括号；优先用自然完整的句子表达。公式、单位、缩写首次说明、引用和其他承载必要信息或格式要求的括号应保留，不得为减少括号改变原意。
 本机全局与工作区已部署核心科研技能组（`academic-pipeline`, `academic-paper-reviewer`, `academic-paper`, `deep-research`, `nature-academic-search`, `aris-auto-review-loop`, `aris-novelty-check`, `humanizer-zh`, `humanizer`, `stop-academic-slop`）。在日常交互中无需用户每次指令，应根据任务场景主动按需调用：
 1. **阶段规划与方案设计**：自动应用 `academic-pipeline` 严密界定研究假设、输入输出约束与阶段里程碑；
 2. **实验自查与逻辑审查**：自动应用 `academic-paper-reviewer` 模拟 IEEE 审稿人视角，对基准数据、增量有效性和消融实验进行批判性挑刺；

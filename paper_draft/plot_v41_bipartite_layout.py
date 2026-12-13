@@ -1,15 +1,16 @@
 from pathlib import Path
-import sys,math,json,hashlib,re,collections,xml.etree.ElementTree as ET
-import numpy as np
+import sys,json,hashlib,re,collections,xml.etree.ElementTree as ET
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from matplotlib.lines import Line2D
 from matplotlib.collections import LineCollection, PolyCollection
-from matplotlib.patches import Circle,Rectangle,FancyArrowPatch
+from matplotlib.patches import Rectangle, Circle, FancyArrowPatch, PathPatch
+from matplotlib.font_manager import FontProperties
+from matplotlib.textpath import TextPath
+from matplotlib.transforms import Affine2D
 root=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(root/'My_Optimizer'),str(root/'My_Optimizer/core')]
-from board_geometry import network_layout,draw_copper_polygons
+from board_geometry import network_layout
 base=root/'My_Optimizer/work/v41/compare/20261123_001643_b98fe909/B/03_joint_evaluation'
 sources={'in':base/'best_joint_input_circuit.net','out':base/'best_joint_output_circuit.net'}
 layouts={k:network_layout(p.read_text(encoding='utf8'),k,check=False) for k,p in sources.items()}
@@ -32,78 +33,158 @@ assert len(points)==2163 and len(edges)==4081 and len(cells)==1923
 pinroot=ET.parse(mesh_path.with_name('proj.pin')).getroot()
 pins={p.findtext('name'):(float(p.find('.//point/x').text)*1000,float(p.find('.//point/y').text)*1000) for p in pinroot.findall('pin')}
 
-def lumped(ax, a, b, label, yoff=0):
- x1,y1=pins[a];x2,y2=pins[b]; mid=(x1+x2)/2; cy=(y1+y2)/2+yoff
- ax.plot([x1,x1,mid-.31],[y1,cy,cy],color='#263849',lw=1.0,zorder=7)
- ax.plot([mid+.31,x2,x2],[cy,cy,y2],color='#263849',lw=1.0,zorder=7)
- ax.add_patch(Rectangle((mid-.31,cy-.18),.62,.36,facecolor='white',edgecolor='#263849',lw=.9,zorder=8))
- ax.annotate(label,(mid,cy),xytext=(0,4 if yoff>=0 else -7),textcoords='offset points',ha='center',va='center',fontsize=5.5,color='#263849',zorder=9)
+# Netlist labels define the graph. Copper numbers are growth stages shared with Fig. 8.
+output = root/'paper_draft/zh/figures/Fig_V41_Graph_Layout.png'
+label_map = json.loads(output.with_name(output.stem+'_labels.json').read_text(encoding='utf8'))
+plt.rcParams.update({'font.family':['Times New Roman','SimSun'], 'axes.unicode_minus':False})
+W,H = 87,74
+fig = plt.figure(figsize=(W/25.4,H/25.4))
+page = fig.add_axes([0,0,1,1], xlim=(0,W),ylim=(H,0))
+page.axis('off')
+ink,port,ground,cap,node = '#202020','#16853d','#2255d1','#e09f2d','#e02a2a'
+fixed,copper = '#d3d7dc','#e3aa5c'
 
-def bypass(ax,pin,label):
- x,y=pins[pin]; cy=y; mid=x+.75
- ax.plot([x,mid-.25],[y,cy],color='#263849',lw=1,zorder=7)
- ax.add_patch(Rectangle((mid-.25,cy-.18),.5,.36,facecolor='white',edgecolor='#263849',lw=.9,zorder=8))
- ax.plot([mid+.25,mid+.55],[cy,cy],color='#263849',lw=1,zorder=7)
- ax.plot([mid+.55,mid+.55],[cy-.22,cy+.22],color='#263849',lw=1,zorder=7)
- ax.annotate(label+' / GND',(mid,cy),xytext=(2,7),textcoords='offset points',ha='left',fontsize=5.5,color='#263849',zorder=9)
+def text(ax,x,y,s,size=7.2,color=ink,align='center',**kw):
+    if s.isascii():
+        kw['fontfamily']='Times New Roman'
+    ax.text(x,y,s,fontsize=size,color=color,va='center',ha=align,zorder=6,**kw)
 
+def fitted_text(ax,x,y,label,width,height,color='white'):
+    # Center the actual glyph outlines, including the two lines in a grown TL.
+    path = TextPath((0,0),label,prop=FontProperties(family='Arial Narrow',weight='bold'))
+    box = path.get_extents()
+    scale = height/box.height
+    transform = (Affine2D().translate(-box.x0-box.width/2,-box.y0-box.height/2)
+                 .scale(min(width/box.width,scale),-scale if ax is page else scale).translate(x,y))
+    ax.add_patch(PathPatch(path,transform=transform+ax.transData,fc=color,ec='none',zorder=6))
 
-plt.rcParams.update({'font.family':'sans-serif','font.sans-serif':['Microsoft YaHei','SimHei','DejaVu Sans'],'axes.unicode_minus':False})
-fig,axes=plt.subplots(2,2,figsize=(12.5,10),layout='constrained',gridspec_kw={'height_ratios':[1.15,1.0]})
-positions={
- 'in': {'N_P1':(0,0),'net_net_net_P_Source':(.85,-.25),'net_net_net_src_rf':(1.9,-.55),'net_net_gate_step_15':(3,-.8),'J3_P1':(4.2,-.7),'net_net_N_sis_open_14':(4.25,-2),'net_net_net_tee11':(5.55,-.28),'net_net_net_rc_device':(6.8,-.65),'J1_P1':(8,-.55),'N_P2':(9.1,-.1),'net_net_N_sis_open_11':(8,-1.85),'net_net_N_sis_open_12':(8,1.05),'J2_P1':(5.45,1.55),'N_P3':(6.15,2.65),'net_net_N_bypass_interface_9':(4.35,2.45),'0':(3.35,2.65)},
- 'out': {'N_P1':(0,-.1),'J0_P1':(1.35,-.65),'net_net_N_sis_open_10':(1.8,-2),'J2_P1':(3.25,-.85),'net_net_N_main_rf':(5.25,-.6),'net_net_N_rf_out':(6.8,-.35),'N_P2':(8.2,.05),'J1_P1':(3.6,1.15),'N_P3':(4.5,2.45),'net_net_N_bypass_interface_8':(2.4,2.2),'0':(1.3,2.45)}}
-label_map={}
-for col,role in enumerate(('in','out')):
- d=layouts[role]; graph=d['graph'];coords=positions[role]
- assert set(coords)==set(graph.nets), (role,set(graph.nets)-set(coords),set(coords)-set(graph.nets))
- ax=axes[0,col]; compcoords={}; netlabels={n:('GND' if n=='0' else f'N{i}') for i,n in enumerate(n for n in sorted(graph.nets) if n!='0')};netlabels['0']='GND'
- tl=0;component_labels={}
- for cid,c in graph.components.items():
-  ns=graph.comp_to_nets[cid]
-  if len(ns)==1:
-   x,y=coords[ns[0]]; dx,dy=((-0.5,.1) if cid in ('P_Source','P_Drain') else ((.5,.1) if cid in ('P_Gate','P_RF_Out') else (.25,.35)))
-   cp=(x+dx,y+dy)
-  else:
-   aa=np.array(coords[ns[0]],float);bb=np.array(coords[ns[1]],float);cp=tuple((aa+bb)/2)
-   if cid=='C_Stab': cp=(cp[0],cp[1]+.27)
-   if cid=='R_Stab': cp=(cp[0],cp[1]-.27)
-  compcoords[cid]=cp
-  for i,n in enumerate(ns):
-   ax.add_patch(FancyArrowPatch(coords[n],cp,arrowstyle='-',connectionstyle=f'arc3,rad={0.10 if i%2==0 else -0.10}',color='#777777',linewidth=.9,zorder=1))
-  if c.comp_type=='TL':
-   tl+=1;label=f'TL{tl}';color='#202020'
-  elif c.comp_type=='Port':
-   label={'P_Source':'IN','P_Gate':'G','P_VGS':'VGS','P_Drain':'D','P_RF_Out':'OUT','P_VDD':'VDD'}[cid];color='#16853d'
-  else:
-   label={'R_Stab':'R','C_Stab':'C','C_Block_In':'C','C_Block':'C','C_Bypass':'C','C_Bypass_Gate':'C'}[cid];color='#c87d24'
-  component_labels[cid]=label
-  ax.scatter([cp[0]],[cp[1]],s=175,marker='o',facecolor=color,edgecolor='white',linewidth=.5,zorder=4)
-  ax.text(*cp,label,color='white',ha='center',va='center',fontsize=5.3,zorder=5)
- for net,xy in coords.items():
-  ax.scatter([xy[0]],[xy[1]],s=175,c='#2255d1' if net=='0' else '#e02a2a',edgecolors='white',linewidths=.5,zorder=3)
-  ax.text(*xy,netlabels[net],color='white',ha='center',va='center',fontsize=5.4,zorder=5)
- label_map[role]={'net_labels':netlabels,'component_labels':component_labels}
- for cid,ns in graph.comp_to_nets.items(): assert cid in compcoords and all(n in coords for n in ns)
- ax.set_aspect('equal',adjustable='datalim');ax.margins(.18);ax.axis('off');ax.set_title('(a) 输入网络二部图' if role=='in' else '(b) 输出网络二部图',fontsize=11,fontweight='bold')
- ax=axes[1,col]
- subcells=[c for c in cells if (sum(p[0] for p in c)/len(c)<0)==(role=='in')]
- lines=[[points[a],points[b]] for i,(a,b) in edges.items() if edge_use[i]==1 and ((points[a][0]+points[b][0])/2<0)==(role=='in')]
- ax.add_collection(PolyCollection(subcells,facecolors='#e3aa5c',edgecolors='none',antialiaseds=False))
- ax.add_collection(LineCollection(lines,colors='#80582e',linewidths=.8))
- if role=='in':
-  lumped(ax,'P2','P3','C6'); lumped(ax,'P6','P7','C9',.55); lumped(ax,'P6','P7','R1',-.55); bypass(ax,'P5','C7')
-  markers=[('P1','RF IN',(-8,0),'right'),('P8','G (晶体管)',(8,0),'left'),('P4','VGS',(0,8),'center')]
- else:
-  lumped(ax,'P12','P13','C10'); bypass(ax,'P11','C8')
-  markers=[('P9','D (晶体管)',(-8,0),'right'),('P14','RF OUT',(8,0),'left'),('P10','VDD',(0,8),'center')]
- for pin,label,offset,align in markers:
-  ax.annotate(label,pins[pin],xytext=offset,textcoords='offset points',ha=align,va='center',fontsize=6.5,fontweight='bold',color='#116842',zorder=10)
- ax.autoscale_view();ax.set_aspect('equal',adjustable='datalim');ax.margins(.12);ax.axis('off');ax.set_title('(c) 输入侧 ADS 版图' if role=='in' else '(d) 输出侧 ADS 版图',fontsize=11,fontweight='bold')
+def graph_panel(role,left,title,nets,ports,stages):
+    graph = layouts[role]['graph']
+    ids = label_map[role]
+    nodes = {k:nets[label] for k,label in ids['net_labels'].items()}
+    labels = {**ids['net_labels'],**ids['component_labels']}
+    assert set(nodes)==set(graph.nets) and set(graph.components)==set(ids['component_labels'])
+    text(page,left+21,1.85,title,7.65)
+    for key,links in graph.comp_to_nets.items():
+        if len(links)==1:
+            nodes[key]=ports[labels[key]]
+        else:
+            (x1,y1),(x2,y2)=[nodes[k] for k in links]
+            offset={'C_Stab':-1.57,'R_Stab':1.57}.get(key,0)
+            nodes[key]=((x1+x2)/2,(y1+y2)/2+offset)
+        x,y=nodes[key]
+        for i,n in enumerate(links):
+            u,v=nodes[n]
+            page.add_patch(FancyArrowPatch((left+x,y),(left+u,v),arrowstyle='-',
+                           connectionstyle='arc3,rad='+str(.09 if i else -.09),shrinkA=0,shrinkB=0,
+                           lw=.46,color='#777777',zorder=1))
+    for key,(x,y) in nodes.items():
+        name=labels[key]
+        x+=left
+        if name=='GND':
+            color,r=ground,1.17
+        elif name.startswith('N'):
+            color,r=node,.88
+        elif name.startswith('TL'):
+            color,r=ink,1.01
+        elif name in ('C','R'):
+            color,r=cap,.9
+        else:
+            color,r=port,1.03
+        page.add_patch(Circle((x,y),r,fc=color,ec='none',zorder=3))
+        if name in stages:
+            fitted_text(page,x,y-.366,name,1.42,.62)
+            fitted_text(page,x,y+.409,str(stages[name]),.85,.66)
+        else:
+            fitted_text(page,x,y,name,1.64*r,.89*r)
 
-fig.legend(handles=[Line2D([0],[0],marker='o',color='w',markerfacecolor='#e02a2a',markersize=7,label='连接节点'),Line2D([0],[0],marker='o',color='w',markerfacecolor='#2255d1',markersize=7,label='接地'),Line2D([0],[0],marker='o',color='w',markerfacecolor='#202020',markersize=7,label='微带元件'),Line2D([0],[0],marker='o',color='w',markerfacecolor='#c87d24',markersize=7,label='集总器件'),Line2D([0],[0],marker='o',color='w',markerfacecolor='#16853d',markersize=7,label='端口')],loc='outside lower center',ncol=5,frameon=False,fontsize=8)
-output=root/'paper_draft/zh/figures/Fig_V41_Graph_Layout.png'
-(output.parent/'Fig_V41_Graph_Layout_labels.json').write_text(json.dumps(label_map,ensure_ascii=False,indent=2),encoding='utf8')
-fig.savefig(output,dpi=240,facecolor='white',metadata={'Sources':json.dumps({**{k:hashlib.sha256(p.read_bytes()).hexdigest() for k,p in sources.items()},'momentum_mesh':hashlib.sha256(mesh_path.read_bytes()).hexdigest()})});plt.close(fig)
-print(output)
-for role,d in layouts.items(): print(role,len(d['graph'].components),'components',len(d['graph'].nets),'nets',sum(len(ns) for ns in d['graph'].comp_to_nets.values()),'incidences',len(d['polygons']),'copper polygons')
+# Reference arrangement: two shallow RF arcs, bias tees above and open stubs below.
+# All branches and connections are supplied by the archived netlists.
+graph_panel('in',.4,'(a) 输入网络二部图',
+    {'N3':(3.4,18.6),'N11':(7.55,19.95),'N13':(11.75,21.1),'N10':(16.13,22.03),
+     'N2':(20.63,21.74),'N14':(25.14,20.04),'N12':(29.72,21.42),'N0':(34.3,21.02),
+     'N4':(38.9,19.15),'N9':(20.9,27.8),'N7':(34.3,27.06),'N8':(34.3,14.42),
+     'N1':(24.65,12.5),'N6':(20.08,8.95),'GND':(15.08,8.08),'N5':(27.94,8.26)},
+    {'IN':(1.15,18.02),'G':(41.12,18.67),'VGS':(29.6,6.18)},
+    {'TL1':1,'TL5':2,'TL6':3,'TL7':3,'TL8':4,'TL9':5,'TL10':6,'TL11':6,'TL12':8})
+graph_panel('out',44.6,'(b) 输出网络二部图',
+    {'N3':(3.7,18.9),'N0':(10.0,21.42),'N2':(18,22.23),'N7':(26.13,21.14),
+     'N8':(32.56,20.03),'N4':(38.41,18.1),'N9':(11.93,27.8),
+     'N1':(19.48,13.0),'N6':(14.25,8.95),'GND':(9.05,8.08),'N5':(23.05,8.26)},
+    {'D':(1.18,18.3),'OUT':(40.77,17.52),'VDD':(24.58,6.18)},
+    {'TL1':1,'TL5':2,'TL6':3,'TL7':3,'TL8':4})
+
+# Use the original seven-key legend beneath both layouts.
+legend=[(node,'连接节点'),(ground,'接地'),(ink,'微带元件'),(cap,'集总器件'),
+        (port,'端口'),(fixed,'固定接口'),(copper,'生长微带（数字为阶段）')]
+x=1.35
+for color,s in legend:
+    if color in (fixed,copper):
+        page.add_patch(Rectangle((x-.66,71.3),1.32,1.32,fc=color,ec='none'))
+    else:
+        page.add_patch(Circle((x,71.96),.66,fc=color,ec='none'))
+    text(page,x+1.2,71.96,s,5.75,align='left')
+    x+=len(s)*5.75*25.4/72+3.35
+
+def layout_panel(role, left, bottom, title, pads, stages, devices):
+    # Coordinates are in mm, in the original Momentum reference frame.
+    ax = fig.add_axes([left/W,4.8/H,42/W,34/H],xlim=(bottom[0],bottom[0]+42/.90),
+                     ylim=(bottom[1],bottom[1]+34/.90))
+    ax.set_aspect('equal')
+    ax.axis('off')
+    text(page,21.4 if role=='in' else 65.6,34.5,title,7.65)
+    def same_side(x):
+        return (x<0)==(role=='in')
+    polygons=[cell for cell in cells if same_side(sum(x for x,y in cell)/len(cell))]
+    outline=[[points[a],points[b]] for i,(a,b) in edges.items()
+             if edge_use[i]==1 and same_side((points[a][0]+points[b][0])/2)]
+    ax.add_collection(PolyCollection(polygons,facecolors=copper,edgecolors='none',antialiaseds=False))
+    for x,y in pads:
+        ax.add_patch(Rectangle((x,y),1.6,1.6,fc=fixed,ec='none',zorder=2))
+    ax.add_collection(LineCollection(outline,colors='#80582e',linewidths=.42,zorder=3))
+    for x,y,s,tx,ty in stages:
+        if (x,y)!=(tx,ty):
+            ax.annotate('',xy=(tx,ty),xytext=(x,y),
+                        arrowprops=dict(arrowstyle='-',shrinkA=0,shrinkB=3.9,lw=.48,color=ink))
+            text(ax,tx,ty,str(s),6.2,'#263849',weight='bold')
+        else:
+            # Fit the knockout inside each strip, including the short input extension.
+            width,height=(.77,1.19) if s==8 else (1.0,1.59)
+            ax.add_patch(Rectangle((x-width/2,y-height/2),width,height,fc='white',ec='none',zorder=5))
+            fitted_text(ax,x,y,str(s),width-.15,height-.23,'#263849')
+    for a,b,s,offset,tx,ty in devices:
+        x1,y1=pins[a]
+        x2,y2=pins[b] if b else (x1+1.9,y1)
+        x,y=(x1+x2)/2,(y1+y2)/2+offset
+        ax.plot([x1,x1,x2,x2],[y1,y,y,y2],lw=.48,color=ink,zorder=4)
+        ax.add_patch(Rectangle((x-.31,y-.21),.62,.42,fc='white',ec=ink,lw=.45,zorder=5))
+        if not b:
+            ax.plot([x2,x2],[y2-.4,y2+.4],lw=.52,color=ink)
+        ax.plot([x,tx],[y,ty],lw=.37,c='#46535d',zorder=3)
+        text(ax,tx,ty,s,6.4,bbox=dict(fc='white',ec='none',pad=.15))
+    return ax
+
+a = layout_panel('in',.35,(-35.5,-28.5),'(c) 输入侧 ADS 版图',
+    [(-27.97,-19.239),(-11.797,-.328),(-10.197,-1.927)],
+    [(-24.867,-18.44,8,-24.867,-18.44),(-22.25,-18.44,6,-22.25,-18.44),
+     (-20,-20.99,6,-20,-20.99),(-15.4,-18.44,5,-15.4,-18.44),
+     (-11,-9,2,-8.9,-9),(-7.6,-18.44,1,-7.6,-18.44),
+     (-4.8,-11.4,4,-4.8,-11.4),(-3.4,-18.44,3,-3.4,-18.44),
+     (-4.8,-25,3,-4.8,-25)],
+    [('P2','P3','C6',0,-26,-22.2),('P6','P7','C9',.55,-9,-14),
+     ('P6','P7','R1',-.55,-10,-22.8),('P5',None,'C7 / GND',0,-.55,-.1)])
+b = layout_panel('out',44,(-4.9,-26.15),'(d) 输出侧 ADS 版图',
+    [(30.3135,-19.2265),(18.2645,2.102),(19.8645,.502)],
+    [(3.76,-18.43,1,3.76,-18.43),(7.4,-22.8,3,7.4,-22.8),
+     (14,-18.43,3,14,-18.43),(19.06,-8,2,21.3,-8),(24.5,-18.43,4,24.5,-18.43)],
+    [('P12','P13','C10',0,29.9,-22.1),('P11',None,'C8 / GND',0,29.5,2.45)])
+for ax,x,y,s in [(a,-32.25,-18.44,'RF IN'),(a,-11,3.1,'VGS'),
+                 (b,37.34,-18.43,'RF OUT'),(b,19.06,5.6,'VDD')]:
+    text(ax,x,y,s,6.4,'#116842',weight='bold')
+text(a,-1.75,-18.44,'G (晶体管)',5.1,'#116842',align='left')
+text(b,1.64,-18.43,'D (晶体管)',5.1,'#116842',align='right')
+pending = output.with_suffix('.pending.png')
+fig.savefig(pending,dpi=900,facecolor='white',metadata={'Sources':json.dumps(
+    {k:hashlib.sha256(p.read_bytes()).hexdigest() for k,p in {**sources,'momentum_mesh':mesh_path}.items()})})
+plt.close(fig)
+pending.replace(output)

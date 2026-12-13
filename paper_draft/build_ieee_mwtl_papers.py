@@ -29,12 +29,12 @@ if not os.path.exists(EDGE_EXE):
     EDGE_EXE = r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"
 
 # ==============================================================================
-# CSS 样式: 严格复刻 IEEE MWTL 官方 4 页双栏排版标准 (极致紧凑高信息密度)
+# CSS 样式: 严格复刻 IEEE MWTL 官方 10 pt 双栏排版标准 (IEEEtran)
 # ==============================================================================
 IEEE_MWTL_CSS = """
 @page {
     size: A4 portrait;
-    margin: 13mm 12mm 13mm 12mm;
+    margin: 19mm 16mm 20mm 16mm;
     @top-center {
         content: "IEEE MICROWAVE AND WIRELESS TECHNOLOGY LETTERS (MANUSCRIPT SUBMISSION)";
         font-family: 'Times New Roman', Times, serif;
@@ -55,8 +55,8 @@ IEEE_MWTL_CSS = """
 
 body {
     font-family: 'Times New Roman', 'SimSun', 'Songti SC', serif;
-    font-size: 8.45pt;
-    line-height: 1.19;
+    font-size: 10pt;
+    line-height: 1.20;
     color: #000000;
     margin: 0;
     padding: 0;
@@ -97,9 +97,9 @@ h1.paper-title {
     padding: 0;
     background: none;
     border: none;
-    font-size: 8.8pt;
+    font-size: 9pt;
     font-weight: bold;
-    line-height: 1.30;
+    line-height: 1.22;
     text-align: justify;
 }
 
@@ -116,7 +116,7 @@ h1.paper-title {
 }
 
 .keywords-line {
-    font-size: 8.5pt;
+    font-size: 9pt;
     margin: 4pt 0 8pt 0;
     text-indent: 2em;
     text-align: justify;
@@ -130,15 +130,15 @@ h1.paper-title {
 .two-column-body {
     column-count: 2;
     column-fill: auto;
-    column-gap: 4.8mm;
+    column-gap: 4.2mm;
     text-align: justify;
     width: 100%;
 }
 
 p {
-    margin: 0 0 3.8pt 0;
+    margin: 0 0 4.5pt 0;
     text-indent: 2em;
-    line-height: 1.19;
+    line-height: 1.20;
     orphans: 2;
     widows: 2;
 }
@@ -146,7 +146,7 @@ p {
 p.first-para {
     text-indent: 0;
     margin: 0 0 4.5pt 0;
-    line-height: 1.22;
+    line-height: 1.20;
 }
 
 .drop-cap {
@@ -162,24 +162,24 @@ p.first-para {
 }
 
 h2.ieee-h1 {
-    font-size: 8.5pt;
+    font-size: 10pt;
     font-weight: bold;
     text-align: center;
     text-transform: uppercase;
-    margin-top: 5.5pt;
-    margin-bottom: 2.2pt;
+    margin-top: 8pt;
+    margin-bottom: 3.5pt;
     letter-spacing: 0.25px;
     break-after: avoid;
     font-family: 'Times New Roman', 'SimHei', serif;
 }
 
 h3.ieee-h2 {
-    font-size: 8.7pt;
+    font-size: 10pt;
     font-weight: bold;
     font-style: italic;
     text-align: left;
-    margin-top: 4.0pt;
-    margin-bottom: 1.8pt;
+    margin-top: 6pt;
+    margin-bottom: 2.5pt;
     text-indent: 0;
     break-after: avoid;
     font-family: 'Times New Roman', 'SimHei', serif;
@@ -198,7 +198,7 @@ h4.ieee-h3 {
 
 .fig-single {
     width: 100%;
-    float: right;
+    display: block;
     margin: 3.5pt 0 2.0pt 0;
     text-align: center;
     break-inside: avoid;
@@ -230,11 +230,15 @@ h4.ieee-h3 {
 }
 
 .fig-single img[src*="Fig_V41_IO_Smith_Combined"] {
-    width: 78%;
+    width: 94%;
+}
+
+.fig-single img[src*="Fig_V42_Max_SingleFreq_Distance"] {
+    width: 90%;
 }
 
 .fig-single img[src*="Fig_V41_Guided_Candidates"] {
-    width: 72%;
+    width: 98%;
 }
 
 .fig-single img[src*="Fig_V41_Target_MD"],
@@ -273,8 +277,8 @@ h4.ieee-h3 {
 }
 
 .fig-caption {
-    font-size: 7.8pt;
-    line-height: 1.22;
+    font-size: 8pt;
+    line-height: 1.20;
     color: #1e293b;
     margin-top: 2.0pt;
     margin-bottom: 4.0pt;
@@ -294,7 +298,7 @@ h4.ieee-h3 {
 }
 
 .table-caption {
-    font-size: 7.8pt;
+    font-size: 8pt;
     font-weight: bold;
     text-align: center;
     margin-bottom: 2pt;
@@ -305,8 +309,8 @@ h4.ieee-h3 {
 table.ieee-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 7.2pt;
-    line-height: 1.15;
+    font-size: 7.4pt;
+    line-height: 1.14;
     margin: 0 auto;
     border-top: 1.2pt solid #000000;
     border-bottom: 1.2pt solid #000000;
@@ -314,16 +318,21 @@ table.ieee-table {
 
 table.ieee-table th {
     border-bottom: 0.75pt solid #000000;
-    padding: 2.2pt 2.5pt;
+    padding: 1.5pt 1.6pt;
     font-weight: bold;
     text-align: center;
     background-color: #f8fafc;
 }
 
 table.ieee-table td {
-    padding: 2.0pt 2.5pt;
+    padding: 1.5pt 1.6pt;
     text-align: center;
     border: none;
+}
+
+table.ieee-table td:first-child,
+table.ieee-table th:first-child {
+    text-align: left;
 }
 
 table.ieee-table tr:hover {
@@ -331,7 +340,7 @@ table.ieee-table tr:hover {
 }
 
 .ref-list {
-    font-size: 7.2pt;
+    font-size: 8pt;
     line-height: 1.18;
     margin-top: 3pt;
     padding-left: 0;
@@ -348,7 +357,7 @@ table.ieee-table tr:hover {
 }
 
 .table-note {
-    font-size: 6.9pt;
+    font-size: 7.5pt;
     line-height: 1.18;
     color: #334155;
     margin-top: 2.0pt;
@@ -358,8 +367,8 @@ table.ieee-table tr:hover {
 
 .math-display {
     text-align: center;
-    margin: 2.5pt 0;
-    font-size: 8.4pt;
+    margin: 4pt 0;
+    font-size: 9.8pt;
     break-inside: avoid;
     overflow-x: auto;
 }
@@ -545,7 +554,7 @@ def parse_markdown_to_ieee_html(md_path: str, lang: str = 'zh') -> str:
         if re.match(r'^\*\*表\s*[IVX0-9]', s) or s.startswith('**TABLE '):
             table_caption = re.sub(r'^\*\*(表\s*[I|V|X|0-9]+[.:\s]|TABLE\s*[I|V|X|0-9]+[.:\s])\*\*\s*', r'\1 ', s)
             table_caption = table_caption.replace('**', '')
-            is_wide_table = ('横向' in s or '对标' in s or 'COMPILATION' in s.upper() or 'TABLE I' in s.upper() or '表I' in s)
+            is_wide_table = False
             idx_b += 1
             continue
 
@@ -599,8 +608,7 @@ def parse_markdown_to_ieee_html(md_path: str, lang: str = 'zh') -> str:
                 force_col_break = False
             raw_h1 = s[3:].strip()
             h1_text = re.sub(r'(\([A-Za-z0-9\s\-]+\))\s*$', r'<span style="white-space: nowrap;">\1</span>', raw_h1)
-            extra_style = ' style="font-size: 7.45pt; letter-spacing: -0.15px; white-space: nowrap;"' if len(raw_h1) > 32 else ''
-            body_html.append(f'<h2 class="ieee-h1"{extra_style}>{h1_text}</h2>')
+            body_html.append(f'<h2 class="ieee-h1">{h1_text}</h2>')
             # 严格遵循 IEEE MWTL / Transactions 规范：仅第一章引言首段启用首字下沉，其余章节严禁首字下沉
             if '第一章' in h1_text or 'Section I:' in h1_text or 'INTRODUCTION' in h1_text.upper():
                 is_first_para = True

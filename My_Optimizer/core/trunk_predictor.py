@@ -85,8 +85,8 @@ def search_first_trunk_dimensions(graph, role, target, simulator, *, replay_path
 
     (w, length, (maximum, mean), points), stats = search_smith_grid(
         grid, lambda width: line_tracks(width,target,None,loads), target,
-        _trunk_score, lambda candidate, incumbent: candidate < incumbent,
-        family=family, **search_options)
+        _trunk_score, lambda candidate, incumbent: candidate[0] < incumbent[0] - 1e-5,
+        family=family, primary_tolerance=1e-5, **search_options)
     if proof is not None and stats['pruning_verified'] and stats['replay_grid_points']:
         # A partial cache cannot grant permission, because the complete fingerprint must match.
         try:
@@ -276,10 +276,7 @@ def search_optimal_trunk_dimensions(
     loads = _terminal_loads(target,c_block_pf,rf_interface)
 
     def improves(candidate, incumbent):
-        maximum, mean = candidate
-        best_maximum, best_mean = incumbent
-        return maximum < best_maximum - 1e-5 or (
-            abs(maximum-best_maximum) <= 1e-5 and mean < best_mean)
+        return candidate[0] < incumbent[0] - 1e-5
 
     (w, length, (maximum, mean), points), stats = search_smith_grid(
         grid, lambda width: line_tracks(width,target,s_params,loads),

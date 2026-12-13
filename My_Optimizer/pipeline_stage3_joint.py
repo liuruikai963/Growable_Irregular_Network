@@ -679,7 +679,8 @@ def run_joint_eval(
             "pdc_w": pdc,
             "pin_dbm": pin_sat,
             "pin_accepted_w": hb_item["pin_accepted_w"],
-            "pae_available_percent": hb_item["pae_available_percent"]
+            "pae_available_percent": hb_item["pae_available_percent"],
+            "pae_accepted_percent": hb_item.get("pae_accepted_percent")
         })
 
         line = f"     {f_ghz:6.3f}   |   {gain_ss:6.2f} dB |  {pae:6.2f} %  | {pout:6.2f} dBm |  {sat_gain:6.2f} dB |   {pin_sat:5.1f} dBm   | {ok}"

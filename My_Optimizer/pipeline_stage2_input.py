@@ -32,10 +32,13 @@ def evaluate_joint_hb(in_net_path,out_net_path,pin_start=None,pin_stop=None,pin_
         if not result.success or not result.pae_percent:
             raise RuntimeError(f'{f} GHz 双网HB失败: {result.error_msg}')
         pae=float(result.pae_percent[0]);pout=float(result.pout_dbm[0]);pdc=float(result.pdc_w[0])
+        pae_acc=(float(result.pae_accepted_percent[0]) if getattr(result,'pae_accepted_percent',None)
+                 else 100*(10**((pout-30)/10)-result.pin_accepted_w[0])/pdc)
         values[f]=dict(pae=pae,pout=pout,pdc=pdc,gain=pout-config.PIN_DBM,
             de=100*10**((pout-30)/10)/pdc,pin_sat=config.PIN_DBM,
             pin_accepted_w=result.pin_accepted_w[0],
-            pae_available_percent=100*(10**((pout-30)/10)-10**((config.PIN_DBM-30)/10))/pdc)
+            pae_available_percent=pae,
+            pae_accepted_percent=pae_acc)
         if os.environ.get('MY_OPT_EXPERIMENT_GROUP'):
             print(f'[HB] {f:g} GHz {Path(in_net_path).stem} PAE={pae:.4f}% '
                   f'Pout={pout:.4f} dBm Gain={pout-config.PIN_DBM:.4f} dB', flush=True)
